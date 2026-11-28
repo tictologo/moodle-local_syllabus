@@ -20,3 +20,4 @@ HU-GEN-06 aprueba el catálogo N1–N10 (Q-36). D-036: America/Bogota y recordat
 ## Consecuencias
 
 - Pruebas con `redirectMessages()` y `phpunit_util::run_all_adhoc_tasks()`.
+- **Actualización (D-067, 28 nov 2026):** en la v1 Syllabus es independiente de Apolo y envía solo con la mensajería nativa de Moodle. Apolo como canal de salida queda en la hoja de ruta (R-05), previa validación de la Ley 1581/2012 (A10).

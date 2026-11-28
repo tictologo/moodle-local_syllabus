@@ -66,3 +66,4 @@ Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de 
 - **D-064 (28 nov 2026):** «fecha deseada de oferta» pasa a «entrega requerida» (fecha en que el programa necesita recibir el curso terminado); `desireddate` no cambia.
 - **D-065 (28 nov 2026):** Seguimiento: receptor ve solo estado y avance; adopción de paquete la registra Virtualización (simulada en el MVP); observaciones abierta/atendida; bandera verde o reloj naranja de entrega comprometida vs requerida. Totales: 829 CA, 294 RN.
 - **D-066 (28 nov 2026):** etapas de seguimiento: preparación, recibida, en cola, en proceso, entregado (bloqueo = marca); las calcula Syllabus, no viajan en el contrato. Totales: 829 CA, 294 RN.
+- **D-067 (28 nov 2026):** v1 sin dependencia de Apolo; mensajería solo nativa de Moodle (N1 a N10); Apolo como canal de salida queda en la hoja de ruta (R-05), con alerta A10 (Ley 1581/2012) por verificar.

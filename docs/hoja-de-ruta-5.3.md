@@ -8,5 +8,6 @@ Registro exigido por D-008: lo que no funcione en Moodle 5.3, o lo que se aprove
 | R-02 | 2026-11-28 | `\core\router` (rutas con atributos) | Aplazado | Ninguno; el MVP usa páginas clásicas | Reevaluar URLs limpias cuando la base sea 5.x. |
 | R-03 | 2026-11-28 | Callback `render_navbar_output` | Vigilar | Funciona en 4.5 y 5.3; podría pasar a hook | Revisar las notas de actualización de cada versión menor. |
 | R-04 | 2026-11-28 | Sintaxis PHP 8.2+ | Aplazado | No se usa mientras se soporte 4.5 (PHP 8.1) | Adoptar `readonly class` y constantes tipadas al retirar 4.5. |
+| R-05 | 2026-11-28 | Conexión con Apolo (FreeScout con plugin para Moodle) como canal de mensajería | Aplazado (D-067) | Ninguno en la v1: Syllabus envía N1 a N10 solo con la mensajería nativa de Moodle | Proponer, sin decidir, que Apolo sea canal de salida de la mensajería de Moodle sin que Syllabus lo conozca. Antes, validar con la Ley 1581/2012 (alerta A10). |
 
 Ninguna función del diseño de la fase 3 queda sin soporte en 5.3.
