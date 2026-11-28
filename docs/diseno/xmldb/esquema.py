@@ -61,7 +61,7 @@ tables=[
 ('Planes y asignaturas','subject','Identidad de una asignatura (código de 5 dígitos, D-010).','Separada de su participación en planes (ADR-05 del maestro).',[
  ('unitid',I,10,True,None,'Unidad propietaria.','unit'),
  ('code',C,5,True,None,'Código de unidad + consecutivo (RN-PLA-19).',None),
- ('institutionalcode',C,30,False,None,'Código del sistema académico.',None),
+ ('institutionalcode',C,30,False,None,'Código SUI (Sistema Universitario de Información), p. ej. ADM 081: tres letras y tres dígitos; opcional, metadato para enlazar con el sistema académico.',None),
  ('name',C,255,True,None,'Nombre.',None),
  ('coursetypeid',I,10,True,None,'Tipo de curso (RN-PLA-28).','catalog_item'),
  ('credits',I,3,False,None,'Créditos; nulo solo en educación continua sin créditos.',None),

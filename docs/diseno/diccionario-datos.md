@@ -196,7 +196,7 @@ Identidad de una asignatura (código de 5 dígitos, D-010). Separada de su parti
 | id | int(10) | no | secuencia | Clave primaria. |
 | unitid | int(10) | no | — | Unidad propietaria. → `local_syllabus_unit` |
 | code | char(5) | no | — | Código de unidad + consecutivo (RN-PLA-19). |
-| institutionalcode | char(30) | sí | — | Código del sistema académico. |
+| institutionalcode | char(30) | sí | — | Código SUI (Sistema Universitario de Información), p. ej. ADM 081: tres letras y tres dígitos; opcional, metadato para enlazar con el sistema académico. |
 | name | char(255) | no | — | Nombre. |
 | coursetypeid | int(10) | no | — | Tipo de curso (RN-PLA-28). → `local_syllabus_catalog_item` |
 | credits | int(3) | sí | — | Créditos; nulo solo en educación continua sin créditos. |

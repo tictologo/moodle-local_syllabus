@@ -167,7 +167,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad propietaria."/>
         <FIELD NAME="code" TYPE="char" LENGTH="5" NOTNULL="true" SEQUENCE="false" COMMENT="Código de unidad + consecutivo (RN-PLA-19)."/>
-        <FIELD NAME="institutionalcode" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Código del sistema académico."/>
+        <FIELD NAME="institutionalcode" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Código SUI (Sistema Universitario de Información), p. ej. ADM 081: tres letras y tres dígitos; opcional, metadato para enlazar con el sistema académico."/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre."/>
         <FIELD NAME="coursetypeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Tipo de curso (RN-PLA-28)."/>
         <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos; nulo solo en educación continua sin créditos."/>
