@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pro.md` (19 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 19 RN · vigente 13 · ajustada 6 · fusionada 0 · descartada 0 · por decidir 0.
+**Conteo:** 19 RN · vigente 12 · ajustada 7 · fusionada 0 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Fuente: `docs/fuentes/rn/pro.md` (19 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PRO-05 | ajustada por D-022, D-042 | El programa registra nombre oficial, un único SNIES (otro SNIES es otro programa), unidad académica, nivel de formación y modalidades autorizadas; el departamento no requiere SNIES, nivel ni modalidad. | D-022: un SNIES por programa. Alerta normativa (abajo) aún por verificar. Catálogos: P-03. |
 | RN-PRO-06 | ajustada por D-037, D-042 | Pregrado o posgrado se deriva del tipo de programa académico seleccionado (catálogo configurable), sin un segundo campo ni doble digitación. | D-037; alerta normativa sobre el nombre "pregrado" como opción (abajo). |
 | RN-PRO-07 | vigente | Sedes y modalidades admiten selección múltiple, con la correspondencia autorizada cuando no todas las modalidades se ofrecen en todos los lugares. | Catálogos oficiales: P-03. |
-| RN-PRO-08 | vigente | Se distingue sede administrativa de lugar de desarrollo; la oferta virtual no exige lugar físico cuando no corresponda; el registro SNIES no se duplica por sede. | Ver alerta normativa (abajo) y Q-08. |
+| RN-PRO-08 | ajustada por D-055 | Toda unidad, sea programa académico, departamento o programa de educación continua, tiene una sede administrativa del catálogo de lugares (las cinco sedes institucionales); se distingue de los lugares de desarrollo, propios del programa académico; la oferta virtual no exige lugar físico cuando no corresponda; el registro SNIES no se duplica por sede. | Ver alerta normativa (abajo) y Q-08. |
 | RN-PRO-09 | vigente | Sedes, unidades académicas y modalidades se seleccionan de catálogos institucionales con identificadores estables que preservan referencias históricas. | P-03; datos ficticios según D-005 mientras llegan los reales. |
 | RN-PRO-10 | ajustada por D-042 | Resolución de registro calificado, vigencia, estado SNIES, título y observaciones se registran como referencia; no constituyen verificación automática del Ministerio. | Vacío: alertas por vencimiento del registro calificado (README, V-14; relacionado con P-05). |
 | RN-PRO-11 | vigente | El estado de gestión en Syllabus es distinto del estado oficial SNIES. Solo se elimina una unidad sin dependencias ni historial que conservar; en otro caso se archiva. | CA-01. |
