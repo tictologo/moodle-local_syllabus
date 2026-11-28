@@ -1,6 +1,6 @@
 # Matriz de trazabilidad · RN → historia → criterio → prueba
 
-Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 292 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 5 por D-049, D-054, D-056, D-058 y D-059): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
+Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 293 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 6 por D-049, D-054, D-056, D-058, D-059 y D-060): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
 
 ## Resumen por bloque
 
@@ -11,12 +11,12 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | [PLA](historias/pla.md) | 16 | 105 | 31 |
 | [CAR](historias/car.md) | 17 | 120 | 58 |
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
-| [INS](historias/ins.md) | 15 | 104 | 49 |
+| [INS](historias/ins.md) | 15 | 107 | 50 |
 | [SOL](historias/sol.md) | 12 | 92 | 30 |
 | [SEG](historias/seg.md) | 13 | 67 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
 | [APR](historias/apr.md) | 12 | 63 | 26 |
-| **Total** | **133** | **812** | **292** |
+| **Total** | **133** | **815** | **293** |
 
 ## Índice de historias
 
@@ -367,6 +367,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-INS-47 | vigente | HU-INS-13 | CA-INS-13.1, CA-INS-13.2, CA-INS-13.3 |
 | RN-INS-48 | vigente | HU-INS-11, HU-INS-12, HU-INS-13 | CA-INS-11.2, CA-INS-12.4, CA-INS-13.4 |
 | RN-INS-49 | vigente | HU-INS-01, HU-INS-06, HU-INS-15 | CA-INS-01.4, CA-INS-06.5, CA-INS-15.2 |
+| RN-INS-50 | nueva por D-060 | HU-INS-03 | CA-INS-03.10, CA-INS-03.11, CA-INS-03.12 |
 
 ## SOL
 

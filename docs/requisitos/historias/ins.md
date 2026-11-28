@@ -94,8 +94,8 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: departamento de Ciencia
 | Historia | Como colaborador de insumos, quiero escribir cada temática final en un editor de tres secciones y guardar avances parciales, para elaborar el contenido académico sin perder trabajo. |
 | Prioridad | Debe |
 | Tipo | Funcional |
-| RN | RN-INS-05, RN-INS-07, RN-INS-09, RN-INS-11, RN-INS-12, RN-INS-13, RN-INS-14, RN-INS-15, RN-INS-16, RN-INS-17, RN-INS-18, RN-INS-19, RN-INS-20 |
-| Decisiones | — |
+| RN | RN-INS-05, RN-INS-07, RN-INS-09, RN-INS-11, RN-INS-12, RN-INS-13, RN-INS-14, RN-INS-15, RN-INS-16, RN-INS-17, RN-INS-18, RN-INS-19, RN-INS-20, RN-INS-50 |
+| Decisiones | —, D-060 |
 | Depende de | HU-INS-01, HU-INS-02 |
 
 **Precondiciones:** entrega en borrador; asignación activa; temática final dentro del alcance.
@@ -115,6 +115,9 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: departamento de Ciencia
 - **CA-INS-03.7** · (concurrencia) Dados dos usuarios con la temática 1.3 abierta sobre la misma versión del registro, cuando el segundo guarda después del primero, entonces el servidor rechaza el segundo guardado por versión obsoleta, conserva el del primero e informa al segundo.
 - **CA-INS-03.8** · (negativo de estado) Dada la entrega en estado pendiente o aprobada, cuando el colaborador intenta guardar cambios en cualquier campo, entonces el servidor rechaza la operación y el contenido no cambia.
 - **CA-INS-03.9** · (negativo de ámbito) Dada una entrega parcial con alcance 1.1–1.3, cuando el colaborador intenta guardar en la temática 2.1, entonces el servidor lo rechaza; 2.1 solo se muestra como contexto en lectura.
+- **CA-INS-03.10** · Dada una asignatura sin colaborador de insumos con asignación vigente, cuando el responsable académico de la unidad propietaria abre la entrega en borrador, entonces puede escribir y guardar el desarrollo temático, recursos y fuentes y remitirla (RN-INS-50).
+- **CA-INS-03.11** · (negativo de estado) Dada una asignatura con colaborador de insumos de asignación vigente, cuando el responsable académico intenta editar el desarrollo temático, entonces se deniega; sí puede comentar, aprobar o devolver (RN-INS-50).
+- **CA-INS-03.12** · Dado que el responsable académico escribió y remitió la entrega sin colaborador, cuando la aprueba, entonces se exige la confirmación explícita y la decisión queda marcada como autoaprobación visible (RN-INS-50, RN-APR-03).
 
 **Pruebas:** PHPUnit `local_syllabus\insumos\topic_development` · Behat `@local_syllabus @ins`
 
@@ -581,3 +584,4 @@ Para validación jurídica, no como alerta MEN:
 | RN-INS-47 | vigente | HU-INS-13 | CA-INS-13.1, CA-INS-13.2, CA-INS-13.3 |
 | RN-INS-48 | vigente | HU-INS-11, HU-INS-12, HU-INS-13 | CA-INS-11.2, CA-INS-12.4, CA-INS-13.4 |
 | RN-INS-49 | vigente | HU-INS-01, HU-INS-06, HU-INS-15 | CA-INS-01.4, CA-INS-06.5, CA-INS-15.2 |
+| RN-INS-50 | nueva por D-060 | HU-INS-03 | CA-INS-03.10, CA-INS-03.11, CA-INS-03.12 |
