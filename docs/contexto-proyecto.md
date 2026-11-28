@@ -17,9 +17,10 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
-2. Toda regla de negocio u operación se coteja con la normativa colombiana vigente de educación superior (MEN). Una desalineación se reporta a Alejandro como **ALERTA NORMATIVA**; no se resuelve en silencio.
-3. Datos de prueba ficticios pero curricularmente coherentes; caso piloto Administración de Empresas + departamento de Ciencias Básicas.
-4. Vocabulario canónico en `docs/requisitos/glosario.md`.
+2. Ningún merge a `main` sin la batería oficial de Moodle (moodle-plugin-ci) en verde en toda la matriz 4.5 + 5.3: `docs/calidad/bateria-pruebas.md`. Moodle 5.3 exige PHP 8.3+, PostgreSQL 17 y MariaDB 11.4; el código debe seguir siendo compatible con PHP 8.1 por Moodle 4.5.
+3. Toda regla de negocio u operación se coteja con la normativa colombiana vigente de educación superior (MEN). Una desalineación se reporta a Alejandro como **ALERTA NORMATIVA**; no se resuelve en silencio.
+4. Datos de prueba ficticios pero curricularmente coherentes; caso piloto Administración de Empresas + departamento de Ciencias Básicas.
+5. Vocabulario canónico en `docs/requisitos/glosario.md`.
 
 ## Plugin hermano: Virtualización
 - Se diseña en paralelo (nombre por definir). Relación estrecha con Syllabus en datos y flujo de trabajo.

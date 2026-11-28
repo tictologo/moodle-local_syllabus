@@ -12,7 +12,8 @@ No leas los PDF de `docs/fuentes/originales/` salvo que la tarea lo pida.
 
 ## Reglas que no se negocian
 - **Etapa actual: requisitos.** No escribas código del plugin hasta que `docs/contexto-proyecto.md` indique que la Puerta 3 está aprobada.
-- **Compatibilidad:** Moodle 4.5 base, verificado en 5.3. Solo APIs públicas de Moodle, PHP 8.2+, Bootstrap 5, Hooks API, sin modificar core.
+- **Compatibilidad:** Moodle 4.5 base, verificado en 5.3. Solo APIs públicas de Moodle, sintaxis PHP 8.1 compatible hasta 8.4, Bootstrap 5, Hooks API, sin modificar core.
+- **Batería oficial en verde:** todo código debe pasar moodle-plugin-ci completo (phplint, phpcs y phpdoc sin advertencias, validate, savepoints, mustache, grunt, PHPUnit, Behat) en la matriz 4.5 + 5.3. Ver `docs/calidad/bateria-pruebas.md`.
 - **Normativa colombiana:** si algo que revisas o propones choca con la normativa de educación superior (MEN), márcalo como `ALERTA NORMATIVA` con la norma y el punto.
 - **No inventes datos oficiales.** Los datos de prueba son ficticios y se marcan como tales.
 
