@@ -1,6 +1,6 @@
 # Matriz de trazabilidad · RN → historia → criterio → prueba
 
-Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 283 RN del catálogo depurado: las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
+Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 287 RN del catálogo depurado (283 de la línea base y 4 nuevas por D-043): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
 
 ## Resumen por bloque
 
@@ -8,15 +8,15 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | --- | ---: | ---: | ---: |
 | [GEN](historias/gen.md) | 11 | 69 | 15 |
 | [PRO](historias/pro.md) | 16 | 81 | 19 |
-| [PLA](historias/pla.md) | 16 | 98 | 27 |
+| [PLA](historias/pla.md) | 16 | 98 | 29 |
 | [CAR](historias/car.md) | 17 | 115 | 57 |
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
 | [INS](historias/ins.md) | 15 | 104 | 49 |
 | [SOL](historias/sol.md) | 12 | 91 | 30 |
-| [SEG](historias/seg.md) | 13 | 63 | 23 |
-| [EQU](historias/equ.md) | 14 | 68 | 28 |
+| [SEG](historias/seg.md) | 13 | 63 | 24 |
+| [EQU](historias/equ.md) | 14 | 68 | 29 |
 | [APR](historias/apr.md) | 12 | 59 | 25 |
-| **Total** | **133** | **786** | **283** |
+| **Total** | **133** | **786** | **287** |
 
 ## Índice de historias
 
@@ -231,6 +231,8 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-PLA-25 | ajustada por D-011 | HU-PLA-10 | CA-PLA-10.1 a CA-PLA-10.5 |
 | RN-PLA-26 | ajustada por D-021 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
+| RN-PLA-28 | nueva por D-043 | HU-PLA-05 | CA-PLA-05.2 |
+| RN-PLA-29 | nueva por D-043 | HU-PLA-08 | CA-PLA-08.1 a CA-PLA-08.6 |
 
 ## CAR
 
@@ -425,6 +427,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-21 | vigente | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1 |
 | RN-SEG-22 | vigente | HU-SEG-07 | CA-SEG-07.6 |
 | RN-SEG-23 | vigente | HU-SEG-10 | CA-SEG-10.2, CA-SEG-10.5 |
+| RN-SEG-24 | nueva por D-043 | HU-SEG-04, HU-SEG-07, HU-SEG-09 | CA-SEG-04.1 a CA-SEG-04.4, CA-SEG-07.2 |
 
 ## EQU
 
@@ -458,6 +461,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-EQU-26 | vigente | HU-EQU-12 | CA-EQU-12.1 |
 | RN-EQU-27 | vigente | HU-EQU-03, HU-EQU-12 | CA-EQU-03.1, CA-EQU-12.2, CA-EQU-12.3, CA-EQU-12.4 |
 | RN-EQU-28 | vigente | HU-EQU-01, HU-EQU-02, HU-EQU-04, HU-EQU-07 | CA-EQU-01.4, CA-EQU-02.3, CA-EQU-04.7, CA-EQU-04.8, CA-EQU-07.6 |
+| RN-EQU-29 | nueva por D-043 | HU-EQU-13 | CA-EQU-13.1 a CA-EQU-13.5 |
 
 ## APR
 
