@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/ins.md` (49 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 49 RN · vigente 44 · ajustada 2 · fusionada 2 · descartada 0 · por decidir 1.
+**Conteo:** 49 RN · vigente 44 · ajustada 3 · fusionada 2 · descartada 0 · por decidir 0.
 
 Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fuente se normalizan a **colaborador de insumos**; "versión de entrega" se normaliza a **nueva entrega** (la letra de versión curricular es exclusiva de la carta).
 
@@ -52,7 +52,7 @@ Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fue
 | RN-INS-42 | vigente | Cada recurso declara su condición de uso: propio, abierto, acceso institucional, uso autorizado, solo consulta o pendiente de verificar; la etiqueta no sustituye comprobar licencia o autorización. | Q-17. |
 | RN-INS-43 | vigente | La entrega distingue diligenciamiento estructural, suficiencia académica y aptitud para virtualización; el porcentaje de elaboración no equivale a calidad. | CA-10. |
 | RN-INS-44 | vigente | El responsable académico valora cinco criterios: cobertura y suficiencia disciplinar, rigor y pertinencia disciplinar, coherencia curricular, intencionalidad pedagógica, y fundamentación y recursos. | Descriptores institucionales pendientes: P-14. |
-| RN-INS-45 | por decidir Q-15 | La rúbrica registra Suficiente, Parcial o Insuficiente por criterio, con observaciones que identifican ajustes y temáticas; aprobar exige Suficiente en los cinco, sin promedio. Un resultado Parcial o Insuficiente exige ajustes. | Absorbe RN-APR-23. Contradicción interna: si los cinco deben ser Suficientes, la marca "crítico" de los dos primeros no tiene efecto definido. P-14. |
+| RN-INS-45 | ajustada por D-027 | La rúbrica registra Suficiente, Parcial o Insuficiente por criterio, con observaciones que identifican ajustes y temáticas; aprobar exige Suficiente en los cinco, sin promedio. Un resultado Parcial o Insuficiente exige ajustes. | Absorbe RN-APR-23. Contradicción interna: si los cinco deben ser Suficientes, la marca "crítico" de los dos primeros no tiene efecto definido. P-14. |
 | RN-INS-46 | vigente | El responsable académico puede pedir apoyo disciplinar para revisar, conservando la decisión final; una rúbrica diligenciada no sustituye la aprobación explícita. | Rol de quien apoya no existe en el glosario: Q-16. |
 | RN-INS-47 | vigente | Ante un cambio sustantivo, se comparan temáticas y relaciones por claves lógicas, se reutiliza selectivamente, se marcan nuevas o afectadas para revisión y se conservan como históricas las eliminadas. | Solapa con RN-INS-39 (se conserva: detalle de cambio sustantivo). |
 | RN-INS-48 | vigente | Los insumos reutilizados no quedan aprobados automáticamente: el responsable académico confirma correspondencia y suficiencia del alcance. Una corrección formal no invalida por sí sola una entrega aprobada. | — |

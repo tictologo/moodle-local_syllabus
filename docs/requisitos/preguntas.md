@@ -113,7 +113,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** formulario de aprobación y auditoría.
 - **Criterio de cierre:** D-xxx.
 
-### Q-12 · Reutilización de cartas entre unidades
+### Q-12 · Reutilización de cartas entre unidades — **Cerrada por D-026**
 - **Actor:** responsable académico.
 - **Pregunta:** ¿se puede copiar contenido de la carta de otra unidad?
 - **Propuesta recomendada:** solo desde cartas que el usuario puede leer en su ámbito, conservando procedencia (RN-CAR-05); la copia nunca convierte la asignatura en común.
@@ -147,7 +147,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** reglas de admisibilidad interna y paquete académico.
 - **Criterio de cierre:** D-xxx.
 
-### Q-15 · Efecto de los criterios críticos de la rúbrica (refina P-14)
+### Q-15 · Efecto de los criterios críticos de la rúbrica (refina P-14) — **Cerrada por D-027**
 - **Actor:** responsable académico.
 - **Pregunta:** si aprobar exige Suficiente en los cinco criterios, ¿qué significa que dos sean "críticos"?
 - **Propuesta recomendada:** mantener los cinco Suficientes para aprobar; "crítico" obliga a que una valoración Parcial o Insuficiente en esos criterios identifique las temáticas afectadas y se informe como causa principal en la devolución y en los indicadores de devoluciones por insuficiencia.

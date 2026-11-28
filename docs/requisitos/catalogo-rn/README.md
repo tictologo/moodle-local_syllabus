@@ -25,16 +25,16 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | PLA · Planes de estudio | [pla.md](pla.md) | 27 | 18 | 7 | 2 | 0 | 0 |
 | CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 2 | 1 | 0 | 0 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
-| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 2 | 2 | 0 | 1 |
+| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 3 | 2 | 0 | 0 |
 | SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 22 | 4 | 3 | 0 | 1 |
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 16 | 5 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 2 | 1 | 0 | 0 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 1 | 4 | 0 | 1 |
-| **Total** | | **283** | **234** | **26** | **20** | **0** | **3** |
+| **Total** | | **283** | **234** | **27** | **20** | **0** | **2** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 234 + 26 + 20 + 0 + 3 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 234 + 27 + 20 + 0 + 2 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (26)
+### RN ajustadas (27)
 
 | Decisión | RN |
 | --- | --- |
@@ -52,14 +52,14 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 234 + 26 +
 | D-021 (48 horas por crédito sin excepción) | RN-PLA-26 |
 | D-022 (un SNIES por programa) | RN-PRO-05 |
 | D-024 (temáticas y tipo de revisión) | RN-INS-04 |
+| D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
-### RN por decidir (3)
+### RN por decidir (2)
 
 | RN | Pregunta |
 | --- | --- |
-| RN-INS-45 | Q-15 / P-14 (efecto de los criterios críticos) |
 | RN-SOL-27 | P-10 (desempates y retiro en la cola) |
 | RN-APR-14 | Q-25 (retiro de revisión) |
 
@@ -97,7 +97,7 @@ D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo norma
 | ID | RN | Contradicción | Tratamiento |
 | --- | --- | --- | --- |
 | C-01 | RN-INS-04 vs RN-CAR-38, RN-CAR-52 | INS-04 exige "nueva versión curricular" para cualquier cambio de temática; CAR-52 permite corregir la redacción como corrección formal (nueva revisión, misma letra). | Resuelta por D-024. |
-| C-02 | RN-INS-45 (interna) | Los dos primeros criterios son "críticos", pero se exige Suficiente en los cinco: la marca "crítico" no tiene efecto definido. | Por decidir: Q-15 (refina P-14). |
+| C-02 | RN-INS-45 (interna) | Los dos primeros criterios son "críticos", pero se exige Suficiente en los cinco: la marca "crítico" no tiene efecto definido. | Resuelta por D-027. |
 | C-03 | RN-CAR-53 vs RN-CAR-02, RN-PLA-25, RN-PLA-07 | CAR-53 trata la dedicación como cambio sustantivo dentro de la carta; CAR-02 y PLA-25 impiden que la carta altere créditos u horas autorizados. No hay flujo definido para cambiar la dedicación. | Q-07 y alerta normativa en `car.md`. |
 | C-04 | RN-INS-01 vs RN-INS-06, RN-SOL-02, RN-CAR-32 | INS-01 exige carta vigente para iniciar insumos; SOL-02 y CAR-32 admiten que un plan receptor o proyecto use una revisión autorizada distinta de la vigente. ¿Puede prepararse o usarse una entrega sobre una revisión no vigente? | Q-14 (crítica, Puerta 1). |
 | C-05 | RN-PLA-08 vs RN-PLA-07, RN-CAR-02, RN-CAR-55 | PLA-08 dice que la carta "explicitará" créditos y horas; las demás ubican la dedicación en la identidad y la carta solo la muestra. | Resuelto por fusión: PLA-08 → PLA-26 + CAR-55. |
