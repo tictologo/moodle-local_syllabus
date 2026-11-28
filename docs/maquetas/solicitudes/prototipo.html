@@ -236,7 +236,7 @@
     { id: 'S-1', tipo: 'Virtualización integral', asigs: ['10106'], u: '101', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar la asignatura completa para el programa 101.', alcance: 'Las doce semanas del curso y sus evaluaciones.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [['20 mar 2027', 'Borrador creado por Laura Gómez.']] },
     { id: 'S-2', tipo: 'Rediseño integral', asigs: ['10110'], u: '101', est: 'enviada', agr: false, d: D({ desc: 'Rediseñar la asignatura aprovechando el material de 2024.', alcance: 'Asignatura completa.', comps: 'Contenidos y recursos', dur: '10 semanas', reuso: true }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'El programa piensa ofrecer la asignatura en modalidad virtual como opción de flexibilidad.' }], exc: null, env: '22 mar 2027, 09:15', dev: '', proy: null, hist: [['22 mar 2027, 09:15', 'Enviada por Laura Gómez. Paquete generado y fijado.'], ['18 mar 2027', 'Borrador creado por Laura Gómez.']] },
     { id: 'S-3', tipo: 'Virtualización integral', asigs: ['10120'], u: '101', est: 'admitida', agr: false, d: D({ desc: 'Virtualizar Gestión de riesgos.', alcance: 'Asignatura completa.', comps: 'Contenidos y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Híbrida', just: 'Se combina trabajo presencial y virtual.' }], exc: null, env: '10 mar 2027, 14:02', dev: '', proy: 'PV-2027-004', rec: '10 mar 2027, 14:02', hist: [['11 mar 2027', 'Admitida por Camila Ríos. Recepción completa registrada el 10 mar 2027, 14:02 y entregada a Virtualización.'], ['10 mar 2027, 14:02', 'Enviada por Laura Gómez. Paquete generado y fijado.'], ['1 mar 2027', 'Borrador creado por Laura Gómez.']] },
-    { id: 'S-4', tipo: 'Apoyo didáctico', asigs: ['10106'], u: '101', est: 'devuelta', agr: false, d: D({ desc: 'Apoyo con recursos interactivos para tres temáticas.', alcance: 'Temáticas 1 a 3.', comps: 'Recursos', dur: '4 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Apoyo presencial', just: '' }], exc: null, env: '15 mar 2027, 11:00', dev: 'No se precisa qué temáticas requieren apoyo ni los recursos esperados.', proy: null, hist: [['16 mar 2027', 'Devuelta por Camila Ríos: no se precisa qué temáticas requieren apoyo ni los recursos esperados.'], ['15 mar 2027, 11:00', 'Enviada por Laura Gómez.'], ['10 mar 2027', 'Borrador creado por Laura Gómez.']] },
+    { id: 'S-4', tipo: 'Apoyo didáctico', asigs: ['10106'], u: '101', est: 'cancelada', agr: false, d: D({ desc: 'Apoyo con recursos interactivos para tres temáticas.', alcance: 'Temáticas 1 a 3.', comps: 'Recursos', dur: '4 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Apoyo presencial', just: '' }], exc: null, env: '15 mar 2027, 11:00', dev: 'No se precisa qué temáticas requieren apoyo ni los recursos esperados.', proy: null, hist: [['18 mar 2027', 'Cancelada por Laura Gómez: se reemplaza por una virtualización integral de la asignatura.'], ['16 mar 2027', 'Devuelta por Camila Ríos: no se precisa qué temáticas requieren apoyo ni los recursos esperados.'], ['15 mar 2027, 11:00', 'Enviada por Laura Gómez.'], ['10 mar 2027', 'Borrador creado por Laura Gómez.']] },
     { id: 'S-6', tipo: 'Virtualización integral', asigs: ['10401'], u: '104', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar Matemáticas básicas para todos los programas que la incorporan.', alcance: 'Asignatura completa.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'Los estudiantes de primer semestre lo piden en horarios flexibles.' }, { plan: '105 · P2024', mod: 'Virtual', just: '' }], exc: null, env: null, dev: '', proy: null, hist: [['23 mar 2027', 'Borrador creado por Andrés Ruiz.']] }
   ];
   function codigo(asigs, lista) {
@@ -250,13 +250,14 @@
   function rot(s) { return s.items.join(' · '); }
   (function () {
     var hechas = [];
-    SOL.forEach(function (x) { var k = codigo(x.asigs, hechas); x.items = k.items; x.id = k.cod; hechas.push(x); });
+    SOL.slice().reverse().forEach(function (x) { var k = codigo(x.asigs, hechas); x.items = k.items; x.id = k.cod; hechas.push(x); });
     SOL.forEach(function (x) { if (x.proy) { x.proy = x.id; } });
   }());
   var sel = SOL[0].id, tab = 'datos';
   function sol(id) { return SOL.filter(function (s) { return s.id === id; })[0]; }
+  function activa(c, salvo) { return SOL.filter(function (x) { return x !== salvo && x.est !== 'cancelada' && x.asigs.indexOf(c) >= 0; })[0]; }
   function nombres(s) { return s.asigs.map(function (c) { return c + ' ' + ASIG[c][0]; }).join(' · '); }
-  function estS(x) { return x === 'borrador' ? E.borrador : x === 'enviada' ? est('sy-atencion', 'fa-paper-plane', 'Enviada') : x === 'admitida' ? est('sy-avance', 'fa-circle-check', 'Admitida') : est('sy-atencion', 'fa-circle-left', 'Devuelta'); }
+  function estS(x) { return x === 'borrador' ? E.borrador : x === 'enviada' ? est('sy-atencion', 'fa-paper-plane', 'Enviada') : x === 'admitida' ? est('sy-avance', 'fa-circle-check', 'Admitida') : x === 'cancelada' ? est('sy-inactivo', 'fa-circle-xmark', 'Cancelada') : est('sy-atencion', 'fa-circle-left', 'Devuelta'); }
 
   /* ---------- permisos ---------- */
   function acc(s) {
@@ -327,6 +328,8 @@
       if (!cods.length) { return er('Elija al menos una asignatura.'); }
       var u = q === 'r104' ? '104' : '101', fuera = cods.filter(function (c) { return ASIG[c][1] !== u; })[0];
       if (fuera) { return er(agr ? 'La asignatura ' + fuera + ' es de la unidad ' + ASIG[fuera][1] + ': una solicitud agrupada solo reúne asignaturas de su unidad propietaria.' : 'La asignatura ' + fuera + ' pertenece a la unidad ' + ASIG[fuera][1] + '. Solo su responsable académico la solicita; usted, como programa receptor, no.'); }
+      var yaa = cods.map(function (c) { return activa(c); }).filter(Boolean)[0];
+      if (yaa) { $('#n-err').innerHTML = 'La asignatura ya tiene una solicitud activa (<b>' + rot(yaa) + '</b>). Solo puede haber una por asignatura y versión de la carta: <a href="#solicitud" id="n-ret">retome la existente</a> o cancélela para abrir otra.'; $('#n-err').hidden = false; $('#n-ret').addEventListener('click', function () { sel = yaa.id; tab = 'datos'; $('#m-cancelar').click(); }); return false; }
       var kk = codigo(cods, SOL), id = kk.cod;
       SOL.unshift({ id: id, items: kk.items, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
       sel = id; tab = 'datos'; toast('Borrador ' + kk.items.join(' · ') + ' creado con los datos precargados. Si faltan datos se guarda igual y la lista de chequeo los marca.'); location.hash = '#solicitud';
@@ -344,13 +347,14 @@
     var c = chk(s), ok = c.every(function (x) { return x.ok; }), faltan = c.filter(function (x) { return !x.ok; }).length;
     var T = [['datos', 'Datos', 'fa-pen-to-square'], ['contextos', 'Contextos de uso', 'fa-circle-dot'], ['lista', 'Lista de chequeo' + (faltan ? ' (' + faltan + ')' : ''), 'fa-square-check'], ['paquete', 'Paquete', 'fa-copy'], ['historial', 'Historial', 'fa-clock']];
     h += '<ul class="sy-tabs mb-4" role="tablist">' + T.map(function (t) { return '<li><a href="#" data-t="' + t[0] + '" class="' + (tab === t[0] ? 'active' : '') + '" role="tab"><i class="fa-regular ' + t[2] + '"></i>' + t[1] + '</a></li>'; }).join('') + '</ul><div id="pest"></div>';
-    h += '<div class="d-flex flex-wrap gap-2 justify-content-end mt-4">' + (a.edita ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-enviar"' + (ok || s.exc ? '' : ' disabled') + '><i class="fa-regular fa-paper-plane me-1"></i>Enviar a CREA</button>' : '') + (a.exc ? '<button type="button" class="btn btn-outline-secondary" id="b-exc"><i class="fa-regular fa-circle-check me-1"></i>Conceder excepción</button>' : '') + (a.crea ? '<button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button><button type="button" class="btn btn-primary sy-btn-principal" id="b-adm"><i class="fa-regular fa-circle-check me-1"></i>Admitir</button>' : '') + '</div>' + (a.edita && !ok && !s.exc ? '<div class="sy-meta text-end mt-1">Enviar se habilita cuando la lista de chequeo cumple todos los criterios.</div>' : '');
+    h += '<div class="d-flex flex-wrap gap-2 justify-content-end mt-4">' + (a.edita ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-enviar"' + (ok || s.exc ? '' : ' disabled') + '><i class="fa-regular fa-paper-plane me-1"></i>Enviar a CREA</button>' : '') + (a.edita ? '<button type="button" class="btn btn-outline-secondary" id="b-can"><i class="fa-regular fa-circle-xmark me-1"></i>Cancelar solicitud</button>' : '') + (a.exc ? '<button type="button" class="btn btn-outline-secondary" id="b-exc"><i class="fa-regular fa-circle-check me-1"></i>Conceder excepción</button>' : '') + (a.crea ? '<button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button><button type="button" class="btn btn-primary sy-btn-principal" id="b-adm"><i class="fa-regular fa-circle-check me-1"></i>Admitir</button>' : '') + '</div>' + (a.edita && !ok && !s.exc ? '<div class="sy-meta text-end mt-1">Enviar se habilita cuando la lista de chequeo cumple todos los criterios.</div>' : '');
     $('#sy-contenido').innerHTML = h;
     $$('.sy-tabs a').forEach(function (x) { x.addEventListener('click', function (e) { e.preventDefault(); tab = x.dataset.t; solicitud(); }); });
     pestana(s, a, c);
     if ($('#b-enviar')) { $('#b-enviar').addEventListener('click', function () { enviar(s); }); }
     if ($('#b-exc')) { $('#b-exc').addEventListener('click', function () { excepcion(s, c); }); }
     if ($('#b-adm')) { $('#b-adm').addEventListener('click', function () { admitir(s); }); }
+    if ($('#b-can')) { $('#b-can').addEventListener('click', function () { cancelar(s); }); }
     if ($('#b-dev')) { $('#b-dev').addEventListener('click', function () { devolver(s); }); }
   }
   function pestana(s, a, c) {
@@ -420,6 +424,13 @@
     if (inc.length) { toast('Complete la verificación de suficiencia, alcance y viabilidad antes de admitir.'); return; }
     modal('Admitir ' + rot(s), '<p>Se registra como fecha de recepción completa el instante del envío que se admite (<b>' + s.env + '</b>), se emite el evento de solicitud admitida y se entrega a Virtualización, que ordena su cola por llegada.</p><p class="sy-meta mb-0">En el MVP la entrega la recibe el proveedor simulado.</p>', 'Admitir', function () {
       s.est = 'admitida'; s.rec = s.env; s.hist.unshift([ahora(), 'Admitida por ' + actor() + '. Recepción completa: ' + s.env + '. Entregada a Virtualización (simulado).']); toast(rot(s) + ' admitida y entregada a Virtualización; el responsable recibe el aviso.'); solicitud();
+    });
+  }
+  function cancelar(s) {
+    modal('Cancelar ' + rot(s), '<p>La solicitud queda cancelada y conserva su historial. Libera la asignatura para abrir otra solicitud, que llevará un consecutivo (por ejemplo 10106B-2).</p><label class="etq" for="x-m2">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="x-m2" class="form-control" rows="2"></textarea><div class="text-danger small mt-1" id="x-e2" hidden>El motivo es obligatorio.</div>', 'Cancelar solicitud', function () {
+      var m = $('#x-m2').value.trim();
+      if (!m) { $('#x-e2').hidden = false; return false; }
+      s.est = 'cancelada'; s.hist.unshift([ahora(), 'Cancelada por ' + actor() + ': ' + m]); toast(rot(s) + ' cancelada; el historial se conserva.'); solicitud();
     });
   }
   function devolver(s) {

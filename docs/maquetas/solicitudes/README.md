@@ -4,6 +4,7 @@ Prototipo HTML (`prototipo.html`) con datos ficticios. Cubre HU-SOL-01 a 12.
 
 Qué muestra:
 
+- Una sola solicitud activa por asignatura y versión de la carta (decisión de Alejandro, 28 nov 2026): «Nueva solicitud» se bloquea y remite a retomar la existente; para abrir otra hay que cancelar la anterior con motivo (el historial se conserva) y la nueva lleva consecutivo. Rige también para las agrupadas.
 - Código de proyecto en CREA por ítem (D-062): código de la asignatura más la letra de su versión curricular (10401B), con consecutivo si repite (10401B-2, Q-59, pendiente de confirmar). La solicitud agrupada no tiene código único: cada asignatura conserva el suyo. Campo `request_item.code`.
 - Columna «Requisitos» con barra de progreso de la lista de chequeo (naranja mientras falten, teal al cumplir todo).
 - Lista de solicitudes de la unidad, con «Nueva solicitud» y «Solicitud agrupada» (solo asignaturas de la misma unidad).
