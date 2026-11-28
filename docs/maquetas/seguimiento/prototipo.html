@@ -288,7 +288,7 @@
     if (p) {
       estC = estP(p); av = avance(p);
       cola = proveedor() ? (p.cola ? 'Posición ' + p.cola : p.pct === 100 ? 'Finalizada' : 'Atendiendo') : nd();
-      comp = proveedor() ? '<span class="text-nowrap">' + p.comp + '</span>' + (p.tarde ? ' <span style="color:#F39200" title="La entrega comprometida es posterior a la entrega requerida (' + p.req + ')"><i class="fa-regular fa-flag"></i></span>' : '') : nd();
+      comp = proveedor() ? '<span class="text-nowrap">' + p.comp + '</span>' + (p.tarde ? ' <span style="color:#F39200" title="La entrega comprometida es posterior a la entrega requerida (' + p.req + ')"><i class="fa-regular fa-clock"></i></span>' : ' <span style="color:#2E7D4F" title="La entrega comprometida cumple la entrega requerida (' + p.req + ')"><i class="fa-regular fa-flag"></i></span>') : nd();
       rev = p.revs.proy;
     } else if (et === 0) { estC = '<span class="sy-meta">Solicitud en borrador</span>'; }
     else if (et === 1) { estC = '<span class="sy-meta">Solicitud enviada</span>'; }
