@@ -207,7 +207,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque SEG · Seguimiento
 
-### Q-21 · Complementaciones en el MVP sin Virtualización
+### Q-21 · Complementaciones en el MVP sin Virtualización — **Cerrada por D-033**
 - **Actor:** Recepción CREA; responsable académico.
 - **Pregunta:** con estados simulados (D-003), ¿se incluyen en el MVP las solicitudes de complementación académica?
 - **Propuesta recomendada:** sí, registradas manualmente por un usuario con capacidad CREA y rotuladas como simuladas, para ejercitar el flujo de nueva revisión y adopción explícita (RN-SEG-21).

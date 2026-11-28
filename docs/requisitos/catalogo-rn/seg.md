@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/seg.md` (23 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 23 RN · vigente 16 · ajustada 5 · fusionada 2 · descartada 0 · por decidir 0.
+**Conteo:** 23 RN · vigente 15 · ajustada 6 · fusionada 2 · descartada 0 · por decidir 0.
 
 Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulados** y no incluye aceptación final real; el contrato de estados con Virtualización está pendiente (P-11, D-004).
 
@@ -27,7 +27,7 @@ Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulad
 | RN-SEG-17 | vigente | Se conserva el historial de proyectos y sus bases curriculares. | — |
 | RN-SEG-18 | ajustada por D-003 | Si no se puede consultar el estado real del proyecto, se muestra como "no disponible", sin inventar ni inferir avance; en el MVP los estados simulados se rotulan como simulados y nunca se presentan como reales. | D-003. CA-16. |
 | RN-SEG-19 | vigente | Seguimiento muestra la posición o estado de cola de las solicitudes autorizadas sin divulgar información de otras unidades fuera de ámbito. | Recepción CREA tiene lectura transversal por D-002 (no es contradicción: capacidad distinta). D-012: los planes receptores ven en lectura el estado y el porcentaje de avance de las asignaturas comunes que incorporan; falta redactar esa RN. |
-| RN-SEG-20 | vigente | La solicitud de complementación académica que emite Virtualización identifica elemento, motivo, responsable, estado y versión; el responsable académico la atiende o habilita temporalmente a un colaborador. | Cómo se ejercita en el MVP sin Virtualización: Q-21. |
+| RN-SEG-20 | ajustada por D-033 | La solicitud de complementación académica que emite Virtualización identifica elemento, motivo, responsable, estado y versión; el responsable académico la atiende o habilita temporalmente a un colaborador. | D-033: se tramita en Virtualización; en el MVP se simula como bloqueo visible en Seguimiento. |
 | RN-SEG-21 | vigente | Un complemento sustantivo aprobado genera nueva revisión de carta o nueva entrega según corresponda; el proyecto adopta explícitamente el paquete actualizado y conserva la base anterior. | CA-15. |
 | RN-SEG-22 | vigente | Una decisión de mediación que no cambia el currículo pertenece a Virtualización y no obliga a actualizar la carta. | — |
 | RN-SEG-23 | vigente | Los hallazgos posteriores a la entrega se registran como antecedentes de mejora o rediseño; la analítica de aprendizaje avanzada queda fuera de la primera versión. | — |
