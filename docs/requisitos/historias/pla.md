@@ -448,7 +448,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 | Prioridad | Debe |
 | Tipo | Funcional |
 | RN | RN-PLA-17, RN-PLA-18, RN-PLA-24, RN-PLA-27, RN-PLA-30 |
-| Decisiones | D-022, D-003, D-012, D-002, D-031, D-056 |
+| Decisiones | D-022, D-003, D-012, D-002, D-031, D-056, D-057 |
 | Depende de | HU-PLA-07, HU-PLA-09, HU-SEG (estados simulados), HU-CAR, HU-INS |
 
 **Precondiciones:** plan con participaciones. En el MVP los estados de virtualización son simulados (D-003). Qué cuenta como «virtualizado»: QN-PLA-12.
@@ -466,7 +466,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-14.5** · Dado que Virtualización no responde, cuando se consulta el plan, entonces el estado de virtualización se muestra «no disponible» y la vista de preparación sigue funcionando.
 - **CA-PLA-14.6** · (revisión explícita) Dada la vista del plan, cuando se revisa, entonces no existe ninguna acción de asignar prioridad ni reservar turno de virtualización (RN-PLA-27, D-031).
 - **CA-PLA-14.7** · (negativo de ámbito) Dado un supervisor académico del programa 102, cuando abre por enlace directo un plan de 101, entonces recibe denegación; y dado un usuario con capacidad de Recepción CREA, cuando lo abre, entonces lo ve en lectura incluidos borradores (D-002).
-- **CA-PLA-14.8** · (D-056) Dada la lista del plan, cuando se consulta, entonces cada asignatura aparece en una sola fila con su código de asignatura y su Código SUI en columnas separadas, junto con nivel, carácter, preparación y virtualización; el Código SUI no se usa para agrupar ni para calcular indicadores.
+- **CA-PLA-14.8** · (D-056) Dada la lista del plan, cuando se consulta, entonces cada asignatura aparece en una sola fila con su código de asignatura y su Código SUI en columnas separadas, junto con tipo de curso, carácter (obligatorio o electivo), nivel, preparación y virtualización, y los niveles se distinguen como bloques separados; el Código SUI no se usa para agrupar ni para calcular indicadores.
 
 **Pruebas:** PHPUnit `plan_indicators_test` · Behat `@local_syllabus @pla`
 
