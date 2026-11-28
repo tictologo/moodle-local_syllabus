@@ -1,0 +1,814 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/syllabus/db" VERSION="20261128" COMMENT="XMLDB file for Moodle local/syllabus (borrador de diseño, fase 3)"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="local_syllabus_catalog_item" COMMENT="Elemento de un catálogo institucional simple.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="catalogtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Código estable del elemento."/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre visible."/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Descripción."/>
+        <FIELD NAME="derivedlevel" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programtype: undergrad o postgrad (D-037)."/>
+        <FIELD NAME="sourcedoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Documento institucional de origen (D-023)."/>
+        <FIELD NAME="verification" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 sin verificar, 1 verificada, 2 con observaciones (Q-44)."/>
+        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activo, 0 archivado."/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Orden."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="catalogtype-code" UNIQUE="true" FIELDS="catalogtype, code"/>
+        <INDEX NAME="catalogtype-status" UNIQUE="false" FIELDS="catalogtype, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_outcome" COMMENT="Identidad de un resultado de aprendizaje: RAI institucional o RAP de un programa.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="rai o rap."/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Programa dueño del RAP; 0 en RAI."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Código estable."/>
+        <FIELD NAME="currentrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión aprobada vigente; 0 si no hay."/>
+        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activo, 0 archivado."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="currentrevid" TYPE="foreign" FIELDS="currentrevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="kind-unitid-code" UNIQUE="true" FIELDS="kind, unitid, code"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_outcome_rev" COMMENT="Revisión inmutable de un RAI o RAP una vez aprobada.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="outcomeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Resultado."/>
+        <FIELD NAME="revnum" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Número de revisión."/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Enunciado."/>
+        <FIELD NAME="sourcedoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Documento curricular citado (D-023, Q-45)."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir (ADR-005)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="outcomeid" TYPE="foreign" FIELDS="outcomeid" REFTABLE="local_syllabus_outcome" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="outcomeid-revnum" UNIQUE="true" FIELDS="outcomeid, revnum"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_outcome_link" COMMENT="Correspondencia RAI-RAP fijada en la revisión del RAP.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="raprevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del RAP."/>
+        <FIELD NAME="rairevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del RAI."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="raprevid" TYPE="foreign" FIELDS="raprevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+        <KEY NAME="rairevid" TYPE="foreign" FIELDS="rairevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="raprevid-rairevid" UNIQUE="true" FIELDS="raprevid, rairevid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_unit" COMMENT="Unidad: programa académico, departamento o programa de educación continua (D-042).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unittype" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="program, department, continuing."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="Código de unidad de 3 dígitos desde 101 (D-018, Q-43)."/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre oficial."/>
+        <FIELD NAME="academicunitid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Facultad o unidad académica (catálogo)."/>
+        <FIELD NAME="lastsubjectseq" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último consecutivo de asignatura usado (máx. 99)."/>
+        <FIELD NAME="snies" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa. Único entre programas, validado en servicio (D-022)."/>
+        <FIELD NAME="programtypeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo programa: tipo de programa académico (D-037)."/>
+        <FIELD NAME="adminplaceid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo programa: sede administrativa."/>
+        <FIELD NAME="graduateprofile" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: perfil de egreso."/>
+        <FIELD NAME="purpose" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: propósito formativo."/>
+        <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: documento curricular de referencia."/>
+        <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento docente (D-044 a)."/>
+        <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a)."/>
+        <FIELD NAME="continuingcategoryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo educación continua: categoría parametrizable (Q-54 a, D-047)."/>
+        <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa de educación continua registra solo horas totales (Q-54 b)."/>
+        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activa, 0 archivada."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="academicunitid" TYPE="foreign" FIELDS="academicunitid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="programtypeid" TYPE="foreign" FIELDS="programtypeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="adminplaceid" TYPE="foreign" FIELDS="adminplaceid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="continuingcategoryid" TYPE="foreign" FIELDS="continuingcategoryid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="code" UNIQUE="true" FIELDS="code"/>
+        <INDEX NAME="unittype-status" UNIQUE="false" FIELDS="unittype, status"/>
+        <INDEX NAME="snies" UNIQUE="false" FIELDS="snies"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_unit_offer" COMMENT="Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa."/>
+        <FIELD NAME="modalityid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Modalidad (catálogo)."/>
+        <FIELD NAME="placeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Lugar de desarrollo; 0 si la modalidad no identifica lugar (art. 2.5.3.2.2.7)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="modalityid" TYPE="foreign" FIELDS="modalityid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="placeid" TYPE="foreign" FIELDS="placeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="unitid-modalityid-placeid" UNIQUE="true" FIELDS="unitid, modalityid, placeid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_registration" COMMENT="Registro calificado de un programa, como referencia.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa."/>
+        <FIELD NAME="resolution" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Número del acto administrativo."/>
+        <FIELD NAME="resolutiondate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha de ejecutoria."/>
+        <FIELD NAME="expirydate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha de vencimiento (7 años, art. 2.5.3.2.2.2)."/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observaciones."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="expirydate" UNIQUE="false" FIELDS="expirydate"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_subject" COMMENT="Identidad de una asignatura (código de 5 dígitos, D-010).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad propietaria."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="5" NOTNULL="true" SEQUENCE="false" COMMENT="Código de unidad + consecutivo (RN-PLA-19)."/>
+        <FIELD NAME="institutionalcode" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Código del sistema académico."/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre."/>
+        <FIELD NAME="coursetypeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Tipo de curso (RN-PLA-28)."/>
+        <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos; nulo solo en educación continua sin créditos."/>
+        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de acompañamiento docente."/>
+        <FIELD NAME="hoursindep" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de trabajo independiente."/>
+        <FIELD NAME="totalhours" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas totales cuando no hay créditos (Q-54 b)."/>
+        <FIELD NAME="originsubjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura de procedencia, solo referencia (D-011, Q-39)."/>
+        <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activa, 0 archivada (RN-PLA-16)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="coursetypeid" TYPE="foreign" FIELDS="coursetypeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="originsubjectid" TYPE="foreign" FIELDS="originsubjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="code" UNIQUE="true" FIELDS="code"/>
+        <INDEX NAME="unitid-status" UNIQUE="false" FIELDS="unitid, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_subject_request" COMMENT="Solicitud de un programa a un departamento por una asignatura nueva.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requnitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa solicitante."/>
+        <FIELD NAME="depunitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Departamento que atiende."/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Motivo."/>
+        <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos deseados."/>
+        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento deseadas."/>
+        <FIELD NAME="hoursindep" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas independientes deseadas."/>
+        <FIELD NAME="purposes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Propósitos deseados."/>
+        <FIELD NAME="originsubjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura de procedencia opcional."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, sent, attended, rejected."/>
+        <FIELD NAME="resultsubjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura creada al atender."/>
+        <FIELD NAME="response" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo del rechazo o nota de atención."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requnitid" TYPE="foreign" FIELDS="requnitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="depunitid" TYPE="foreign" FIELDS="depunitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="originsubjectid" TYPE="foreign" FIELDS="originsubjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="resultsubjectid" TYPE="foreign" FIELDS="resultsubjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="depunitid-status" UNIQUE="false" FIELDS="depunitid, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_plan" COMMENT="Identidad de un plan de estudios de un programa.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa (no departamento)."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Código único en el programa."/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Denominación."/>
+        <FIELD NAME="actref" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Acto o documento institucional que lo respalda."/>
+        <FIELD NAME="structureid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Estructura (semestres, niveles…)."/>
+        <FIELD NAME="levels" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Número de niveles."/>
+        <FIELD NAME="classification" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="current" SEQUENCE="false" COMMENT="current (vigente), transition, historic (D-020)."/>
+        <FIELD NAME="verification" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 sin verificar, 1 verificada, 2 con observaciones (Q-38)."/>
+        <FIELD NAME="verificationnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observación del gestor curricular."/>
+        <FIELD NAME="currentrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión aprobada vigente."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="structureid" TYPE="foreign" FIELDS="structureid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="currentrevid" TYPE="foreign" FIELDS="currentrevid" REFTABLE="local_syllabus_plan_rev" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="unitid-code" UNIQUE="true" FIELDS="unitid, code"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_plan_rev" COMMENT="Revisión del plan: estructura que se aprueba con PDF (Q-38).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Plan."/>
+        <FIELD NAME="revnum" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Número de revisión."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
+        <FIELD NAME="totalcredits" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Total de créditos al aprobar (A2, D-044 b)."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista de edición."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_syllabus_plan" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="planid-revnum" UNIQUE="true" FIELDS="planid, revnum"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_participation" COMMENT="Vínculo estable plan ↔ asignatura, con la revisión de carta adoptada.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Plan."/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura (propia o común)."/>
+        <FIELD NAME="adoptedrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de carta adoptada; 0 sin carta vigente."/>
+        <FIELD NAME="timeadopted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de la última adopción."/>
+        <FIELD NAME="adoptedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Quién adoptó."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_syllabus_plan" REFFIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="adoptedrevid" TYPE="foreign" FIELDS="adoptedrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="adoptedby" TYPE="foreign" FIELDS="adoptedby" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="planid-subjectid" UNIQUE="true" FIELDS="planid, subjectid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_plan_entry" COMMENT="Estructura de una revisión del plan: nivel y carácter de cada participación.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="planrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del plan."/>
+        <FIELD NAME="participationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Participación."/>
+        <FIELD NAME="planlevel" TYPE="int" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="Nivel dentro de la estructura («level» es palabra reservada en Oracle)."/>
+        <FIELD NAME="mandatory" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 obligatorio, 0 electivo."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="planrevid" TYPE="foreign" FIELDS="planrevid" REFTABLE="local_syllabus_plan_rev" REFFIELDS="id"/>
+        <KEY NAME="participationid" TYPE="foreign" FIELDS="participationid" REFTABLE="local_syllabus_participation" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="planrevid-participationid" UNIQUE="true" FIELDS="planrevid, participationid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_plan_requisite" COMMENT="Prerrequisito o correquisito dentro de una revisión del plan.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="planrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del plan."/>
+        <FIELD NAME="participationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura que exige."/>
+        <FIELD NAME="requiredid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura exigida."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="pre o co."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="planrevid" TYPE="foreign" FIELDS="planrevid" REFTABLE="local_syllabus_plan_rev" REFFIELDS="id"/>
+        <KEY NAME="participationid" TYPE="foreign" FIELDS="participationid" REFTABLE="local_syllabus_participation" REFFIELDS="id"/>
+        <KEY NAME="requiredid" TYPE="foreign" FIELDS="requiredid" REFTABLE="local_syllabus_participation" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="planrevid-participationid-requiredid-kind" UNIQUE="true" FIELDS="planrevid, participationid, requiredid, kind"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_contribution" COMMENT="Relación objetivo → RAP del plan receptor sobre la revisión adoptada.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="participationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Participación receptora."/>
+        <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión de carta sobre la que se confirma."/>
+        <FIELD NAME="objectiveid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Objetivo de esa revisión."/>
+        <FIELD NAME="raprevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del RAP del programa receptor."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="proposed" SEQUENCE="false" COMMENT="proposed, confirmed, review."/>
+        <FIELD NAME="confirmedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Quién confirmó."/>
+        <FIELD NAME="timeconfirmed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Cuándo."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="participationid" TYPE="foreign" FIELDS="participationid" REFTABLE="local_syllabus_participation" REFFIELDS="id"/>
+        <KEY NAME="syllabusrevid" TYPE="foreign" FIELDS="syllabusrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="objectiveid" TYPE="foreign" FIELDS="objectiveid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+        <KEY NAME="raprevid" TYPE="foreign" FIELDS="raprevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+        <KEY NAME="confirmedby" TYPE="foreign" FIELDS="confirmedby" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="participationid-syllabusrevid-objectiveid-raprevid" UNIQUE="true" FIELDS="participationid, syllabusrevid, objectiveid, raprevid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_syllabus" COMMENT="Identidad de la carta descriptiva de una asignatura.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura."/>
+        <FIELD NAME="currentrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión vigente."/>
+        <FIELD NAME="copiedfromrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Procedencia al duplicar (D-026)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign-unique" FIELDS="subjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="currentrevid" TYPE="foreign" FIELDS="currentrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="copiedfromrevid" TYPE="foreign" FIELDS="copiedfromrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_syllabus_syllabus_rev" COMMENT="Revisión de una carta: versión curricular (letra) y revisión (número).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="syllabusid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Carta."/>
+        <FIELD NAME="letter" TYPE="char" LENGTH="2" NOTNULL="true" SEQUENCE="false" COMMENT="Versión curricular A–Z, AA… (D-018); provisional hasta aprobar."/>
+        <FIELD NAME="revnum" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Revisión interna."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, current, historic."/>
+        <FIELD NAME="classification" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="initial" SEQUENCE="false" COMMENT="initial, formal, substantive (RN-CAR-53)."/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la nueva revisión."/>
+        <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Apartado de justificación."/>
+        <FIELD NAME="methodology" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Metodología."/>
+        <FIELD NAME="specialconditions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Condiciones especiales."/>
+        <FIELD NAME="evalhorizon" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Horizonte metodológico de evaluación (HU-EVA-01)."/>
+        <FIELD NAME="baserevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de la que se copió."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="hashversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión de la serialización canónica."/>
+        <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
+        <FIELD NAME="timeapproved" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de aprobación."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="syllabusid" TYPE="foreign" FIELDS="syllabusid" REFTABLE="local_syllabus_syllabus" REFFIELDS="id"/>
+        <KEY NAME="baserevid" TYPE="foreign" FIELDS="baserevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="syllabusid-letter-revnum" UNIQUE="true" FIELDS="syllabusid, letter, revnum"/>
+        <INDEX NAME="syllabusid-status" UNIQUE="false" FIELDS="syllabusid, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_syllabus_item" COMMENT="Componente tipado de una revisión: objetivo, competencia, temática, fuente o estrategia.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="revid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="objective, competence, topic, source, strategy."/>
+        <FIELD NAME="logicalkey" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="UUID estable entre revisiones."/>
+        <FIELD NAME="parentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Temática padre; 0 en la raíz."/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Orden entre hermanos."/>
+        <FIELD NAME="essential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Objetivos: 1 esencial, 0 complementario."/>
+        <FIELD NAME="title" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Enunciado corto o título."/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Texto largo o cita bibliográfica."/>
+        <FIELD NAME="catalogitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Estrategia de evaluación del catálogo."/>
+        <FIELD NAME="url" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Localizador de la fuente."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="revid" TYPE="foreign" FIELDS="revid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="parentid" TYPE="foreign" FIELDS="parentid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+        <KEY NAME="catalogitemid" TYPE="foreign" FIELDS="catalogitemid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="revid-logicalkey" UNIQUE="true" FIELDS="revid, logicalkey"/>
+        <INDEX NAME="revid-kind" UNIQUE="false" FIELDS="revid, kind"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_syllabus_rel" COMMENT="Relación entre componentes de la misma revisión o con un RAI/RAP.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="revid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="topic_objective, objective_competence, strategy_objective, strategy_topic, source_topic, item_outcome."/>
+        <FIELD NAME="fromitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Componente de origen."/>
+        <FIELD NAME="toitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Componente de destino; 0 si apunta a un resultado."/>
+        <FIELD NAME="outcomerevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="RAI o RAP fijado; 0 si no aplica."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="revid" TYPE="foreign" FIELDS="revid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="fromitemid" TYPE="foreign" FIELDS="fromitemid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+        <KEY NAME="toitemid" TYPE="foreign" FIELDS="toitemid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+        <KEY NAME="outcomerevid" TYPE="foreign" FIELDS="outcomerevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="fromitemid-toitemid-outcomerevid-kind" UNIQUE="true" FIELDS="fromitemid, toitemid, outcomerevid, kind"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_delivery" COMMENT="Entrega de insumos ligada a una revisión exacta de carta y a un alcance.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura."/>
+        <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión de carta."/>
+        <FIELD NAME="scope" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="full" SEQUENCE="false" COMMENT="full (integral) o partial."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
+        <FIELD NAME="originid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega de origen (migración D-013 o modificación de una aprobada)."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="syllabusrevid" TYPE="foreign" FIELDS="syllabusrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="originid" TYPE="foreign" FIELDS="originid" REFTABLE="local_syllabus_delivery" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="subjectid-status" UNIQUE="false" FIELDS="subjectid, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_delivery_topic" COMMENT="Desarrollo de una temática final dentro de la entrega (tres secciones).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Entrega."/>
+        <FIELD NAME="topicid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Temática final de la revisión."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, inprogress, developed."/>
+        <FIELD NAME="guidingquestion" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Pregunta orientadora."/>
+        <FIELD NAME="development" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Desarrollo disciplinar (editor; área topicdev)."/>
+        <FIELD NAME="contextualization" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Contextualización."/>
+        <FIELD NAME="example" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Ejemplificación."/>
+        <FIELD NAME="application" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Ejercicio o aplicación."/>
+        <FIELD NAME="absencejustif" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación sin ejemplo ni aplicación (Q-49)."/>
+        <FIELD NAME="textformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de texto de Moodle."/>
+        <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="deliveryid" TYPE="foreign" FIELDS="deliveryid" REFTABLE="local_syllabus_delivery" REFFIELDS="id"/>
+        <KEY NAME="topicid" TYPE="foreign" FIELDS="topicid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="deliveryid-topicid" UNIQUE="true" FIELDS="deliveryid, topicid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_resource" COMMENT="Recurso complementario de una entrega.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Entrega."/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre."/>
+        <FIELD NAME="typeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Tipología (catálogo)."/>
+        <FIELD NAME="url" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Enlace, si no es archivo."/>
+        <FIELD NAME="authorship" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Autoría o procedencia."/>
+        <FIELD NAME="usecondition" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="own, open, institutional, authorized, readonly, pending."/>
+        <FIELD NAME="intention" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Intención pedagógica."/>
+        <FIELD NAME="guidance" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Orientaciones de uso."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="deliveryid" TYPE="foreign" FIELDS="deliveryid" REFTABLE="local_syllabus_delivery" REFFIELDS="id"/>
+        <KEY NAME="typeid" TYPE="foreign" FIELDS="typeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_syllabus_resource_topic" COMMENT="Asociación de un recurso con temáticas de la entrega.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="resourceid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Recurso."/>
+        <FIELD NAME="deliverytopicid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Temática de la entrega."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="resourceid" TYPE="foreign" FIELDS="resourceid" REFTABLE="local_syllabus_resource" REFFIELDS="id"/>
+        <KEY NAME="deliverytopicid" TYPE="foreign" FIELDS="deliverytopicid" REFTABLE="local_syllabus_delivery_topic" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="resourceid-deliverytopicid" UNIQUE="true" FIELDS="resourceid, deliverytopicid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_source_use" COMMENT="Fuente de la carta usada (o no pertinente) en una temática.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="deliverytopicid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Temática de la entrega."/>
+        <FIELD NAME="sourceid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fuente de la revisión."/>
+        <FIELD NAME="notpertinent" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si se señala como no pertinente."/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observación."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="deliverytopicid" TYPE="foreign" FIELDS="deliverytopicid" REFTABLE="local_syllabus_delivery_topic" REFFIELDS="id"/>
+        <KEY NAME="sourceid" TYPE="foreign" FIELDS="sourceid" REFTABLE="local_syllabus_syllabus_item" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="deliverytopicid-sourceid" UNIQUE="true" FIELDS="deliverytopicid, sourceid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_comment" COMMENT="Comentario sobre un registro (revisor disciplinar, observaciones de seguimiento).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="targettype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="delivery, deliverytopic, requestitem."/>
+        <FIELD NAME="targetid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Registro comentado."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Autor."/>
+        <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Texto."/>
+        <FIELD NAME="private" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si nunca se compartió (borrable por privacidad, Q-53)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="targettype-targetid" UNIQUE="false" FIELDS="targettype, targetid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_assignment" COMMENT="Asignación con usuario, rol, ámbito y vigencia.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Usuario Moodle activo."/>
+        <FIELD NAME="role" TYPE="char" LENGTH="15" NOTNULL="true" SEQUENCE="false" COMMENT="responsible, substitute, deanery, supervisor, syllabuscollab, inputcollab, reviewer."/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad del ámbito."/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura (colaboradores)."/>
+        <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega (revisor disciplinar)."/>
+        <FIELD NAME="principalid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignación del principal (suplencia, D-015)."/>
+        <FIELD NAME="timestart" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Inicio (inclusivo, America/Bogota)."/>
+        <FIELD NAME="timeend" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fin inclusivo; 0 = abierta (solo responsable, supervisor, decanatura)."/>
+        <FIELD NAME="timerevoked" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Retiro; 0 si no se retiró."/>
+        <FIELD NAME="revokedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Quién retiró."/>
+        <FIELD NAME="revokereason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo del retiro."/>
+        <FIELD NAME="createdby" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Quién asignó."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="deliveryid" TYPE="foreign" FIELDS="deliveryid" REFTABLE="local_syllabus_delivery" REFFIELDS="id"/>
+        <KEY NAME="principalid" TYPE="foreign" FIELDS="principalid" REFTABLE="local_syllabus_assignment" REFFIELDS="id"/>
+        <KEY NAME="revokedby" TYPE="foreign" FIELDS="revokedby" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="createdby" TYPE="foreign" FIELDS="createdby" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="userid-role" UNIQUE="false" FIELDS="userid, role"/>
+        <INDEX NAME="unitid-role" UNIQUE="false" FIELDS="unitid, role"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_decision" COMMENT="Remisión, retiro, devolución, aprobación o decisión de admisibilidad sobre un registro.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="targettype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="syllabusrev, planrev, delivery, outcomerev, request, requestitem, subjectrequest."/>
+        <FIELD NAME="targetid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Registro."/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad propietaria (consulta de alertas, Q-35)."/>
+        <FIELD NAME="action" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="submit, withdraw, return, approve, approvewarn, admit, reject, cancel, exception."/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Quién decide."/>
+        <FIELD NAME="capacity" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="principal, substitute, deanery, author, crea, techadmin."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella del contenido decidido."/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo u observaciones."/>
+        <FIELD NAME="warnings" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de advertencias acusadas (D-025)."/>
+        <FIELD NAME="classification" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="formal o substantive al aprobar cartas."/>
+        <FIELD NAME="selfapproval" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si quien aprueba es el autor (Q-51)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="actorid" TYPE="foreign" FIELDS="actorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="targettype-targetid" UNIQUE="false" FIELDS="targettype, targetid"/>
+        <INDEX NAME="unitid-action" UNIQUE="false" FIELDS="unitid, action"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_rubric_rating" COMMENT="Valoración de un criterio de la rúbrica de suficiencia en una decisión.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="decisionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Decisión sobre la entrega."/>
+        <FIELD NAME="criterion" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="coverage, rigor, coherence, intention, grounding."/>
+        <FIELD NAME="rating" TYPE="int" LENGTH="1" NOTNULL="true" SEQUENCE="false" COMMENT="2 suficiente, 1 parcial, 0 insuficiente."/>
+        <FIELD NAME="topics" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de temáticas afectadas (criterio crítico no suficiente)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="decisionid" TYPE="foreign" FIELDS="decisionid" REFTABLE="local_syllabus_decision" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="decisionid-criterion" UNIQUE="true" FIELDS="decisionid, criterion"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_request" COMMENT="Solicitud de virtualización de una unidad propietaria, individual o agrupada.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad propietaria."/>
+        <FIELD NAME="interventiontype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="full, redesign, support, partialupdate, technical, reuse (contratos §04)."/>
+        <FIELD NAME="grouped" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 agrupada (D-032)."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, sent, admitted, returned, cancelled."/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Descripción y alcance."/>
+        <FIELD NAME="population" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Población."/>
+        <FIELD NAME="duration" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Duración."/>
+        <FIELD NAME="requirements" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Requerimientos particulares."/>
+        <FIELD NAME="desireddate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha deseada de oferta."/>
+        <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último envío."/>
+        <FIELD NAME="timereceived" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Recepción completa; solo la escribe la admisión (D-031)."/>
+        <FIELD NAME="exceptionby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Administrador técnico que concedió la excepción (D-029)."/>
+        <FIELD NAME="exceptionreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la excepción."/>
+        <FIELD NAME="exceptioncriteria" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de criterios incumplidos cubiertos."/>
+        <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="exceptionby" TYPE="foreign" FIELDS="exceptionby" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="unitid-status" UNIQUE="false" FIELDS="unitid, status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_request_item" COMMENT="Asignatura dentro de una solicitud, con revisión y entrega fijadas.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requestid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Solicitud."/>
+        <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura de la misma unidad."/>
+        <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión fijada."/>
+        <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega aprobada fijada; 0 si el tipo no la exige."/>
+        <FIELD NAME="scope" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Alcance y componentes afectados."/>
+        <FIELD NAME="nonewinputs" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si se justifica no aportar insumos nuevos."/>
+        <FIELD NAME="nonewinputsjust" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación."/>
+        <FIELD NAME="noncurrentreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo para fijar una revisión no vigente (D-014)."/>
+        <FIELD NAME="checklist" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de la lista de chequeo al enviar."/>
+        <FIELD NAME="admissibility" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, admitted, returned (Q-42)."/>
+        <FIELD NAME="admissreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la devolución."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requestid" TYPE="foreign" FIELDS="requestid" REFTABLE="local_syllabus_request" REFFIELDS="id"/>
+        <KEY NAME="subjectid" TYPE="foreign" FIELDS="subjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
+        <KEY NAME="syllabusrevid" TYPE="foreign" FIELDS="syllabusrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="deliveryid" TYPE="foreign" FIELDS="deliveryid" REFTABLE="local_syllabus_delivery" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="requestid-subjectid" UNIQUE="true" FIELDS="requestid, subjectid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_request_context" COMMENT="Plan receptor registrado como contexto de uso.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requestitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ítem de la solicitud."/>
+        <FIELD NAME="participationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Participación en el plan."/>
+        <FIELD NAME="usemodalityid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Modalidad del contexto de uso."/>
+        <FIELD NAME="modalitywarning" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si la modalidad no está autorizada (D-030)."/>
+        <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación obligatoria si hay advertencia."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requestitemid" TYPE="foreign" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
+        <KEY NAME="participationid" TYPE="foreign" FIELDS="participationid" REFTABLE="local_syllabus_participation" REFFIELDS="id"/>
+        <KEY NAME="usemodalityid" TYPE="foreign" FIELDS="usemodalityid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="requestitemid-participationid" UNIQUE="true" FIELDS="requestitemid, participationid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_package" COMMENT="Versión del paquete académico fijado de un ítem de solicitud.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requestitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ítem."/>
+        <FIELD NAME="version" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión; sube con cada adopción explícita."/>
+        <FIELD NAME="schemaversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión del esquema del paquete."/>
+        <FIELD NAME="snapshot" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON de referencias y datos mutables fijados."/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Huella del paquete."/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la adopción (versión &gt; 1)."/>
+        <FIELD NAME="createdby" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Quién lo generó."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requestitemid" TYPE="foreign" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
+        <KEY NAME="createdby" TYPE="foreign" FIELDS="createdby" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="requestitemid-version" UNIQUE="true" FIELDS="requestitemid, version"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_sim_state" COMMENT="Estado simulado de un proyecto (solo MVP, D-003).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requestitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ítem admitido."/>
+        <FIELD NAME="state" TYPE="char" LENGTH="15" NOTNULL="true" DEFAULT="waiting" SEQUENCE="false" COMMENT="waiting, started, mediation, publication, validation, delivered."/>
+        <FIELD NAME="progress" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Porcentaje de avance."/>
+        <FIELD NAME="queueposition" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Posición en cola simulada."/>
+        <FIELD NAME="blocked" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 bloqueo por novedad académica (D-033)."/>
+        <FIELD NAME="novelty" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: elemento, revisión, motivo, responsable, estado."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requestitemid" TYPE="foreign-unique" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_syllabus_history" COMMENT="Historial inmutable de cambios y transiciones.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="entitytype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Tipo de entidad."/>
+        <FIELD NAME="entityid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Entidad."/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Unidad del ámbito."/>
+        <FIELD NAME="action" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Acción."/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Actor."/>
+        <FIELD NAME="capacity" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="Calidad del actor."/>
+        <FIELD NAME="oldhash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella anterior."/>
+        <FIELD NAME="newhash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella nueva."/>
+        <FIELD NAME="details" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON con el detalle."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="actorid" TYPE="foreign" FIELDS="actorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="entitytype-entityid" UNIQUE="false" FIELDS="entitytype, entityid"/>
+        <INDEX NAME="unitid-timecreated" UNIQUE="false" FIELDS="unitid, timecreated"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_reminder" COMMENT="Recordatorio ya enviado, para no repetirlo.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="assignmentend, assignmentstart, registration."/>
+        <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignación o registro calificado."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Destinatario."/>
+        <FIELD NAME="offsetdays" TYPE="int" LENGTH="5" NOTNULL="true" SEQUENCE="false" COMMENT="Antelación en días."/>
+        <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Envío."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="kind-itemid-userid-offsetdays" UNIQUE="true" FIELDS="kind, itemid, userid, offsetdays"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

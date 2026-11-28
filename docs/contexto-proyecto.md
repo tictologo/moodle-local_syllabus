@@ -2,7 +2,7 @@
 
 Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude Code, Codex, Antigravity). Claude mantiene además una memoria interna propia; lo que importa para el trabajo se refleja aquí. Si un dato de este archivo contradice `docs/requisitos/decisiones.md`, prevalece el registro de decisiones.
 
-Última sincronización: 2026-11-28 (historias de usuario, fase 2).
+Última sincronización: 2026-11-28 (diseño técnico, fase 3).
 
 ## Producto
 - **Syllabus** (`local_syllabus`), plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA.
@@ -19,6 +19,8 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 
 - Historias de usuario (fase 2) en `docs/requisitos/historias/`: 133 historias y 786 criterios Dado/cuando/entonces, con matriz `docs/requisitos/matriz-trazabilidad.md` (283 RN cubiertas) y cotejo normativo `docs/requisitos/cotejo-normativo-fase2.md`. Preguntas derivadas agrupadas en Q-35 a Q-54 (`preguntas.md`). **Puerta 2 aprobada el 2026-11-28**: Alejandro revisó las historias y aprobó todas las propuestas de Q-35 a Q-54 y de las alertas A1 a A7 (D-043). Siguiente: fase 3, maquetas y diseño técnico.
 
+- **Fase 3, diseño técnico (28 nov 2026, aprobado por Alejandro, D-046):** `docs/diseno/` con 15 ADR, modelo de 35 tablas (ERD, diccionario y borrador XMLDB generados desde `docs/diseno/xmldb/esquema.py`), capabilities y matriz de permisos, estados, servicios, API pública, eventos y hooks, contrato 1.0.0 con Virtualización, amenazas y compatibilidad 5.3 verificada en el código fuente (`docs/hoja-de-ruta-5.3.md`). Catálogo RN ampliado a 287 (RN-PLA-28, RN-PLA-29, RN-SEG-24, RN-EQU-29 por D-043). Decreto 1330/2019 verificado para A1, A2, A4 y A5; ajustes aprobados en D-044. Moodle 4.5 usa Bootstrap 4.6.2: la interfaz usa módulos JS de Moodle y no fija atributos `data-bs-*` ni `data-toggle` (D-045, ADR-012). Pendientes: verificación literal restante de A7, maquetas y dirección de dependencia con Virtualización (D-004).
+
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
 2. Ningún merge a `main` sin la batería oficial de Moodle (moodle-plugin-ci) en verde en toda la matriz 4.5 + 5.3: `docs/calidad/bateria-pruebas.md`. Moodle 5.3 exige PHP 8.3+, PostgreSQL 17 y MariaDB 11.4; el código debe seguir siendo compatible con PHP 8.1 por Moodle 4.5.
@@ -33,7 +35,7 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Propuesta técnica: integración por API PHP pública de Syllabus y eventos, sin lecturas directas de tablas.
 
 ## Decisiones de negocio vigentes
-Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
+Ver `docs/requisitos/decisiones.md` (D-001 a D-047). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.
 - CREA ve en lectura borradores y avance de todas las unidades.
 - El código de 5 dígitos es la identidad de la asignatura; no hay variantes: otra carta o creditaje = asignatura nueva (D-010, D-011). En áreas comunes lo oficial es del departamento; los receptores solo siguen en lectura el estado de virtualización (D-012).
@@ -45,7 +47,7 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
 - Solicitudes: solo con lista de chequeo completa, borrador permitido y excepción manual (D-029); advertencia por modalidad no autorizada (D-030); cola y priorización viven en Virtualización (D-031); agrupación solo dentro de la unidad (D-032); complementación simulada como bloqueo (D-033).
 - Operación: retiro de entregas (D-034); el DI solo ve sus proyectos (D-035); America/Bogota y recordatorios a 7 y 1 días (D-036).
 - Ampliaciones (28 nov 2026): el acta en PDF también se exige en correcciones formales (D-016); el gestor curricular registra la asignación cuando asume la decanatura (D-017); el tipo de curso es obligatorio y los prerrequisitos se eligen con buscador entre asignaturas existentes del plan (D-019); la alerta de aprobar con advertencias llega a la decanatura y al responsable académico del programa (D-025); la excepción manual la concede solo el administrador técnico (D-029). Ampliaciones de la fase 2 (Q-32 a Q-34): los planes de estudio también exigen PDF del acta o acto para aprobarse (D-016); el carácter obligatorio o electivo va en la participación de cada plan y el catálogo de tipo de curso no incluye «electivo» (D-019); la excepción manual notifica a Recepción CREA y marca el paquete (D-029).
-- Tipos de unidad (D-042, 28 nov 2026): programa académico formal, departamento académico y programa de formación no formal. SNIES, registro calificado, tipo de programa académico, modalidades, perfil de egreso, propósito formativo, documento curricular y RAP solo aplican al programa formal; los demás se crean sin ellos. Detalle en Q-54; alerta normativa A7.
+- Tipos de unidad (D-042, 28 nov 2026): programa académico formal, departamento académico y programa de educación continua. SNIES, registro calificado, tipo de programa académico, modalidades, perfil de egreso, propósito formativo, documento curricular y RAP solo aplican al programa formal; los demás se crean sin ellos. Detalle en Q-54; alerta normativa A7.
 - Datos: entregables y evidencias no se anonimizan ni seudonimizan, por instrucción jurídica (D-038). El MVP no importa cartas existentes (D-039). La cobertura de la evaluación hacia RAP se deriva de los objetivos (D-040).
 
 ## Diseño de interfaces

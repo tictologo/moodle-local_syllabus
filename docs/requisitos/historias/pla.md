@@ -51,7 +51,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-01.4** · (negativo de ámbito) Dado el departamento de Ciencias Básicas (104) *(ficticio)*, cuando su responsable académico invoca el servicio de creación de plan para la unidad 104, entonces el servidor lo rechaza porque un departamento no tiene planes de estudio.
 - **CA-PLA-01.5** · (negativo de permisos) Dado un colaborador de cartas, un colaborador de insumos o un supervisor académico del programa 101, cuando invoca la creación de un plan por la interfaz, por AJAX o por servicio web, entonces recibe denegación de permiso y no se crea ningún registro.
 - **CA-PLA-01.6** · (revisión explícita) Dado el alcance del MVP, cuando se revisa la interfaz de Planes de estudio, entonces no existe ninguna opción de importar planes existentes desde el consolidado institucional (D-039).
-- **CA-PLA-01.7** · (D-042, D-043) Dado un programa de formación no formal, cuando su responsable académico organiza sus cursos, entonces puede registrar un plan de estudios sin acto de registro calificado ni datos SNIES; la regla de 48 h por crédito (D-021) se aplica solo si el plan usa créditos.
+- **CA-PLA-01.7** · (D-042, D-043) Dado un programa de educación continua, cuando su responsable académico organiza sus cursos, entonces puede registrar un plan de estudios sin acto de registro calificado ni datos SNIES; la regla de 48 h por crédito (D-021) se aplica solo si el plan usa créditos.
 
 **Pruebas:** PHPUnit `plan_service_test` (nombre tentativo) · Behat `@local_syllabus @pla`
 

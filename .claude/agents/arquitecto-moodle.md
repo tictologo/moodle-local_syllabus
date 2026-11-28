@@ -24,6 +24,6 @@ Eres el arquitecto técnico de Syllabus (local_syllabus). Escribes la documentac
 - Autorización híbrida: capabilities Moodle para entrada + asignaciones internas para ámbito y vigencia, en un servicio central.
 - Claves lógicas estables, huella de contenido, transacciones y locks para aprobaciones y generación de códigos.
 - Virtualización consume Syllabus por API PHP pública y eventos; dependencia unidireccional.
-- Diseña para 5.3 desde el día 1: sintaxis PHP 8.1 compatible hasta 8.4, Bootstrap 5, Hooks API, sin rutas físicas (5.1+ usa `public/`), PostgreSQL 17 y MariaDB 11.4 (requisitos de 5.3).
+- Diseña para 5.3 desde el día 1: sintaxis PHP 8.1 compatible hasta 8.4, interfaz compatible con Bootstrap 4.6 y 5 (D-045), Hooks API, sin rutas físicas (5.1+ usa `public/`), PostgreSQL 17 y MariaDB 11.4 (requisitos de 5.3).
 - Normaliza lo suficiente; evita EAV y tablas innecesarias. Justifica cada tabla.
 - Si una decisión técnica tiene efecto normativo o de negocio, llévala a `docs/requisitos/decisiones.md` como Propuesta.

@@ -19,7 +19,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 | HU-PRO-13 | Asignar supervisores académicos de forma masiva | Gestor curricular | Debería |
 | HU-PRO-14 | Vincular una unidad con categorías Moodle | Gestor curricular | Podría (MVP) |
 | HU-PRO-15 | Alertar el vencimiento próximo del registro calificado | Gestor curricular, responsable académico | Podría (MVP) |
-| HU-PRO-16 | Registrar un programa de formación no formal | Gestor curricular | Debe |
+| HU-PRO-16 | Registrar un programa de educación continua | Gestor curricular | Debe |
 
 ---
 
@@ -473,32 +473,32 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 
 ---
 
-### HU-PRO-16 · Registrar un programa de formación no formal
+### HU-PRO-16 · Registrar un programa de educación continua
 
 | Campo | Valor |
 | --- | --- |
 | Actor | Gestor curricular |
-| Historia | Como gestor curricular, quiero registrar un programa de formación no formal (p. ej., educación continua o diplomados) sin SNIES ni datos de programa formal, para gestionar en Syllabus sus cursos, cartas e insumos y solicitar su virtualización a CREA. |
+| Historia | Como gestor curricular, quiero registrar un programa de educación continua (p. ej., una diplomatura o un curso corto) sin SNIES ni datos de programa formal, para gestionar en Syllabus sus cursos, cartas e insumos y solicitar su virtualización a CREA. |
 | Prioridad | Debe |
 | Tipo | Funcional |
 | RN | RN-PRO-01, RN-PRO-02, RN-PRO-03, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 |
 | Decisiones | D-042 |
 | Depende de | HU-PRO-03 |
 
-**Precondiciones:** el catálogo de tipos de unidad incluye «programa de formación no formal».
+**Precondiciones:** el catálogo de tipos de unidad incluye «programa de educación continua».
 
-**Flujo principal:** 1. El gestor elige «Nuevo programa de formación no formal». 2. Diligencia nombre, unidad académica y descripción. 3. Al guardar se asigna el código de unidad y el responsable académico se asigna como en cualquier unidad (HU-EQU-01).
+**Flujo principal:** 1. El gestor elige «Nuevo programa de educación continua». 2. Diligencia nombre, unidad académica y descripción. 3. Al guardar se asigna el código de unidad y el responsable académico se asigna como en cualquier unidad (HU-EQU-01).
 
 **Excepciones:** E1 Se envían SNIES, registro calificado, tipo de programa académico o RAP para esta unidad: el servidor los rechaza. E2 Qué datos y reglas propios aplican (planes, créditos y 48 h, referentes de la carta, acta, solicitudes): pendiente de Q-54; mientras tanto se aplican las propuestas marcadas D-043.
 
 **Criterios de aceptación**
 
-- **CA-PRO-16.1** · Dado el gestor curricular, cuando registra «Diplomado en Gestión Financiera» *(ficticio)* como programa de formación no formal sin SNIES, tipo de programa académico, modalidades autorizadas, perfil de egreso ni RAP, entonces queda creado con código de unidad propio y tipo de unidad «programa de formación no formal».
+- **CA-PRO-16.1** · Dado el gestor curricular, cuando registra «Diplomado en Gestión Financiera» *(ficticio)* como programa de educación continua sin SNIES, tipo de programa académico, modalidades autorizadas, perfil de egreso ni RAP, entonces queda creado con código de unidad propio y tipo de unidad «programa de educación continua».
 - **CA-PRO-16.2** · (negativo, datos) Dado ese programa, cuando una llamada al servicio intenta guardar un SNIES, una resolución de registro calificado o un RAP, entonces se rechaza con mensaje que indica que el dato aplica solo a programas académicos.
-- **CA-PRO-16.3** · Dado ese programa, cuando se lista junto a los programas académicos, entonces se identifica visiblemente como «formación no formal» y no muestra estado SNIES ni vigencia de registro calificado (evita presentarlo como programa con registro calificado, A7).
+- **CA-PRO-16.3** · Dado ese programa, cuando se lista junto a los programas académicos, entonces se identifica visiblemente como «educación continua» y no muestra estado SNIES ni vigencia de registro calificado (evita presentarlo como programa con registro calificado, A7).
 - **CA-PRO-16.4** · Dado una carta de una asignatura de ese programa, cuando se valida para remitir o aprobar, entonces ninguna validación exige RAP ni cobertura estrategia → RAP (D-040), y la advertencia de modalidad de D-030 no se genera.
 - **CA-PRO-16.5** · (D-043) Dado ese programa, cuando su responsable académico crea una solicitud de virtualización, entonces Syllabus la admite con el mismo flujo de lista de chequeo, sin criterios que dependan de SNIES, modalidad autorizada ni RAP.
-- **CA-PRO-16.6** · (negativo, permisos) Dados un responsable académico, un supervisor académico y el administrador técnico, cuando intentan crear un programa de formación no formal, entonces se deniega (RN-PRO-02).
+- **CA-PRO-16.6** · (negativo, permisos) Dados un responsable académico, un supervisor académico y el administrador técnico, cuando intentan crear un programa de educación continua, entonces se deniega (RN-PRO-02).
 
 **Pruebas:** PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal`
 
@@ -518,7 +518,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 
 ## Alertas normativas
 
-> ALERTA NORMATIVA (A7): **Ley 115 de 1994, Ley 1064 de 2006 y Decreto 1075 de 2015 (Parte 6, educación para el trabajo y el desarrollo humano y educación informal)**, por verificar. D-042 permite programas de formación no formal sin SNIES ni registro calificado. Si alguno es un programa de educación para el trabajo y el desarrollo humano, su oferta requiere licencia y registro ante la secretaría de educación, no ante el MEN, y no conduce a título; si es educación continua o informal de la IES, solo otorga constancia. Decisión requerida: qué subtipos admite Syllabus y si deben registrar su respaldo (acto interno o registro de la secretaría). Syllabus no los presenta como programas con registro calificado (CA-PRO-16.3).
+> ALERTA NORMATIVA (A7): **Ley 115 de 1994, Ley 1064 de 2006 y Decreto 1075 de 2015 (Parte 6, educación para el trabajo y el desarrollo humano y educación informal)**, parcialmente verificada; resuelta en la denominación por D-047 (educación continua con categorías parametrizables). D-042 permite programas de educación continua sin SNIES ni registro calificado. Si alguno es un programa de educación para el trabajo y el desarrollo humano, su oferta requiere licencia y registro ante la secretaría de educación, no ante el MEN, y no conduce a título; si es educación continua o informal de la IES, solo otorga constancia. Decisión requerida: qué subtipos admite Syllabus y si deben registrar su respaldo (acto interno o registro de la secretaría). Syllabus no los presenta como programas con registro calificado (CA-PRO-16.3).
 
 
 > ALERTA NORMATIVA: **Decreto 0529 de 2024 y Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019** (registro calificado único, modalidades, lugares de desarrollo). HU-PRO-01 aplica D-022 (un SNIES por programa) y rechaza un SNIES repetido. Sigue por verificar si un registro calificado único con varios lugares o modalidades puede implicar un SNIES compartido o varios SNIES para un mismo programa. **Decisión requerida:** confirmar con Planeación/Registro Académico y el texto vigente antes de la Puerta 3 (pendiente derivado de D-022).

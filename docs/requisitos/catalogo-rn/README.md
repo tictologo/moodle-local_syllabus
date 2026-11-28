@@ -11,6 +11,7 @@ Prevalencia aplicada: decisiones > RN v2.0 > documento maestro > prototipo HTML.
 | vigente | La RN se mantiene. El texto depurado solo normaliza vocabulario (glosario) o precisa redacción sin cambiar el sentido. |
 | ajustada por D-xxx | Una decisión registrada cambia o precisa la RN. |
 | fusionada con RN-x | Duplicado (total o casi total). Su contenido se integra en la RN indicada, que pasa a ser la canónica; el ID se conserva para trazabilidad. |
+| nueva por D-xxx | RN que no existe en la línea base v13; la crea una decisión registrada con texto aprobado. |
 | descartada | La RN no se implementa. (Ninguna en esta depuración.) |
 | por decidir P-xx/Q-xx | La RN no puede cerrarse sin la respuesta a una pregunta abierta (P-xx en `decisiones.md`, Q-xx en `../preguntas.md`). |
 
@@ -18,21 +19,25 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 
 ## Conteo por bloque y estado
 
-| Bloque | Archivo | Total | Vigente | Ajustada | Fusionada | Descartada | Por decidir |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| GEN · Principios generales | [gen.md](gen.md) | 15 | 11 | 2 | 2 | 0 | 0 |
-| PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 13 | 6 | 0 | 0 | 0 |
-| PLA · Planes de estudio | [pla.md](pla.md) | 27 | 18 | 7 | 2 | 0 | 0 |
-| CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 2 | 1 | 0 | 0 |
-| EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
-| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 3 | 2 | 0 | 0 |
-| SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 21 | 6 | 3 | 0 | 0 |
-| SEG · Seguimiento | [seg.md](seg.md) | 23 | 15 | 6 | 2 | 0 | 0 |
-| EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 2 | 1 | 0 | 0 |
-| APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 2 | 4 | 0 | 0 |
-| **Total** | | **283** | **227** | **36** | **20** | **0** | **0** |
+| Bloque | Archivo | Total | Vigente | Ajustada | Fusionada | Nueva | Descartada | Por decidir |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GEN · Principios generales | [gen.md](gen.md) | 15 | 11 | 2 | 2 | 0 | 0 | 0 |
+| PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 13 | 6 | 0 | 0 | 0 | 0 |
+| PLA · Planes de estudio | [pla.md](pla.md) | 29 | 18 | 7 | 2 | 2 | 0 | 0 |
+| CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 2 | 1 | 0 | 0 | 0 |
+| EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 | 0 |
+| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 3 | 2 | 0 | 0 | 0 |
+| SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 21 | 6 | 3 | 0 | 0 | 0 |
+| SEG · Seguimiento | [seg.md](seg.md) | 24 | 15 | 6 | 2 | 1 | 0 | 0 |
+| EQU · Equipo académico y permisos | [equ.md](equ.md) | 29 | 25 | 2 | 1 | 1 | 0 | 0 |
+| APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 2 | 4 | 0 | 0 | 0 |
+| **Total** | | **287** | **227** | **36** | **20** | **4** | **0** | **0** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 227 + 36 + 20 + 0 + 0 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 29 + 57 + 10 + 49 + 30 + 24 + 29 + 25 = 287; 227 + 36 + 20 + 4 + 0 + 0 = 287. Cada RN aparece una sola vez. Tras la fusión quedan **267 RN canónicas**.
+
+### RN nuevas (4, D-043)
+
+Textos aprobados por Alejandro en Q-37 (28 nov 2026): RN-PLA-28 (tipo de curso), RN-PLA-29 (prerrequisitos y correquisitos), RN-SEG-24 (seguimiento por el programa receptor) y RN-EQU-29 (lectura transversal de Recepción CREA). Cierran V-01 y V-13. Las 283 RN de la línea base conservan sus estados; el estado «nueva» solo marca reglas que no existen en `docs/fuentes/rn/`.
 
 ### RN ajustadas (36)
 
@@ -53,7 +58,7 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 227 + 36 +
 | D-022 (un SNIES por programa) | RN-PRO-05 |
 | D-037 (tipo de programa académico) | RN-PRO-06 |
 | D-024 (temáticas y tipo de revisión) | RN-INS-04 |
-| D-042 (datos del programa formal no aplican a departamentos ni a programas no formales) | RN-PRO-01, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 (PRO-05 y PRO-06 ya estaban ajustadas) |
+| D-042 (datos del programa formal no aplican a departamentos ni a programas de educación continua) | RN-PRO-01, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 (PRO-05 y PRO-06 ya estaban ajustadas) |
 | D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
 | D-031 (la cola de CREA es de Virtualización) | RN-SOL-08, RN-SOL-27 |
 | D-033 (complementación como bloqueo simulado) | RN-SEG-20 |
@@ -142,7 +147,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 
 | ID | Vacío | Origen | Siguiente paso |
 | --- | --- | --- | --- |
-| V-01 | Falta la RN nueva de lectura transversal de CREA (borradores y avance de planes, cartas e insumos de todas las unidades). | D-002 (pendiente derivado) | Redactar en fase 2 tras Q-26. |
+| V-01 | Falta la RN nueva de lectura transversal de CREA (borradores y avance de planes, cartas e insumos de todas las unidades). | D-002 (pendiente derivado) | Cerrado por RN-EQU-29 (D-043). |
 | V-02 | Registro de los contextos de uso de los planes receptores en la solicitud única del departamento. | D-001 (pendiente derivado) | Resuelto por D-012. |
 | V-03 | Contrato de estados con Virtualización y fuente de los estados simulados del MVP. | D-003, D-004, RN-SEG-12 | P-11; Q-21. |
 | V-04 | Quién relaciona objetivos de una asignatura común con RAP del plan receptor y cómo se revalidan al adoptar una nueva revisión. | RN-CAR-14, RN-PLA-22, RN-PLA-23 | Historias de PLA/CAR; Q-03. |
@@ -154,7 +159,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 | V-10 | Formato, validaciones y reversión de la incorporación masiva de asignaturas. | RN-PLA-13 | Historias de PLA. |
 | V-11 | Cuándo "aplica" la vinculación con categorías Moodle y quién la configura. | RN-GEN-04 | Historias técnicas de PRO. |
 | V-12 | Representación de grupos de electivas en la participación. | RN-PLA-21 | Q-05. |
-| V-13 | Prerrequisitos y correquisitos: ninguna RN los menciona. | — | Resuelto por D-019: se incluyen como relación opcional; falta redactar la RN. |
+| V-13 | Prerrequisitos y correquisitos: ninguna RN los menciona. | — | Cerrado por RN-PLA-29 (D-043). |
 | V-14 | Alerta por vencimiento del registro calificado o del acto del plan. | RN-PRO-10, P-05 | Incluir en P-05. |
 | V-15 | Zona horaria institucional concreta para vigencias. | RN-EQU-21, RN-EQU-22 | Q-27. |
 | V-16 | Conservación íntegra (RN-GEN-07) frente a solicitudes de borrado de datos personales (Privacy API). | RN-GEN-07, maestro §15 | Cerrado por D-038 (Q-29). |
