@@ -2,7 +2,7 @@
 
 Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude Code, Codex, Antigravity). Claude mantiene además una memoria interna propia; lo que importa para el trabajo se refleja aquí. Si un dato de este archivo contradice `docs/requisitos/decisiones.md`, prevalece el registro de decisiones.
 
-Última sincronización: 2026-11-27.
+Última sincronización: 2026-11-27 (inventario RN).
 
 ## Producto
 - **Syllabus** (`local_syllabus`), plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA.
@@ -14,6 +14,8 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Etapa 1: ingeniería de requisitos, 30 nov – 11 dic 2026. **No se programa el plugin hasta la Puerta 3** (requisitos y diseño aprobados).
 - Fases: Descubrimiento (30 nov–1 dic) → Requisitos (2–4 dic) → Maquetas y diseño (7–9 dic) → Validación y esqueleto (10–11 dic). Detalle en `docs/README.md`.
 - Informe inicial con lectura de claridad, consistencia, vacíos y estrategia: Claude Doc compartido por Alejandro (contiene la lista de pendientes de información institucional).
+
+- Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN: 231 vigentes, 32 ajustadas, 20 fusionadas, 0 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). Las 31 preguntas quedaron cerradas (D-010 a D-040), las 8 críticas de la Puerta 1 incluidas.
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
@@ -29,9 +31,18 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Propuesta técnica: integración por API PHP pública de Syllabus y eventos, sin lecturas directas de tablas.
 
 ## Decisiones de negocio vigentes
-Ver `docs/requisitos/decisiones.md` (D-001 a D-008). Resumen:
+Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.
 - CREA ve en lectura borradores y avance de todas las unidades.
+- El código de 5 dígitos es la identidad de la asignatura; no hay variantes: otra carta o creditaje = asignatura nueva (D-010, D-011). En áreas comunes lo oficial es del departamento; los receptores solo siguen en lectura el estado de virtualización (D-012).
+- Insumos: ligados a la carta vigente; ante nueva versión se rehacen con migración de temáticas coincidentes (D-013, D-014).
+- Autoridad: suplencia con fechas (D-015); acta del comité curricular obligatoria para la vigencia de una carta (D-016); en vacancia asume el superior y las aprobaciones quedan en cola (D-017).
+- Codificación: 99 consecutivos por unidad y luego nuevo código de unidad; versiones A–Z sin Ñ, después dos letras (D-018). Tipo de curso por catálogo; prerrequisitos opcionales (D-019).
+- Planes: operaciones según estado vigente, en transición o histórico (D-020); 48 h por crédito sin excepción (D-021); cada SNIES es un programa (D-022). Tipo de programa académico en un solo campo, con "profesional universitario" en lugar de "pregrado" (D-037).
+- Catálogos y RAP: autoridad y revisión de temáticas (D-023, D-024); aprobar con advertencias exige acuse y alerta trazable (D-025); se pueden duplicar cartas (D-026); rúbrica con criterios críticos (D-027); revisor disciplinar (D-028).
+- Solicitudes: solo con lista de chequeo completa, borrador permitido y excepción manual (D-029); advertencia por modalidad no autorizada (D-030); cola y priorización viven en Virtualización (D-031); agrupación solo dentro de la unidad (D-032); complementación simulada como bloqueo (D-033).
+- Operación: retiro de entregas (D-034); el DI solo ve sus proyectos (D-035); America/Bogota y recordatorios a 7 y 1 días (D-036).
+- Datos: entregables y evidencias no se anonimizan ni seudonimizan, por instrucción jurídica (D-038). El MVP no importa cartas existentes (D-039). La cobertura de la evaluación hacia RAP se deriva de los objetivos (D-040).
 
 ## Diseño de interfaces
 - Guía de diseño v0.3 (borrador, pendiente de aprobación): `docs/diseno/guia-diseno/`. Referencia: el header del campus, no los cursos. Cuatro colores (blanco, grafito, teal, naranja solo como indicador), iconos solo de silueta (FA6 `regular`), teal sin círculo en entidades y gris en metadatos, Roboto Condensed, componentes core de Moodle primero. Supuestos S1–S6 por confirmar.
