@@ -24,11 +24,11 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 
 ## 2. API pública para Virtualización (`classes/api/`)
 
-Fachada estable con versión semántica `\local_syllabus\api\version::CURRENT = '1.1.0'`. Devuelve objetos de datos inmutables (`classes/api/dto/`), nunca registros de la base de datos. Cada método recibe el `userid` en cuyo nombre se consulta y aplica el permiso efectivo; `request::get_admitted` y `package::adopt` se autorizan con las capabilities `local/syllabus:readadmitted` y `local/syllabus:adoptpackage` (D-052, `capabilities.md`).
+Fachada estable con versión semántica `\local_syllabus\api\version::CURRENT = '1.2.0'`. Devuelve objetos de datos inmutables (`classes/api/dto/`), nunca registros de la base de datos. Cada método recibe el `userid` en cuyo nombre se consulta y aplica el permiso efectivo; `request::get_admitted` y `package::adopt` se autorizan con las capabilities `local/syllabus:readadmitted` y `local/syllabus:adoptpackage` (D-052, `capabilities.md`).
 
 | Método | Devuelve o hace | Contrato |
 | --- | --- | --- |
-| `request::get_admitted(int $since): request_summary[]` | Ítems admitidos desde una fecha, con unidad, asignatura, tipo, fecha de recepción completa y versión vigente del paquete. Autorizado por `local/syllabus:readadmitted` (usuario de servicio u otro mecanismo de tarea equivalente, D-052). | D-031: Virtualización ordena su cola con `timereceived`; también concilia con él (D-054). |
+| `request::get_admitted(int $since): request_summary[]` | Ítems admitidos desde una fecha, con unidad, asignatura, tipo, fecha de recepción completa, `requestcode` (D-062) y versión vigente del paquete. Autorizado por `local/syllabus:readadmitted` (usuario de servicio u otro mecanismo de tarea equivalente, D-052). | D-031: Virtualización ordena su cola con `timereceived`; también concilia con él (D-054). |
 | `request::get(int $requestitemid, int $userid): request_detail` | Solicitud con su ítem, contextos de uso y estado de admisibilidad. | HU-SOL-10 |
 | `package::get(int $requestitemid, int $version, int $userid): package` | Paquete completo de contratos §05: contexto, carta, relaciones, evaluación, insumos, solicitud y trazabilidad, con URL de archivos que pasan por `pluginfile`. | CA-GEN-08.1, CA-14 |
 | `package::adopt(int $requestitemid, int $syllabusrevid, ?int $deliveryid, string $reason, int $userid): int` | Crea la versión siguiente del paquete con una revisión aprobada; devuelve el número de versión. Exige `local/syllabus:adoptpackage` del `userid`. | HU-SEG-08, RN-SEG-21, D-052 |

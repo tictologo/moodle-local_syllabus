@@ -35,11 +35,17 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Programa de educación continua | Unidad de formación fuera de la educación formal, clasificada en una categoría parametrizable (p. ej., diplomatura, curso corto, capacitación interna, formación corporativa). Sin SNIES, registro calificado, tipo de programa académico, perfil de egreso ni RAP (D-042, D-047). No es educación para el trabajo y el desarrollo humano, que exige licencia y registro (A7). | programa de educación continua, educación no formal, extensión |
 | Sede | Una de las cinco sedes institucionales del catálogo de lugares: Medellín (sede central y administrativa), Manizales, Apartadó, Montería y Bogotá. Todo programa académico formal y todo programa de educación continua tiene una sede administrativa; los departamentos se administran desde la sede central (D-055). | — |
 | Centro regional | Sede distinta de la central: Manizales, Apartadó, Montería y Bogotá (D-055). | — |
+| Modalidad | Forma de ofrecer un programa o una asignatura según el catálogo institucional: presencial, virtual, híbrida y a distancia (D-063). «Dual» no está en el catálogo inicial (alerta A9). | — |
 | Lugar de desarrollo | Lugar donde se ofrece una modalidad de un programa académico formal; puede ser una o varias sedes u otro lugar del catálogo. El SNIES no se duplica por lugar (RN-PRO-08, D-055). | — |
 | Tipo de programa académico | Catálogo único (técnica, tecnología, profesional universitario, especialización, maestría, doctorado) del que se deriva pregrado o posgrado (D-037). | nivel de formación |
 | Departamento | Unidad sin SNIES ni datos de programa formal que posee asignaturas comunes (D-042). | departamento académico |
 | Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |
 | Asignatura | Identidad estable con unidad propietaria, código y dedicación autorizada. | asignatura propietaria |
+| Código de asignatura | Código numérico de cinco dígitos (código de unidad más consecutivo de dos dígitos, p. ej. 10106) que identifica la asignatura en Syllabus y en el proceso de virtualización (D-010, RN-PLA-19). | código Syllabus |
+| Código SUI | Código de la asignatura en el Sistema Universitario de Información (SUI) institucional (p. ej. PSM 033). Obligatorio al crear la asignatura; no sustituye al código de asignatura y permitirá integrar con el sistema académico en versiones posteriores (D-056). | código institucional, código del sistema académico |
+| Acompañamiento directo | Horas de la asignatura de las que dispone el profesor para trabajar con los estudiantes; se relacionan con su vínculo contractual y con el tiempo de su contrato dedicado al curso. Junto con el trabajo independiente suman créditos × 48 (D-021, D-058). | horas de acompañamiento docente |
+| Trabajo independiente | Horas de trabajo del estudiante sin el profesor; con el acompañamiento directo suman créditos × 48 (D-021). | — |
+| Horas sincrónicas y asincrónicas | Desglose del acompañamiento directo en asignaturas de modalidad virtual: horas con profesor y estudiantes al mismo tiempo y horas mediadas en tiempos distintos (D-058). | — |
 | Asignatura común | Asignatura de un departamento incorporada por referencia en planes de programas. | asignatura compartida, área común |
 | Participación | Vínculo asignatura ↔ plan con nivel, carácter, revisión adoptada y contribuciones RAP. | participación en plan |
 | RAI | Resultado de aprendizaje institucional, de catálogo autorizado. | — |
@@ -70,6 +76,8 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Temática final | Tema hoja del árbol temático; unidad de escritura de insumos. | tema, temática |
 | Entrega | Conjunto de insumos de un alcance (integral o parcial) ligado a una revisión exacta de carta. | entrega académica |
 | Rúbrica de suficiencia | Valoración Suficiente/Parcial/Insuficiente en 5 criterios, 2 críticos, sin promedio. | — |
+| Entrega requerida | Fecha en que el programa necesita recibir el curso terminado para su trámite académico. No es la oferta a estudiantes ni la entrega comprometida por CREA; no reserva turno ni prioridad (D-064). | fecha deseada de oferta |
+| Etapa de seguimiento | Posición de una asignatura en el proceso de virtualización que muestra Seguimiento: preparación, recibida, en cola, en proceso o entregado (D-066). La calcula Syllabus; el bloqueo es una marca, no una etapa. | estado del proyecto (el estado es el que informa Virtualización) |
 | Solicitud | Requerimiento formal a CREA de un tipo de intervención. | solicitud de virtualización, requerimiento |
 | Admisibilidad | Verificación de CREA de que la solicitud está completa y es viable. | — |
 | Cola | Orden FIFO de solicitudes admitidas por fecha de recepción completa. | — |

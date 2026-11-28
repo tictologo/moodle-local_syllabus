@@ -80,7 +80,7 @@ borrador ──enviar (lista completa o excepción)──▶ enviada ──admit
 - Reenviar tras una devolución fija una **nueva** recepción: una solicitud incompleta no reserva turno (RN-SOL-16, RN-SOL-27).
 - La hora se muestra en **America/Bogota**; se almacena como epoch. Fechas de vigencia inclusivas.
 - **El proyecto nace de una solicitud admitida y siempre queda asociado a ella** (RN-SOL-17). Syllabus rechaza asociar un proyecto a una solicitud que no esté admitida (CA-SOL-10.6, CA-SEG-02.5).
-- Se registran por separado: fecha deseada, recepción completa, admisión, aceptación, inicio de producción y entrega comprometida; la fecha deseada **no** es compromiso ni prioridad (RN-SOL-28). Aceptación, inicio y entrega comprometida las informa Virtualización.
+- Se registran por separado: entrega requerida, recepción completa, admisión, aceptación, inicio de producción y entrega comprometida; la entrega requerida **no** es compromiso ni prioridad (RN-SOL-28). Aceptación, inicio y entrega comprometida las informa Virtualización.
 
 ### Estados del proyecto (los informa Virtualización; Syllabus no los guarda ni los calcula)
 
@@ -133,7 +133,7 @@ Fijado al enviar, **inmutable** (ni siquiera el administrador técnico lo modifi
 | Relaciones | Árbol temático, temática → objetivo, objetivo → RAI/RAP, fuentes → temáticas, contribuciones del receptor fijadas. |
 | Evaluación | Horizonte y estrategias con sus objetivos y temáticas; cobertura derivada estrategia → RAP (D-040); sin ponderaciones. |
 | Insumos | Entrega aprobada del alcance: temáticas, desarrollos, ejemplos, aplicaciones, recursos con autoría, condición de uso y archivos. |
-| Solicitud | Tipo de intervención, alcance, población, duración, fecha deseada, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029). |
+| Solicitud | Tipo de intervención, alcance, población, duración, entrega requerida, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029). |
 | Trazabilidad | Identificadores y huellas fijados, autores, decisiones (actor, calidad, fecha, acuse de advertencias), recepción y admisibilidad, versiones del paquete. |
 
 Tipos de intervención: virtualización integral, rediseño integral, apoyo didáctico, actualización parcial, mejora técnica/comunicativa, reutilización/adaptación (RN-SOL-21). Virtualización integral y rediseño exigen entrega integral aprobada (RN-SOL-03).
@@ -185,7 +185,7 @@ Texto literal en `docs/requisitos/catalogo-rn/sol.md` y `seg.md` (y `gen.md`, `e
 | --- | --- |
 | RN-SOL-01 / 05 / 13 | Solicita solo el responsable académico de la unidad propietaria; en asignaturas comunes, el departamento, con una sola solicitud que reúne los contextos receptores. |
 | RN-SOL-02 / 03 / 04 | Exige carta vigente (o revisión autorizada) sin errores bloqueantes; entrega integral para integral/rediseño; referencia del plan verificada. |
-| RN-SOL-08 / 26 / 27 / 28 | La fecha de recepción completa la fija la admisión; la cola es de Virtualización; la fecha deseada no compromete; recepción, aceptación, inicio y entrega comprometida van separadas. |
+| RN-SOL-08 / 26 / 27 / 28 | La fecha de recepción completa la fija la admisión; la cola es de Virtualización; la entrega requerida no compromete; recepción, aceptación, inicio y entrega comprometida van separadas. |
 | RN-SOL-11 / 12 / 24 / 25 | Reverificación en servidor al enviar; cada envío fija revisión exacta y genera el paquete sin digitación adicional; el paquete conserva archivos disponibles históricamente. |
 | RN-SOL-14 / 29 | Recepción CREA verifica suficiencia, alcance, viabilidad, condiciones y capacidad; admite o devuelve con motivo; aceptar no implica iniciar. |
 | RN-SOL-16 | Una solicitud devuelta exige nueva confirmación y envío; el nuevo envío completo fija el orden de llegada. |

@@ -1,6 +1,6 @@
 # Contrato entre Syllabus y Virtualización
 
-Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D-046)** y ampliado por D-048 a D-054, tras la retroalimentación del diseño de Virtualización. Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
+Versión del contrato **1.2.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D-046)** y ampliado por D-048 a D-054, tras la retroalimentación del diseño de Virtualización. Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
 
 > Lema: *el programa prepara y aprueba; CREA transforma y produce.* Syllabus es dueño de lo curricular y de la solicitud hasta su admisión. Virtualización es dueño de la cola, el proyecto, la mediación, la producción, las fechas comprometidas, las actividades, evidencias, rúbricas y ponderaciones, y la aceptación final.
 
@@ -9,6 +9,7 @@ Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D
 | Versión | Fecha | Cambios |
 | --- | --- | --- |
 | 1.0.0 | 28 nov 2026 | Contrato inicial (D-046). |
+| 1.2.0 | 28 nov 2026 | Ampliación compatible (semver menor): campo `requestcode` (código de la solicitud o proyecto: código de asignatura + letra de versión, p. ej. 10401B) en `request_summary`, `request_detail` y el paquete (D-062). Es una etiqueta legible; no sustituye a `requestitemid` ni se interpreta por partes. |
 | 1.1.0 | 28 nov 2026 | Ampliación compatible (semver menor): nivel cognitivo y tipo de objetivo en el DTO de objetivo (D-049, D-050); colección `novelties` y alias `novelty` (D-053); capabilities `adoptpackage` y `readadmitted` (D-052); conciliación y transición del proveedor simulado (D-054); dirección de la dependencia ratificada y sin registro de proyectos en Syllabus (D-048). Un consumidor 1.0.0 sigue funcionando: 1.0.0 no publicaba valores de tipo de objetivo y `novelty` se conserva. |
 
 ## 1. Dependencia
@@ -37,7 +38,7 @@ Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D
 
 ## 3. Identificadores
 
-La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paquete (`package.requestitemid` + `version`), el proyecto (de Virtualización) y el curso Moodle son identificadores distintos (contratos §05). **La clave de integración es `requestitemid`**: un proyecto corresponde a un ítem admitido; una solicitud agrupada produce un ítem por asignatura (D-032). Virtualización impone unicidad de `requestitemid` en su tabla de proyectos; **Syllabus no guarda proyectos ni asociaciones** (D-048, CA-SOL-10.6).
+La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paquete (`package.requestitemid` + `version`), el proyecto (de Virtualización) y el curso Moodle son identificadores distintos (contratos §05). **La clave de integración es `requestitemid`** (el código legible `requestcode`, p. ej. 10401B, solo identifica al humano: no es único ni se usa como clave, D-062): un proyecto corresponde a un ítem admitido; una solicitud agrupada produce un ítem por asignatura (D-032). Virtualización impone unicidad de `requestitemid` en su tabla de proyectos; **Syllabus no guarda proyectos ni asociaciones** (D-048, CA-SOL-10.6).
 
 ## 4. Syllabus → Virtualización
 
@@ -54,7 +55,7 @@ La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paque
 | Relaciones | Árbol temático, temática → objetivo, objetivo → RAI/RAP, fuentes → temáticas, contribuciones del receptor fijadas; las relaciones de objetivos esenciales y transversales con temáticas, fuentes y estrategias se entregan completas | `syllabus_rel`, instantánea de `contribution` |
 | Evaluación | Horizonte y estrategias con sus objetivos y temáticas; cobertura derivada estrategia → RAP (D-040); **sin ponderaciones, evidencias ni calificaciones** | `syllabus_rev`, `syllabus_rel` |
 | Insumos | Entrega aprobada del alcance: temáticas, desarrollos, ejemplos, aplicaciones, recursos con autoría, condición de uso y archivos | `delivery`, `delivery_topic`, `resource`, `source_use` |
-| Solicitud | Tipo, alcance, población, duración, fecha deseada, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029) | `request`, `request_item` |
+| Solicitud | Tipo, alcance, población, duración, entrega requerida, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029) | `request`, `request_item` |
 | Trazabilidad | Identificadores y huellas fijados, autores, decisiones (actor, calidad, fecha, acuse de advertencias), recepción y admisibilidad, versiones del paquete | `decision`, `package`, `history` |
 
 ### 4.1 DTO de objetivo (nuevo en 1.1.0)
@@ -119,6 +120,8 @@ Sigue **booleano** (D-052): recibe `userid` y `requestitemid` y responde verdade
 | `package::adopt` | Capability de sistema `local/syllabus:adoptpackage`, sin arquetipo por defecto, `doanything = false`, sobre el `userid` que Virtualización informa como actor. Corresponde al líder de Mediaciones Virtuales o al gestor de proyectos expresamente autorizado; Virtualización verifica además la autorización del actor sobre el proyecto. Syllabus verifica que la revisión esté aprobada y pertenezca a la misma asignatura, registra quién, cuándo y por qué, y emite `package_version_created`. |
 | `request::get_admitted` | Mecanismo explícito y verificable: usuario de servicio con la capability `local/syllabus:readadmitted` u otro mecanismo de contexto de tarea de autorización equivalente. **Se concreta en el esqueleto de la fase 4** y se documenta aquí antes de liberar. |
 
+> Nota (D-066): las etapas de seguimiento (preparación, recibida, en cola, en proceso, entregado) las calcula Syllabus a partir del estado de la solicitud y del `state` que informa Virtualización; no forman parte del contrato ni cambian la versión.
+
 ## 6. MVP: proveedor simulado
 
 - Activado con el ajuste `simulatedtracking`. Implementa `project_status_requested` dentro de Syllabus con datos de `local_syllabus_sim_state` y responde siempre `origin = simulated`, con `novelties` (lista, D-053).
@@ -140,7 +143,7 @@ Syllabus **no implementa ni almacena** lo siguiente; se documenta para que el pa
 
 - Cada objetivo esencial genera una ruta de aprendizaje independiente = un módulo o sección del curso Moodle; los transversales no generan módulos y se desarrollan a lo largo de las rutas. Una actividad o evidencia puede contribuir a ambos tipos.
 - Tipología de ruta a partir del nivel cognitivo del objetivo esencial: recordar o conocer y comprender → fundamentación; aplicar y analizar → inmersiva; evaluar y crear → activa.
-- Dedicación: Syllabus entrega la del curso (créditos, horas de acompañamiento docente, trabajo independiente y total); Virtualización la reparte, con 48 horas por ruta en el escenario estándar, sin bolsas para los transversales.
+- Dedicación: Syllabus entrega la del curso (créditos, horas de acompañamiento directo, trabajo independiente y total); Virtualización la reparte, con 48 horas por ruta en el escenario estándar, sin bolsas para los transversales.
 - Evaluación: 80 % de la calificación final por los objetivos esenciales y 20 % por los transversales, repartido por igual dentro de cada categoría. **Pendiente (Q-55):** tratamiento de cursos sin objetivos transversales.
 
 ## 8. Versionado y cambios

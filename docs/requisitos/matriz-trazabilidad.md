@@ -1,22 +1,22 @@
 # Matriz de trazabilidad · RN → historia → criterio → prueba
 
-Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 289 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 2 por D-049 y D-054): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
+Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 294 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 7 por D-049, D-054, D-056, D-058, D-059, D-060 y D-062): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
 
 ## Resumen por bloque
 
 | Bloque | Historias | Criterios | RN cubiertas |
 | --- | ---: | ---: | ---: |
 | [GEN](historias/gen.md) | 11 | 71 | 15 |
-| [PRO](historias/pro.md) | 16 | 84 | 19 |
-| [PLA](historias/pla.md) | 16 | 98 | 29 |
-| [CAR](historias/car.md) | 17 | 119 | 58 |
+| [PRO](historias/pro.md) | 16 | 85 | 19 |
+| [PLA](historias/pla.md) | 16 | 105 | 31 |
+| [CAR](historias/car.md) | 17 | 120 | 58 |
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
-| [INS](historias/ins.md) | 15 | 104 | 49 |
-| [SOL](historias/sol.md) | 12 | 92 | 30 |
-| [SEG](historias/seg.md) | 13 | 67 | 25 |
+| [INS](historias/ins.md) | 15 | 107 | 50 |
+| [SOL](historias/sol.md) | 12 | 101 | 31 |
+| [SEG](historias/seg.md) | 13 | 71 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
-| [APR](historias/apr.md) | 12 | 59 | 25 |
-| **Total** | **133** | **800** | **289** |
+| [APR](historias/apr.md) | 12 | 63 | 26 |
+| **Total** | **133** | **829** | **294** |
 
 ## Índice de historias
 
@@ -188,7 +188,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-PRO-06 | ajustada por D-037, D-042 | HU-PRO-01, HU-PRO-07, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1, CA-PRO-16.1 |
 | RN-PRO-07 | vigente | HU-PRO-01 | CA-PRO-01.1, CA-PRO-01.4 |
 | RN-PRO-08 | ajustada por D-055 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.3, CA-PRO-01.5, CA-PRO-01.9, CA-PRO-02.5, CA-PRO-16.7 |
-| RN-PRO-09 | vigente | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-08.1 |
+| RN-PRO-09 | ajustada por D-063 | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-07.7, CA-PRO-08.1 |
 | RN-PRO-10 | ajustada por D-042 | HU-PRO-06, HU-PRO-15, HU-PRO-16 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2, CA-PRO-16.1 |
 | RN-PRO-11 | vigente | HU-PRO-04, HU-PRO-05 | CA-PRO-04.3, CA-PRO-05.1, CA-PRO-05.2, CA-PRO-05.3 |
 | RN-PRO-12 | ajustada por D-042 | HU-PRO-09, HU-PRO-16 | CA-PRO-09.1, CA-PRO-16.1 |
@@ -210,7 +210,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-PLA-04 | vigente | HU-PLA-02 | CA-PLA-02.1 a CA-PLA-02.4 |
 | RN-PLA-05 | vigente | HU-PLA-01, HU-PLA-07 | CA-PLA-01.1, CA-PLA-01.3, CA-PLA-07.4 |
 | RN-PLA-06 | vigente | HU-PLA-05, HU-PLA-07 | CA-PLA-05.1, CA-PLA-07.1, CA-PLA-07.2 |
-| RN-PLA-07 | vigente | HU-PLA-05 | CA-PLA-05.1, CA-PLA-05.5 |
+| RN-PLA-07 | ajustada por D-056 | HU-PLA-05 | CA-PLA-05.1, CA-PLA-05.5, CA-PLA-05.9 |
 | RN-PLA-08 | fusionada con RN-PLA-26 | → RN-PLA-26 | CA-PLA-06.1 a CA-PLA-06.5 |
 | RN-PLA-09 | vigente | HU-PLA-07, HU-PLA-13 | CA-PLA-07.3, CA-PLA-13.2 |
 | RN-PLA-10 | ajustada por D-010, D-011 | HU-PLA-05, HU-PLA-09, HU-PLA-10 | CA-PLA-05.5, CA-PLA-05.6, CA-PLA-09.1, CA-PLA-10.1, CA-PLA-10.2 |
@@ -229,10 +229,12 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-PLA-23 | vigente | HU-PLA-12 | CA-PLA-12.1 a CA-PLA-12.7 |
 | RN-PLA-24 | vigente | HU-PLA-11, HU-PLA-14 | CA-PLA-11.2 |
 | RN-PLA-25 | ajustada por D-011 | HU-PLA-10 | CA-PLA-10.1 a CA-PLA-10.5 |
-| RN-PLA-26 | ajustada por D-021 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
+| RN-PLA-26 | ajustada por D-021, D-058 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
 | RN-PLA-28 | nueva por D-043 | HU-PLA-05 | CA-PLA-05.2 |
 | RN-PLA-29 | nueva por D-043 | HU-PLA-08 | CA-PLA-08.1 a CA-PLA-08.6 |
+| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-14.8 |
+| RN-PLA-31 | nueva por D-058 | HU-PLA-06 | CA-PLA-06.6 a CA-PLA-06.9 |
 
 ## CAR
 
@@ -292,7 +294,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-CAR-52 | vigente | HU-CAR-12 | CA-CAR-12.7, CA-CAR-12.8 |
 | RN-CAR-53 | vigente | HU-CAR-12, HU-CAR-02 | CA-CAR-12.2, CA-CAR-12.6, CA-CAR-02.2 |
 | RN-CAR-54 | vigente | HU-CAR-06 | CA-CAR-06.2, CA-CAR-06.3 |
-| RN-CAR-55 | vigente | HU-CAR-02 | CA-CAR-02.1 |
+| RN-CAR-55 | vigente | HU-CAR-02 | CA-CAR-02.1, CA-CAR-02.6 |
 | RN-CAR-56 | vigente | HU-CAR-04, HU-CAR-15 | CA-CAR-04.6, CA-CAR-15.3 |
 | RN-CAR-57 | vigente | HU-CAR-02, HU-CAR-15 | CA-CAR-02.5, CA-CAR-15.3 |
 | RN-CAR-58 | nueva por D-049 | HU-CAR-03 | CA-CAR-03.7 a CA-CAR-03.10 |
@@ -365,6 +367,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-INS-47 | vigente | HU-INS-13 | CA-INS-13.1, CA-INS-13.2, CA-INS-13.3 |
 | RN-INS-48 | vigente | HU-INS-11, HU-INS-12, HU-INS-13 | CA-INS-11.2, CA-INS-12.4, CA-INS-13.4 |
 | RN-INS-49 | vigente | HU-INS-01, HU-INS-06, HU-INS-15 | CA-INS-01.4, CA-INS-06.5, CA-INS-15.2 |
+| RN-INS-50 | nueva por D-060 | HU-INS-03 | CA-INS-03.10, CA-INS-03.11, CA-INS-03.12 |
 
 ## SOL
 
@@ -400,6 +403,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SOL-28 | vigente | HU-SOL-10 | CA-SOL-10.7 |
 | RN-SOL-29 | vigente | HU-SOL-09 | CA-SOL-09.1, CA-SOL-09.8 |
 | RN-SOL-30 | vigente | HU-SOL-10 | CA-SOL-10.8 |
+| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-06.14, CA-SOL-10.10 |
 
 ## SEG
 
@@ -408,14 +412,14 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-01 | vigente | HU-SEG-01, HU-SEG-04, HU-SEG-09 | CA-SEG-01.1, CA-SEG-04.1, CA-SEG-09.1 |
 | RN-SEG-02 | fusionada con RN-SOL-17 | → RN-SOL-17 (HU-SOL-10) | → CA-SOL-10.5, CA-SOL-10.6 |
 | RN-SEG-03 | vigente | HU-SEG-01, HU-SEG-10 | CA-SEG-01.4, CA-SEG-10.1 |
-| RN-SEG-04 | ajustada por D-003 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-02.1, CA-SEG-02.3 |
+| RN-SEG-04 | ajustada por D-003, D-066 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-01.9, CA-SEG-02.1, CA-SEG-02.3 |
 | RN-SEG-05 | fusionada con RN-SEG-04 | → RN-SEG-04 | → RN-SEG-04 |
 | RN-SEG-06 | vigente | HU-SEG-01, HU-SEG-02 | CA-SEG-01.3, CA-SEG-02.1 |
 | RN-SEG-07 | vigente | HU-SEG-01, HU-SEG-05 | CA-SEG-01.3, CA-SEG-05.1 |
 | RN-SEG-08 | vigente | HU-SEG-05 | CA-SEG-05.1, CA-SEG-05.2, CA-SEG-05.4 |
 | RN-SEG-09 | vigente | HU-SEG-05 | CA-SEG-05.3 |
 | RN-SEG-10 | vigente | HU-SEG-01, HU-SEG-06 | CA-SEG-01.6, CA-SEG-06.1, CA-SEG-06.3, CA-SEG-06.4 |
-| RN-SEG-11 | vigente | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6 |
+| RN-SEG-11 | ajustada por D-065 | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6, CA-SEG-06.7 |
 | RN-SEG-12 | vigente | HU-SEG-02, HU-SEG-03 | CA-SEG-02.4, CA-SEG-03.3 |
 | RN-SEG-13 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.1, CA-SEG-12.2 |
 | RN-SEG-14 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.3 |
@@ -425,7 +429,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-18 | ajustada por D-003 | HU-SEG-03 | CA-SEG-03.1, CA-SEG-03.2, CA-SEG-03.3 |
 | RN-SEG-19 | vigente | HU-SEG-01, HU-SEG-04 | CA-SEG-01.3, CA-SEG-01.5, CA-SEG-04.3 |
 | RN-SEG-20 | ajustada por D-033 | HU-SEG-07 | CA-SEG-07.1, CA-SEG-07.5, CA-SEG-07.8, CA-SEG-07.9 |
-| RN-SEG-21 | vigente | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1 |
+| RN-SEG-21 | ajustada por D-065 | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1, CA-SEG-08.5 |
 | RN-SEG-22 | vigente | HU-SEG-07 | CA-SEG-07.6 |
 | RN-SEG-23 | vigente | HU-SEG-10 | CA-SEG-10.2, CA-SEG-10.5 |
 | RN-SEG-24 | nueva por D-043 | HU-SEG-04, HU-SEG-07, HU-SEG-09 | CA-SEG-04.1 a CA-SEG-04.4, CA-SEG-07.2 |
@@ -469,7 +473,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 
 | RN | Estado | HU | CA |
 | --- | --- | --- | --- |
-| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1 |
+| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1, CA-APR-01.5 |
 | RN-APR-02 | vigente | HU-APR-01, HU-APR-03, HU-APR-04 | CA-APR-01.2, CA-APR-03.6, CA-APR-04.5 |
 | RN-APR-03 | vigente | HU-APR-03 | CA-APR-03.2 |
 | RN-APR-04 | vigente | HU-APR-02 | CA-APR-02.1 |
@@ -494,3 +498,4 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-APR-23 | fusionada con RN-INS-45 | → RN-INS-45 (HU-INS) | — |
 | RN-APR-24 | vigente | HU-APR-03 | CA-APR-03.5 |
 | RN-APR-25 | fusionada con RN-EQU-24 | → RN-EQU-24 (HU-EQU-07) | — |
+| RN-APR-26 | nueva por D-059 | HU-APR-08 | CA-APR-08.5, CA-APR-08.6, CA-APR-08.7 |

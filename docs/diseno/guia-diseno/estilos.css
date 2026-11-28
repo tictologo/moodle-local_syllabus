@@ -237,3 +237,11 @@
 
 @media (prefers-reduced-motion: reduce) { .cv-app * { transition: none !important; } }
 
+/* Acciones de fila en pastel (D-068, guía v0.5): solo botones de icono de fila, con nombre accesible */
+:root { --sy-acc-azul: #2B5C94; --sy-acc-azul-bg: #E3EDF9; --sy-acc-lila: #5B3F8C; --sy-acc-lila-bg: #EDE6F6; --sy-acc-rojo: #A33232; --sy-acc-rojo-bg: #FBE4E4; }
+.sy-acc-azul { background: var(--sy-acc-azul-bg); color: var(--sy-acc-azul); border: 1px solid transparent; }
+.sy-acc-lila { background: var(--sy-acc-lila-bg); color: var(--sy-acc-lila); border: 1px solid transparent; }
+.sy-acc-rojo { background: var(--sy-acc-rojo-bg); color: var(--sy-acc-rojo); border: 1px solid transparent; }
+.sy-acc-azul:hover { background: #CFE0F4; }
+.sy-acc-lila:hover { background: #E0D5F0; }
+.sy-acc-rojo:hover { background: #F6CFCF; }

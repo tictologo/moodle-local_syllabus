@@ -72,9 +72,9 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Duplicar una carta como base (D-026) | ✓ (7) | — | — | — | — | — | — | — | — | — |
 | Asignar o ampliar colaboradores y revisores | ✓ (2) | — | — | — | — | — | — | — | — | — |
 | Iniciar una entrega o el asistente de migración | ✓ | — | — | — | — | — | — | — | — | — |
-| Escribir desarrollos, recursos y fuentes usadas | ✓ | — | L | — | — | ✓ (5) | L | L | — | — |
+| Escribir desarrollos, recursos y fuentes usadas | ✓ (13) | — | L | — | — | ✓ (5) | L | L | — | — |
 | Comentar una entrega | ✓ | — | — | — | — | — | ✓ (5) | — | — | — |
-| Remitir o retirar una entrega | ✓ | — | — | — | — | ✓ (5) | — | — | — | — |
+| Remitir o retirar una entrega | ✓ (13) | — | — | — | — | ✓ (5) | — | — | — | — |
 | Valorar con la rúbrica, aprobar o devolver una entrega | ✓ (2) | — | — | — | — | — | — | — | — | — |
 | Descargar archivos de insumos y actas | ✓ | — | ✓ | — | — | ✓ (5) | ✓ (5) | ✓ (8) | — | — |
 | Preparar una solicitud | ✓ (9) | — | L | — | — | — | — | L | — | — |
@@ -101,6 +101,7 @@ Condiciones:
 10. Solo sobre una solicitud en borrador, con motivo; notifica a Recepción CREA (N6).
 11. El supervisor del programa receptor ve lo mismo que el RR (RN-SEG-24).
 12. El responsable académico del programa recibe y consulta las alertas de las asignaturas comunes que incorpora (Q-35).
+13. El responsable académico edita y remite insumos solo si la asignatura no tiene un colaborador de insumos con asignación vigente (D-060, RN-INS-50); con colaborador vigente solo revisa, comenta, aprueba o devuelve.
 
 ## 5. Acciones del servicio
 

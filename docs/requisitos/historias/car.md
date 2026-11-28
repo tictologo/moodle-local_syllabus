@@ -69,19 +69,20 @@ Datos de ejemplo *(ficticio)* usados en todo el archivo: programa Administració
 | Decisiones | D-010, D-011, D-021 |
 | Depende de | HU-PLA (identidad, dedicación y participación), HU-CAR-01 |
 
-**Precondiciones:** la carta tiene una revisión de trabajo; la identidad de la asignatura registra créditos, horas de acompañamiento docente y de trabajo independiente.
+**Precondiciones:** la carta tiene una revisión de trabajo; la identidad de la asignatura registra créditos, horas de acompañamiento directo y de trabajo independiente.
 
-**Flujo principal:** 1. El colaborador abre el apartado 1 (Identificación). 2. Syllabus muestra código, unidad propietaria, contexto (plan y participación aplicables), créditos, horas de acompañamiento docente, de trabajo independiente y total, todo en solo lectura y recuperado de la identidad y de la participación. 3. Muestra además, en solo lectura, el perfil de egreso y los referentes aplicables como contexto.
+**Flujo principal:** 1. El colaborador abre el apartado 1 (Identificación). 2. Syllabus muestra código, unidad propietaria, contexto (plan y participación aplicables), créditos, horas de acompañamiento directo, de trabajo independiente y total, todo en solo lectura y recuperado de la identidad y de la participación. 3. Muestra además, en solo lectura, el perfil de egreso y los referentes aplicables como contexto.
 
 **Excepciones:** E1 la dedicación necesita cambiar: no se hace en la carta; por D-011 otro creditaje implica una asignatura nueva con código y carta propios (bloque PLA). E2 la identidad tiene una inconsistencia de 48 horas por crédito: la carta se puede guardar en borrador, pero la aprobación queda bloqueada (D-021, HU-CAR-07).
 
 **Criterios de aceptación**
 
-- **CA-CAR-02.1** · Dado la asignatura 10106 *(ficticio)* con 3 créditos, 48 horas de acompañamiento docente y 96 de trabajo independiente en su identidad, cuando se abre la identificación de su carta, entonces se muestran 3, 48, 96 y total 144 sin campos editables y con los valores leídos de la identidad (no almacenados de nuevo en la carta).
+- **CA-CAR-02.1** · Dado la asignatura 10106 *(ficticio)* con 3 créditos, 48 horas de acompañamiento directo y 96 de trabajo independiente en su identidad, cuando se abre la identificación de su carta, entonces se muestran 3, 48, 96 y total 144 sin campos editables y con los valores leídos de la identidad (no almacenados de nuevo en la carta).
 - **CA-CAR-02.2** · (negativo de permisos) Dado una revisión en borrador, cuando un colaborador de cartas o el responsable académico envía al servicio de la carta un valor de créditos u horas, entonces el servidor ignora o rechaza el campo y la dedicación de la identidad no cambia.
 - **CA-CAR-02.3** · Dado una identidad con inconsistencia créditos × 48 (p. ej., 3 créditos con 48 + 80 horas), cuando se valida la carta, entonces aparece un error bloqueante de dedicación que impide remitir y aprobar, y el borrador se puede guardar (D-021).
 - **CA-CAR-02.4** · Dado la revisión 10106A r1 *(ficticio)* aprobada, cuando se consulta como histórica después de aprobarse otra revisión, entonces muestra la misma identificación, dedicación, referencias curriculares y contexto que tenía al aprobarse.
 - **CA-CAR-02.5** · Dado la carta de 10401 *(ficticio)* consultada desde el plan de Administración de Empresas, cuando se abre la identificación, entonces se muestra en solo lectura el perfil de egreso de ese plan receptor y sus referentes aplicables; consultada desde el departamento 104, no se muestra perfil de egreso de programa.
+- **CA-CAR-02.6** · (D-058) Dada la carta de una asignatura virtual de 3 créditos con 48 horas de acompañamiento directo desglosadas en 20 sincrónicas y 28 asincrónicas *(ficticio)*, cuando se abre la identificación, entonces se muestran el acompañamiento directo con su desglose y el trabajo independiente en solo lectura desde la identidad, y en una asignatura no virtual no aparece el desglose.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\identificacion_test` · Behat `@local_syllabus @car`
 
@@ -670,7 +671,7 @@ Matriz esperada sobre la carta de una asignatura:
 | RN-CAR-52 | vigente | HU-CAR-12 | CA-CAR-12.7, CA-CAR-12.8 |
 | RN-CAR-53 | vigente | HU-CAR-12, HU-CAR-02 | CA-CAR-12.2, CA-CAR-12.6, CA-CAR-02.2 |
 | RN-CAR-54 | vigente | HU-CAR-06 | CA-CAR-06.2, CA-CAR-06.3 |
-| RN-CAR-55 | vigente | HU-CAR-02 | CA-CAR-02.1 |
+| RN-CAR-55 | vigente | HU-CAR-02 | CA-CAR-02.1, CA-CAR-02.6 |
 | RN-CAR-56 | vigente | HU-CAR-04, HU-CAR-15 | CA-CAR-04.6, CA-CAR-15.3 |
 | RN-CAR-57 | vigente | HU-CAR-02, HU-CAR-15 | CA-CAR-02.5, CA-CAR-15.3 |
 | RN-CAR-58 | nueva por D-049 | HU-CAR-03 | CA-CAR-03.7 a CA-CAR-03.10 |

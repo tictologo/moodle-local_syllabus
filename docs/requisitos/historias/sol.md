@@ -35,7 +35,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 **Precondiciones:** el usuario tiene asignación vigente de responsable académico (o de suplente, D-015) de la unidad propietaria de la asignatura; la asignatura tiene carta descriptiva vigente.
 
-**Flujo principal:** 1. El responsable académico abre la asignatura y elige «Nueva solicitud». 2. Elige el tipo de intervención. 3. Syllabus precarga identificación, unidad propietaria, créditos, dedicación, versión curricular y revisión vigentes. 4. El responsable diligencia descripción y alcance, componentes afectados, población cuando sea relevante, duración, requerimientos particulares y fecha deseada de oferta. 5. Guarda como borrador.
+**Flujo principal:** 1. El responsable académico abre la asignatura y elige «Nueva solicitud». 2. Elige el tipo de intervención. 3. Syllabus precarga identificación, unidad propietaria, créditos, dedicación, versión curricular y revisión vigentes. 4. El responsable diligencia descripción y alcance, componentes afectados, población cuando sea relevante, duración, requerimientos particulares y entrega requerida. 5. Guarda como borrador.
 
 **Excepciones:** E1 La asignatura es común y el usuario es responsable académico de un programa receptor: se deniega e indica el departamento propietario. E2 Faltan datos: el borrador se guarda igual (D-029) y la lista de chequeo los marca (HU-SOL-03).
 
@@ -44,11 +44,12 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-01.1** · Dado el responsable académico vigente de Ciencias Básicas (104) y Matemáticas básicas 10401 con carta vigente 10401B r2 *(ficticio)*, cuando crea una solicitud de tipo «virtualización integral», entonces Syllabus crea la solicitud en estado borrador, vinculada a la asignatura 10401 y a la unidad propietaria 104, con código, nombre, créditos, dedicación, versión curricular y revisión precargados desde los registros existentes y no editables en el formulario.
 - **CA-SOL-01.2** · Dado el formulario de solicitud, cuando se consulta el selector de tipo de intervención, entonces ofrece exactamente los seis tipos de RN-SOL-21; y cuando el servicio recibe un tipo fuera de esa lista, lo rechaza sin crear registro.
 - **CA-SOL-01.3** · Dado un borrador con descripción, alcance o duración vacíos, cuando el responsable académico lo guarda, entonces se guarda en estado borrador y la lista de chequeo muestra esos campos como incumplidos.
-- **CA-SOL-01.4** · Dadas dos solicitudes en borrador con fechas deseadas de oferta distintas, cuando se consultan sus datos, entonces la fecha deseada se almacena y muestra como «fecha deseada» separada de cualquier fecha de recepción, y no genera orden, prioridad ni compromiso de entrega (RN-SOL-08).
+- **CA-SOL-01.4** · Dadas dos solicitudes en borrador con fechas de entrega requerida distintas, cuando se consultan sus datos, entonces la entrega requerida se almacena y muestra como «entrega requerida» separada de cualquier fecha de recepción, y no genera orden, prioridad ni compromiso de entrega (RN-SOL-08).
 - **CA-SOL-01.5** · (negativo de permisos) Dado un colaborador de cartas o de insumos con asignación vigente sobre 10401, cuando intenta crear una solicitud desde la interfaz o llamando directamente al servicio, entonces Syllabus deniega la operación y no crea registro (RN-SOL-05).
 - **CA-SOL-01.6** · (negativo de ámbito) Dado el responsable académico de Administración de Empresas (101), programa receptor de 10401, cuando intenta crear una solicitud para 10401, entonces Syllabus la deniega e indica que la asignatura pertenece al departamento de Ciencias Básicas (D-001, D-012).
 - **CA-SOL-01.7** · (negativo de vigencia) Dado un responsable académico cuya asignación termina el 2026-12-10 *(ficticio)*, cuando crea un borrador el 2026-12-10 a las 23:59:59 America/Bogota, entonces se permite; y cuando lo intenta el 2026-12-11 a las 00:00:00, entonces se deniega (D-036).
 - **CA-SOL-01.8** · (negativo de estado) Dado que el único plan de estudios en que participa la asignatura está en estado histórico, cuando el responsable académico intenta crear la solicitud, entonces Syllabus la deniega porque no hay contexto curricular admisible (D-020).
+- **CA-SOL-01.9** · Dado el listado de solicitudes con una en borrador cuya lista de chequeo cumple 4 de 6 criterios, cuando se consulta, entonces una columna muestra una barra de avance del 67 % con el texto «4 de 6» (no solo color) y el valor sale de la lista de chequeo vigente (RN-SOL-11, D-062).
 
 **Pruebas:** PHPUnit `request_service_test` (creación, tipos, permisos, vigencia) · Behat `@local_syllabus @sol` (crear borrador, denegación al receptor)
 
@@ -180,6 +181,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-05.3** · Dada una solicitud agrupada en que 10402 tiene un criterio incumplido, cuando el responsable intenta enviarla, entonces el servidor rechaza el envío e identifica la asignatura y el criterio incumplido.
 - **CA-SOL-05.4** · Dado el envío de una solicitud agrupada, cuando se generan los paquetes, entonces se genera un paquete académico por asignatura, cada uno con sus identificadores y con referencia a la solicitud agrupada.
 - **CA-SOL-05.5** · Dada una solicitud individual, cuando se crea, entonces se admite igual que una agrupada de una sola asignatura (RN-SOL-09).
+- **CA-SOL-05.6** · Dada una solicitud agrupada de 10401 (versión B) y 10402 (versión A) al enviarse, entonces cada ítem recibe su propio código, 10401B y 10402A, y la solicitud agrupada no tiene un código único de proyecto (RN-SOL-31, D-032).
+- **CA-SOL-05.7** · (negativo de estado) Dada 10401 con una solicitud activa, cuando el responsable intenta incluirla en una solicitud agrupada, entonces se rechaza con remisión a la solicitud existente (RN-SOL-13, D-062).
 
 **Pruebas:** PHPUnit `request_group_test` · Behat `@local_syllabus @sol` (agrupar y rechazo entre unidades)
 
@@ -214,6 +217,11 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-06.7** · Dada una solicitud devuelta y corregida, cuando el responsable la reenvía, entonces Syllabus exige una nueva confirmación explícita, repite la verificación completa y registra el nuevo envío como un evento distinto en el historial (RN-SOL-16).
 - **CA-SOL-06.8** · (negativo de estado) Dada una solicitud enviada o admitida, cuando cualquier usuario intenta modificar sus campos por la interfaz o por un servicio, entonces Syllabus rechaza la operación.
 - **CA-SOL-06.9** · (negativo de permisos) Dados un colaborador de insumos, un supervisor académico, un gestor curricular y un administrador técnico sin asignación de responsable académico de 104, cuando cada uno invoca el envío por interfaz, AJAX o servicio web, entonces se deniega a todos (RN-SOL-05).
+- **CA-SOL-06.10** · Dada 10401 con la revisión fijada 10401B r1, cuando se envía por primera vez, entonces el ítem recibe el código 10401B y lo conserva si se devuelve y se reenvía con la misma letra (RN-SOL-31).
+- **CA-SOL-06.11** · Dada una corrección formal que lleva la carta a 10401B r2, cuando se envía una nueva solicitud con esa revisión, entonces el código base sigue siendo 10401B, la revisión r2 consta en el paquete y, si ya existía otra solicitud cancelada con 10401B, la nueva lleva consecutivo (10401B-2) (D-062).
+- **CA-SOL-06.12** · (concurrencia) Dados dos envíos simultáneos para 10401B, cuando ambos se confirman, entonces los códigos son distintos y ninguno se repite (RN-SOL-31).
+- **CA-SOL-06.13** · (negativo de estado) Dada 10106 con una solicitud activa sobre 10106B, cuando el responsable pulsa «Nueva solicitud» para esa asignatura y versión, entonces se bloquea y se ofrece «Retomar» la existente (RN-SOL-13, D-062).
+- **CA-SOL-06.14** · Dada una solicitud 10106B cancelada con motivo, cuando el responsable abre una nueva sobre 10106B, entonces la anterior conserva su historial y la nueva se codifica 10106B-2; con la letra C el código es 10106C (RN-SOL-31).
 
 **Pruebas:** PHPUnit `request_submit_test` (reverificación, duplicado, concurrencia, suplencia en fronteras) · Behat `@local_syllabus @sol` (enviar y reenviar)
 
@@ -343,9 +351,10 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-10.4** · (revisión explícita y PHPUnit) Dado el modelo de datos de Syllabus, cuando se revisa, entonces no existe campo de posición, prioridad ni desempate de cola; la posición que se muestre en Seguimiento proviene del proveedor de estados (D-031).
 - **CA-SOL-10.5** · Dada una solicitud admitida, cuando se completa la admisión, entonces Syllabus emite un evento con los identificadores de solicitud, paquete y la fecha de recepción completa, y ofrece esos datos por API pública; Syllabus no escribe en tablas de Virtualización ni crea ni vincula cursos de Moodle (RN-SOL-17, D-004).
 - **CA-SOL-10.6** · Dados el ítem de una solicitud en borrador, enviada o devuelta y el ítem de una admitida, cuando Virtualización consulta la API pública para crear proyectos, entonces solo recibe el ítem admitido, y Virtualización verifica esa admisibilidad antes de crear el proyecto; Syllabus no guarda ninguna asociación proyecto–ítem y la clave de integración es `requestitemid`, único en Virtualización (RN-SOL-17, D-048).
-- **CA-SOL-10.7** · Dada una solicitud con proyecto, cuando se consulta, entonces muestra por separado fecha deseada, recepción completa, admisión, inicio de producción y entrega comprometida; las dos últimas, en el MVP, rotuladas como simuladas o «no disponible» (RN-SOL-28, D-003).
-- **CA-SOL-10.8** · Dadas dos solicitudes con distinto porcentaje de avance previo de insumos y la misma fecha deseada, cuando se admiten, entonces ningún dato de avance ni de planificación anticipada se registra como prioridad, y el formulario de solicitud no exige planificación anticipada (RN-SOL-30, RN-SOL-08).
+- **CA-SOL-10.7** · Dada una solicitud con proyecto, cuando se consulta, entonces muestra por separado entrega requerida, recepción completa, admisión, inicio de producción y entrega comprometida; las dos últimas, en el MVP, rotuladas como simuladas o «no disponible» (RN-SOL-28, D-003).
+- **CA-SOL-10.8** · Dadas dos solicitudes con distinto porcentaje de avance previo de insumos y la misma entrega requerida, cuando se admiten, entonces ningún dato de avance ni de planificación anticipada se registra como prioridad, y el formulario de solicitud no exige planificación anticipada (RN-SOL-30, RN-SOL-08).
 - **CA-SOL-10.9** · (negativo de permisos) Dado cualquier usuario, incluidos Recepción CREA y el administrador técnico, cuando intenta modificar la fecha de recepción completa por interfaz o servicio, entonces se rechaza.
+- **CA-SOL-10.10** · Dada una solicitud admitida con código 10401B, cuando Virtualización consulta la API, entonces `requestcode` viaja en el resumen, el detalle y el paquete junto a `requestitemid`, y la clave de integración sigue siendo `requestitemid` (D-048, D-062).
 
 **Pruebas:** PHPUnit `request_reception_date_test`, `request_events_test`, `external_api_test` · Behat `@local_syllabus @sol` (fechas separadas)
 
@@ -503,3 +512,4 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SOL-28 | vigente | HU-SOL-10 | CA-SOL-10.7 |
 | RN-SOL-29 | vigente | HU-SOL-09 | CA-SOL-09.1, CA-SOL-09.8 |
 | RN-SOL-30 | vigente | HU-SOL-10 | CA-SOL-10.8 |
+| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-06.14, CA-SOL-10.10 |

@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/ins.md` (49 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 49 RN · vigente 44 · ajustada 3 · fusionada 2 · descartada 0 · por decidir 0.
+**Conteo:** 50 RN · vigente 44 · ajustada 3 · fusionada 2 · nueva 1 · descartada 0 · por decidir 0.
 
 Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fuente se normalizan a **colaborador de insumos**; "versión de entrega" se normaliza a **nueva entrega** (la letra de versión curricular es exclusiva de la carta).
 
@@ -57,3 +57,4 @@ Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fue
 | RN-INS-47 | vigente | Ante un cambio sustantivo, se comparan temáticas y relaciones por claves lógicas, se reutiliza selectivamente, se marcan nuevas o afectadas para revisión y se conservan como históricas las eliminadas. | Solapa con RN-INS-39 (se conserva: detalle de cambio sustantivo). |
 | RN-INS-48 | vigente | Los insumos reutilizados no quedan aprobados automáticamente: el responsable académico confirma correspondencia y suficiencia del alcance. Una corrección formal no invalida por sí sola una entrega aprobada. | — |
 | RN-INS-49 | vigente | La entrega parcial identifica las temáticas y materiales que comprende; no se presenta como completa ni autoriza otros alcances. | Granularidad de "temáticas afectadas": P-09. |
+| RN-INS-50 | nueva por D-060 | Si la asignatura no tiene un colaborador de insumos con asignación vigente, el responsable académico de la unidad propietaria (o su suplente vigente) puede escribir, guardar y remitir la entrega; con colaborador vigente, el responsable no edita sino que revisa, comenta, aprueba o devuelve. Si remite y aprueba por sí mismo rige RN-APR-03 (autoaprobación visible). | Complementa RN-INS-07 y RN-EQU-05. |
