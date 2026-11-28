@@ -1,6 +1,6 @@
 # Guía de diseño de interfaces · Syllabus
 
-**Versión:** 0.3 · borrador para revisión de Alejandro
+**Versión:** 0.4 · aprobada por Alejandro (27 nov 2026)
 **Fecha:** 2026-11-27
 **Alcance:** interfaces de `local_syllabus` dentro del campus virtual (Moodle 4.5 base, verificado en 5.3).
 **Fuente:** tres capturas del campus compartidas por Alejandro (área personal, curso y página en blanco). Los datos de los ejemplos son **ficticios**.
@@ -13,6 +13,10 @@
 | `estilos.css` | Tokens y clases. Bloque `.cv-*` = emulación del tema (solo maquetas). Bloque `.sy-*` = semilla del `styles.css` del plugin. |
 
 Las maquetas por módulo empiezan después de la Puerta 1 (1 de diciembre), con reglas e historias depuradas. Cada maqueta copia `plantilla-base.html` a `docs/maquetas/<modulo>/<pantalla>.html` y solo cambia el contenido de `<main id="sy-contenido">`.
+
+### Cambios de la v0.4 (D-041)
+
+- El botón principal del plugin es teal, con la clase propia `sy-btn-principal`. El primario del tema (azul `#5470B0`) no se toca. Resuelve el supuesto S2.
 
 ### Cambios de la v0.3 (Alejandro, 27 nov)
 
@@ -51,7 +55,7 @@ Cuatro colores, todos presentes en el header. Cada uno trae su escala para que n
 
 **Lo que se deja fuera:** la banda oscura del curso, el amarillo de sus badges, los tintes por módulo y los iconos sólidos de color.
 
-**Reglas en Moodle:** el plugin no redefine colores del tema. El rojo de error de Moodle (validación, `\core\notification` de error) se conserva porque es del sistema, no de la paleta. **Supuesto S2:** el botón primario sería teal; hoy el campus lo pinta azul (`#5470B0`, el `$primary` del tema). Se ajusta en el tema, no en el plugin, o se acepta ese azul como excepción.
+**Reglas en Moodle:** el plugin no redefine colores del tema. El rojo de error de Moodle (validación, `\core\notification` de error) se conserva porque es del sistema, no de la paleta. **Botón principal (D-041):** teal, solo dentro de las páginas del plugin. Se marca con la clase propia `sy-btn-principal` junto a `btn btn-primary` (en PHP, `new single_button(..., single_button::BUTTON_PRIMARY)` más la clase; en Mustache, la clase en el botón). El `$primary` del tema sigue siendo el azul `#5470B0` en el resto del campus y el plugin no lo redefine. La clase usa colores explícitos para verse igual en Bootstrap 4.6 (Moodle 4.5) y 5.3.
 
 ## 3. Tipografía
 
@@ -168,7 +172,7 @@ Clases a vigilar en 4.5: `text-bg-*`, `progress-stacked`, `form-select`, `ms-*`/
 
 El bloque `.sy-*` de `estilos.css` es la semilla del futuro `styles.css` (unas 130 líneas). Reglas:
 
-- Solo variables CSS y clases planas. Sin SCSS propio, sin `!important`, sin selectores que toquen el tema.
+- Solo variables CSS y clases planas. Sin SCSS propio, sin `!important`, sin selectores que toquen el tema. El botón principal se colorea con su clase propia (`.btn.sy-btn-principal`), nunca reescribiendo `.btn-primary`.
 - Todo bajo `.path-local-syllabus` cuando pase al plugin.
 - Nada depende de la ruta física del plugin (sin `url()` a archivos).
 - El bloque `.cv-*` no pasa al plugin: solo existe para que las maquetas se parezcan al campus.
@@ -178,7 +182,7 @@ El bloque `.sy-*` de `estilos.css` es la semilla del futuro `styles.css` (unas 1
 | ID | Supuesto | Cómo se confirma |
 | --- | --- | --- |
 | S1 | Los colores salen de capturas, no del manual de marca. | CREA o Comunicaciones |
-| S2 | El botón primario sería teal; hoy el `$primary` del tema es azul `#5470B0`. | Decisión de Alejandro; ajuste en el tema |
+| S2 | ~~El botón primario sería teal; hoy el `$primary` del tema es azul `#5470B0`.~~ | Resuelto en D-041 |
 | S3 | El tema carga Roboto Condensed para todo el sitio. | Inspección del Moodle local |
 | S4 | El plugin tiene entrada propia en el menú principal («Syllabus»): `local_syllabus_extend_navigation` o ítem de menú personalizado. | Decisión de diseño (fase 3) |
 | S5 | Moodle 4.5 acepta la sintaxis BS5 usada aquí mediante su capa de compatibilidad. | Prueba en Moodle 4.5 y 5.3 |

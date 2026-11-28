@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guía de diseño Syllabus</title>
-<!-- Vista previa de la guía v0.3. Texto normativo: README.md de esta carpeta. Datos de ejemplo FICTICIOS. -->
+<!-- Vista previa de la guía v0.4. Texto normativo: README.md de esta carpeta. Datos de ejemplo FICTICIOS. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap">
@@ -113,7 +113,7 @@
 
       <div style="min-width:0">
         <div class="gd-hero">
-          <div class="sy-eyebrow mb-2">Guía de diseño · v0.3 · borrador para revisión</div>
+          <div class="sy-eyebrow mb-2">Guía de diseño · v0.4 · aprobada</div>
           <h1 class="sy-titulo" style="font-size:2.25rem">Syllabus dentro del campus virtual</h1>
           <p class="mt-3 mb-0">Una interfaz que parte del header del campus y no de los cursos: fondo blanco y cálido, cuatro colores, iconos de silueta y Roboto Condensed. El color aparece solo cuando dice algo: dónde estoy, qué puedo hacer y qué necesita atención. Los datos de los ejemplos son ficticios.</p>
           <p class="mt-3 mb-0" style="font-size:1rem"><a href="plantilla-base.html" class="btn btn-outline-secondary btn-sm"><i class="fa-regular fa-window-maximize me-1" aria-hidden="true"></i>Abrir la plantilla base para maquetas</a></p>
@@ -148,7 +148,7 @@
             <div class="sy-card"><b>Tintes por módulo</b>Nada de ocre, lavanda, coral o verde para distinguir módulos. Los distinguen el icono y el nombre.</div>
             <div class="sy-card"><b>Iconos rellenos y en círculos</b>Solo siluetas, sin fondos ni contenedores. Un único color de icono: teal.</div>
           </div>
-          <p class="gd-moodle"><b>En Moodle:</b> el plugin no redefine colores del tema. El rojo de error de Moodle (validación, fallos) se conserva porque es del sistema, no de la paleta. <span class="gd-supuesto">S2</span> Si el <code>$primary</code> del tema sigue siendo el azul <code>#5470B0</code>, el botón primario saldrá azul; la propuesta es que sea teal, ajustándolo en el tema.</p>
+          <p class="gd-moodle"><b>En Moodle:</b> el plugin no redefine colores del tema. El rojo de error de Moodle (validación, fallos) se conserva porque es del sistema, no de la paleta. <b>Botón principal (D-041):</b> teal dentro de Syllabus, con la clase propia <code>sy-btn-principal</code> sobre <code>btn btn-primary</code>. El azul <code>#5470B0</code> sigue siendo el primario del tema en el resto del campus; el plugin no lo cambia.</p>
         </section>
 
         <!-- TIPOGRAFÍA -->
@@ -232,7 +232,7 @@
             <div><div class="sy-eyebrow mb-1">Carta descriptiva</div><h3 class="sy-titulo">Matemáticas básicas</h3></div>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-secondary"><i class="fa-regular fa-clock me-1" aria-hidden="true"></i>Historial</button>
-              <button type="button" class="btn btn-primary"><i class="fa-regular fa-paper-plane me-1" aria-hidden="true"></i>Remitir para aprobación</button>
+              <button type="button" class="btn btn-primary sy-btn-principal"><i class="fa-regular fa-paper-plane me-1" aria-hidden="true"></i>Remitir para aprobación</button>
               <button type="button" class="btn btn-outline-secondary" aria-label="Más acciones"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
             </div>
           </div>
@@ -290,7 +290,7 @@
             <div class="row g-2 align-items-center mb-3">
               <div class="col-md"><div class="input-group"><span class="input-group-text bg-white text-body-secondary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span><input id="gd-buscar" type="search" class="form-control border-start-0" placeholder="Buscar por código o nombre de asignatura" aria-label="Buscar"></div></div>
               <div class="col-sm-6 col-md-3"><select id="gd-filtro" class="form-select" aria-label="Filtrar por estado"><option>Todos los estados</option><option>Borrador</option><option>Pendiente</option><option>Vigente</option></select></div>
-              <div class="col-sm-6 col-md-auto d-flex gap-2"><button type="button" class="btn btn-outline-secondary"><i class="fa-regular fa-circle-down me-1" aria-hidden="true"></i>Importar</button><button type="button" class="btn btn-primary"><i class="fa-regular fa-square-plus me-1" aria-hidden="true"></i>Nueva carta</button></div>
+              <div class="col-sm-6 col-md-auto d-flex gap-2"><button type="button" class="btn btn-outline-secondary"><i class="fa-regular fa-circle-down me-1" aria-hidden="true"></i>Importar</button><button type="button" class="btn btn-primary sy-btn-principal"><i class="fa-regular fa-square-plus me-1" aria-hidden="true"></i>Nueva carta</button></div>
             </div>
             <div class="table-responsive">
               <table class="table sy-tabla mb-0">
@@ -363,7 +363,7 @@
                 <div class="form-check"><input class="form-check-input" type="radio" name="gd-cambio" id="gd-tipo-cambio" checked><label class="form-check-label" for="gd-tipo-cambio">Corrección formal <span class="sy-meta">· conserva la letra y sube la revisión</span></label></div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="gd-cambio" id="gd-tipo-cambio-2"><label class="form-check-label" for="gd-tipo-cambio-2">Cambio sustantivo <span class="sy-meta">· crea una nueva versión curricular</span></label></div>
               </div></div>
-              <div class="row"><div class="col-md-9 offset-md-3 d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary">Guardar cambios</button><button type="button" class="btn btn-secondary">Cancelar</button></div></div>
+              <div class="row"><div class="col-md-9 offset-md-3 d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary sy-btn-principal">Guardar cambios</button><button type="button" class="btn btn-secondary">Cancelar</button></div></div>
             </form>
           </div>
           <p class="gd-moodle"><b>En Moodle:</b> <code>moodleform</code> (formslib) con <code>addRule</code>, <code>addHelpButton</code> y <code>add_action_buttons()</code>; en ventana, <code>core_form/modalform</code>. No se maquetan formularios a mano.</p>
@@ -392,7 +392,7 @@
           <div class="modal-content bg-white gd-modal">
             <div class="modal-header"><h4 class="modal-title" style="font-size:1.25rem;font-weight:600">Devolver la carta 10103A</h4><button type="button" class="btn-close" aria-label="Cerrar"></button></div>
             <div class="modal-body"><p class="text-body-secondary">La carta regresa a borrador y el colaborador de cartas recibe sus observaciones.</p><label for="gd-motivo" class="form-label">Observaciones <i class="fa-solid fa-circle-exclamation text-danger small" title="Obligatorio" aria-label="Obligatorio"></i></label><textarea id="gd-motivo" class="form-control" rows="3">Ajustar la estrategia 2 para que cubra al menos un objetivo.</textarea></div>
-            <div class="modal-footer"><button type="button" class="btn btn-secondary">Cancelar</button><button type="button" class="btn btn-primary"><i class="fa-regular fa-circle-left me-1" aria-hidden="true"></i>Devolver</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal"><i class="fa-regular fa-circle-left me-1" aria-hidden="true"></i>Devolver</button></div>
           </div>
           <p class="gd-moodle"><b>En Moodle:</b> errores y fallos con <code>\core\notification</code> (los colorea el tema); avisos informativos del plugin con la plantilla <code>local_syllabus/notice</code>. Confirmación con <code>core/modal_save_cancel</code> o <code>core_form/modalform</code>. El botón dice la acción («Devolver», «Aprobar»).</p>
         </section>
@@ -443,7 +443,7 @@
           <div class="sy-card p-4">
             <ol class="mb-0 d-grid gap-2">
               <li><span class="gd-supuesto">S1</span> Los colores salen de capturas, no del manual de marca.</li>
-              <li><span class="gd-supuesto">S2</span> El botón primario sería teal. Hoy el campus lo pinta azul (<code>#5470B0</code>); hay que ajustarlo en el tema o aceptar ese azul como excepción.</li>
+              <li><span class="gd-supuesto">S2</span> Resuelto (D-041): el botón principal es teal dentro de Syllabus, con clase propia y sin tocar el tema.</li>
               <li><span class="gd-supuesto">S3</span> El tema ya carga Roboto Condensed para todo el sitio.</li>
               <li><span class="gd-supuesto">S4</span> El plugin tiene entrada propia en el menú principal («Syllabus»). Pendiente de decidir.</li>
               <li><span class="gd-supuesto">S5</span> Moodle 4.5 acepta la sintaxis de Bootstrap 5 usada aquí mediante su capa de compatibilidad; Moodle 5.x trae Bootstrap 5.3. Se verifica en el Moodle local.</li>
