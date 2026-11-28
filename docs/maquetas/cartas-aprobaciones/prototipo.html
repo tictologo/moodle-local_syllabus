@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Cartas y aprobaciones</title>
+<!--
+  MAQUETA · Cartas descriptivas y aprobaciones (HU-CAR-01..11, HU-APR-01..05)
+  Tres pantallas con navegación por hash: #bandeja, #aprobar, #carta.
+  Datos FICTICIOS. Base: docs/diseno/guia-diseno (v0.4). Sin atributos data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .mq-pantalla[hidden] { display: none !important; }
+  .lectura { max-width: 960px; }
+  .apt-nav { list-style: none; margin: 0; padding: 0; }
+  .apt-grupo { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); padding: 1rem .75rem .35rem; }
+  .apt-grupo:first-child { padding-top: .25rem; }
+  .apt-nav a { display: flex; align-items: center; gap: .6rem; padding: .45rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); border-left: 3px solid transparent; }
+  .apt-nav a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .apt-nav a.active { background: var(--sy-agua); border-left-color: var(--sy-naranja); font-weight: 600; }
+  .apt-nav .n { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); width: 1.2rem; }
+  .apt-nav .ind { margin-left: auto; font-size: .8rem; color: var(--sy-texto-3); }
+  .apt-nav .ind.warn { color: var(--sy-naranja-icono); }
+  .apt-nav .ind.ok { color: var(--sy-teal); }
+  .tema { border-top: 1px solid var(--sy-borde-suave); padding: .75rem 0; display: grid; grid-template-columns: 2.25rem 1fr auto; gap: .25rem .5rem; align-items: start; }
+  .tema:first-of-type { border-top: 0; }
+  .tema.n2 { margin-left: 1.5rem; grid-template-columns: 2.5rem 1fr auto; }
+  .tema .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--sy-texto-2); }
+  .tema h4 { font-size: 1rem; font-weight: 600; margin: 0; }
+  .tema .sy-meta { margin-top: .2rem; }
+  .valid-item { display: flex; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--sy-borde-suave); font-size: .9375rem; }
+  .valid-item:first-of-type { border-top: 0; }
+  .valid-item i { margin-top: .25rem; color: var(--sy-texto-2); }
+  .valid-item.warn i { color: var(--sy-naranja-icono); }
+  .valid-item.ok i { color: var(--sy-teal); }
+  .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+  .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .campo-ro { background: var(--sy-gris-bg); border: 1px solid var(--sy-borde-suave); border-radius: var(--sy-radio-sm); padding: .5rem .75rem; }
+  .etq { font-size: .8125rem; font-weight: 600; color: var(--sy-texto-2); margin-bottom: .25rem; display: block; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 34rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .tabla-wrap { overflow-x: auto; }
+  .acta-ok { color: var(--sy-teal); }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#bandeja" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch">
+      <ul class="cv-nav">
+        <li><a href="#">Área personal</a></li>
+        <li><a href="#bandeja" class="active">Syllabus</a></li>
+        <li><a href="#">Calendario</a></li>
+      </ul>
+    </nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
+      <span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a>
+      <a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" aria-hidden="true">LG</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta</b>
+    <a href="#bandeja" data-p="bandeja">Bandeja de aprobaciones</a>
+    <a href="#aprobar" data-p="aprobar">Decisión sobre una carta</a>
+    <a href="#carta" data-p="carta">Editor de la carta</a>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios · usuario: Laura Gómez, responsable académico de la unidad 101</span>
+  </div>
+
+  <main id="sy-contenido" class="cv-page">
+
+<!-- ====================================================== BANDEJA -->
+<section class="mq-pantalla" id="p-bandeja" hidden>
+  <nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item"><a href="#bandeja">Syllabus</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Aprobaciones</li>
+  </ol></nav>
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <div class="sy-eyebrow mb-1">Unidad 101 · Administración de Empresas</div>
+      <h1 class="sy-titulo">Aprobaciones pendientes</h1>
+    </div>
+  </div>
+
+  <div class="sy-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-5"><label class="etq" for="f-buscar">Buscar</label>
+        <input id="f-buscar" class="form-control" type="search" placeholder="Código, nombre o autor"></div>
+      <div class="col-6 col-md-3"><label class="etq" for="f-comp">Componente</label>
+        <select id="f-comp" class="form-select"><option value="">Todos</option><option>Carta</option><option>Entrega</option><option>Plan</option></select></div>
+      <div class="col-6 col-md-3"><label class="etq" for="f-ord">Ordenar por</label>
+        <select id="f-ord" class="form-select"><option>Fecha de remisión (antigua primero)</option><option>Fecha de remisión (reciente primero)</option></select></div>
+    </div>
+  </div>
+
+  <div class="sy-card">
+    <div class="tabla-wrap">
+    <table class="table sy-tabla mb-0" id="t-bandeja">
+      <thead><tr><th>Registro</th><th>Componente</th><th>Revisión</th><th>Autor</th><th>Remitido</th><th>Advertencias</th><th><span class="visually-hidden">Acción</span></th></tr></thead>
+      <tbody>
+        <tr data-c="Carta">
+          <td><span class="d-flex align-items-center gap-2"><span class="sy-icono sm"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span><span><b>10106</b> · Gestión de proyectos<br><span class="sy-meta">Cambio de clasificación: corrección formal</span></span></span></td>
+          <td>Carta</td>
+          <td><span class="sy-version">10106B<small>r2</small></span></td>
+          <td>Carlos Peña<br><span class="sy-meta">Colaborador de cartas</span></td>
+          <td class="text-nowrap">26 nov 2026</td>
+          <td><span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i>2 advertencias</span></td>
+          <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="#aprobar">Revisar</a></td>
+        </tr>
+        <tr data-c="Entrega">
+          <td><span class="d-flex align-items-center gap-2"><span class="sy-icono sm"><i class="fa-regular fa-clipboard" aria-hidden="true"></i></span><span><b>10106</b> · Gestión de proyectos<br><span class="sy-meta">Entrega de insumos · temáticas 1 a 3</span></span></span></td>
+          <td>Entrega</td>
+          <td><span class="sy-version">E-0007</span></td>
+          <td>Carlos Peña<br><span class="sy-meta">Colaborador de cartas</span></td>
+          <td class="text-nowrap">27 nov 2026</td>
+          <td><span class="sy-estado sy-inactivo"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>Sin advertencias</span></td>
+          <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="#aprobar">Revisar</a></td>
+        </tr>
+        <tr data-c="Plan">
+          <td><span class="d-flex align-items-center gap-2"><span class="sy-icono sm"><i class="fa-regular fa-map" aria-hidden="true"></i></span><span><b>101</b> · Plan de estudios 2026<br><span class="sy-meta">Estructura nueva · exige acta del comité</span></span></span></td>
+          <td>Plan</td>
+          <td><span class="sy-version">P-2026<small>r1</small></span></td>
+          <td>Laura Gómez<br><span class="sy-meta">Responsable académico</span></td>
+          <td class="text-nowrap">28 nov 2026</td>
+          <td><span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i>1 advertencia</span></td>
+          <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="#aprobar">Revisar</a></td>
+        </tr>
+      </tbody>
+    </table></div>
+    <div class="sy-vacio" id="bandeja-vacia" hidden><span class="sy-icono lg"><i class="fa-regular fa-square-check" aria-hidden="true"></i></span><h3>Nada pendiente con ese filtro</h3><p class="mb-0">Cambie el componente o la búsqueda para ver otros registros.</p></div>
+  </div>
+  <p class="sy-meta mt-3"><i class="fa-regular fa-address-book" aria-hidden="true"></i>La carta pendiente de 10401 (unidad 104, asignatura común) no aparece aquí: la aprueba el departamento propietario (D-001, D-012).</p>
+</section>
+
+<!-- ====================================================== DECISIÓN -->
+<section class="mq-pantalla" id="p-aprobar" hidden>
+  <nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item"><a href="#bandeja">Syllabus</a></li>
+    <li class="breadcrumb-item"><a href="#bandeja">Aprobaciones</a></li>
+    <li class="breadcrumb-item active" aria-current="page">10106B r2</li>
+  </ol></nav>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="sy-eyebrow">Decisión sobre una carta descriptiva</div>
+    <label class="sy-meta d-flex align-items-center gap-2">Simular caso
+      <select id="caso" class="form-select form-select-sm w-auto">
+        <option value="adv">Con 2 advertencias</option>
+        <option value="limpia">Sin advertencias</option>
+        <option value="bloqueo">Con bloqueo (48 h por crédito)</option>
+        <option value="auto">Autoría propia</option>
+      </select></label>
+  </div>
+
+  <div class="sy-card sy-ficha mb-3">
+    <span class="sy-icono lg"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
+    <div class="sy-ficha-cuerpo">
+      <div class="d-flex flex-wrap gap-2"><span class="sy-etiqueta">Programa propio</span><span class="sy-etiqueta">Unidad 101 · Administración de Empresas</span></div>
+      <h2><span class="sy-version">10106B<small>r2</small></span> · Gestión de proyectos</h2>
+      <div class="sy-ficha-datos">
+        <span><i class="fa-regular fa-copy" aria-hidden="true"></i>Reemplazaría a 10106B r1, hoy vigente</span>
+        <span><i class="fa-regular fa-user" aria-hidden="true"></i><span id="autor">Remitida por Carlos Peña</span> · 26 nov 2026</span>
+        <span><i class="fa-regular fa-calendar" aria-hidden="true"></i>3 créditos · 144 h</span>
+      </div>
+    </div>
+    <span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i>Pendiente</span>
+  </div>
+
+  <div class="sy-card p-4 mb-3">
+    <ol class="sy-flujo" aria-label="Avance de la carta 10106B r2">
+      <li class="hecho"><span class="sy-punto"><i class="fa-solid fa-check" aria-hidden="true"></i></span>Borrador<br><span class="sy-meta">Colaborador de cartas</span></li>
+      <li class="actual" aria-current="step"><span class="sy-punto"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i></span>Pendiente<br><span class="sy-meta">Responsable académico</span></li>
+      <li><span class="sy-punto">3</span>Vigente<br><span class="sy-meta">Reemplaza a 10106B r1</span></li>
+    </ol>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-7 order-2 order-lg-1 min-w-0" style="min-width:0">
+      <div class="sy-card p-4 mb-3">
+        <h3 class="h5 fw-semibold mb-3">Contenido presentado</h3>
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-sm-3"><div class="cifra">3<small>Objetivos</small></div></div>
+          <div class="col-6 col-sm-3"><div class="cifra">12<small>Temáticas</small></div></div>
+          <div class="col-6 col-sm-3"><div class="cifra">4<small>RAP</small></div></div>
+          <div class="col-6 col-sm-3"><div class="cifra">9<small>Referencias</small></div></div>
+        </div>
+        <p class="mb-3">Corrección formal: se ajustan dos fuentes de la estructura temática y se actualiza la bibliografía. La aprobación recae sobre este contenido exacto; si cambia, hay que remitirla de nuevo.</p>
+        <span class="sy-meta"><i class="fa-regular fa-clock" aria-hidden="true"></i>Huella del contenido remitido: <code>a41f…9c2e</code></span>
+        <div class="mt-3"><a href="#carta" class="btn btn-outline-secondary btn-sm"><i class="fa-regular fa-file-lines me-1" aria-hidden="true"></i>Abrir la carta completa</a>
+          <a href="#carta" class="btn btn-outline-secondary btn-sm"><i class="fa-regular fa-copy me-1" aria-hidden="true"></i>Comparar con r1</a></div>
+      </div>
+
+      <div class="sy-card p-4">
+        <h3 class="h5 fw-semibold mb-1">Revisión estructural</h3>
+        <p class="sy-meta mb-3">Calculada sobre este contenido. No evalúa ponderaciones.</p>
+        <div id="valid-lista"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-5 order-1 order-lg-2" style="min-width:0">
+      <form class="sy-card p-4" id="f-decision" novalidate>
+        <h3 class="h5 fw-semibold mb-3">Su decisión</h3>
+
+        <div id="aviso-bloqueo" class="sy-aviso sy-atencion mb-3" hidden>
+          <i class="fa-regular fa-circle-left" aria-hidden="true"></i>
+          <div><b>No se puede aprobar.</b> La dedicación declarada (132 h) no coincide con 3 créditos × 48 h = 144 h. Devuélvala con observaciones.</div>
+        </div>
+        <div id="aviso-auto" class="sy-aviso sy-atencion mb-3" hidden>
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><b>Usted elaboró esta revisión.</b> Para aprobarla debe confirmar la autoaprobación; quedará marcada en el historial.</div>
+        </div>
+
+        <fieldset class="mb-3">
+          <legend class="etq">Clasificación del cambio</legend>
+          <div class="form-check"><input class="form-check-input" type="radio" name="clas" id="c1" checked><label class="form-check-label" for="c1">Corrección formal <span class="sy-meta">· conserva la letra (B r2)</span></label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="clas" id="c2"><label class="form-check-label" for="c2">Cambio sustantivo <span class="sy-meta">· nueva versión curricular (C r1)</span></label></div>
+        </fieldset>
+
+        <div class="mb-3">
+          <label class="etq" for="motivo">Motivo de la clasificación <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem" aria-hidden="true"></i></label>
+          <textarea id="motivo" class="form-control" rows="2">Ajuste de fuentes en dos temáticas y actualización de bibliografía.</textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="etq" for="acta">Acta del comité curricular (PDF) <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem" aria-hidden="true"></i></label>
+          <input id="acta" class="form-control" type="file" accept="application/pdf,.pdf">
+          <div id="acta-msg" class="sy-meta mt-1">Obligatoria para dejar vigente la carta. Syllabus conserva el archivo sin leerlo.</div>
+        </div>
+
+        <div class="mb-3" id="bloque-acuse">
+          <span class="etq">Advertencias vigentes: marque cada una como revisada</span>
+          <div class="form-check"><input class="form-check-input acuse" type="checkbox" id="a1"><label class="form-check-label" for="a1">Temática 2.3 «Cronograma y ruta crítica» sin fuente</label></div>
+          <div class="form-check"><input class="form-check-input acuse" type="checkbox" id="a2"><label class="form-check-label" for="a2">Temática 3.2 «Cierre y lecciones aprendidas» sin fuente</label></div>
+          <div class="sy-meta mt-1"><i class="fa-regular fa-bell" aria-hidden="true"></i>Al aprobar se alertará a la decanatura y al responsable académico del programa.</div>
+        </div>
+
+        <div class="mb-4">
+          <label class="etq" for="obs">Observaciones <span id="obs-req" class="fw-normal">(obligatorias al devolver)</span></label>
+          <textarea id="obs" class="form-control" rows="3"></textarea>
+        </div>
+
+        <div id="faltan" class="sy-meta mb-2" aria-live="polite"></div>
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+          <button type="button" class="btn btn-outline-secondary" id="b-devolver"><i class="fa-regular fa-circle-left me-1" aria-hidden="true"></i>Devolver</button>
+          <button type="button" class="btn btn-primary sy-btn-principal" id="b-aprobar"><i class="fa-regular fa-square-check me-1" aria-hidden="true"></i>Aprobar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sy-card p-4 mt-3">
+    <h3 class="h5 fw-semibold mb-3"><i class="fa-regular fa-clock me-2 text-secondary" aria-hidden="true"></i>Historial de la carta</h3>
+    <div class="tabla-wrap"><table class="table table-sm sy-tabla mb-0">
+      <thead><tr><th>Revisión</th><th>Hecho</th><th>Quién</th><th>Fecha</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sy-version">10106B<small>r2</small></span></td><td>Remitida</td><td>Carlos Peña</td><td>26 nov 2026</td><td><span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Pendiente</span></td></tr>
+        <tr><td><span class="sy-version">10106B<small>r1</small></span></td><td>Aprobada · acta ACTA-CC-2026-14 <span class="sy-meta">(ficticia)</span></td><td>Laura Gómez</td><td>9 sep 2026</td><td><span class="sy-estado sy-avance"><i class="fa-regular fa-circle-check"></i>Vigente</span></td></tr>
+        <tr><td><span class="sy-version">10106A<small>r1</small></span></td><td>Aprobada · cambio sustantivo</td><td>Laura Gómez</td><td>14 feb 2026</td><td><span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Histórica</span></td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+
+<!-- ====================================================== EDITOR -->
+<section class="mq-pantalla" id="p-carta" hidden>
+  <nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item"><a href="#bandeja">Syllabus</a></li>
+    <li class="breadcrumb-item"><a href="#carta">Plan 2026</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Carta 10106</li>
+  </ol></nav>
+
+  <div class="sy-card sy-ficha mb-3">
+    <span class="sy-icono lg"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
+    <div class="sy-ficha-cuerpo">
+      <div class="d-flex flex-wrap gap-2"><span class="sy-etiqueta">Programa propio</span><span class="sy-etiqueta">Unidad 101</span></div>
+      <h2><span class="sy-version">10106B<small>r2</small></span> · Gestión de proyectos</h2>
+      <div class="sy-ficha-datos">
+        <span><i class="fa-regular fa-copy" aria-hidden="true"></i>Revisión de trabajo · la vigente es r1</span>
+        <span><i class="fa-regular fa-user" aria-hidden="true"></i>Carlos Peña, colaborador de cartas</span>
+        <span><i class="fa-regular fa-clock" aria-hidden="true"></i>Guardado hoy, 09:41</span>
+      </div>
+    </div>
+    <span class="sy-estado"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>Borrador</span>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <span class="sy-meta"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>Cada apartado se guarda por separado.</span>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary" id="b-validar"><i class="fa-regular fa-square-check me-1" aria-hidden="true"></i>Validar</button>
+      <button type="button" class="btn btn-primary sy-btn-principal" id="b-remitir" disabled aria-describedby="rem-razon"><i class="fa-regular fa-paper-plane me-1" aria-hidden="true"></i>Remitir para aprobación</button>
+    </div>
+  </div>
+  <div id="rem-razon" class="sy-meta text-end mb-3">Remitir se habilita sin errores bloqueantes. Valide primero.</div>
+
+  <div class="row g-3">
+    <div class="col-lg-3" style="min-width:0">
+      <nav class="sy-card p-2" aria-label="Apartados de la carta">
+        <ul class="apt-nav" id="apt-nav">
+          <li class="apt-grupo">Identificación</li>
+          <li><a href="#carta" data-a="1"><span class="n">1</span>Datos de la asignatura<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li class="apt-grupo">Propósitos formativos</li>
+          <li><a href="#carta" data-a="2"><span class="n">2</span>Justificación<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li><a href="#carta" data-a="3"><span class="n">3</span>Objetivos<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li><a href="#carta" data-a="4"><span class="n">4</span>Competencias<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li><a href="#carta" data-a="5"><span class="n">5</span>Resultados (RAI y RAP)<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li class="apt-grupo">Contenidos y estrategias</li>
+          <li><a href="#carta" data-a="6" class="active"><span class="n">6</span>Estructura temática<i class="fa-regular fa-hourglass-half ind warn" aria-label="Con advertencias"></i></a></li>
+          <li><a href="#carta" data-a="7"><span class="n">7</span>Metodología<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li><a href="#carta" data-a="8"><span class="n">8</span>Evaluación<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li><a href="#carta" data-a="9"><span class="n">9</span>Bibliografía<i class="fa-regular fa-circle-check ind ok" aria-label="Guardado"></i></a></li>
+          <li class="apt-grupo">Revisión curricular</li>
+          <li><a href="#carta" data-a="10"><span class="n">10</span>Resumen y alineación</a></li>
+          <li><a href="#carta" data-a="11"><span class="n">11</span>Historial y aprobación</a></li>
+          <li><a href="#carta" data-a="12"><span class="n">12</span>Vista consolidada</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="col-lg-9" style="min-width:0">
+      <!-- Apartado 1 -->
+      <div class="sy-card p-4 apt" id="apt-1" hidden>
+        <h2 class="h4 fw-semibold mb-1">1 · Datos de la asignatura</h2>
+        <p class="sy-meta mb-4"><i class="fa-regular fa-eye" aria-hidden="true"></i>Solo lectura: la identidad y la dedicación las autoriza el plan de estudios.</p>
+        <div class="row g-3">
+          <div class="col-md-3"><span class="etq">Código</span><div class="campo-ro sy-version">10106</div></div>
+          <div class="col-md-9"><span class="etq">Nombre</span><div class="campo-ro">Gestión de proyectos</div></div>
+          <div class="col-6 col-md-3"><span class="etq">Créditos</span><div class="campo-ro">3</div></div>
+          <div class="col-6 col-md-3"><span class="etq">Dedicación autorizada</span><div class="campo-ro">144 h</div></div>
+          <div class="col-6 col-md-3"><span class="etq">Acompañamiento</span><div class="campo-ro">48 h</div></div>
+          <div class="col-6 col-md-3"><span class="etq">Trabajo independiente</span><div class="campo-ro">96 h</div></div>
+        </div>
+        <div class="sy-aviso mt-4"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div>3 créditos × 48 h = 144 h. Coincide con la dedicación autorizada.</div></div>
+      </div>
+
+      <!-- Apartado 3 -->
+      <div class="sy-card p-4 apt" id="apt-3" hidden>
+        <h2 class="h4 fw-semibold mb-1">3 · Objetivos</h2>
+        <p class="sy-meta mb-4">Cada objetivo esencial necesita al menos una estrategia de evaluación y una temática.</p>
+        <div class="tema"><span class="num">O1</span><div><h4>Formular el alcance de un proyecto con criterios verificables</h4><span class="sy-meta"><span class="sy-etiqueta">Esencial</span> · Estrategia 1 · Temáticas 1.2, 2.1</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema"><span class="num">O2</span><div><h4>Construir un cronograma y un presupuesto base</h4><span class="sy-meta"><span class="sy-etiqueta">Esencial</span> · Estrategia 2 · Temáticas 2.2, 2.3</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema"><span class="num">O3</span><div><h4>Evaluar el cierre de un proyecto y documentar lecciones</h4><span class="sy-meta">Estrategia 3 · Temática 3.2</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <button type="button" class="btn btn-outline-secondary mt-3"><i class="fa-regular fa-square-plus me-1" aria-hidden="true"></i>Agregar objetivo</button>
+      </div>
+
+      <!-- Apartado 6 -->
+      <div class="sy-card p-4 apt" id="apt-6">
+        <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start mb-1">
+          <h2 class="h4 fw-semibold mb-0">6 · Estructura temática</h2>
+          <button type="button" class="btn btn-outline-secondary btn-sm"><i class="fa-regular fa-square-plus me-1" aria-hidden="true"></i>Agregar temática</button>
+        </div>
+        <p class="sy-meta mb-3">Jerarquía de temas. Una temática final necesita una fuente; una referencia necesita temática.</p>
+
+        <div class="tema"><span class="num">1</span><div><h4>Fundamentos de la gestión de proyectos</h4></div><span></span></div>
+        <div class="tema n2"><span class="num">1.1</span><div><h4>Ciclo de vida del proyecto</h4><span class="sy-meta"><i class="fa-regular fa-file-lines"></i>Fuente: Project Management Institute (2021) · O1</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema n2"><span class="num">1.2</span><div><h4>Partes interesadas y alcance</h4><span class="sy-meta"><i class="fa-regular fa-file-lines"></i>Fuente: Project Management Institute (2021) · O1</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema"><span class="num">2</span><div><h4>Planeación</h4></div><span></span></div>
+        <div class="tema n2"><span class="num">2.1</span><div><h4>Estructura de desglose del trabajo</h4><span class="sy-meta"><i class="fa-regular fa-file-lines"></i>Fuente: Lledó (2017) · O1</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema n2"><span class="num">2.2</span><div><h4>Presupuesto base</h4><span class="sy-meta"><i class="fa-regular fa-file-lines"></i>Fuente: Lledó (2017) · O2</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema n2"><span class="num">2.3</span><div><h4>Cronograma y ruta crítica</h4><span class="sy-meta"><i class="fa-regular fa-circle-left" style="color:var(--sy-naranja-icono)"></i>Sin fuente · O2</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema"><span class="num">3</span><div><h4>Seguimiento y cierre</h4></div><span></span></div>
+        <div class="tema n2"><span class="num">3.1</span><div><h4>Indicadores de avance</h4><span class="sy-meta"><i class="fa-regular fa-file-lines"></i>Fuente: Project Management Institute (2021) · O3</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <div class="tema n2"><span class="num">3.2</span><div><h4>Cierre y lecciones aprendidas</h4><span class="sy-meta"><i class="fa-regular fa-circle-left" style="color:var(--sy-naranja-icono)"></i>Sin fuente · O3</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+      </div>
+
+      <!-- Apartado 9 -->
+      <div class="sy-card p-4 apt" id="apt-9" hidden>
+        <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start mb-1">
+          <h2 class="h4 fw-semibold mb-0">9 · Bibliografía</h2>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="b-ref-nueva"><i class="fa-regular fa-square-plus me-1" aria-hidden="true"></i>Agregar referencia</button>
+        </div>
+        <p class="sy-meta mb-3">Cada referencia se ingresa por separado y se asocia a una o más temáticas. Una referencia sin temática bloquea la remisión.</p>
+        <div class="tema"><span class="num">B1</span><div><h4>Project Management Institute (2021). <i>La guía de los fundamentos para la dirección de proyectos</i> (7.ª ed.). PMI.</h4><span class="sy-meta"><span class="sy-etiqueta">Básica</span> · Temáticas 1.1, 1.2, 3.1</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div><div class="tema"><span class="num">B2</span><div><h4>Lledó, P. (2017). <i>Administración de proyectos</i> (5.ª ed.). Pablo Lledó.</h4><span class="sy-meta"><span class="sy-etiqueta">Básica</span> · Temáticas 2.1, 2.2</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div><div class="tema"><span class="num">B3</span><div><h4>Kerzner, H. (2017). <i>Project management: a systems approach</i> (12.ª ed.). Wiley.</h4><span class="sy-meta"><span class="sy-etiqueta">Complementaria</span> · Temáticas 2.3</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div><div class="tema"><span class="num">B4</span><div><h4>Guía de lecciones aprendidas del sector público (2020). Recurso en línea.</h4><span class="sy-meta"><span class="sy-etiqueta">Complementaria</span> · Sin temática asociada</span></div><a href="#carta" class="btn btn-outline-secondary btn-sm">Editar</a></div>
+        <form class="border rounded p-3 mt-3 bg-light" id="f-ref" hidden novalidate>
+          <h3 class="h6 fw-semibold mb-3">Nueva referencia</h3>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="etq" for="ref-tipo">Tipo</label><select id="ref-tipo" class="form-select"><option>Básica</option><option>Complementaria</option></select></div>
+            <div class="col-md-8"><label class="etq" for="ref-enlace">Enlace o ISBN <span class="fw-normal">(opcional)</span></label><input id="ref-enlace" class="form-control"></div>
+            <div class="col-12"><label class="etq" for="ref-texto">Referencia completa <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem" aria-hidden="true"></i></label><textarea id="ref-texto" class="form-control" rows="2"></textarea></div>
+            <div class="col-12"><label class="etq" for="ref-tem">Temáticas asociadas <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem" aria-hidden="true"></i></label><select id="ref-tem" class="form-select" multiple size="4"><option>1.1 Ciclo de vida del proyecto</option><option>1.2 Partes interesadas y alcance</option><option>2.1 Estructura de desglose del trabajo</option><option>2.2 Presupuesto base</option><option>2.3 Cronograma y ruta crítica</option><option>3.1 Indicadores de avance</option><option>3.2 Cierre y lecciones aprendidas</option></select></div>
+          </div>
+          <div class="d-flex gap-2 justify-content-end mt-3"><button type="button" class="btn btn-outline-secondary" id="b-ref-cancel">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="b-ref-ok">Guardar referencia</button></div>
+        </form>
+      </div>
+
+      <!-- Apartados sin maqueta aún -->
+      <div class="sy-card apt" id="apt-otro" hidden>
+        <div class="sy-vacio"><span class="sy-icono lg"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></span>
+          <h3 id="otro-titulo">Apartado</h3>
+          <p class="mb-0">Formulario de Moodle (<code>moodleform</code>), sin maqueta propia. Se resuelve en el diseño de la historia.</p></div>
+      </div>
+
+      <!-- Validación -->
+      <div class="sy-card p-4 mt-3" id="panel-valid">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h3 class="h5 fw-semibold mb-0">Validación de la carta</h3>
+          <span class="sy-estado sy-atencion" id="valid-estado"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i>Sin validar</span>
+        </div>
+        <div id="valid-editor" class="sy-meta">Pulse «Validar» para calcular errores bloqueantes, advertencias y recomendaciones sobre el contenido actual. Si edita después, el resultado queda obsoleto.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<!-- Modal de confirmación (equivale a core/modal_save_cancel) -->
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header>
+    <div class="cuerpo" id="m-cuerpo"></div>
+    <footer>
+      <button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button>
+      <button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button>
+    </footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- navegación por hash ---------- */
+  function ruta() {
+    var h = (location.hash || '#bandeja').slice(1);
+    if (['bandeja', 'aprobar', 'carta'].indexOf(h) < 0) { h = 'bandeja'; }
+    $$('.mq-pantalla').forEach(function (s) { s.hidden = s.id !== 'p-' + h; });
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.p === h); });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', ruta); ruta();
+
+  /* ---------- bandeja: filtros ---------- */
+  function filtrar() {
+    var q = $('#f-buscar').value.toLowerCase(), c = $('#f-comp').value, n = 0;
+    $$('#t-bandeja tbody tr').forEach(function (tr) {
+      var ok = (!c || tr.dataset.c === c) && (!q || tr.textContent.toLowerCase().indexOf(q) >= 0);
+      tr.hidden = !ok; if (ok) { n++; }
+    });
+    $('#bandeja-vacia').hidden = n > 0;
+  }
+  $('#f-buscar').addEventListener('input', filtrar);
+  $('#f-comp').addEventListener('change', filtrar);
+
+  /* ---------- decisión ---------- */
+  var casos = {
+    adv:     { adv: 2, bloq: 0, auto: false },
+    limpia:  { adv: 0, bloq: 0, auto: false },
+    bloqueo: { adv: 2, bloq: 1, auto: false },
+    auto:    { adv: 0, bloq: 0, auto: true }
+  };
+  function pintaValidacion(caso) {
+    var c = casos[caso], h = '';
+    if (c.bloq) { h += '<div class="valid-item warn"><i class="fa-regular fa-circle-left" aria-hidden="true"></i><div><b>Bloqueante</b> · Dedicación inconsistente: 132 h declaradas frente a 144 h (3 créditos × 48 h). <a href="#carta">Ir al apartado 1</a></div></div>'; }
+    if (c.adv) {
+      h += '<div class="valid-item warn"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i><div><b>Advertencia</b> · Temática 2.3 «Cronograma y ruta crítica» sin fuente. <a href="#carta">Ir al apartado 6</a></div></div>';
+      h += '<div class="valid-item warn"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i><div><b>Advertencia</b> · Temática 3.2 «Cierre y lecciones aprendidas» sin fuente. <a href="#carta">Ir al apartado 6</a></div></div>';
+    }
+    h += '<div class="valid-item"><i class="fa-regular fa-comments" aria-hidden="true"></i><div><b>Recomendación</b> · El RAP 3 aún no tiene contribución explícita de una temática.</div></div>';
+    if (!c.bloq) { h += '<div class="valid-item ok"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div>Todos los objetivos esenciales tienen estrategia y temática.</div></div>'; }
+    $('#valid-lista').innerHTML = h;
+  }
+  function estadoDecision() {
+    var c = casos[$('#caso').value], falta = [];
+    var acta = $('#acta').files && $('#acta').files.length;
+    $('#aviso-bloqueo').hidden = !c.bloq;
+    $('#aviso-auto').hidden = !c.auto;
+    $('#bloque-acuse').hidden = !c.adv;
+    $('#autor').textContent = c.auto ? 'Elaborada por usted' : 'Remitida por Carlos Peña';
+    if (c.bloq) { falta.push('Hay un bloqueo estructural.'); }
+    if (!acta) { falta.push('Falta el acta en PDF.'); }
+    if (c.adv && $$('.acuse').some(function (x) { return !x.checked; })) { falta.push('Falta marcar las advertencias.'); }
+    var b = $('#b-aprobar'); b.disabled = falta.length > 0;
+    $('#faltan').innerHTML = falta.length ? '<i class="fa-regular fa-circle-left me-1" aria-hidden="true"></i>Para aprobar: ' + falta.join(' ') : '<i class="fa-regular fa-circle-check me-1 acta-ok" aria-hidden="true"></i>Listo para aprobar.';
+    $('#obs-req').textContent = '(obligatorias al devolver)';
+  }
+  $('#caso').addEventListener('change', function () {
+    $$('.acuse').forEach(function (x) { x.checked = false; });
+    pintaValidacion(this.value); estadoDecision();
+  });
+  $$('.acuse').forEach(function (x) { x.addEventListener('change', estadoDecision); });
+  $('#acta').addEventListener('change', function () {
+    var f = this.files[0], m = $('#acta-msg');
+    if (f && !/\.pdf$/i.test(f.name)) { this.value = ''; m.innerHTML = '<span class="text-danger">El acta debe ser un PDF.</span>'; }
+    else if (f) { m.innerHTML = '<i class="fa-regular fa-file-lines me-1 acta-ok" aria-hidden="true"></i>' + f.name.replace(/</g, '') + ' · se conservará como evidencia'; }
+    estadoDecision();
+  });
+  pintaValidacion('adv'); estadoDecision();
+
+  /* ---------- modal y aviso ---------- */
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) {
+    $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton;
+    accion = fn; $('#m-ok').disabled = false; $('#modal').hidden = false; $('#m-ok').focus();
+  }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; cierra(); if (f) { f(); } });
+  function aviso(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3500); }
+
+  $('#b-aprobar').addEventListener('click', function () {
+    var c = casos[$('#caso').value];
+    var cuerpo = '<p>Va a dejar vigente <b>10106B r2</b>. La revisión r1 pasará a histórica. Esta decisión no se deshace.</p>' +
+      '<ul class="mb-0"><li>Clasificación: ' + ($('#c1').checked ? 'corrección formal' : 'cambio sustantivo') + '</li><li>Acta: ' + $('#acta').files[0].name.replace(/</g, '') + '</li>' +
+      (c.adv ? '<li>Advertencias acusadas: 2 · se alertará a la decanatura</li>' : '') + '</ul>' +
+      (c.auto ? '<div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="m-auto"><label class="form-check-label" for="m-auto">Confirmo que apruebo una revisión que yo elaboré.</label></div>' : '');
+    modal('Aprobar 10106B r2', cuerpo, 'Aprobar', function () {
+      aviso('10106B r2 quedó vigente. Se registró la decisión en el historial.');
+    });
+    if (c.auto) { $('#m-ok').disabled = true; $('#m-auto').addEventListener('change', function () { $('#m-ok').disabled = !this.checked; }); }
+  });
+  $('#b-devolver').addEventListener('click', function () {
+    if (!$('#obs').value.trim()) { $('#obs').classList.add('is-invalid'); $('#obs').focus(); $('#obs-req').innerHTML = '<span class="text-danger">· escriba las observaciones para devolver</span>'; return; }
+    $('#obs').classList.remove('is-invalid');
+    modal('Devolver 10106B r2', '<p>La revisión vuelve a borrador y el autor recibe sus observaciones.</p><blockquote class="sy-meta mb-0">' + $('#obs').value.replace(/</g, '&lt;') + '</blockquote>', 'Devolver', function () { aviso('10106B r2 volvió a borrador con sus observaciones.'); });
+  });
+
+  /* ---------- editor ---------- */
+  var nombres = { 2: 'Justificación', 4: 'Competencias', 5: 'Resultados de aprendizaje (RAI y RAP)', 7: 'Metodología y condiciones especiales', 8: 'Evaluación', 9: 'Bibliografía', 10: 'Resumen y alineación', 11: 'Historial y aprobación', 12: 'Vista consolidada' };
+  function apartado(n) {
+    $$('.apt').forEach(function (x) { x.hidden = true; });
+    var id = (n === '1' || n === '3' || n === '6' || n === '9') ? 'apt-' + n : 'apt-otro';
+    $('#' + id).hidden = false;
+    if (id === 'apt-otro') { $('#otro-titulo').textContent = n + ' · ' + nombres[n]; }
+    $$('#apt-nav a').forEach(function (a) { a.classList.toggle('active', a.dataset.a === n); });
+  }
+  $$('#apt-nav a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); apartado(a.dataset.a); }); });
+  $('#b-ref-nueva').addEventListener('click', function () { $('#f-ref').hidden = false; $('#ref-texto').focus(); });
+  $('#b-ref-cancel').addEventListener('click', function () { $('#f-ref').hidden = true; });
+  $('#b-ref-ok').addEventListener('click', function () {
+    if (!$('#ref-texto').value.trim() || !$('#ref-tem').selectedOptions.length) { $('#ref-texto').classList.toggle('is-invalid', !$('#ref-texto').value.trim()); $('#ref-tem').classList.toggle('is-invalid', !$('#ref-tem').selectedOptions.length); return; }
+    $('#f-ref').hidden = true; aviso('Referencia guardada. Cada referencia se guarda por separado.');
+  });
+  $('#b-validar').addEventListener('click', function () {
+    $('#valid-estado').className = 'sy-estado sy-atencion';
+    $('#valid-estado').innerHTML = '<i class="fa-regular fa-hourglass-half" aria-hidden="true"></i>0 bloqueantes · 2 advertencias · 1 recomendación';
+    $('#valid-editor').innerHTML = '<div class="valid-item warn"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i><div><b>Advertencia</b> · Temática 2.3 sin fuente</div></div><div class="valid-item warn"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i><div><b>Advertencia</b> · Temática 3.2 sin fuente</div></div><div class="valid-item"><i class="fa-regular fa-comments" aria-hidden="true"></i><div><b>Recomendación</b> · RAP 3 sin contribución explícita</div></div>';
+    var r = $('#b-remitir'); r.disabled = false; $('#rem-razon').textContent = 'Sin errores bloqueantes. Las advertencias no impiden remitir.';
+  });
+  $('#b-remitir').addEventListener('click', function () {
+    modal('Remitir 10106B r2 para aprobación', '<p>La revisión queda pendiente y se protege contra cambios. Puede retirarla mientras nadie decida.</p>', 'Remitir', function () { aviso('10106B r2 quedó pendiente de aprobación.'); });
+  });
+})();
+</script>
+</body>
+</html>
