@@ -78,3 +78,6 @@ Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de 
 - Versión 0.1.0 (alfa): `version.php` (`requires` 2024100700, `supported` [405, 503]), `db/install.xml` (generado por `docs/diseno/xmldb/generar.py`, ya no hay copia en `docs/diseno/xmldb/`), 12 capabilities, `db/hooks.php` (navegación principal), `db/services.php` vacío, ajustes, proveedor de privacidad según D-038, hooks del contrato (`project_status_requested`, `project_access_requested`) con sus DTO, `api\version::CURRENT = 1.2.0`, página de inicio, iconos de la guía y pruebas PHPUnit/Behat.
 - Prioridades permanentes de Alejandro para el código: estándares de Moodle, seguridad en toda la arquitectura y rendimiento (sin consultas en bucles, MUC donde aplique, índices). La revisión de la base de datos en producción queda para después: notas en `docs/diseno/notas-bd-produccion.md`.
 - Producción se instala desde el paquete de liberación: `.gitattributes` excluye `docs/`, `.claude/` y `.github/`.
+
+## Hoja de ruta del MVP (28 nov 2026, aprobada por Alejandro)
+- `docs/hoja-de-ruta.md`: 14 sesiones de 5 h en 7 días (S1 cimientos de seguridad → S14 cierre y versión 0.9 candidata), alcance = 118 historias «Debe» + HU-GEN-11; 14 historias fuera del MVP. Es la fuente de verdad del avance; la mantiene el agente `seguimiento` al cerrar cada sesión.

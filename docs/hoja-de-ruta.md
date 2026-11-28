@@ -1,0 +1,125 @@
+# Hoja de ruta · Syllabus MVP
+
+Actualizada: 28 nov 2026 · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
+
+Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
+
+## Resumen
+
+El MVP se construye en **14 sesiones de trabajo en 7 días**, dos por día, y cada sesión termina con algo que se puede ver y probar en Moodle. Al final del día 7 queda un candidato a versión 0.9 que recorre el camino completo: crear la unidad, armar el equipo académico, registrar el plan de estudios, escribir y aprobar la carta descriptiva, preparar los insumos y enviar la solicitud a CREA con su seguimiento simulado.
+
+- **Meta de producción:** Moodle 4.5 en enero de 2027 y funcionando en Moodle 5.3 en julio de 2027. Diciembre queda para el piloto con datos ficticios, ajustes y la revisión de la base de datos para producción.
+- **Punto de partida:** esqueleto 0.1.0 en `main` (PR #24), en verde en 4.5 y 5.3; 133 historias, decisiones D-001 a D-069, diseño técnico (D-046) y maquetas de los 10 bloques aprobados.
+- **Alcance del MVP:** las 118 historias «Debe», más la navegación por módulos (HU-GEN-11), que hace falta para entrar al plugin. Las otras 14 quedan fuera (ver abajo).
+- **Prioridades en todas las sesiones:** estándares de Moodle, seguridad en cada operación y rendimiento (memoria y procesador).
+- **Riesgo:** 14 sesiones en una semana pueden agotar el límite semanal del plan Pro. Solo 4 sesiones usan Opus, y Codex y Antigravity toman revisiones y pruebas manuales. Si se agota el límite, el plan se alarga a 9 o 10 días sin cambiar el orden.
+
+## Cómo funciona cada sesión
+
+Una sesión cabe en una ventana de 5 horas de Claude y termina cerrada. Si el tiempo no alcanza, se corta en el límite de una historia completa y lo que falta pasa al comienzo de la siguiente.
+
+Una sesión está terminada cuando:
+
+1. **Se puede ver:** funciona en el Moodle 4.5 local con los datos ficticios del caso piloto (Administración de Empresas y departamento de Ciencias Básicas, D-005).
+2. **Pasa la batería oficial** de moodle-plugin-ci en 4.5 y 5.3 con PostgreSQL y MariaDB, incluidas las pruebas propias de cada historia y las negativas de permisos.
+3. **Tiene revisión de calidad:** agente `control-calidad` y, como segunda opinión, Codex.
+4. **Alejandro aprueba la fusión** a `main`.
+5. **Se actualiza esta hoja de ruta** (agente `seguimiento`), el documento enlazado y el traspaso para la sesión siguiente.
+
+Cada sesión deja al día, para su propio módulo: strings en `lang/en` y `lang/es`, Privacy API, historial, eventos y notificaciones. Así no se acumula deuda para el final.
+
+## Las 14 sesiones
+
+Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-01 = HU-PRO-01).
+
+| Día | Sesión | Qué queda funcionando | Historias | Modelo y esfuerzo | Apoyo externo | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: segunda revisión de seguridad | Pendiente |
+| 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios | Pendiente |
+| 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Pendiente |
+| 2 · 1 dic | S4 · Inicio y programas | Entrada según el ámbito; lista y ficha de la unidad; referentes, RAP y correspondencias RAI-RAP | PRO-09 a 12; GEN-11 | Sonnet, medio | Antigravity: recorrido por roles | Pendiente |
+| 3 · 2 dic | S5 · Planes y asignaturas | Plan en borrador con malla, asignaturas propias y comunes, 48 h por crédito, archivo de asignaturas | PLA-01, 02, 05, 06, 07, 09, 15, 16 | Sonnet, medio | Antigravity: contraste con la maqueta | Pendiente |
+| 3 · 2 dic | S6 · Aprobaciones | Bandeja; remitir, aprobar con acta PDF, devolver, retirar; cola en vacancia; control de concurrencia por huella; aprobación del plan | APR-01 a 07, 09 a 12; PLA-03, 04 | Opus, alto | Codex: concurrencia | Pendiente |
+| 4 · 3 dic | S7 · Carta: edición | Editor de los 12 apartados, RAI/RAP por referencia, estructura temática, evaluación | CAR-01 a 06, 16, 17; EVA-01 a 03 | Sonnet, medio | Antigravity: editor por rol | Pendiente |
+| 4 · 3 dic | S8 · Carta: aprobación y revisiones | Validaciones, remisión, aprobación con acta, carta vigente, nueva revisión, vista consolidada, aviso a planes receptores | CAR-07 a 12, 15; EVA-04 a 06; PLA-11, 12 | Sonnet, alto | Codex: versionamiento | Pendiente |
+| 5 · 4 dic | S9 · Insumos: elaboración | Desarrollo temático, recursos, archivos protegidos (File API), remisión | INS-01 a 07, 14 | Sonnet, alto | Antigravity: archivos y permisos | Pendiente |
+| 5 · 4 dic | S10 · Insumos: revisión | Rúbrica de suficiencia, devolución, revisor disciplinar, nueva entrega, asistente de migración | INS-08 a 13, 15; EQU-05 | Sonnet, medio | Codex: pruebas repetitivas | Pendiente |
+| 6 · 5 dic | S11 · Solicitud a CREA | Lista de chequeo por tipo, excepción manual, envío con reverificación, paquete académico fijado | SOL-01 a 04, 06 a 08 | Opus, alto | Codex: paquete | Pendiente |
+| 6 · 5 dic | S12 · Recepción CREA y Virtualización | Admitir o devolver; entrega a Virtualización por API pública y eventos (contrato 1.2.0); lectura por ámbito; historial | SOL-09 a 12; GEN-08, 09; EQU-13; EVA-07 | Sonnet, alto | Codex: contrato | Pendiente |
+| 7 · 6 dic | S13 · Seguimiento simulado | Estados rotulados «Simulado» o «No disponible», comunes en lectura, comparación de revisiones, observaciones, bloqueo por novedad | SEG-01 a 07, 10, 11; PLA-14 | Sonnet, medio | Antigravity: recorrido completo | Pendiente |
+| 7 · 6 dic | S14 · Cierre del MVP | Recorrido Behat de punta a punta; privacidad completa; revisión de seguridad y rendimiento; verificación 5.3; versión 0.9 candidata | GEN-05, 10 y prueba integral | Opus, alto | Codex y Antigravity: revisión final | Pendiente |
+
+Estados posibles: Pendiente · En curso · Hecha · Aplazada.
+
+## Cómo se comprueba cada sesión
+
+| Sesión | Prueba de cierre en el Moodle local | Deja listo para |
+| --- | --- | --- |
+| S1 | Un colaborador con la asignación vencida intenta editar y se le impide; el intento queda en el historial | Todas |
+| S2 | El gestor crea Administración de Empresas y Ciencias Básicas (ficticios) y cada uno recibe su código | S3, S4, S5 |
+| S3 | Se asigna un colaborador con plazo; al vencer pierde el acceso y lo ve en «Mi trabajo» | S4 en adelante |
+| S4 | Responsable, supervisor y colaborador ven solo lo suyo; el responsable aprueba un RAP | S5, S7 |
+| S5 | Una asignatura de 3 créditos con 140 h se rechaza; con 144 h se acepta (D-021) | S6 |
+| S6 | El plan se remite y se aprueba con acta PDF; dos aprobaciones simultáneas no se pisan | S8, S10 |
+| S7 | El colaborador de cartas llena los 12 apartados de la carta 10106 | S8 |
+| S8 | La carta se aprueba con acta, queda vigente y una nueva revisión no altera la anterior | S9 |
+| S9 | Un archivo subido no se descarga sin permiso, ni con el enlace directo | S10 |
+| S10 | La entrega se devuelve con observaciones y luego se aprueba con la rúbrica | S11 |
+| S11 | Con la lista incompleta no se envía; completa, se envía y genera su paquete | S12 |
+| S12 | Recepción CREA admite la solicitud y la entrega a Virtualización | S13 |
+| S13 | Cada estado lleva «Simulado»; sin proveedor, «No disponible» | S14 |
+| S14 | El recorrido completo pasa en 4.5 y 5.3 | Piloto de diciembre |
+
+## Qué queda fuera del MVP
+
+| Historia | Qué permite | Prioridad |
+| --- | --- | --- |
+| HU-PRO-13 | Asignar supervisores de forma masiva | Debería |
+| HU-PRO-14 | Vincular la unidad con categorías Moodle | Podría |
+| HU-PRO-15 | Alertar el vencimiento del registro calificado | Podría |
+| HU-PLA-08 | Prerrequisitos y correquisitos | Debería |
+| HU-PLA-10 | Solicitar al departamento una asignatura nueva | Debería |
+| HU-PLA-13 | Carga masiva de asignaturas | Posterior (D-039) |
+| HU-CAR-13 | Comparar revisiones de una carta | Debería |
+| HU-CAR-14 | Duplicar una carta | Debería |
+| HU-APR-08 | Aprobar varios registros a la vez | Debería |
+| HU-SOL-05 | Solicitud agrupada | Debería |
+| HU-SEG-08 | Adopción de un paquete actualizado | Debería |
+| HU-SEG-09 | Vista por plan de cursos virtualizados | Debería |
+| HU-SEG-12 | Aceptación académica de la entrega final | Posterior |
+| HU-SEG-13 | Indicadores operativos de solicitudes | Podría |
+
+También fuera, por decisiones ya tomadas: estados reales de CREA (simulados en el MVP, D-003), conexión con Apolo (R-05, D-067) y revisión de la base de datos para producción (`docs/diseno/notas-bd-produccion.md`, BD-01 a BD-10).
+
+## Cómo se mantiene al día
+
+1. **Fuente única:** este archivo. El documento enlazado arriba se actualiza con lo mismo.
+2. **Agente `seguimiento`** (`.claude/agents/seguimiento.md`): al cerrar cada sesión verifica con evidencia (PR fusionado, batería en verde, criterios citados en las pruebas) y actualiza las tablas y la bitácora. No programa ni decide.
+3. **Regla en `CLAUDE.md`:** cada sesión empieza leyendo este archivo y el último traspaso, y no se cierra sin pasar por el agente.
+4. **Avance medible:** desde S1, cada prueba cita los criterios que cubre (PHPUnit: línea `Criterios: CA-PRO-01.1, CA-PRO-01.2` en el docblock del método; Behat: etiqueta `@hu_pro_01` en el escenario y los CA en su título). El agente cuenta cuántos de los 835 criterios tienen prueba.
+
+## Bitácora de avance
+
+Lo más reciente primero.
+
+| Fecha | Qué se hizo | Qué quedó pendiente |
+| --- | --- | --- |
+| 28 nov 2026 | Alejandro aprobó el plan de 14 sesiones, la hoja de ruta y el agente `seguimiento` (PR #25) | Empezar S1 · Cimientos de seguridad |
+| 28 nov 2026 | Esqueleto 0.1.0 fusionado, en verde en 4.5 y 5.3 (PR #24) | — |
+| 28 nov 2026 | Diseño técnico (D-046), maquetas de 10 bloques y decisiones D-001 a D-069 aprobados | — |
+
+## Avance por criterios
+
+| Bloque | Criterios | Con prueba |
+| --- | --- | --- |
+| GEN | 71 | 0 |
+| PRO | 86 | 0 |
+| EQU | 68 | 0 |
+| PLA | 107 | 0 |
+| CAR | 122 | 0 |
+| EVA | 38 | 0 |
+| INS | 107 | 0 |
+| APR | 63 | 0 |
+| SOL | 102 | 0 |
+| SEG | 71 | 0 |
+| **Total** | **835** | **0** |

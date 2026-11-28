@@ -16,6 +16,7 @@ Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona progr
 6. **No inventar datos oficiales.** Los datos de prueba son ficticios pero curricularmente coherentes (D-005) y se marcan como ficticios.
 7. **Las fuentes no se editan.** `docs/fuentes/` es una transcripción; los cambios van al registro de decisiones y al catálogo depurado.
 8. **Memoria compartida.** `docs/contexto-proyecto.md` es la memoria legible por Codex y Antigravity. Cada vez que guardes algo relevante en la memoria de Claude, refléjalo también ahí. Los agentes externos siguen `AGENTS.md` y entregan sus informes en `docs/revisiones/<herramienta>/`; revísalos y lleva sus propuestas al registro de decisiones.
+9. **Hoja de ruta del MVP.** `docs/hoja-de-ruta.md` es la fuente de verdad del avance (sesiones S1 a S14). Cada sesión de desarrollo empieza leyéndola junto con el último traspaso, y no se da por cerrada sin pasar por el agente `seguimiento` y actualizar también el documento de la hoja de ruta que comenta Alejandro. Cada prueba cita los criterios que cubre (`Criterios: CA-XXX-NN.N` en PHPUnit; `@hu_xxx_nn` en Behat).
 
 ## Convenciones técnicas (para cuando empiece el código)
 
@@ -47,6 +48,7 @@ Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona progr
 | `desarrollador` | Implementar una historia aprobada (solo después de la Puerta 3). |
 | `ingeniero-pruebas` | Escribir PHPUnit/Behat desde los criterios. |
 | `control-calidad` | Revisar cada PR antes del merge. |
+| `seguimiento` | Al cerrar cada sesión: verificar con evidencia lo hecho y actualizar `docs/hoja-de-ruta.md`. |
 
 Codex y Antigravity participan como revisores alternos y generadores (ver `docs/README.md`); sus aportes entran por PR o por el registro de decisiones.
 
