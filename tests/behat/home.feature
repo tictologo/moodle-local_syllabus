@@ -30,10 +30,7 @@ Feature: Syllabus entry point
 
   @hu_gen_01
   Scenario: CA-GEN-01.2 A guest is asked to log in with an account and sees no data
-    Given the following config values are set as admin:
-      | guestloginbutton | 1 |
-    When I visit "/login/index.php"
-    And I press "Access as a guest"
-    And I visit "/local/syllabus/index.php"
+    Given I log in as "guest"
+    When I visit "/local/syllabus/index.php"
     Then I should not see "The modules of Syllabus will appear here as they are released."
     And I should see "Log in" in the "#page-content" "css_element"
