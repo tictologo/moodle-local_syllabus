@@ -45,7 +45,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de participación y vista del plan de estudios.
 - **Criterio de cierre:** D-xxx de alcance.
 
-### Q-06 · Operaciones según el estado del plan
+### Q-06 · Operaciones según el estado del plan — **Cerrada por D-020**
 - **Actor:** responsable académico; gestor curricular.
 - **Pregunta:** ¿qué se permite en un plan vigente, en transición o histórico (nuevas participaciones, adopción de revisiones, solicitudes de virtualización)?
 - **Propuesta recomendada:** vigente: todo; en transición: adopciones y solicitudes, sin nuevas participaciones; histórico: solo lectura.
@@ -63,7 +63,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque PRO · Programas y departamentos
 
-### Q-04 · Codificación de unidades, asignaturas y versiones curriculares — **Cerrada por D-018** (salvo formato del código manual y la Ñ)
+### Q-04 · Codificación de unidades, asignaturas y versiones curriculares — **Cerrada por D-018** (A–Z sin Ñ; falta el formato del código manual)
 - **Actor:** gestor curricular.
 - **Pregunta:** (a) ¿Qué formato tiene un código de unidad manual autorizado? (b) ¿Qué ocurre cuando una unidad agota los 99 consecutivos de asignatura? (c) ¿Se confirma "AA" después de "Z" en la letra de versión curricular?
 - **Propuesta recomendada:** (a) numérico de tres dígitos dentro del rango no automático, validado como único; (b) al agotar 99, bloquear la creación y exigir decisión registrada del gestor curricular (no ampliar la longitud automáticamente); (c) confirmar AA, AB…
