@@ -81,6 +81,7 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Enviar una solicitud | ✓ (2) | — | — | — | — | — | — | — | — | — |
 | Conceder excepción manual | — | — | — | — | — | — | — | — | — | ✓ (10) |
 | Admitir o devolver una solicitud | — | — | — | — | — | — | — | ✓ | — | — |
+| Cerrar una solicitud admitida, con motivo (D-069) | — | — | — | — | — | — | — | ✓ | — | — |
 | Retirar o cancelar una solicitud (Q-42) | ✓ | — | — | — | — | — | — | — | — | — |
 | Consultar paquete académico | ✓ | — | ✓ | — | — | — | — | ✓ | — | — |
 | Seguimiento de su unidad | ✓ | — | ✓ | — | — | — | — | ✓ | — | — |

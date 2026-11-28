@@ -188,6 +188,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-05.8** · (negativo de permisos) Dado un colaborador de cartas con asignación vigente sobre 10106, cuando intenta crear o editar la identidad de una asignatura, entonces recibe denegación (RN-PLA-11).
 - **CA-PLA-05.9** · (D-056) Dado el formulario de creación de asignatura, cuando el responsable intenta guardar Gestión de proyectos sin Código SUI, entonces el servidor la rechaza e informa el campo faltante; con el Código SUI «PSM 033» *(ficticio)* se crea con el código de asignatura 10106; la misma exigencia rige al crear la asignatura desde una nueva malla o plan y al atender una solicitud de asignatura nueva (HU-PLA-10).
 - **CA-PLA-05.10** · (D-056) Dada la asignatura 10106 con Código SUI «PSM 033» *(ficticio)*, cuando el responsable lo cambia, entonces el código 10106 no cambia, no se crea versión curricular ni revisión de carta y el cambio queda en el historial con su autor; si intenta dejarlo vacío, se rechaza. El valor se guarda normalizado (mayúsculas, un solo espacio) según Q-57.
+- **CA-PLA-05.11** · (D-069) Dado un Código SUI «psm033» *(ficticio)*, cuando se guarda, entonces se normaliza a «PSM 033»; un código «PS 33» o uno ya existente en la unidad guarda la asignatura con un aviso visible, sin bloquear.
 
 **Pruebas:** PHPUnit `course_subject_service_test`, `code_generator_test` (concurrencia) · Behat `@local_syllabus @pla`
 
@@ -222,6 +223,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-06.7** · (D-058) Dada una asignatura presencial, cuando se guarda, entonces no se piden ni se admiten horas sincrónicas y asincrónicas; cuando se cambia su modalidad a virtual, entonces el desglose pasa a ser obligatorio para confirmarla (modalidad de la asignatura: Q-58).
 - **CA-PLA-06.8** · (D-058) Dada una asignatura virtual, cuando se calcula créditos × 48 y la proporción de referencia del programa (D-044 a), entonces se usa el total de acompañamiento directo; el desglose en sincrónicas y asincrónicas no cambia ninguno de los dos cálculos.
 - **CA-PLA-06.9** · (revisión explícita) Dado el formulario de la asignatura y su ayuda, cuando se revisa, entonces el acompañamiento directo se describe como tiempo del profesor con los estudiantes ligado a su dedicación contractual al curso, y no existe ningún campo, validación ni cálculo de contrato, pago ni carga docente en Syllabus.
+- **CA-PLA-06.10** · (D-069) Dada una asignatura virtual con 48 horas de acompañamiento directo, cuando se registran 20 sincrónicas y 28 asincrónicas, entonces las 28 asincrónicas cuentan como acompañamiento directo; con modalidad híbrida no se pide el desglose por ahora (Q-58, A8).
 
 **Pruebas:** PHPUnit `dedication_validator_test` (proveedor de datos con los casos de CA-05 de contratos) · Behat `@local_syllabus @pla`
 
@@ -610,5 +612,5 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 | RN-PLA-25 | ajustada por D-011 | HU-PLA-10 | CA-PLA-10.1 a CA-PLA-10.5 |
 | RN-PLA-26 | ajustada por D-021, D-058 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
-| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-14.8 |
-| RN-PLA-31 | nueva por D-058 | HU-PLA-06 | CA-PLA-06.6 a CA-PLA-06.9 |
+| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-05.11, CA-PLA-14.8 |
+| RN-PLA-31 | nueva por D-058, D-069 | HU-PLA-06 | CA-PLA-06.6 a CA-PLA-06.10 |

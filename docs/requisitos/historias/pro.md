@@ -235,7 +235,8 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-07.4** · (negativo, estado) Dado un elemento en uso, cuando se intenta eliminar, entonces se deniega y se ofrece archivar.
 - **CA-PRO-07.5** · (negativo, permisos) Dados un gestor curricular, un responsable académico o un supervisor académico, cuando intentan crear o modificar elementos de catálogo, entonces se deniega (D-023).
 - **CA-PRO-07.6** · (revisión explícita) Dado el catálogo de RAI, cuando se revisan formularios de carta y de programa, entonces ninguno permite redactar un RAI: solo seleccionarlo (RN-PRO-13).
-- **CA-PRO-07.7** · Dados los catálogos de modalidades y sedes, cuando se instala el plugin, entonces las modalidades son presencial, virtual, híbrida y a distancia, y las sedes Medellín, Bogotá, Manizales, Apartadó y Montería; el administrador técnico puede agregar un elemento (p. ej., «dual») sin alterar los datos existentes (D-063, RN-PRO-09).
+- **CA-PRO-07.7** · Dados los catálogos de modalidades y sedes, cuando se instala el plugin, entonces las modalidades son presencial, virtual, híbrida, a distancia y dual, y las sedes Medellín, Bogotá, Manizales, Apartadó y Montería; el administrador técnico puede agregar otro elemento sin alterar los datos existentes (D-063, D-069, RN-PRO-09).
+- **CA-PRO-07.8** · (D-069) Dado un programa con modalidad «híbrida», cuando se registra, entonces debe indicar qué modalidades combina (p. ej., presencial y virtual); sin ellas no se guarda (RN-PRO-09).
 
 **Pruebas:** PHPUnit `\local_syllabus\local\catalogue\catalogue_service_test` · Behat `@local_syllabus @pro @catalogos`
 
@@ -545,7 +546,7 @@ La alerta sobre pregrado y posgrado (RN-PRO-06) quedó atendida por D-037; HU-PR
 | RN-PRO-06 | ajustada por D-037, D-042 | HU-PRO-01, HU-PRO-07, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1, CA-PRO-16.1 |
 | RN-PRO-07 | vigente | HU-PRO-01 | CA-PRO-01.1, CA-PRO-01.4 |
 | RN-PRO-08 | ajustada por D-055 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.3, CA-PRO-01.5, CA-PRO-01.9, CA-PRO-02.5, CA-PRO-16.7 |
-| RN-PRO-09 | ajustada por D-063 | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-07.7, CA-PRO-08.1 |
+| RN-PRO-09 | ajustada por D-063 | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-07.7, CA-PRO-07.8, CA-PRO-08.1 |
 | RN-PRO-10 | ajustada por D-042 | HU-PRO-06, HU-PRO-15, HU-PRO-16 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2, CA-PRO-16.1 |
 | RN-PRO-11 | vigente | HU-PRO-04, HU-PRO-05 | CA-PRO-04.3, CA-PRO-05.1, CA-PRO-05.2, CA-PRO-05.3 |
 | RN-PRO-12 | ajustada por D-042 | HU-PRO-09, HU-PRO-16 | CA-PRO-09.1, CA-PRO-16.1 |
