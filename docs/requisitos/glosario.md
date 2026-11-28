@@ -20,6 +20,7 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Supervisor académico | Lectura completa de su unidad, sin acciones. | supervisora |
 | Colaborador de cartas | Persona asignada temporalmente para elaborar la carta de una asignatura. | — |
 | Colaborador de insumos | Persona asignada temporalmente para elaborar los insumos de una asignatura. | experto, experto temático, profesor de insumos, asesor, secretario/a |
+| Revisor disciplinar | Persona asignada temporalmente para leer y comentar una entrega de insumos concreta, sin editarla ni decidir sobre ella (D-028). | apoyo disciplinar |
 | Recepción CREA | Capacidad que admite o devuelve solicitudes. | CREA / recepción |
 | Diseñador instruccional (DI) | Trabaja la mediación en Virtualización; no recibe solicitudes por defecto. | experto en mediación |
 | Administrador técnico | Configura Moodle y catálogos; sin autoridad académica. | administrador Moodle |

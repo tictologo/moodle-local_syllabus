@@ -155,7 +155,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** formulario de rúbrica e indicadores.
 - **Criterio de cierre:** D-xxx; RN-INS-45 pasa a vigente o ajustada.
 
-### Q-16 · Apoyo disciplinar a la revisión
+### Q-16 · Apoyo disciplinar a la revisión — **Cerrada por D-028**
 - **Actor:** responsable académico.
 - **Pregunta:** ¿cómo se modela a quien presta apoyo disciplinar para revisar una entrega?
 - **Propuesta recomendada:** asignación temporal de solo lectura y comentarios sobre una entrega concreta, sin edición ni decisión; nuevo término canónico propuesto: "revisor disciplinar" (requiere actualizar el glosario).
