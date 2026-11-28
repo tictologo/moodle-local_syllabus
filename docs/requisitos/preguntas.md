@@ -87,7 +87,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** capabilities, flujo de aprobación de referentes, datos de prueba (D-005).
 - **Criterio de cierre:** tabla catálogo/referente × quién carga × quién autoriza.
 
-### Q-28 · Clasificación de niveles de formación (ALERTA NORMATIVA)
+### Q-28 · Clasificación de niveles de formación (ALERTA NORMATIVA) — **Cerrada por D-037** (falta confirmar el nombre de la opción "pregrado")
 - **Actor:** gestor curricular.
 - **Pregunta:** ¿la clasificación pregrado/posgrado se toma del catálogo oficial de niveles con su correspondencia SNIES?
 - **Propuesta recomendada:** sí; la clasificación es un atributo del catálogo de niveles (P-03), no una regla fija del plugin.

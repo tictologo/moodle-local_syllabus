@@ -21,7 +21,7 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | Bloque | Archivo | Total | Vigente | Ajustada | Fusionada | Descartada | Por decidir |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | GEN · Principios generales | [gen.md](gen.md) | 15 | 11 | 2 | 2 | 0 | 0 |
-| PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 18 | 1 | 0 | 0 | 0 |
+| PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 17 | 2 | 0 | 0 | 0 |
 | PLA · Planes de estudio | [pla.md](pla.md) | 27 | 18 | 7 | 2 | 0 | 0 |
 | CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 2 | 1 | 0 | 0 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
@@ -30,11 +30,11 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 15 | 6 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 2 | 1 | 0 | 0 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 2 | 4 | 0 | 0 |
-| **Total** | | **283** | **232** | **31** | **20** | **0** | **0** |
+| **Total** | | **283** | **231** | **32** | **20** | **0** | **0** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 232 + 31 + 20 + 0 + 0 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 231 + 32 + 20 + 0 + 0 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (31)
+### RN ajustadas (32)
 
 | Decisión | RN |
 | --- | --- |
@@ -51,6 +51,7 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 232 + 31 +
 | D-019 (tipo de curso y requisitos opcionales) | RN-PLA-21 |
 | D-021 (48 horas por crédito sin excepción) | RN-PLA-26 |
 | D-022 (un SNIES por programa) | RN-PRO-05 |
+| D-037 (tipo de programa académico) | RN-PRO-06 |
 | D-024 (temáticas y tipo de revisión) | RN-INS-04 |
 | D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
 | D-031 (la cola de CREA es de Virtualización) | RN-SOL-08, RN-SOL-27 |

@@ -30,7 +30,8 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Término canónico | Definición | Sinónimos en las fuentes |
 | --- | --- | --- |
 | Unidad | Programa académico o departamento; unidad de gestión y responsabilidad. | unidad de gestión curricular |
-| Programa | Unidad con SNIES, nivel de formación y modalidades. | programa académico |
+| Programa | Unidad con SNIES, tipo de programa académico y modalidades. | programa académico |
+| Tipo de programa académico | Catálogo único (técnica, tecnología, profesional universitario, especialización, maestría, doctorado) del que se deriva pregrado o posgrado (D-037). | nivel de formación |
 | Departamento | Unidad sin SNIES obligatorio que posee asignaturas comunes. | — |
 | Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |
 | Asignatura | Identidad estable con unidad propietaria, código y dedicación autorizada. | asignatura propietaria |

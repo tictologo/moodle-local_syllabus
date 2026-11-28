@@ -42,6 +42,7 @@ Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pend
 | D-034 | 2026-11-27 | Decidida | Un registro enviado a revisión solo puede retirarlo su autor con asignación vigente o el responsable académico, solo mientras está en estado "pendiente" y con motivo obligatorio; el registro vuelve a borrador. | Q-25; RN-APR-14 | — |
 | D-035 | 2026-11-27 | Decidida | El diseñador instruccional solo consulta el paquete académico de los proyectos que tiene asignados; la lectura transversal de borradores y avance (D-002) es exclusiva de la capacidad de Recepción CREA. | Q-26; RN-EQU-11, RN-EQU-19, RN-SOL-14; D-002 | — |
 | D-036 | 2026-11-27 | Decidida | Zona horaria institucional America/Bogota y recordatorios de vencimiento por defecto a 7 y 1 días; ambos configurables. | Q-27; RN-EQU-21, RN-EQU-22, RN-EQU-25 | — |
+| D-037 | 2026-11-27 | Decidida | El programa tiene un solo campo, **tipo de programa académico**, tomado de un catálogo configurable (técnica, tecnología, profesional universitario, especialización, maestría, doctorado); de él se deriva pregrado o posgrado, sin un segundo campo de nivel. | Q-28; RN-PRO-05, RN-PRO-06; P-03 | ALERTA NORMATIVA (por verificar con Alejandro): según la Ley 30 de 1992 (art. 9 y 10) y la Ley 749 de 2002, técnica profesional y tecnológica también son pregrado. Se propone nombrar "profesional universitario" la opción que el prototipo llama "pregrado", para que la derivación pregrado/posgrado sea correcta. |
 
 ## Preguntas abiertas del documento maestro
 
