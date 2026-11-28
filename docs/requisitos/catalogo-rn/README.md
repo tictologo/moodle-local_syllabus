@@ -137,7 +137,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 | ID | Vacío | Origen | Siguiente paso |
 | --- | --- | --- | --- |
 | V-01 | Falta la RN nueva de lectura transversal de CREA (borradores y avance de planes, cartas e insumos de todas las unidades). | D-002 (pendiente derivado) | Redactar en fase 2 tras Q-26. |
-| V-02 | Registro de los contextos de uso de los planes receptores en la solicitud única del departamento. | D-001 (pendiente derivado) | Q-03. |
+| V-02 | Registro de los contextos de uso de los planes receptores en la solicitud única del departamento. | D-001 (pendiente derivado) | Resuelto por D-012. |
 | V-03 | Contrato de estados con Virtualización y fuente de los estados simulados del MVP. | D-003, D-004, RN-SEG-12 | P-11; Q-21. |
 | V-04 | Quién relaciona objetivos de una asignatura común con RAP del plan receptor y cómo se revalidan al adoptar una nueva revisión. | RN-CAR-14, RN-PLA-22, RN-PLA-23 | Historias de PLA/CAR; Q-03. |
 | V-05 | Autoridad sobre el contenido de los catálogos (RAI, estrategias de evaluación, tipologías) y sobre las correspondencias RAI-RAP. | RN-PRO-13, RN-PRO-15, RN-CAR-08, RN-EVA-02 | Q-09. |

@@ -173,7 +173,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque SOL · Solicitudes de virtualización
 
-### Q-03 · Solicitud única de una asignatura común con varios receptores — **CRÍTICA Puerta 1** (refina P-04; pendiente de D-001)
+### Q-03 · Solicitud única de una asignatura común con varios receptores — **CRÍTICA Puerta 1** (refina P-04; pendiente de D-001) — **Cerrada por D-012**
 - **Actor:** responsable académico del departamento; responsables académicos de los planes receptores; Recepción CREA.
 - **Pregunta:** el departamento formula una sola solicitud (D-001). ¿Cómo se registran los contextos de uso de los planes receptores y qué revisión se fija si los receptores adoptaron revisiones distintas?
 - **Propuesta recomendada:** la solicitud fija la revisión vigente del departamento; cada plan receptor que haya adoptado esa revisión se registra como contexto de uso con su participación y contribución RAP. Los receptores con otra revisión adoptada quedan fuera de la solicitud hasta que adopten la fijada (se les avisa, RN-PLA-23). Los receptores no editan la solicitud.
