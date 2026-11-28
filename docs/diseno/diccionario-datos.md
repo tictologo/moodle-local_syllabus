@@ -196,11 +196,12 @@ Identidad de una asignatura (código de 5 dígitos, D-010). Separada de su parti
 | id | int(10) | no | secuencia | Clave primaria. |
 | unitid | int(10) | no | — | Unidad propietaria. → `local_syllabus_unit` |
 | code | char(5) | no | — | Código de unidad + consecutivo (RN-PLA-19). |
-| institutionalcode | char(30) | sí | — | Código del sistema académico. |
+| institutionalcode | char(30) | no | — | Código SUI (Sistema Universitario de Información), p. ej. ADM 081: tres letras y tres dígitos; obligatorio, toda asignatura lo tiene; enlace futuro con el sistema académico. |
 | name | char(255) | no | — | Nombre. |
 | coursetypeid | int(10) | no | — | Tipo de curso (RN-PLA-28). → `local_syllabus_catalog_item` |
 | credits | int(3) | sí | — | Créditos; nulo solo en educación continua sin créditos. |
-| hoursdirect | int(5) | no | 0 | Horas de acompañamiento docente. |
+| modalityid | int(10) | no | 0 | Modalidad en que se dicta la asignatura (catálogo); si es virtual, la carta debe desglosar el acompañamiento directo en sincrónico y asincrónico. 0 sin definir. → `local_syllabus_catalog_item` |
+| hoursdirect | int(5) | no | 0 | Horas de acompañamiento directo: tiempo del profesor con los estudiantes, ligado al tiempo dedicado a la asignatura en su vínculo contractual. |
 | hoursindep | int(5) | no | 0 | Horas de trabajo independiente. |
 | totalhours | int(5) | sí | — | Horas totales cuando no hay créditos (Q-54 b). |
 | originsubjectid | int(10) | no | 0 | Asignatura de procedencia, solo referencia (D-011, Q-39). → `local_syllabus_subject` |
@@ -224,7 +225,7 @@ Solicitud de un programa a un departamento por una asignatura nueva. Q-39 (HU-PL
 | depunitid | int(10) | no | — | Departamento que atiende. → `local_syllabus_unit` |
 | reason | text | no | — | Motivo. |
 | credits | int(3) | sí | — | Créditos deseados. |
-| hoursdirect | int(5) | sí | — | Horas de acompañamiento deseadas. |
+| hoursdirect | int(5) | sí | — | Horas de acompañamiento directo deseadas. |
 | hoursindep | int(5) | sí | — | Horas independientes deseadas. |
 | purposes | text | sí | — | Propósitos deseados. |
 | originsubjectid | int(10) | no | 0 | Asignatura de procedencia opcional. → `local_syllabus_subject` |
@@ -375,6 +376,8 @@ Revisión de una carta: versión curricular (letra) y revisión (número). ADR-0
 | justification | text | sí | — | Apartado de justificación. |
 | methodology | text | sí | — | Metodología. |
 | specialconditions | text | sí | — | Condiciones especiales. |
+| hourssync | int(5) | sí | — | Horas de acompañamiento directo sincrónico; obligatorio si la asignatura es virtual. Con hoursasync debe sumar subject.hoursdirect; no altera créditos ni horas autorizados. |
+| hoursasync | int(5) | sí | — | Horas de acompañamiento directo asincrónico; obligatorio si la asignatura es virtual. |
 | evalhorizon | text | sí | — | Horizonte metodológico de evaluación (HU-EVA-01). |
 | baserevid | int(10) | no | 0 | Revisión de la que se copió. → `local_syllabus_syllabus_rev` |
 | contenthash | char(64) | sí | — | Huella al remitir. |
@@ -621,7 +624,7 @@ Solicitud de virtualización de una unidad propietaria, individual o agrupada. R
 | population | text | sí | — | Población. |
 | duration | char(100) | sí | — | Duración. |
 | requirements | text | sí | — | Requerimientos particulares. |
-| desireddate | int(10) | no | 0 | Fecha deseada de oferta. |
+| desireddate | int(10) | no | 0 | Fecha de entrega requerida: cuándo el programa necesita recibir el curso terminado; no es el compromiso de entrega de CREA. |
 | timesent | int(10) | no | 0 | Último envío. |
 | timereceived | int(10) | no | 0 | Recepción completa; solo la escribe la admisión (D-031). |
 | exceptionby | int(10) | no | 0 | Administrador técnico que concedió la excepción (D-029). → `user` |
@@ -643,6 +646,7 @@ Asignatura dentro de una solicitud, con revisión y entrega fijadas. Agrupadas: 
 | id | int(10) | no | secuencia | Clave primaria. |
 | requestid | int(10) | no | — | Solicitud. → `local_syllabus_request` |
 | subjectid | int(10) | no | — | Asignatura de la misma unidad. → `local_syllabus_subject` |
+| code | char(12) | no | — | Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único. |
 | syllabusrevid | int(10) | no | — | Revisión fijada. → `local_syllabus_syllabus_rev` |
 | deliveryid | int(10) | no | 0 | Entrega aprobada fijada; 0 si el tipo no la exige. → `local_syllabus_delivery` |
 | scope | text | sí | — | Alcance y componentes afectados. |
@@ -656,7 +660,7 @@ Asignatura dentro de una solicitud, con revisión y entrega fijadas. Agrupadas: 
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
 
-Únicos: (requestid, subjectid).
+Únicos: (requestid, subjectid); (code).
 
 ### local_syllabus_request_context
 

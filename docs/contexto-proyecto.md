@@ -35,6 +35,9 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - En el MVP de Syllabus, los estados de proyecto son simulados y no hay aceptación final real.
 - Propuesta técnica: integración por API PHP pública de Syllabus y eventos, sin lecturas directas de tablas.
 
+## Apolo (canal de comunicación)
+Apolo es una plataforma basada en FreeScout (CRM/mesa de ayuda) con plugin de integración con Moodle. Será el canal de comunicación con el staff académico y el equipo de apoyo del departamento, para dejar la trazabilidad completa del proyecto en las conversaciones. Decisión de Alejandro (28 nov 2026): Syllabus se mantiene independiente de Apolo en la mensajería; la v1 envía solo con la mensajería de Moodle y la conexión a Apolo queda para una versión posterior (propuesta: Apolo como canal de salida de la mensajería de Moodle en el plugin de integración).
+
 ## Decisiones de negocio vigentes
 Ver `docs/requisitos/decisiones.md` (D-001 a D-047). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.

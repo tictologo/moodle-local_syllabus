@@ -61,6 +61,8 @@
   .mx td, .mx th { text-align: center; }
   .mx td:first-child, .mx th:first-child { text-align: left; }
   :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+  .foto { width: 1.75rem; height: 1.75rem; border-radius: 50%; vertical-align: middle; margin-right: .5rem; flex: none; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .quien { display: inline-flex; align-items: center; }
 </style>
 </head>
 <body>
@@ -115,6 +117,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var TONOS = ['#D9C7B8', '#C8B3A0', '#E3D2C0', '#BFA48D', '#D4BBA3'], FONDOS = ['#DCE7EA', '#E6E3EE', '#E7EDDD', '#EDE2DA', '#E3E8F0'];
+  function foto(n) { var h = 0; for (var i = 0; i < n.length; i++) { h = (h * 31 + n.charCodeAt(i)) % 997; } var t = TONOS[h % 5], f = FONDOS[(h >> 2) % 5]; var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="' + f + '"/><circle cx="20" cy="16" r="7" fill="' + t + '"/><path d="M6 40c1-9 7-14 14-14s13 5 14 14z" fill="' + t + '"/></svg>'; return '<img class="foto" alt="" src="data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '">'; }
+  function quien(n) { return '<span class="quien">' + foto(n) + esc(n) + '</span>'; }
   var gestor = function () { return $('#rol').value === 'gestor'; };
   var admin = function () { return $('#rol').value === 'admin'; };
 
@@ -222,7 +227,7 @@
       (arch ? '<a href="#" data-a="reactivar"><i class="fa-regular fa-clock"></i>Reactivar</a>' : '<a href="#" data-a="archivar"><i class="fa-regular fa-folder"></i>Archivar</a><a href="#" data-a="eliminar"><i class="fa-regular fa-trash-can"></i>Eliminar</a>') + '</div></div>' : '';
     var editar = gestor() && !arch ? '<a class="btn btn-outline-secondary" href="#editar-' + id + '"><i class="fa-regular fa-pen-to-square me-1"></i>Editar</a>' : '';
     return { u: u, html: '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><h2 class="d-flex flex-wrap align-items-center gap-2"><span class="badges" style="font-size:1rem"><span class="sy-etiqueta"><i class="fa-regular fa-bookmark me-1"></i>Programa académico</span><span class="sy-etiqueta">Pregrado</span></span><span><span class="sy-version">' + u.cod + '</span> · ' + u.nom + '</span><span class="badges" style="font-size:1rem">' + u.mods.map(function (m) { return '<span class="sy-etiqueta sy-mod">' + m + '</span>'; }).join('') + '</span></h2>' +
-      '<div class="sy-ficha-datos"><span><i class="fa-regular fa-compass"></i>' + u.sede + '</span><span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + u.resp : 'Sin responsable académico vigente') + '</span><span><i class="fa-regular fa-calendar"></i>' + u.extra + '</span></div></div>' +
+      '<div class="sy-ficha-datos"><span><i class="fa-regular fa-compass"></i>' + u.sede + '</span><span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + quien(u.resp) : 'Sin responsable académico vigente') + '</span><span><i class="fa-regular fa-calendar"></i>' + u.extra + '</span></div></div>' +
       (arch ? '<span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Archivada</span>' : '') + '<div class="d-flex gap-2">' + editar + menu + '</div></div>' };
   }
   function unidad(id) {
@@ -311,7 +316,7 @@
     sedes: { t: 'Sedes', extra: 'Tipo de sede', filas: [['MDE', 'Medellín', 'Sede central', 1], ['MZL', 'Manizales', 'Centro regional', 1], ['APT', 'Apartadó', 'Centro regional', 1], ['MTR', 'Montería', 'Centro regional', 1], ['BOG', 'Bogotá', 'Centro regional', 2]] },
     rai: { t: 'RAI institucionales', extra: 'Revisión', filas: [['RAI-01', 'Pensamiento crítico (ficticio)', 'r2', 1], ['RAI-02', 'Razonamiento cuantitativo (ficticio)', 'r1', 1], ['RAI-03', 'Responsabilidad social (ficticio)', 'r1', 1], ['RAI-04', 'Comunicación efectiva (ficticio)', 'r1', 0]] },
     estrategias: { t: 'Estrategias de evaluación', extra: '', filas: [['EST-01', 'Proyecto integrador', '', 1], ['EST-02', 'Estudio de caso', '', 1], ['EST-03', 'Prueba escrita', '', 1], ['EST-04', 'Portafolio', '', 0]] },
-    tipologias: { t: 'Tipos de curso', extra: '', filas: [['TCU-01', 'Teórico', '', 1], ['TCU-02', 'Práctico', '', 1], ['TCU-03', 'Teórico-práctico', '', 1], ['TCU-04', 'Seminario', '', 0]] },
+    tipologias: { t: 'Tipos de curso', extra: '', filas: [['TCU-01', 'Regular', '', 1], ['TCU-02', 'Vacacional', '', 1], ['TCU-03', 'Trabajo de grado', '', 1], ['TCU-04', 'Staff de práctica', '', 1]] },
     modalidades: { t: 'Modalidades', extra: '', filas: [['PRE', 'Presencial', '', 1], ['DIS', 'A distancia', '', 1], ['VIR', 'Virtual', '', 1], ['DUA', 'Dual', '', 0], ['HIB', 'Híbrida', '', 0, 'sin']] },
     tipos: { t: 'Tipos de programa', extra: 'Nivel', filas: [['TEC', 'Técnica profesional', 'Pregrado', 1], ['TNL', 'Tecnológica', 'Pregrado', 1], ['PRO', 'Profesional universitaria', 'Pregrado', 1], ['ESP', 'Especialización', 'Posgrado', 1], ['MAE', 'Maestría', 'Posgrado', 0]] },
     unidades: { t: 'Unidades académicas', extra: '', filas: [['FCA', 'Facultad de Ciencias Administrativas (ficticia)', '', 1], ['FCB', 'Facultad de Ciencias Básicas e Ingeniería (ficticia)', '', 1], ['FED', 'Facultad de Educación (ficticia)', '', 0]] },

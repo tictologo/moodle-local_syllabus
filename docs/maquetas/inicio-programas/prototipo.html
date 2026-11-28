@@ -57,6 +57,8 @@
   .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
   .tabla-wrap { overflow-x: auto; }
   :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+  .foto { width: 1.75rem; height: 1.75rem; border-radius: 50%; vertical-align: middle; margin-right: .5rem; flex: none; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .quien { display: inline-flex; align-items: center; }
 </style>
 </head>
 <body>
@@ -106,6 +108,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var TONOS = ['#D9C7B8', '#C8B3A0', '#E3D2C0', '#BFA48D', '#D4BBA3'], FONDOS = ['#DCE7EA', '#E6E3EE', '#E7EDDD', '#EDE2DA', '#E3E8F0'];
+  function foto(n) { var h = 0; for (var i = 0; i < n.length; i++) { h = (h * 31 + n.charCodeAt(i)) % 997; } var t = TONOS[h % 5], f = FONDOS[(h >> 2) % 5]; var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="' + f + '"/><circle cx="20" cy="16" r="7" fill="' + t + '"/><path d="M6 40c1-9 7-14 14-14s13 5 14 14z" fill="' + t + '"/></svg>'; return '<img class="foto" alt="" src="data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '">'; }
+  function quien(n) { return '<span class="quien">' + foto(n) + esc(n) + '</span>'; }
 
   /* ---------- datos ficticios ---------- */
   var U = {
@@ -174,7 +179,7 @@
         var u = U[k], t = TIPO[u.tipo];
         h += '<article class="tarjeta-u fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div><div><h3><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</h3><span class="sy-meta">' + (u.tipo === 'formal' ? u.nivel + ' · SNIES ' + u.snies.split(' ')[0] : u.tipo === 'continua' ? 'Categoría: ' + u.cat : 'Unidad académica') + '</span></div>' +
           (u.sede ? '<div class="linea"><span>Sede</span><span>' + u.sede + (sedeTipo(u) ? ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span>' : '') + '</span></div>' : '') +
-          '<div class="linea"><span>Responsable</span><span>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Vacante</span>') + '</span></div>' +
+          '<div class="linea"><span>Responsable</span><span>' + (u.resp ? quien(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Vacante</span>') + '</span></div>' +
           (u.tipo === 'formal' || u.arch ? '<div class="linea"><span>Registro calificado</span>' + estadoRC(u) + '</div>' : '') +
           '<div class="linea"><span>Contenido</span><span>' + u.n + '</span></div></article>';
       });
@@ -185,7 +190,7 @@
       var u = U[k], t = TIPO[u.tipo];
       h += '<tr class="fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><td><b class="sy-version">' + u.cod + '</b> · ' + esc(u.nom) + (u.tipo === 'formal' ? '<br><span class="sy-meta">SNIES ' + u.snies + '</span>' : u.tipo === 'continua' ? '<br><span class="sy-meta">Categoría: ' + u.cat + '</span>' : '') + '</td>' +
         '<td><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div></td><td>' + (u.sede ? u.sede + (sedeTipo(u) ? '<br><span class="sy-meta">' + sedeTipo(u) + '</span>' : '') : '<span class="sy-meta">No aplica</span>') + '</td>' +
-        '<td>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Sin responsable vigente</span>') + '</td>' +
+        '<td>' + (u.resp ? quien(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Sin responsable vigente</span>') + '</td>' +
         '<td>' + estadoRC(u) + (u.rc && !u.arch ? '<br><span class="sy-meta">' + u.rc + '</span>' : '') + '</td><td>' + u.n + '</td></tr>';
     });
     h += '</tbody></table></div><div class="sy-vacio" id="vacio" hidden><span class="sy-icono lg"><i class="fa-regular fa-bookmark"></i></span><h3>Ninguna unidad con ese filtro</h3><p class="mb-0">Cambie el tipo, el estado o la búsqueda.</p></div></div>';
@@ -211,7 +216,7 @@
 
   function ficha(u, extra) {
     var t = TIPO[u.tipo], et = badgeTipo(u) + (u.nivel ? '<span class="sy-etiqueta">' + u.nivel + '</span>' : '') + (u.cat ? '<span class="sy-etiqueta">' + u.cat + '</span>' : '');
-    var d = (u.sede ? '<span><i class="fa-regular fa-compass"></i>' + u.sede + (sedeTipo(u) ? ' · ' + sedeTipo(u).toLowerCase() : '') + '</span>' : '') + '<span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + esc(u.resp) : 'Sin responsable académico vigente') + '</span>';
+    var d = (u.sede ? '<span><i class="fa-regular fa-compass"></i>' + u.sede + (sedeTipo(u) ? ' · ' + sedeTipo(u).toLowerCase() : '') + '</span>' : '') + '<span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + quien(u.resp) : 'Sin responsable académico vigente') + '</span>';
     if (u.tipo === 'formal') { d += '<span><i class="fa-regular fa-clipboard"></i>SNIES ' + u.snies + '</span><span><i class="fa-regular fa-calendar"></i>' + u.rc + '</span>'; }
     return '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><h2 class="d-flex flex-wrap align-items-center gap-2"><span class="badges" style="font-size:1rem">' + et + '</span><span><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</span><span class="badges" style="font-size:1rem">' + badgesMod(u) + '</span></h2><div class="sy-ficha-datos">' + d + '</div></div>' + (extra || '') + '</div>';
   }
