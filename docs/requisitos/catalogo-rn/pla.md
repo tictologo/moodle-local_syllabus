@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 27 RN · vigente 20 · ajustada 4 · fusionada 2 · descartada 0 · por decidir 1.
+**Conteo:** 27 RN · vigente 20 · ajustada 5 · fusionada 2 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PLA-16 | vigente | No se elimina una asignatura con cartas descriptivas aprobadas, entregas o proyectos asociados; se archiva cuando corresponda. | Análoga a RN-PRO-11 para unidades. |
 | RN-PLA-17 | vigente | La vista del plan de estudios (malla como representación interna) muestra por separado el estado de preparación curricular y el estado de virtualización de cada asignatura. | "Malla" solo como representación interna (glosario). |
 | RN-PLA-18 | vigente | Los indicadores de avance se calculan sobre asignaturas únicas del plan, no sobre proyectos ni versiones curriculares. | — |
-| RN-PLA-19 | por decidir Q-04 | El código de asignatura es el código de la unidad propietaria más un consecutivo de dos dígitos (p. ej., 10101); la secuencia no se reinicia por plan y la asignatura común no se recodifica. | La propia RN difiere el agotamiento (más de 99 asignaturas) y la asignación manual. |
+| RN-PLA-19 | ajustada por D-018 | El código de asignatura es el código de la unidad propietaria más un consecutivo de dos dígitos (p. ej., 10101); la secuencia no se reinicia por plan y la asignatura común no se recodifica. Si una unidad agota los 99 consecutivos, se le asigna un nuevo código de unidad y la secuencia continúa allí. | D-018. Falta el formato del código manual de unidad. |
 | RN-PLA-20 | ajustada por D-001 | El departamento crea asignaturas comunes en su catálogo y el responsable académico de un programa las incorpora por referencia a su plan, sin autoridad sobre la carta, los insumos ni la solicitud de virtualización, que corresponden al departamento propietario. | D-001 extiende la exclusión a insumos y solicitud. |
 | RN-PLA-21 | vigente | La participación registra plan, asignatura, semestre/nivel, carácter obligatorio o electivo, revisión adoptada y contribuciones a RAP del plan receptor. | Electivas agrupadas: Q-05. Coherente con D-001. |
 | RN-PLA-22 | ajustada por D-001 | La contribución a RAP de una asignatura común pertenece al plan receptor y la confirma su responsable académico; objetivos, demás componentes de la carta, insumos y solicitud quedan bajo la autoridad del departamento propietario. | D-001. Relación con RN-CAR-14/15/56 (README, C-08). |

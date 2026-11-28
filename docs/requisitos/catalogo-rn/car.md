@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 57 RN · vigente 54 · ajustada 1 · fusionada 1 · descartada 0 · por decidir 1.
+**Conteo:** 57 RN · vigente 54 · ajustada 2 · fusionada 1 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-48 | vigente | Los resultados de validación corresponden al contenido exacto de la revisión revisada. | ADR-20 (huella de contenido). |
 | RN-CAR-49 | vigente | Las validaciones cualitativas con IA, si se incorporan, son solo orientadoras. | Fuera del MVP salvo decisión; no enviar insumos a servicios externos sin autorización (restricciones del maestro). Relacionada con RN-APR-20. |
 | RN-CAR-50 | vigente | El sistema ofrece una vista consolidada de la carta y un resumen de su alineación curricular. | — |
-| RN-CAR-51 | por decidir Q-04 | La versión curricular visible añade letra al código de asignatura (A, B, C…); la revisión identifica cada corrección formal sin cambiar la letra (10106B r2). | "AA después de Z" es solo propuesta. El prototipo usa "v2.0/v3.0": inconsistencia conocida, no reproducir. |
+| RN-CAR-51 | ajustada por D-018 | La versión curricular visible añade letra al código de asignatura (A, B, C…); la revisión identifica cada corrección formal sin cambiar la letra (10106B r2). | D-018: si se agotan las letras, se usan dos (AA, AB…); falta confirmar si se incluye la Ñ. El prototipo usa "v2.0/v3.0": inconsistencia conocida, no reproducir. |
 | RN-CAR-52 | vigente | Una corrección formal no modifica el sentido académico; requiere confirmación explícita del responsable académico, historial y nueva revisión, sin reescribir la anterior. | — |
 | RN-CAR-53 | vigente | Los cambios que alteran el sentido académico en objetivos, contenidos, RAP, metodología, evaluación o dedicación generan nueva versión curricular; bibliografía y reformulaciones se clasifican por impacto, no por campo. | Ver alerta normativa (abajo) y Q-07. Quién dirime la duda de clasificación: el responsable académico (RN-CAR-34). |
 | RN-CAR-54 | vigente | Metodología registra condiciones especiales o su ausencia declarada (prácticas, laboratorios, interacción obligatoria, recursos especializados, restricciones); se transfieren a la solicitud. | — |

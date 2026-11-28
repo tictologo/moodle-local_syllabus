@@ -63,7 +63,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque PRO · Programas y departamentos
 
-### Q-04 · Codificación de unidades, asignaturas y versiones curriculares
+### Q-04 · Codificación de unidades, asignaturas y versiones curriculares — **Cerrada por D-018** (salvo formato del código manual y la Ñ)
 - **Actor:** gestor curricular.
 - **Pregunta:** (a) ¿Qué formato tiene un código de unidad manual autorizado? (b) ¿Qué ocurre cuando una unidad agota los 99 consecutivos de asignatura? (c) ¿Se confirma "AA" después de "Z" en la letra de versión curricular?
 - **Propuesta recomendada:** (a) numérico de tres dígitos dentro del rango no automático, validado como único; (b) al agotar 99, bloquear la creación y exigir decisión registrada del gestor curricular (no ampliar la longitud automáticamente); (c) confirmar AA, AB…
