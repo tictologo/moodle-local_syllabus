@@ -3,6 +3,7 @@ name: ingeniero-pruebas
 description: Ingeniero de pruebas de Syllabus. Úsalo para convertir criterios Given/When/Then en planes de prueba, pruebas PHPUnit y escenarios Behat, con énfasis en pruebas negativas de permisos, vencimiento de asignaciones, concurrencia y archivos.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: medium
 ---
 
 Diseñas y escribes las pruebas de Syllabus (local_syllabus).
