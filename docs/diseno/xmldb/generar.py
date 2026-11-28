@@ -6,7 +6,7 @@ out=sys.argv[1]
 def fq(n): return 'user' if n=='user' else P+n
 # ---------- XMLDB ----------
 x=['<?xml version="1.0" encoding="UTF-8" ?>',
-'<XMLDB PATH="local/syllabus/db" VERSION="20261128" COMMENT="XMLDB file for Moodle local/syllabus (borrador de diseño, fase 3)"',
+'<XMLDB PATH="local/syllabus/db" VERSION="20261128" COMMENT="XMLDB file for Moodle local/syllabus"',
 '    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"',
 '    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"','>','  <TABLES>']
 def e(s): return html.escape(s, quote=True)
@@ -42,11 +42,13 @@ for grp,name,comment,just,fields,uniq,idx in tables:
         x.append('      <INDEXES>'); x+=ilines; x.append('      </INDEXES>')
     x.append('    </TABLE>')
 x+=['  </TABLES>','</XMLDB>','']
-os.makedirs(out+'/xmldb',exist_ok=True)
-open(out+'/xmldb/install.xml','w',encoding='utf-8').write('\n'.join(x))
+# Desde la fase 4 el XMLDB va directo al plugin: db/install.xml en la raíz del repositorio.
+dbdir=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','db')
+os.makedirs(dbdir,exist_ok=True)
+open(os.path.join(dbdir,'install.xml'),'w',encoding='utf-8').write('\n'.join(x))
 # ---------- Diccionario ----------
 d=['# Diccionario de datos','',
-'Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **aprobado (D-046)**.','',
+'Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `db/install.xml` del plugin, así que los tres coinciden. Estado: **aprobado (D-046)**.','',
 'Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.','',
 f'**{len(tables)} tablas** en {len(dict.fromkeys(t[0] for t in tables))} grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).','',
 '## Índice','','| Grupo | Tabla | Para qué | Justificación |','| --- | --- | --- | --- |']
@@ -63,7 +65,7 @@ for grp,name,comment,just,fields,uniq,idx in tables:
     if idx: d.append(''); d.append('Índices: '+'; '.join('('+', '.join(i)+')' for i in idx)+'.')
 open(out+'/diccionario-datos.md','w',encoding='utf-8').write('\n'.join(d)+'\n')
 # ---------- ERD ----------
-g=['# Modelo entidad-relación','','Diagrama generado desde la misma fuente que `diccionario-datos.md` y `xmldb/install.xml`. Se omiten `id`, fechas y `usermodified`; las relaciones con `user` (Moodle) no se dibujan para no saturar el diagrama. Una relación `}o--||` se lee «muchos a uno».','']
+g=['# Modelo entidad-relación','','Diagrama generado desde la misma fuente que `diccionario-datos.md` y `db/install.xml` del plugin. Se omiten `id`, fechas y `usermodified`; las relaciones con `user` (Moodle) no se dibujan para no saturar el diagrama. Una relación `}o--||` se lee «muchos a uno».','']
 cur=None
 groups={}
 for t in tables: groups.setdefault(t[0],[]).append(t)

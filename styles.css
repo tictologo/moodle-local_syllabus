@@ -1,0 +1,46 @@
+/*
+ * Styles of local_syllabus, seeded from the design guide v0.5 (docs/diseno/guia-diseno/estilos.css, .sy-* block).
+ *
+ * Moodle adds this file to the stylesheet of every page, so every rule is scoped to the
+ * pages of the plugin (body class local-syllabus) and only the classes in use are included.
+ * Colours are explicit so that they look the same with Bootstrap 4.6 (Moodle 4.5) and Bootstrap 5 (Moodle 5.x).
+ */
+
+.local-syllabus .sy-intro {
+    color: #6b6b66;
+    font-size: 1rem;
+}
+
+.local-syllabus .sy-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #007898;
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.local-syllabus .sy-icono.lg {
+    font-size: 2.5rem;
+}
+
+.local-syllabus .sy-icono .icon {
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: inherit;
+}
+
+.local-syllabus .sy-vacio {
+    padding: 3rem 1.5rem;
+    color: #6b6b66;
+    text-align: center;
+    background: #fff;
+    border: 1px solid #e3e2dd;
+    border-radius: 0.5rem;
+}
+
+.local-syllabus .sy-vacio .sy-icono {
+    margin: 0 auto 1rem;
+}

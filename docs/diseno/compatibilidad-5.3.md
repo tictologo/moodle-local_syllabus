@@ -34,6 +34,8 @@ Análisis de la fase 3 (28 nov 2026) para cumplir D-008. Cada fila marca si se *
 
 ## 4. Pruebas de compatibilidad en la fase 4
 
+Estado (esqueleto 0.1.0, 28 nov 2026): las tres primeras se cubren con la batería en las cuatro combinaciones de la matriz; la de actualización queda para la primera liberación con `db/upgrade.php`. La alerta técnica 3 (iconos) se verifica con `tests/output/home_test.php`, que resuelve los 15 iconos de la guía en el mapeo de Font Awesome de cada rama.
+
 - Esqueleto del plugin (`version.php`, `db/install.xml` desde `xmldb/install.xml`, `db/access.php`, `lang/`) instalado en ambas ramas con la batería completa de moodle-plugin-ci.
 - Prueba Behat de navegación (primary_extend y navbar) en 4.5 y 5.3.
 - Prueba de despacho de hooks con un callback de prueba que simula a Virtualización.

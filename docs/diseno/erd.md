@@ -1,6 +1,6 @@
 # Modelo entidad-relación
 
-Diagrama generado desde la misma fuente que `diccionario-datos.md` y `xmldb/install.xml`. Se omiten `id`, fechas y `usermodified`; las relaciones con `user` (Moodle) no se dibujan para no saturar el diagrama. Una relación `}o--||` se lee «muchos a uno».
+Diagrama generado desde la misma fuente que `diccionario-datos.md` y `db/install.xml` del plugin. Se omiten `id`, fechas y `usermodified`; las relaciones con `user` (Moodle) no se dibujan para no saturar el diagrama. Una relación `}o--||` se lee «muchos a uno».
 
 ## Catálogos y referentes
 

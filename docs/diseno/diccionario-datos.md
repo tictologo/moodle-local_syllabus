@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **aprobado (D-046)**.
+Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `db/install.xml` del plugin, así que los tres coinciden. Estado: **aprobado (D-046)**.
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 

@@ -7,8 +7,9 @@ Diseño de `local_syllabus` para la Puerta 3 (28 nov 2026). Alejandro aprobó el
 | [adr/](adr/) | 15 decisiones de arquitectura (ADR-001 a ADR-015). |
 | [erd.md](erd.md) | Diagrama entidad-relación por grupo (Mermaid). |
 | [diccionario-datos.md](diccionario-datos.md) | 36 tablas con campos, tipos, claves e índices, y la justificación de cada tabla. |
-| [xmldb/install.xml](xmldb/install.xml) | Borrador de `db/install.xml`, validado contra `xmldb.xsd` de Moodle 4.5. Se copia al esqueleto en la fase 4. |
-| [xmldb/esquema.py](xmldb/esquema.py) | Fuente única del modelo. `python3 xmldb/generar.py .` (desde `docs/diseno/`) regenera el diccionario, el ERD y el XMLDB. |
+| [../../db/install.xml](../../db/install.xml) | XMLDB del plugin (fase 4). Lo genera `xmldb/generar.py` directamente en `db/`; `tests/install_test.php` lo verifica contra cada motor. |
+| [xmldb/esquema.py](xmldb/esquema.py) | Fuente única del modelo. `python3 xmldb/generar.py .` (desde `docs/diseno/`) regenera el diccionario, el ERD y `db/install.xml`. |
+| [notas-bd-produccion.md](notas-bd-produccion.md) | Notas abiertas para la revisión de la base de datos en producción (índices, crecimiento, MUC, motores). |
 | [estados.md](estados.md) | Estados y transiciones por entidad. |
 | [capabilities.md](capabilities.md) | Regla de permiso efectivo, capabilities, roles de asignación y matriz de permisos. |
 | [servicios-y-eventos.md](servicios-y-eventos.md) | Servicios de dominio, API pública, hooks, eventos, mensajes, tareas y ajustes. |

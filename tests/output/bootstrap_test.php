@@ -1,0 +1,40 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\output;
+
+/**
+ * Tests of the Bootstrap attribute prefix (D-045).
+ *
+ * @package    local_syllabus
+ * @category   test
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(bootstrap::class)]
+final class bootstrap_test extends \advanced_testcase {
+    /**
+     * Moodle 4.5 uses Bootstrap 4.6 attributes and Moodle 5.x uses Bootstrap 5 attributes.
+     */
+    public function test_data_prefix(): void {
+        global $CFG;
+
+        $this->assertSame('data-', bootstrap::data_prefix(405));
+        $this->assertSame('data-bs-', bootstrap::data_prefix(500));
+        $this->assertSame('data-bs-', bootstrap::data_prefix(503));
+        $this->assertSame((int) $CFG->branch >= 500 ? 'data-bs-' : 'data-', bootstrap::data_prefix());
+    }
+}
