@@ -41,6 +41,9 @@
   .tabla-wrap { overflow-x: auto; }
   .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
   .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .nivel-cab { background: var(--sy-agua, #E7F3F3); border-left: 4px solid var(--sy-teal, #007898); padding: .6rem .9rem; font-size: .8rem; color: var(--sy-texto-2); }
+  .nivel-cab b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .nivel-bloque { overflow: hidden; }
   .nivel-fila td { background: var(--sy-agua, #E7F3F3) !important; border-left: 4px solid var(--sy-teal, #007898); padding: .55rem .75rem !important; font-size: .8rem !important; letter-spacing: .04em; color: var(--sy-texto-2) !important; text-transform: none !important; font-weight: 400 !important; }
   .nivel-fila b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
   .sui { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); white-space: nowrap; }
@@ -224,19 +227,25 @@
     var unicas = rows.length, cartas = rows.filter(function (r) { return r[7] === 'vig'; }).length, entregas = rows.filter(function (r) { return r[8] === 'apr'; }).length, virtd = rows.filter(function (r) { return r[9] === 'Entregado' || r[9] === 'En producción'; }).length;
     var h = '<div class="sy-card p-4 mb-3"><div class="row g-3"><div class="col-6 col-md-3"><div class="cifra">' + unicas + '<small>Asignaturas únicas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + cartas + '<small>Cartas vigentes</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + entregas + '<small>Entregas aprobadas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + virtd + '<small>Asignaturas virtualizadas</small></div></div></div><div class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>Preparación curricular y virtualización se muestran por separado. Los estados de virtualización son simulados en el MVP; si no hay respuesta, dicen «no disponible», nunca «sin virtualizar».</div></div>';
     h += '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><span class="sy-meta">Niveles 1 a 4 de 10 (la maqueta no muestra el resto).</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="f-virt"' + (filtroVirt ? ' checked' : '') + '><label class="form-check-label" for="f-virt">Solo virtualizadas</label></div></div>';
-    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla tabla-malla mb-0"><thead><tr><th>Código</th><th title="Código del Sistema Universitario de Información">Código SUI</th><th>Asignatura</th><th class="text-end">Créd.</th><th>Carácter</th><th>Revisión</th><th>Carta</th><th>Insumos</th><th>Virtualización</th><th></th></tr></thead><tbody>';
-    var nivel = 0, n = 0;
-    rows.forEach(function (r) {
-      var v = r[9] === 'Entregado' || r[9] === 'En producción';
-      if (filtroVirt && !v) { return; }
-      n++;
-      if (r[0] !== nivel) { nivel = r[0]; var del = rows.filter(function (x) { return x[0] === nivel; }); h += '<tr class="nivel-fila"><td colspan="10"><b>Nivel ' + nivel + '</b>' + del.length + (del.length === 1 ? ' asignatura' : ' asignaturas') + ' · ' + del.reduce(function (a, x) { return a + x[3]; }, 0) + ' créditos</td></tr>'; }
-      var nueva = r[10] && !adoptada;
-      var carta = r[7] === 'vig' ? est('sy-avance', 'fa-file-lines', 'Vigente') : r[7] === 'bor' ? est('', 'fa-pen-to-square', 'Borrador') : est('sy-inactivo', 'fa-file-lines', 'Sin carta');
-      var ins = r[8] === 'apr' ? est('sy-avance', 'fa-clipboard', 'Aprobados') : r[8] === 'cur' ? est('sy-atencion', 'fa-clipboard', 'En curso') : est('sy-inactivo', 'fa-clipboard', 'Sin insumos');
-      h += '<tr><td><b class="sy-version">' + r[1] + '</b></td><td class="sui">' + (SUI[r[1]] || '—') + '</td><td class="nom">' + r[2] + (r[5] ? ' <span class="sy-etiqueta sy-mod">Común · 104</span>' : '') + '</td><td class="text-end">' + r[3] + '</td><td>' + (r[4] === 'Obligatoria' ? 'Oblig.' : r[4]) + '</td><td><span class="sy-version">' + (r[10] && adoptada ? r[10] : r[6]) + '</span>' + (nueva ? ' <span class="sy-estado sy-atencion" title="Hay una revisión nueva: ' + r[10] + '"><i class="fa-regular fa-bell"></i>r4</span>' : '') + '</td><td>' + carta + '</td><td>' + ins + '</td><td>' + virt(r[9]) + '</td><td class="text-end text-nowrap">' + acciones(r, nueva, borr) + '</td></tr>';
+    var cols = '<colgroup><col style="width:6%"><col style="width:8%"><col style="width:19%"><col style="width:5%"><col style="width:7%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:11%"><col style="width:15%"></colgroup>';
+    var thead = '<thead><tr><th>Código</th><th title="Código del Sistema Universitario de Información">Código SUI</th><th>Asignatura</th><th class="text-end">Créd.</th><th>Carácter</th><th>Revisión</th><th>Carta</th><th>Insumos</th><th>Virtualización</th><th></th></tr></thead>';
+    var n = 0, niveles = [];
+    rows.forEach(function (r) { if (niveles.indexOf(r[0]) < 0) { niveles.push(r[0]); } });
+    h += '<div class="tabla-wrap"><div style="min-width:62rem">';
+    niveles.forEach(function (nivel, i) {
+      var del = rows.filter(function (x) { return x[0] === nivel && (!filtroVirt || x[9] === 'Entregado' || x[9] === 'En producción'); });
+      if (!del.length) { return; }
+      h += '<div class="sy-card nivel-bloque mb-4"><div class="nivel-cab"><b>Nivel ' + nivel + '</b>' + del.length + (del.length === 1 ? ' asignatura' : ' asignaturas') + ' · ' + del.reduce(function (a, x) { return a + x[3]; }, 0) + ' créditos</div><table class="table sy-tabla tabla-malla mb-0" style="table-layout:fixed">' + cols + (i === 0 || n === 0 ? thead : thead.replace('<thead>', '<thead class="visually-hidden">')) + '<tbody>';
+      del.forEach(function (r) {
+        n++;
+        var nueva = r[10] && !adoptada;
+        var carta = r[7] === 'vig' ? est('sy-avance', 'fa-file-lines', 'Vigente') : r[7] === 'bor' ? est('', 'fa-pen-to-square', 'Borrador') : est('sy-inactivo', 'fa-file-lines', 'Sin carta');
+        var ins = r[8] === 'apr' ? est('sy-avance', 'fa-clipboard', 'Aprobados') : r[8] === 'cur' ? est('sy-atencion', 'fa-clipboard', 'En curso') : est('sy-inactivo', 'fa-clipboard', 'Sin insumos');
+        h += '<tr><td><b class="sy-version">' + r[1] + '</b></td><td class="sui">' + (SUI[r[1]] || '—') + '</td><td class="nom">' + r[2] + (r[5] ? ' <span class="sy-etiqueta sy-mod">Común · 104</span>' : '') + '</td><td class="text-end">' + r[3] + '</td><td>' + (r[4] === 'Obligatoria' ? 'Oblig.' : r[4]) + '</td><td><span class="sy-version">' + (r[10] && adoptada ? r[10] : r[6]) + '</span>' + (nueva ? ' <span class="sy-estado sy-atencion" title="Hay una revisión nueva: ' + r[10] + '"><i class="fa-regular fa-bell"></i>r4</span>' : '') + '</td><td>' + carta + '</td><td>' + ins + '</td><td>' + virt(r[9]) + '</td><td class="text-end text-nowrap">' + acciones(r, nueva, borr) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
     });
-    h += '</tbody></table></div>' + (n ? '' : '<div class="sy-vacio"><span class="sy-icono lg"><i class="fa-regular fa-paper-plane"></i></span><h3>Ninguna asignatura virtualizada</h3><p class="mb-0">Quite el filtro para ver toda la malla.</p></div>') + '</div>';
+    h += '</div></div>' + (n ? '' : '<div class="sy-card"><div class="sy-vacio"><span class="sy-icono lg"><i class="fa-regular fa-paper-plane"></i></span><h3>Ninguna asignatura virtualizada</h3><p class="mb-0">Quite el filtro para ver toda la malla.</p></div></div>');
     $('#pestana').innerHTML = h;
     $('#f-virt').addEventListener('change', function () { filtroVirt = this.checked; malla(id, borr); });
     $$('.b-nueva').forEach(function (b) { b.addEventListener('click', function () { adoptarRevision(id, borr); }); });
@@ -305,7 +314,7 @@
       campo('a-ha', 'Horas de acompañamiento docente', txt('a-ha', '48', '', 'number'), { req: 1 }) + campo('a-hi', 'Horas de trabajo independiente', txt('a-hi', '96', '', 'number'), { req: 1 }) +
       '<div class="fila"><span class="lbl">Dedicación</span><div id="ded"></div></div>' +
       campo('a-tipo', 'Tipo de curso', '<select id="a-tipo" class="form-select"><option value="">Elegir…</option>' + opts(['Teórico', 'Práctico', 'Teórico-práctico', 'Seminario']) + '</select>', { req: 1, ayuda: 'Catálogo de tipos de curso. Nivel y carácter obligatorio o electivo se definen al incluirla en un plan.' }) +
-      campo('a-sui', 'Código SUI', txt('a-sui', '', 'Ej.: ADM 081'), { ayuda: 'Opcional. Tres letras y tres dígitos en el Sistema Universitario de Información. Permitirá enlazar con el sistema académico en versiones posteriores.' }) +
+      campo('a-sui', 'Código SUI', txt('a-sui', '', 'Ej.: ADM 081'), { req: 1, ayuda: 'Código de la asignatura en el Sistema Universitario de Información: tres letras y tres dígitos. Toda asignatura lo tiene; permitirá enlazar con el sistema académico en versiones posteriores.' }) +
       campo('a-cod', 'Código', '<b class="sy-version">' + (edita104() ? '10404' : '10108') + '</b> <span class="sy-meta">· consecutivo de dos dígitos de la unidad, asignado al guardar</span>') + guardar('Crear asignatura', edita104() ? '#comunes' : '#plan-2026') + '</form>';
     $('#sy-contenido').innerHTML = h;
     function ded() {
@@ -313,7 +322,7 @@
       $('#ded').innerHTML = '<div class="sy-aviso ' + (ok ? 'sy-avance' : 'sy-atencion') + '"><i class="fa-regular ' + (ok ? 'fa-circle-check' : 'fa-hourglass-half') + '"></i><div>' + c + ' créditos × 48 = <b>' + (c * 48) + ' h</b>. Suma declarada: <b>' + (a + i) + ' h</b>. ' + (ok ? 'Coincide.' : 'No coincide: se guarda como borrador, pero no se puede confirmar ni aprobar.') + '</div></div>';
     }
     ['#a-cr', '#a-ha', '#a-hi'].forEach(function (s) { $(s).addEventListener('input', ded); }); ded();
-    $('#b-guardar').addEventListener('click', function () { var m = (falla('a-nom', $('#a-nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('a-tipo', $('#a-tipo').value ? '' : 'Obligatorio: toda asignatura tiene tipo de curso.') ? 1 : 0); if (m) { return; } var c = +$('#a-cr').value, s = +$('#a-ha').value + +$('#a-hi').value; toast(c * 48 === s ? 'Asignatura creada con el código ' + (edita104() ? '10404' : '10108') + '.' : 'Asignatura guardada en borrador con la dedicación inconsistente.'); });
+    $('#b-guardar').addEventListener('click', function () { var sui = $('#a-sui').value.trim(); var m = (falla('a-nom', $('#a-nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('a-sui', sui ? (/^[A-Za-z]{3} ?\d{3}$/.test(sui) ? '' : 'Use tres letras y tres dígitos, p. ej. ADM 081.') : 'Obligatorio: toda asignatura tiene Código SUI.') ? 1 : 0) + (falla('a-tipo', $('#a-tipo').value ? '' : 'Obligatorio: toda asignatura tiene tipo de curso.') ? 1 : 0); if (m) { return; } var c = +$('#a-cr').value, s = +$('#a-ha').value + +$('#a-hi').value; toast(c * 48 === s ? 'Asignatura creada con el código ' + (edita104() ? '10404' : '10108') + '.' : 'Asignatura guardada en borrador con la dedicación inconsistente.'); });
   }
 
   /* ---------- D. agregar al plan ---------- */
@@ -360,7 +369,7 @@
     $('#b-pl').addEventListener('click', function () { toast('Descarga de la plantilla (maqueta).'); });
     $('#b-prev').addEventListener('click', function () {
       var R = [['1', '10108', 'Ética profesional', '1', 'Obligatoria', '', 'ok'], ['2', '10109', 'Derecho empresarial', '2', 'Obligatoria', '', 'ok'], ['3', '10499', 'Cálculo diferencial', '1', 'Obligatoria', 'La asignatura común 10499 no existe.', 'err'], ['4', '10403', 'Matemáticas financieras', '12', 'Obligatoria', 'El nivel 12 está fuera de la estructura (1 a 10).', 'err'], ['5', '10106', 'Gestión de proyectos', '4', 'Obligatoria', 'Ya participa en el plan.', 'err']];
-      $('#prev').innerHTML = '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-circle-left"></i><div><b>3 filas con error.</b> No se puede confirmar. Corrija el archivo y vuelva a subirlo.</div></div><div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Fila</th><th>Código</th><th>Asignatura</th><th>Nivel</th><th>Carácter</th><th>Resultado</th></tr></thead><tbody>' + R.map(function (r) { return '<tr><td>' + r[0] + '</td><td><b class="sy-version">' + r[1] + '</b></td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td><td>' + (r[6] === 'ok' ? est('sy-avance', 'fa-circle-check', 'Válida') : est('sy-atencion', 'fa-circle-left', r[5])) + '</td></tr>'; }).join('') + '</tbody></table></div></div><div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary sy-btn-principal" disabled>Confirmar carga</button></div>';
+      $('#prev').innerHTML = '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-circle-left"></i><div><b>3 filas con error.</b> No se puede confirmar. Corrija el archivo y vuelva a subirlo.</div></div><div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Fila</th><th>Código</th><th>Código SUI</th><th>Asignatura</th><th>Nivel</th><th>Carácter</th><th>Resultado</th></tr></thead><tbody>' + R.map(function (r) { return '<tr><td>' + r[0] + '</td><td><b class="sy-version">' + r[1] + '</b></td><td class="sui">' + ({ '10108': 'ADM 081', '10109': 'DER 091', '10499': '—', '10403': 'MAT 032', '10106': 'ADM 061' }[r[1]]) + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td><td>' + (r[6] === 'ok' ? est('sy-avance', 'fa-circle-check', 'Válida') : est('sy-atencion', 'fa-circle-left', r[5])) + '</td></tr>'; }).join('') + '</tbody></table></div></div><div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary sy-btn-principal" disabled>Confirmar carga</button></div>';
     });
   }
 
