@@ -41,8 +41,16 @@
   .tabla-wrap { overflow-x: auto; }
   .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
   .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
-  .nivel-cab { background: var(--sy-agua, #E7F3F3); border-left: 4px solid var(--sy-teal, #007898); padding: .6rem .9rem; font-size: .8rem; color: var(--sy-texto-2); }
-  .nivel-cab b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .nivel-cab { background: #3B434B; padding: .6rem .9rem; font-size: .8rem; color: #D9DEE2; }
+  .nivel-cab b { font-size: 1.05rem; color: #fff; text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .btn-ico { border: 1px solid transparent !important; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-rap:hover { background: #E0D5F0 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i { padding: .25rem; border-radius: 6px; }
   .nivel-bloque { overflow: hidden; }
   .nivel-fila td { background: var(--sy-agua, #E7F3F3) !important; border-left: 4px solid var(--sy-teal, #007898); padding: .55rem .75rem !important; font-size: .8rem !important; letter-spacing: .04em; color: var(--sy-texto-2) !important; text-transform: none !important; font-weight: 400 !important; }
   .nivel-fila b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
@@ -226,7 +234,7 @@
     var rows = filas(borr);
     var unicas = rows.length, cartas = rows.filter(function (r) { return r[7] === 'vig'; }).length, entregas = rows.filter(function (r) { return r[8] === 'apr'; }).length, virtd = rows.filter(function (r) { return r[9] === 'Entregado' || r[9] === 'En producción'; }).length;
     var h = '<div class="sy-card p-4 mb-3"><div class="row g-3"><div class="col-6 col-md-3"><div class="cifra">' + unicas + '<small>Asignaturas únicas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + cartas + '<small>Cartas vigentes</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + entregas + '<small>Entregas aprobadas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + virtd + '<small>Asignaturas virtualizadas</small></div></div></div><div class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>Preparación curricular y virtualización se muestran por separado. Los estados de virtualización son simulados en el MVP; si no hay respuesta, dicen «no disponible», nunca «sin virtualizar».</div></div>';
-    h += '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><span class="sy-meta">Niveles 1 a 4 de 10 (la maqueta no muestra el resto).</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="f-virt"' + (filtroVirt ? ' checked' : '') + '><label class="form-check-label" for="f-virt">Solo virtualizadas</label></div></div>';
+    h += '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><div><span class="sy-meta d-block mb-1">Niveles 1 a 4 de 10 (la maqueta no muestra el resto).</span>' + (edita() ? '<div class="leyenda-acc"><b>Acciones:</b><span><i class="fa-regular fa-rectangle-list ico-req"></i>Requisitos</span><span><i class="fa-regular fa-circle-dot ico-rap"></i>Contribución a RAP (comunes)</span><span><i class="fa-regular fa-trash-can ico-ret"></i>Retirar del plan</span></div>' : '') + '</div><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="f-virt"' + (filtroVirt ? ' checked' : '') + '><label class="form-check-label" for="f-virt">Solo virtualizadas</label></div></div>';
     var cols = '<colgroup><col style="width:6%"><col style="width:8%"><col style="width:19%"><col style="width:5%"><col style="width:7%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:11%"><col style="width:15%"></colgroup>';
     var thead = '<thead><tr><th>Código</th><th title="Código del Sistema Universitario de Información">Código SUI</th><th>Asignatura</th><th class="text-end">Créd.</th><th>Carácter</th><th>Revisión</th><th>Carta</th><th>Insumos</th><th>Virtualización</th><th></th></tr></thead>';
     var n = 0, niveles = [];
@@ -255,9 +263,9 @@
   }
   function acciones(r, nueva, borr) {
     if (!edita()) { return ''; }
-    var ret = '<button type="button" class="btn btn-outline-secondary btn-sm btn-ico b-ret" data-c="' + r[1] + '" title="Retirar del plan" aria-label="Retirar ' + r[1] + ' del plan"><i class="fa-regular fa-circle-xmark"></i></button>';
+    var ret = '<button type="button" class="btn btn-sm btn-ico ico-ret b-ret" data-c="' + r[1] + '" title="Retirar del plan" aria-label="Retirar ' + r[1] + ' del plan"><i class="fa-regular fa-trash-can"></i></button>';
     if (borr) { return ret; }
-    return (nueva ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm b-nueva" title="Revisar y adoptar la revisión nueva">Adoptar</button> ' : '') + '<button type="button" class="btn btn-outline-secondary btn-sm btn-ico b-req" data-c="' + r[1] + '" title="Requisitos" aria-label="Requisitos de ' + r[1] + '"><i class="fa-regular fa-rectangle-list"></i></button> ' + (r[5] ? '<button type="button" class="btn btn-outline-secondary btn-sm btn-ico b-contrib" title="Contribución a RAP" aria-label="Contribución a RAP"><i class="fa-regular fa-circle-dot"></i></button> ' : '') + ret;
+    return (nueva ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm b-nueva" title="Revisar y adoptar la revisión nueva">Adoptar</button> ' : '') + '<button type="button" class="btn btn-sm btn-ico ico-req b-req" data-c="' + r[1] + '" title="Requisitos" aria-label="Requisitos de ' + r[1] + '"><i class="fa-regular fa-rectangle-list"></i></button> ' + (r[5] ? '<button type="button" class="btn btn-sm btn-ico ico-rap b-contrib" title="Contribución a RAP" aria-label="Contribución a RAP"><i class="fa-regular fa-circle-dot"></i></button> ' : '') + ret;
   }
   function asignaturas(id, borr) {
     var rows = filas(borr);
