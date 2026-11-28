@@ -1,0 +1,35 @@
+# Registro de decisiones
+
+Fuente única de las decisiones tomadas después de la línea base v13. Prevalecen sobre las RN v2.0 y el documento maestro. Cada decisión cita las RN o preguntas (P-xx) que afecta; las RN afectadas se ajustan en el catálogo depurado, nunca en `docs/fuentes/`.
+
+Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pendiente de aprobación), **Abierta** (pregunta sin respuesta).
+
+| ID | Fecha | Estado | Decisión | Afecta | Pendiente derivado |
+| --- | --- | --- | --- | --- | --- |
+| D-001 | 2026-11-27 | Decidida | La gestión académica de cartas e insumos y la solicitud de virtualización de asignaturas de áreas comunes corresponden al responsable del departamento propietario, no a los programas que reciben el curso. | P-08; RN-SOL-01, RN-SOL-05, RN-SOL-13, RN-PLA-20 a 23 | Cómo se registran los contextos de uso de los programas receptores en la solicitud única del departamento. |
+| D-002 | 2026-11-27 | Decidida | CREA (capacidad de recepción) consulta en lectura borradores y avance de planes, cartas e insumos de todas las unidades, no solo los paquetes enviados. | RN-EQU-11, RN-SOL-14 | Redactar RN nueva; definir si el DI tiene la misma lectura o solo los paquetes de sus proyectos. |
+| D-003 | 2026-11-27 | Decidida | En el MVP, Seguimiento muestra estados de proyecto simulados y no incluye aceptación final real. | RN-SEG-04, RN-SEG-13 a 15, RN-SEG-18 | Definir el contrato de estados para cuando exista el plugin de Virtualización. |
+| D-004 | 2026-11-27 | Decidida | El plugin de Virtualización (nombre por definir) se diseña en paralelo. Dependencia de instalación probable: Virtualización requiere Syllabus instalado y operando. | ADR-02, ADR-19; RN-GEN-12 | Confirmar dirección de la dependencia antes de la primera liberación. Propuesta de Claude: contrato por API PHP pública de Syllabus + eventos, sin lecturas directas de tablas. |
+| D-005 | 2026-11-27 | Decidida | Pruebas y ejemplos con datos ficticios pero curricularmente coherentes con las áreas de conocimiento. Caso piloto: Administración de Empresas + departamento de Ciencias Básicas. Los datos se marcan como ficticios y nunca se convierten en reglas. | P-03 | Reemplazar por datos reales a medida que lleguen (ver pendientes de información en el informe inicial). |
+| D-006 | 2026-11-27 | Propuesta | Nombre del producto y del código: **Syllabus**; componente instalable `local_syllabus` (coincide con el repositorio y la carpeta local). Términos del dominio en español (carta descriptiva, insumos académicos). | P-01; ADR-16 | Confirmación final de Alejandro. |
+| D-007 | 2026-11-27 | Decidida | Toda regla de negocio u operación se coteja con la normativa colombiana vigente de educación superior (leyes, decretos, resoluciones y guías del MEN). Una desalineación se reporta a Alejandro como alerta para que decida. | Todas | — |
+| D-008 | 2026-11-27 | Decidida | Cada liberación se verifica en Moodle 4.5 y 5.3; lo que no funcione en 5.3 se registra en `docs/hoja-de-ruta-5.3.md`. | ADR-01 | Crear CI con matriz 4.5 + 5.3 en el esqueleto (fase 4). |
+
+## Preguntas abiertas del documento maestro
+
+| ID | Tema | Estado | Nota |
+| --- | --- | --- | --- |
+| P-01 | Identificador instalable | Propuesta | Ver D-006. |
+| P-02 | Autoridad formal y suplencias | Abierta | Bloquea Aprobaciones (EQU-16, APR-07). |
+| P-03 | Catálogos oficiales | Abierta | Mitigada con D-005 mientras llegan datos reales. |
+| P-04 | Adopción curricular e identidad compartida entre planes | Abierta | Crítica para el modelo de datos. El prototipo duplica Matemáticas básicas (10103 / 10401) y Gestión de proyectos (10106 / 10113). |
+| P-05 | Vigencia y alertas | Abierta | Incluye qué pasa con una entrega en curso cuando se aprueba una nueva letra de carta. |
+| P-06 | Excepciones | Abierta | |
+| P-07 | Evaluación futura | Abierta | Pertenece a Virtualización. |
+| P-08 | Solicitudes comunes | Parcial | Ver D-001. |
+| P-09 | Alcance parcial | Abierta | Granularidad de "temáticas afectadas". |
+| P-10 | FIFO | Abierta | Desempates, retiro y reinserción. |
+| P-11 | Integración | Parcial | Ver D-003 y D-004. |
+| P-12 | Permisos | Abierta | Ver D-002 para CREA. |
+| P-13 | Datos | Abierta | Fase de diseño técnico. |
+| P-14 | Rúbrica | Abierta | Descriptores institucionales pendientes. |

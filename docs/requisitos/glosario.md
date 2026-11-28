@@ -1,0 +1,66 @@
+# Glosario
+
+Términos canónicos del proyecto. Historias, RN depuradas, código y strings usan **solo** el término canónico; los sinónimos de la columna derecha aparecen en los documentos v13 y se tratan como equivalentes al leer las fuentes.
+
+## Producto y ecosistema
+
+| Término canónico | Definición | Sinónimos en las fuentes |
+| --- | --- | --- |
+| Syllabus | Este plugin local de Moodle (`local_syllabus`). | Silabus, Atenea (marca posible) |
+| Virtualización | Plugin hermano, en diseño, que gestiona proyectos de producción en CREA. | segundo plugin |
+| CREA | Unidad que recibe solicitudes y produce experiencias virtuales. | Campus Virtual |
+| Paquete académico | Conjunto fijado de referencias (contexto, carta, relaciones, evaluación, insumos, solicitud, trazabilidad) que recibe CREA. | paquete |
+
+## Actores
+
+| Término canónico | Definición | Sinónimos en las fuentes |
+| --- | --- | --- |
+| Gestor curricular | Administra unidades, responsables y supervisores a nivel institucional. Sin aprobación académica por defecto. | gestora curricular |
+| Responsable académico | Única autoridad de aprobación y envío dentro de su unidad propietaria, por asignación explícita. | director, directora del programa, director autorizado |
+| Supervisor académico | Lectura completa de su unidad, sin acciones. | supervisora |
+| Colaborador de cartas | Persona asignada temporalmente para elaborar la carta de una asignatura. | — |
+| Colaborador de insumos | Persona asignada temporalmente para elaborar los insumos de una asignatura. | experto, experto temático, profesor de insumos, asesor, secretario/a |
+| Recepción CREA | Capacidad que admite o devuelve solicitudes. | CREA / recepción |
+| Diseñador instruccional (DI) | Trabaja la mediación en Virtualización; no recibe solicitudes por defecto. | experto en mediación |
+| Administrador técnico | Configura Moodle y catálogos; sin autoridad académica. | administrador Moodle |
+
+## Estructura curricular
+
+| Término canónico | Definición | Sinónimos en las fuentes |
+| --- | --- | --- |
+| Unidad | Programa académico o departamento; unidad de gestión y responsabilidad. | unidad de gestión curricular |
+| Programa | Unidad con SNIES, nivel de formación y modalidades. | programa académico |
+| Departamento | Unidad sin SNIES obligatorio que posee asignaturas comunes. | — |
+| Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |
+| Asignatura | Identidad estable con unidad propietaria, código y dedicación autorizada. | asignatura propietaria |
+| Asignatura común | Asignatura de un departamento incorporada por referencia en planes de programas. | asignatura compartida, área común |
+| Participación | Vínculo asignatura ↔ plan con nivel, carácter, revisión adoptada y contribuciones RAP. | participación en plan |
+| RAI | Resultado de aprendizaje institucional, de catálogo autorizado. | — |
+| RAP | Resultado de aprendizaje del programa. | — |
+| RAC | Resultado de aprendizaje de curso. **No existe en este modelo.** | — |
+
+## Carta y versionamiento
+
+| Término canónico | Definición | Sinónimos en las fuentes |
+| --- | --- | --- |
+| Carta descriptiva | Documento microcurricular estructurado de una asignatura (12 apartados). | carta, syllabus, sílabo |
+| Versión curricular | Letra visible que cambia con un cambio sustantivo: 10106**A**, 10106**B**. | versión, código de versión, "v2.0" (prototipo, incorrecto) |
+| Revisión | Número interno que cambia con una corrección formal sin cambiar la letra: 10106B **r2**. | revisión interna |
+| Vigente | La única revisión aprobada que rige para la asignatura propietaria. | — |
+| Revisión de trabajo | La única revisión en borrador o pendiente por carta. | borrador, en edición |
+| Corrección formal | Cambio sin alteración de sentido académico (ortografía, presentación). | cambio formal |
+| Cambio sustantivo | Cambio de sentido académico; crea nueva versión curricular. | cambio curricular |
+| Adopción | Decisión explícita de un plan receptor o proyecto de usar una revisión. | — |
+
+## Insumos, solicitudes y aprobación
+
+| Término canónico | Definición | Sinónimos en las fuentes |
+| --- | --- | --- |
+| Temática final | Tema hoja del árbol temático; unidad de escritura de insumos. | tema, temática |
+| Entrega | Conjunto de insumos de un alcance (integral o parcial) ligado a una revisión exacta de carta. | entrega académica |
+| Rúbrica de suficiencia | Valoración Suficiente/Parcial/Insuficiente en 5 criterios, 2 críticos, sin promedio. | — |
+| Solicitud | Requerimiento formal a CREA de un tipo de intervención. | solicitud de virtualización, requerimiento |
+| Admisibilidad | Verificación de CREA de que la solicitud está completa y es viable. | — |
+| Cola | Orden FIFO de solicitudes admitidas por fecha de recepción completa. | — |
+| Aprobación | Decisión explícita del responsable sobre el contenido exacto presentado. | oficialización |
+| Asignación | Responsabilidad con usuario, rol, ámbito, componente y vigencia. | responsabilidad, permiso |
