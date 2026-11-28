@@ -1,6 +1,6 @@
 # Contrato entre Syllabus y Virtualización
 
-Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D-046)** y ampliado por D-048 a D-054, tras la retroalimentación del diseño de Virtualización. Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
+Versión del contrato **1.2.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D-046)** y ampliado por D-048 a D-054, tras la retroalimentación del diseño de Virtualización. Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
 
 > Lema: *el programa prepara y aprueba; CREA transforma y produce.* Syllabus es dueño de lo curricular y de la solicitud hasta su admisión. Virtualización es dueño de la cola, el proyecto, la mediación, la producción, las fechas comprometidas, las actividades, evidencias, rúbricas y ponderaciones, y la aceptación final.
 
@@ -9,6 +9,7 @@ Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D
 | Versión | Fecha | Cambios |
 | --- | --- | --- |
 | 1.0.0 | 28 nov 2026 | Contrato inicial (D-046). |
+| 1.2.0 | 28 nov 2026 | Ampliación compatible (semver menor): campo `requestcode` (código de la solicitud o proyecto: código de asignatura + letra de versión, p. ej. 10401B) en `request_summary`, `request_detail` y el paquete (D-062). Es una etiqueta legible; no sustituye a `requestitemid` ni se interpreta por partes. |
 | 1.1.0 | 28 nov 2026 | Ampliación compatible (semver menor): nivel cognitivo y tipo de objetivo en el DTO de objetivo (D-049, D-050); colección `novelties` y alias `novelty` (D-053); capabilities `adoptpackage` y `readadmitted` (D-052); conciliación y transición del proveedor simulado (D-054); dirección de la dependencia ratificada y sin registro de proyectos en Syllabus (D-048). Un consumidor 1.0.0 sigue funcionando: 1.0.0 no publicaba valores de tipo de objetivo y `novelty` se conserva. |
 
 ## 1. Dependencia
@@ -37,7 +38,7 @@ Versión del contrato **1.1.0**, 28 nov 2026. Estado: **aprobado por Syllabus (D
 
 ## 3. Identificadores
 
-La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paquete (`package.requestitemid` + `version`), el proyecto (de Virtualización) y el curso Moodle son identificadores distintos (contratos §05). **La clave de integración es `requestitemid`**: un proyecto corresponde a un ítem admitido; una solicitud agrupada produce un ítem por asignatura (D-032). Virtualización impone unicidad de `requestitemid` en su tabla de proyectos; **Syllabus no guarda proyectos ni asociaciones** (D-048, CA-SOL-10.6).
+La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paquete (`package.requestitemid` + `version`), el proyecto (de Virtualización) y el curso Moodle son identificadores distintos (contratos §05). **La clave de integración es `requestitemid`** (el código legible `requestcode`, p. ej. 10401B, solo identifica al humano: no es único ni se usa como clave, D-062): un proyecto corresponde a un ítem admitido; una solicitud agrupada produce un ítem por asignatura (D-032). Virtualización impone unicidad de `requestitemid` en su tabla de proyectos; **Syllabus no guarda proyectos ni asociaciones** (D-048, CA-SOL-10.6).
 
 ## 4. Syllabus → Virtualización
 

@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/sol.md` (30 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 30 RN · vigente 21 · ajustada 6 · fusionada 3 · descartada 0 · por decidir 0.
+**Conteo:** 31 RN · vigente 21 · ajustada 6 · fusionada 3 · nueva 1 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -38,3 +38,4 @@ Fuente: `docs/fuentes/rn/sol.md` (30 RN). Prevalece `docs/requisitos/decisiones.
 | RN-SOL-30 | vigente | Cada unidad prepara sus insumos a su ritmo; el avance previo no da prioridad ni se exige planificación anticipada para entrar. | Coherente con RN-GEN-14. |
 
 > ALERTA NORMATIVA (por verificar): **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019** y **Decreto 0529 de 2024** (modalidades autorizadas en el registro calificado). RN-SOL-22 permite registrar un contexto de uso "virtual" o "híbrido" para asignaturas de un programa cuya modalidad autorizada puede ser solo presencial, y afirma que la intervención no modifica el registro calificado. Está **por verificar** qué grado de mediación virtual admite un programa presencial sin que se entienda como oferta en otra modalidad. **Decisión requerida (Q-18):** bloquear, advertir con justificación o solo registrar cuando el contexto de uso no coincide con la modalidad autorizada.
+| RN-SOL-31 | nueva por D-062 | Cada ítem de solicitud tiene un código formado por el código de la asignatura y la letra de la versión curricular de la revisión fijada (p. ej., 10401B), que identifica el proyecto en CREA; es una etiqueta legible y no sustituye a `requestitemid`. La corrección formal (r) no lo cambia; en una solicitud agrupada hay un código por asignatura. | Asignación y consecutivo: Q-59. |
