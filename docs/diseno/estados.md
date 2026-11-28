@@ -1,6 +1,6 @@
 # Estados y transiciones
 
-Constantes en inglés en `\local_syllabus\local\<módulo>\state`; textos en español en `lang/es`. Solo el servidor ejecuta transiciones (contratos §01, ADR-014). Estado: **propuesta para la Puerta 3**.
+Constantes en inglés en `\local_syllabus\local\<módulo>\state`; textos en español en `lang/es`. Solo el servidor ejecuta transiciones (contratos §01, ADR-014). Estado: **aprobado (D-046)**.
 
 | Entidad (tabla) | Estados | Transiciones (acción → resultado) | Reglas |
 | --- | --- | --- | --- |

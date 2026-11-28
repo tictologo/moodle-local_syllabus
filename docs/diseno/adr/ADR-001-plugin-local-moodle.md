@@ -1,6 +1,6 @@
 # ADR-001 · Plugin local único para Moodle 4.5 a 5.3
 
-**Estado:** Propuesta (fase 3, 28 nov 2026). Se aprueba en la Puerta 3.
+**Estado:** Aceptada (D-046, 28 nov 2026).
 
 ## Contexto
 

@@ -48,7 +48,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | HU-PRO-13 | Asignar supervisores académicos de forma masiva | Debería | PHPUnit `\local_syllabus\local\assignment\bulk_supervisor_test` · Behat `@local_syllabus @pro @supervisores` |
 | HU-PRO-14 | Vincular una unidad con categorías Moodle | Podría (MVP) | PHPUnit `\local_syllabus\local\unit\category_link_test` · Behat `@local_syllabus @pro @categorias` |
 | HU-PRO-15 | Alertar el vencimiento próximo del registro calificado | Podría (MVP) | PHPUnit `\local_syllabus\task\accreditation_expiry_test` · Behat `@local_syllabus @pro @registro` |
-| HU-PRO-16 | Registrar un programa de formación no formal | Debe | PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal` |
+| HU-PRO-16 | Registrar un programa de educación continua | Debe | PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal` |
 | HU-PLA-01 | Registrar un plan de estudios del programa | Debe | PHPUnit `plan_service_test` (nombre tentativo) · Behat `@local_syllabus @pla` |
 | HU-PLA-02 | Clasificar el plan y restringir operaciones según su estado | Debe | PHPUnit `plan_state_test` (matriz estado × operación, proveedor de datos) · Behat `@local_syllabus @pla` |
 | HU-PLA-03 | Aprobar el plan de estudios con el PDF del acta o acto | Debe | PHPUnit `plan_approval_test` · Behat `@local_syllabus @pla @_file_upload` |

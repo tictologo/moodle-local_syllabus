@@ -1,6 +1,6 @@
 # Servicios, API pública, eventos y tareas
 
-Estado: **propuesta para la Puerta 3**. Nombres de clase en inglés (convención del repositorio); los nombres definitivos se fijan en el esqueleto de la fase 4. Arquitectura en ADR-002.
+Estado: **aprobado (D-046)**. Nombres de clase en inglés (convención del repositorio); los nombres definitivos se fijan en el esqueleto de la fase 4. Arquitectura en ADR-002.
 
 ## 1. Servicios de dominio (`classes/local/`)
 

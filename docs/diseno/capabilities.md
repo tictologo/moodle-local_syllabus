@@ -1,6 +1,6 @@
 # Capabilities y matriz de permisos
 
-Diseño de la autorización híbrida (ADR-003). Estado: **propuesta para la Puerta 3**. Fuentes: contratos §02, maestro §07, HU-GEN-01 a 03, HU-EQU-01 a 14, D-002, D-012, D-015, D-017, D-025, D-028, D-029, D-035, D-042 y D-043.
+Diseño de la autorización híbrida (ADR-003). Estado: **aprobado (D-046)**. Fuentes: contratos §02, maestro §07, HU-GEN-01 a 03, HU-EQU-01 a 14, D-002, D-012, D-015, D-017, D-025, D-028, D-029, D-035, D-042 y D-043.
 
 ## 1. Regla de evaluación
 
@@ -87,7 +87,7 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Historial de un registro | ✓ | — | ✓ | — | L (5) | L (5) | — | ✓ | ✓ | — |
 
 Condiciones:
-1. Solo en programa académico formal (D-042); en departamento y no formal la operación no existe.
+1. Solo en programa académico formal (D-042); en departamento y educación continua la operación no existe.
 2. Exige autoridad vigente: el principal no actúa durante una suplencia; sin autoridad vigente queda pendiente (D-015, D-017). La autoaprobación se marca (Q-51).
 3. Solo sobre sus propios planes.
 4. Un departamento atiende la solicitud; el programa la crea.

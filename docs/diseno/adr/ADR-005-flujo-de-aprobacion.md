@@ -1,6 +1,6 @@
 # ADR-005 · Motor común de remisión y decisión con huella de contenido
 
-**Estado:** Propuesta (fase 3, 28 nov 2026). Se aprueba en la Puerta 3.
+**Estado:** Aceptada (D-046, 28 nov 2026).
 
 ## Contexto
 

@@ -1,6 +1,6 @@
 # Análisis de amenazas
 
-Estado: **propuesta para la Puerta 3**. Alcance: Syllabus en un sitio Moodle institucional con usuarios autenticados. Base: maestro §15 (seguridad, archivos, integridad), contratos §02, ADR-003, ADR-005, ADR-007.
+Estado: **aprobado (D-046)**. Alcance: Syllabus en un sitio Moodle institucional con usuarios autenticados. Base: maestro §15 (seguridad, archivos, integridad), contratos §02, ADR-003, ADR-005, ADR-007.
 
 | ID | Amenaza | Dónde | Control | Prueba |
 | --- | --- | --- | --- | --- |

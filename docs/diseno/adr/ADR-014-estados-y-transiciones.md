@@ -1,6 +1,6 @@
 # ADR-014 · Estados como constantes y transiciones controladas en servidor
 
-**Estado:** Propuesta (fase 3, 28 nov 2026). Se aprueba en la Puerta 3.
+**Estado:** Aceptada (D-046, 28 nov 2026).
 
 ## Contexto
 

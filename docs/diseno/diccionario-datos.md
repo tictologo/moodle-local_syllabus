@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **propuesta para la Puerta 3**.
+Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **aprobado (D-046)**.
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
@@ -14,7 +14,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Catálogos y referentes | [`local_syllabus_outcome`](#local_syllabus_outcome) | Identidad de un resultado de aprendizaje: RAI institucional o RAP de un programa. | RAI y RAP tienen revisiones y relaciones (ADR-004, D-023). |
 | Catálogos y referentes | [`local_syllabus_outcome_rev`](#local_syllabus_outcome_rev) | Revisión inmutable de un RAI o RAP una vez aprobada. | Cartas y participaciones conservan la revisión que usaron (HU-PRO-10). |
 | Catálogos y referentes | [`local_syllabus_outcome_link`](#local_syllabus_outcome_link) | Correspondencia RAI-RAP fijada en la revisión del RAP. | N:M entre revisiones (HU-PRO-11). |
-| Unidades | [`local_syllabus_unit`](#local_syllabus_unit) | Unidad: programa académico, departamento o programa de formación no formal (D-042). | Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa. |
+| Unidades | [`local_syllabus_unit`](#local_syllabus_unit) | Unidad: programa académico, departamento o programa de educación continua (D-042). | Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa. |
 | Unidades | [`local_syllabus_unit_offer`](#local_syllabus_unit_offer) | Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. | Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024). |
 | Unidades | [`local_syllabus_registration`](#local_syllabus_registration) | Registro calificado de un programa, como referencia. | Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15). |
 | Planes y asignaturas | [`local_syllabus_subject`](#local_syllabus_subject) | Identidad de una asignatura (código de 5 dígitos, D-010). | Separada de su participación en planes (ADR-05 del maestro). |
@@ -55,7 +55,7 @@ Elemento de un catálogo institucional simple. Agrupa nueve listas de igual form
 | Campo | Tipo | Nulo | Defecto | Descripción |
 | --- | --- | --- | --- | --- |
 | id | int(10) | no | secuencia | Clave primaria. |
-| catalogtype | char(30) | no | — | programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, nonformalsubtype. |
+| catalogtype | char(30) | no | — | programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory. |
 | code | char(30) | no | — | Código estable del elemento. |
 | name | char(255) | no | — | Nombre visible. |
 | description | text | sí | — | Descripción. |
@@ -124,12 +124,12 @@ Correspondencia RAI-RAP fijada en la revisión del RAP. N:M entre revisiones (HU
 
 ### local_syllabus_unit
 
-Unidad: programa académico, departamento o programa de formación no formal (D-042). Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa.
+Unidad: programa académico, departamento o programa de educación continua (D-042). Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa.
 
 | Campo | Tipo | Nulo | Defecto | Descripción |
 | --- | --- | --- | --- | --- |
 | id | int(10) | no | secuencia | Clave primaria. |
-| unittype | char(10) | no | — | program, department, nonformal. |
+| unittype | char(10) | no | — | program, department, continuing. |
 | code | char(3) | no | — | Código de unidad de 3 dígitos desde 101 (D-018, Q-43). |
 | name | char(255) | no | — | Nombre oficial. |
 | academicunitid | int(10) | no | 0 | Facultad o unidad académica (catálogo). → `local_syllabus_catalog_item` |
@@ -142,8 +142,8 @@ Unidad: programa académico, departamento o programa de formación no formal (D-
 | curriculardoc | char(255) | sí | — | Solo programa: documento curricular de referencia. |
 | ratiodirect | int(3) | sí | — | Proporción de referencia, parte de acompañamiento docente (D-044 a). |
 | ratioindep | int(3) | sí | — | Proporción de referencia, parte de trabajo independiente (D-044 a). |
-| nonformalsubtypeid | int(10) | no | 0 | Solo no formal: subtipo (Q-54 a). → `local_syllabus_catalog_item` |
-| usescredits | int(1) | no | 1 | 0 si un programa no formal registra solo horas totales (Q-54 b). |
+| continuingcategoryid | int(10) | no | 0 | Solo educación continua: categoría parametrizable (Q-54 a, D-047). → `local_syllabus_catalog_item` |
+| usescredits | int(1) | no | 1 | 0 si un programa de educación continua registra solo horas totales (Q-54 b). |
 | status | int(2) | no | 1 | 1 activa, 0 archivada. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
@@ -199,7 +199,7 @@ Identidad de una asignatura (código de 5 dígitos, D-010). Separada de su parti
 | institutionalcode | char(30) | sí | — | Código del sistema académico. |
 | name | char(255) | no | — | Nombre. |
 | coursetypeid | int(10) | no | — | Tipo de curso (RN-PLA-28). → `local_syllabus_catalog_item` |
-| credits | int(3) | sí | — | Créditos; nulo solo en no formal sin créditos. |
+| credits | int(3) | sí | — | Créditos; nulo solo en educación continua sin créditos. |
 | hoursdirect | int(5) | no | 0 | Horas de acompañamiento docente. |
 | hoursindep | int(5) | no | 0 | Horas de trabajo independiente. |
 | totalhours | int(5) | sí | — | Horas totales cuando no hay créditos (Q-54 b). |

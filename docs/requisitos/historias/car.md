@@ -146,7 +146,7 @@ Datos de ejemplo *(ficticio)* usados en todo el archivo: programa Administració
 - **CA-CAR-04.6** · Dado la carta de 10401 *(ficticio)* del departamento 104, cuando se valida, entonces no se exige ningún RAP de programa; consultada desde el plan de Administración de Empresas, la contribución receptora se muestra en solo lectura, sin controles de edición en la carta.
 - **CA-CAR-04.7** · Dado una revisión aprobada que referencia el RAP «RAP-3 *(ficticio)*» en su revisión 1, cuando el programa aprueba una revisión 2 de ese RAP, entonces la revisión de carta aprobada sigue mostrando RAP-3 revisión 1.
 - **CA-CAR-04.8** · (negativo de permisos) Dado el responsable académico de la unidad 101, cuando intenta guardar relaciones objetivo → RAP en la carta de 10401 *(ficticio)*, entonces el servidor deniega la operación.
-- **CA-CAR-04.9** · (D-042) Dada la carta de una asignatura de un departamento sin plan receptor o de un programa de formación no formal, cuando se diligencia el apartado de resultados de aprendizaje, entonces no se exige ni se ofrece RAP y la validación no falla ni advierte por su ausencia; los RAI siguen disponibles por referencia *(D-043, programa no formal)*.
+- **CA-CAR-04.9** · (D-042) Dada la carta de una asignatura de un departamento sin plan receptor o de un programa de educación continua, cuando se diligencia el apartado de resultados de aprendizaje, entonces no se exige ni se ofrece RAP y la validación no falla ni advierte por su ausencia; los RAI siguen disponibles por referencia *(D-043, programa no formal)*.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\referentes_test` · Behat `@local_syllabus @car`
 

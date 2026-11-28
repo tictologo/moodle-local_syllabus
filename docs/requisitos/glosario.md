@@ -30,9 +30,9 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 
 | Término canónico | Definición | Sinónimos en las fuentes |
 | --- | --- | --- |
-| Unidad | Programa académico, departamento o programa de formación no formal; unidad de gestión y responsabilidad (D-042). | unidad de gestión curricular |
+| Unidad | Programa académico, departamento o programa de educación continua; unidad de gestión y responsabilidad (D-042). | unidad de gestión curricular |
 | Programa | Programa académico de educación formal: unidad con SNIES, registro calificado, tipo de programa académico, modalidades, perfil de egreso y RAP. | programa académico |
-| Programa de formación no formal | Unidad de formación fuera de la educación formal (p. ej., educación continua, diplomados, cursos de extensión). Sin SNIES, registro calificado, tipo de programa académico, perfil de egreso ni RAP (D-042). Su denominación normativa está por verificar (A7). | educación continua, extensión |
+| Programa de educación continua | Unidad de formación fuera de la educación formal, clasificada en una categoría parametrizable (p. ej., diplomatura, curso corto, capacitación interna, formación corporativa). Sin SNIES, registro calificado, tipo de programa académico, perfil de egreso ni RAP (D-042, D-047). No es educación para el trabajo y el desarrollo humano, que exige licencia y registro (A7). | programa de educación continua, educación no formal, extensión |
 | Tipo de programa académico | Catálogo único (técnica, tecnología, profesional universitario, especialización, maestría, doctorado) del que se deriva pregrado o posgrado (D-037). | nivel de formación |
 | Departamento | Unidad sin SNIES ni datos de programa formal que posee asignaturas comunes (D-042). | departamento académico |
 | Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |

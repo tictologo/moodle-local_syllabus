@@ -6,7 +6,7 @@ TC=[('timecreated',I,10,True,'0','Fecha de creación (epoch).',None)]
 tables=[
 # grupo, nombre, comentario, justificación, campos, únicos, índices
 ('Catálogos y referentes','catalog_item','Elemento de un catálogo institucional simple.','Agrupa nueve listas de igual forma sin EAV (ADR-013).',[
- ('catalogtype',C,30,True,None,'programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, nonformalsubtype.',None),
+ ('catalogtype',C,30,True,None,'programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory.',None),
  ('code',C,30,True,None,'Código estable del elemento.',None),
  ('name',C,255,True,None,'Nombre visible.',None),
  ('description',T,None,False,None,'Descripción.',None),
@@ -31,8 +31,8 @@ tables=[
 ('Catálogos y referentes','outcome_link','Correspondencia RAI-RAP fijada en la revisión del RAP.','N:M entre revisiones (HU-PRO-11).',[
  ('raprevid',I,10,True,None,'Revisión del RAP.','outcome_rev'),
  ('rairevid',I,10,True,None,'Revisión del RAI.','outcome_rev')]+TC,[('raprevid','rairevid')],[]),
-('Unidades','unit','Unidad: programa académico, departamento o programa de formación no formal (D-042).','Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa.',[
- ('unittype',C,10,True,None,'program, department, nonformal.',None),
+('Unidades','unit','Unidad: programa académico, departamento o programa de educación continua (D-042).','Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa.',[
+ ('unittype',C,10,True,None,'program, department, continuing.',None),
  ('code',C,3,True,None,'Código de unidad de 3 dígitos desde 101 (D-018, Q-43).',None),
  ('name',C,255,True,None,'Nombre oficial.',None),
  ('academicunitid',I,10,True,'0','Facultad o unidad académica (catálogo).','catalog_item'),
@@ -45,8 +45,8 @@ tables=[
  ('curriculardoc',C,255,False,None,'Solo programa: documento curricular de referencia.',None),
  ('ratiodirect',I,3,False,None,'Proporción de referencia, parte de acompañamiento docente (D-044 a).',None),
  ('ratioindep',I,3,False,None,'Proporción de referencia, parte de trabajo independiente (D-044 a).',None),
- ('nonformalsubtypeid',I,10,True,'0','Solo no formal: subtipo (Q-54 a).','catalog_item'),
- ('usescredits',I,1,True,'1','0 si un programa no formal registra solo horas totales (Q-54 b).',None),
+ ('continuingcategoryid',I,10,True,'0','Solo educación continua: categoría parametrizable (Q-54 a, D-047).','catalog_item'),
+ ('usescredits',I,1,True,'1','0 si un programa de educación continua registra solo horas totales (Q-54 b).',None),
  ('status',I,2,True,'1','1 activa, 0 archivada.',None)]+STD,[('code',)],[('unittype','status'),('snies',)]),
 ('Unidades','unit_offer','Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo.','Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024).',[
  ('unitid',I,10,True,None,'Programa.','unit'),
@@ -64,7 +64,7 @@ tables=[
  ('institutionalcode',C,30,False,None,'Código del sistema académico.',None),
  ('name',C,255,True,None,'Nombre.',None),
  ('coursetypeid',I,10,True,None,'Tipo de curso (RN-PLA-28).','catalog_item'),
- ('credits',I,3,False,None,'Créditos; nulo solo en no formal sin créditos.',None),
+ ('credits',I,3,False,None,'Créditos; nulo solo en educación continua sin créditos.',None),
  ('hoursdirect',I,5,True,'0','Horas de acompañamiento docente.',None),
  ('hoursindep',I,5,True,'0','Horas de trabajo independiente.',None),
  ('totalhours',I,5,False,None,'Horas totales cuando no hay créditos (Q-54 b).',None),

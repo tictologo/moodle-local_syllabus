@@ -1,6 +1,6 @@
 # ADR-009 · Paquete académico como instantánea versionada de referencias
 
-**Estado:** Propuesta (fase 3, 28 nov 2026). Se aprueba en la Puerta 3.
+**Estado:** Aceptada (D-046, 28 nov 2026).
 
 ## Contexto
 

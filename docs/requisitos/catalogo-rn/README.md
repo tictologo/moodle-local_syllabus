@@ -58,7 +58,7 @@ Textos aprobados por Alejandro en Q-37 (28 nov 2026): RN-PLA-28 (tipo de curso),
 | D-022 (un SNIES por programa) | RN-PRO-05 |
 | D-037 (tipo de programa académico) | RN-PRO-06 |
 | D-024 (temáticas y tipo de revisión) | RN-INS-04 |
-| D-042 (datos del programa formal no aplican a departamentos ni a programas no formales) | RN-PRO-01, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 (PRO-05 y PRO-06 ya estaban ajustadas) |
+| D-042 (datos del programa formal no aplican a departamentos ni a programas de educación continua) | RN-PRO-01, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 (PRO-05 y PRO-06 ya estaban ajustadas) |
 | D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
 | D-031 (la cola de CREA es de Virtualización) | RN-SOL-08, RN-SOL-27 |
 | D-033 (complementación como bloqueo simulado) | RN-SEG-20 |

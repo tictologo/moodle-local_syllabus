@@ -1,6 +1,6 @@
 # Diseño técnico · Fase 3
 
-Diseño de `local_syllabus` para la Puerta 3 (28 nov 2026). Todo está en estado **propuesta** hasta que Alejandro lo apruebe. Base: historias de la Puerta 2 (`../requisitos/historias/`), decisiones D-001 a D-044 y documento maestro (cap. 05, 07, 14 y 15).
+Diseño de `local_syllabus` para la Puerta 3 (28 nov 2026). Alejandro aprobó el diseño el 28 nov 2026 (D-046); D-047 fija el nombre del tercer tipo de unidad: programa de educación continua. Base: historias de la Puerta 2 (`../requisitos/historias/`), decisiones D-001 a D-047 y documento maestro (cap. 05, 07, 14 y 15).
 
 | Documento | Contenido |
 | --- | --- |

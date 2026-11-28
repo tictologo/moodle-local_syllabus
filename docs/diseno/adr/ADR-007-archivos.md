@@ -1,6 +1,6 @@
 # ADR-007 · Archivos con File API, áreas propias y descarga autorizada
 
-**Estado:** Propuesta (fase 3, 28 nov 2026). Se aprueba en la Puerta 3.
+**Estado:** Aceptada (D-046, 28 nov 2026).
 
 ## Contexto
 

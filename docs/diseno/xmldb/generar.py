@@ -46,7 +46,7 @@ os.makedirs(out+'/xmldb',exist_ok=True)
 open(out+'/xmldb/install.xml','w',encoding='utf-8').write('\n'.join(x))
 # ---------- Diccionario ----------
 d=['# Diccionario de datos','',
-'Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **propuesta para la Puerta 3**.','',
+'Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado desde una sola fuente junto con `erd.md` y `xmldb/install.xml`, así que los tres coinciden. Estado: **aprobado (D-046)**.','',
 'Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.','',
 f'**{len(tables)} tablas** en {len(dict.fromkeys(t[0] for t in tables))} grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).','',
 '## Índice','','| Grupo | Tabla | Para qué | Justificación |','| --- | --- | --- | --- |']

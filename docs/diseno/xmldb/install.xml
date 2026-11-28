@@ -7,7 +7,7 @@
     <TABLE NAME="local_syllabus_catalog_item" COMMENT="Elemento de un catálogo institucional simple.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="catalogtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, nonformalsubtype."/>
+        <FIELD NAME="catalogtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory."/>
         <FIELD NAME="code" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Código estable del elemento."/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre visible."/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Descripción."/>
@@ -86,10 +86,10 @@
         <INDEX NAME="raprevid-rairevid" UNIQUE="true" FIELDS="raprevid, rairevid"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_syllabus_unit" COMMENT="Unidad: programa académico, departamento o programa de formación no formal (D-042).">
+    <TABLE NAME="local_syllabus_unit" COMMENT="Unidad: programa académico, departamento o programa de educación continua (D-042).">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="unittype" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="program, department, nonformal."/>
+        <FIELD NAME="unittype" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="program, department, continuing."/>
         <FIELD NAME="code" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="Código de unidad de 3 dígitos desde 101 (D-018, Q-43)."/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre oficial."/>
         <FIELD NAME="academicunitid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Facultad o unidad académica (catálogo)."/>
@@ -102,8 +102,8 @@
         <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: documento curricular de referencia."/>
         <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento docente (D-044 a)."/>
         <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a)."/>
-        <FIELD NAME="nonformalsubtypeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo no formal: subtipo (Q-54 a)."/>
-        <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa no formal registra solo horas totales (Q-54 b)."/>
+        <FIELD NAME="continuingcategoryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo educación continua: categoría parametrizable (Q-54 a, D-047)."/>
+        <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa de educación continua registra solo horas totales (Q-54 b)."/>
         <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activa, 0 archivada."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
@@ -114,7 +114,7 @@
         <KEY NAME="academicunitid" TYPE="foreign" FIELDS="academicunitid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
         <KEY NAME="programtypeid" TYPE="foreign" FIELDS="programtypeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
         <KEY NAME="adminplaceid" TYPE="foreign" FIELDS="adminplaceid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
-        <KEY NAME="nonformalsubtypeid" TYPE="foreign" FIELDS="nonformalsubtypeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="continuingcategoryid" TYPE="foreign" FIELDS="continuingcategoryid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
@@ -170,7 +170,7 @@
         <FIELD NAME="institutionalcode" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Código del sistema académico."/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre."/>
         <FIELD NAME="coursetypeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Tipo de curso (RN-PLA-28)."/>
-        <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos; nulo solo en no formal sin créditos."/>
+        <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos; nulo solo en educación continua sin créditos."/>
         <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de acompañamiento docente."/>
         <FIELD NAME="hoursindep" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de trabajo independiente."/>
         <FIELD NAME="totalhours" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas totales cuando no hay créditos (Q-54 b)."/>

@@ -61,7 +61,7 @@ erDiagram
         char curriculardoc
         int ratiodirect
         int ratioindep
-        int nonformalsubtypeid FK
+        int continuingcategoryid FK
         int usescredits
         int status
     }
@@ -80,7 +80,7 @@ erDiagram
     unit }o--|| catalog_item : "academicunitid"
     unit }o--|| catalog_item : "programtypeid"
     unit }o--|| catalog_item : "adminplaceid"
-    unit }o--|| catalog_item : "nonformalsubtypeid"
+    unit }o--|| catalog_item : "continuingcategoryid"
     unit_offer }o--|| unit : "unitid"
     unit_offer }o--|| catalog_item : "modalityid"
     unit_offer }o--|| catalog_item : "placeid"
