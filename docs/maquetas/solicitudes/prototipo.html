@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Solicitudes a CREA</title>
+<!--
+  MAQUETA · Bloque 8: Solicitud a CREA (HU-SOL-01 a 12)
+  Los formularios son moodleform en el plugin; aquí se aproximan para validar campos, orden y reglas.
+  Datos FICTICIOS. Guía de diseño v0.4. Sin data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .sy-cab { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: 0 max(1rem, 4vw); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; min-height: 3rem; }
+  .sy-cab .ctx { font-weight: 600; margin-right: auto; padding: .6rem 0; }
+  .sy-cab a.it { display: flex; align-items: center; gap: .45rem; padding: .7rem 0; color: var(--sy-texto); }
+  .sy-cab a.it i { color: var(--sy-texto-2); }
+  .cnt { font-size: .75rem; font-weight: 600; background: var(--sy-agua); color: var(--sy-petroleo); border-radius: 999px; padding: 0 .45rem; }
+  .lectura { max-width: 960px; }
+  .fila { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem 1.5rem; padding: .75rem 0; align-items: start; }
+  .fila + .fila { border-top: 1px solid var(--sy-borde-suave); }
+  .fila > label, .fila > .lbl { font-weight: 500; padding-top: .4rem; }
+  .fila .ayuda { font-size: .8125rem; color: var(--sy-texto-2); margin-top: .25rem; }
+  .req { color: #B3261E; font-size: .6rem; vertical-align: super; margin-left: .2rem; }
+  .err { color: #B3261E; font-size: .875rem; margin-top: .25rem; }
+  @media (max-width: 767.98px) { .fila { grid-template-columns: 1fr; } .fila > label, .fila > .lbl { padding-top: 0; } }
+  .sy-etiqueta.sy-mod { background: var(--sy-agua); border-color: transparent; color: var(--sy-petroleo); }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tabla-wrap { overflow-x: auto; }
+  .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+  .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .nivel-cab { background: #E9ECEF; border-bottom: 1px solid #D5DADF; padding: .6rem .9rem; font-size: .8rem; color: #5B6670; }
+  .nivel-cab b { font-size: 1.05rem; color: #2E353B; text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .btn-ico { border: 1px solid transparent !important; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-rap:hover { background: #E0D5F0 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i { padding: .25rem; border-radius: 6px; }
+  .nivel-bloque { overflow: hidden; }
+  .nivel-fila td { background: var(--sy-agua, #E7F3F3) !important; border-left: 4px solid var(--sy-teal, #007898); padding: .55rem .75rem !important; font-size: .8rem !important; letter-spacing: .04em; color: var(--sy-texto-2) !important; text-transform: none !important; font-weight: 400 !important; }
+  .nivel-fila b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .sui { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); white-space: nowrap; }
+  .tabla-malla td, .tabla-malla th { white-space: nowrap; vertical-align: middle; padding: .5rem .45rem; font-size: .88rem; }
+  .tabla-malla .sy-estado, .tabla-malla .sy-etiqueta { font-size: .78rem; }
+  .tabla-malla td.nom { white-space: normal; min-width: 14rem; }
+  .btn-ico { padding: .25rem .5rem; }
+  .nivel-fila-old td { background: var(--sy-gris-bg); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .menu-pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 15rem; background: #fff; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: .35rem; margin-top: .25rem; text-align: left; }
+  .menu-pop a { display: flex; gap: .6rem; padding: .5rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); }
+  .menu-pop a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .menu-pop[hidden] { display: none !important; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 38rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height: 90vh; overflow: auto; }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  .ok-i { color: var(--sy-teal); } .no-i { color: #B3261E; }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+  .apt-nav { list-style: none; margin: 0; padding: 0; }
+  .apt-grupo { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); padding: 1rem .75rem .35rem; }
+  .apt-grupo:first-child { padding-top: .25rem; }
+  .apt-nav a { display: flex; align-items: center; gap: .6rem; padding: .45rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); border-left: 3px solid transparent; }
+  .apt-nav a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .apt-nav a.active { background: var(--sy-agua); border-left-color: var(--sy-naranja); font-weight: 600; }
+  .apt-nav .n { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); width: 1.2rem; }
+  .apt-nav .ind { margin-left: auto; font-size: .8rem; color: var(--sy-texto-3); }
+  .apt-nav .ind.warn { color: var(--sy-naranja-icono); }
+  .apt-nav .ind.ok { color: var(--sy-teal); }
+  .tema { border-top: 1px solid var(--sy-borde-suave); padding: .75rem 0; display: grid; grid-template-columns: 2.25rem 1fr auto; gap: .25rem .5rem; align-items: start; }
+  .tema:first-of-type { border-top: 0; }
+  .tema.n2 { margin-left: 1.5rem; grid-template-columns: 2.5rem 1fr auto; }
+  .tema .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--sy-texto-2); }
+  .tema h4 { font-size: 1rem; font-weight: 600; margin: 0; }
+  .tema .sy-meta { margin-top: .2rem; }
+  .valid-item { display: flex; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--sy-borde-suave); font-size: .9375rem; }
+  .valid-item:first-of-type { border-top: 0; }
+  .valid-item i { margin-top: .25rem; color: var(--sy-texto-2); }
+  .valid-item.warn i { color: var(--sy-naranja-icono); }
+  .valid-item.ok i { color: var(--sy-teal); }
+  .campo-ro { background: var(--sy-gris-bg); border: 1px solid var(--sy-borde-suave); border-radius: var(--sy-radio-sm); padding: .5rem .75rem; }
+  .etq { font-size: .8125rem; font-weight: 600; color: var(--sy-texto-2); margin-bottom: .25rem; display: block; }
+  .rev-cab { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+  .diff-add { background: #E7F3EA; border-left: 3px solid #2E7D4F; }
+  .diff-del { background: #FBE9E9; border-left: 3px solid #B3261E; }
+  .diff-mod { background: #FFF4DF; border-left: 3px solid var(--sy-naranja); }
+  .diff-fila { padding: .6rem .8rem; border-radius: 6px; margin-bottom: .5rem; }
+  .btn-ico { border: 1px solid transparent !important; padding: .25rem .5rem; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .toc { list-style: none; margin: 0; padding: 0; }
+  .toc li { display: flex; align-items: center; gap: .5rem; padding: .35rem .25rem; }
+  .toc-sep { display: flex; align-items: center; gap: .5rem; margin: .9rem 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .toc-sep::before, .toc-sep::after { content: ''; flex: 1; border-top: 1px dashed #B8C0C7; }
+  .toc-meta { }
+  .toc-meta li { justify-content: space-between; font-size: .85rem; color: var(--sy-texto-2); }
+  .toc-p { font-weight: 600; margin-top: .25rem; }
+  .toc-h { padding-left: 1.5rem !important; }
+  .toc-h a { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .25rem .5rem; margin: -.25rem 0; border-radius: 6px; color: inherit; text-decoration: none; }
+  .toc-h a.active { background: #E7F3F3; box-shadow: inset 3px 0 0 var(--sy-naranja); font-weight: 600; }
+  .toc-n { color: var(--sy-texto-2); min-width: 1.9rem; }
+  .toc-t { flex: 1; }
+  .toc i { font-size: 1.05rem; }
+  .toc-ok { color: #2E7D4F; } .toc-cur { color: var(--sy-naranja); } .toc-pend { color: #9AA3AB; }
+  .toc-off { opacity: .55; } .toc-fuera { font-size: .72rem; font-weight: 400; color: var(--sy-texto-2); }
+  .ed-rico { border: 1px solid #CED4DA; border-radius: 6px; background: #fff; overflow: hidden; }
+  .ed-rico:focus-within { border-color: #007898; box-shadow: 0 0 0 .2rem rgba(0,120,152,.18); }
+  .ed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; padding: .3rem .4rem; background: #F4F6F8; border-bottom: 1px solid #DEE2E6; }
+  .ed-b { border: 0; background: transparent; min-width: 30px; height: 30px; border-radius: 4px; color: #343A40; }
+  .ed-b:hover { background: #E3E8EC; }
+  .ed-sep { width: 1px; height: 18px; background: #CED4DA; margin: 0 .25rem; }
+  .ed-area { padding: .6rem .75rem; outline: none; }
+  .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
+  .ico-rap:hover { background: #E0D5F0 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i.ico-req, .leyenda-acc i.ico-ret { padding: .25rem; border-radius: 6px; }
+  .matriz td, .matriz th { text-align: center; }
+  .matriz td:first-child, .matriz th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#carta" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch"><ul class="cv-nav"><li><a href="#">Área personal</a></li><li><a href="#carta" class="active">Syllabus</a></li><li><a href="#">Calendario</a></li></ul></nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a><span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a><a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" id="ini" aria-hidden="true">LG</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta · bloque 8</b>
+    <label class="d-flex align-items-center gap-2">Entrar como
+      <select id="rol" class="form-select form-select-sm w-auto">
+        <option value="r101">Responsable académico de 101 (Laura Gómez)</option>
+        <option value="r104">Responsable académico de 104 (Andrés Ruiz)</option>
+        <option value="crea">Recepción CREA (Camila Ríos)</option>
+        <option value="di">Diseñador instruccional (Marcos Vela)</option>
+        <option value="admin">Administrador técnico (Diego Torres)</option>
+      </select></label>
+    <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-chg" class="form-check-input mt-0"> Simular cambio antes de enviar</label>
+    <a href="#solicitudes" data-r="solicitudes">Solicitudes</a>
+    <a href="#solicitud" data-r="solicitud">Solicitud</a>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios · 24 mar 2027</span>
+  </div>
+
+  <div id="cab" class="sy-cab"></div>
+  <main id="sy-contenido" class="cv-page"></main>
+</div>
+
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header><div class="cuerpo" id="m-cuerpo"></div>
+    <footer><button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button></footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var rol = function () { return $('#rol').value; };
+  var edita = function () { return rol() === 'r101'; };      // responsable del programa
+  var edita104 = function () { return rol() === 'r104'; };   // responsable del departamento
+
+  /* ---------- utilidades ---------- */
+  function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3400); }
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) { $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton; $('#m-ok').disabled = false; $('#m-ok').hidden = !boton; accion = fn; $('#modal').hidden = false; if (boton) { $('#m-ok').focus(); } }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; if (f && f() === false) { return; } cierra(); });
+  function opts(arr, sel) { return arr.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function campo(id, etq, ctl, o) { o = o || {}; return '<div class="fila"><label for="' + id + '">' + etq + (o.req ? '<i class="fa-solid fa-asterisk req" aria-label="obligatorio"></i>' : '') + '</label><div>' + ctl + (o.ayuda ? '<div class="ayuda">' + o.ayuda + '</div>' : '') + '<div class="err" id="e-' + id + '" hidden></div></div></div>'; }
+  function txt(id, v, ph, tipo) { return '<input id="' + id + '" class="form-control" ' + (tipo ? 'type="' + tipo + '" ' : '') + 'value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return false; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
+  function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
+  function titulo(eyebrow, t, acciones) { return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="sy-eyebrow mb-1">' + eyebrow + '</div><h1 class="sy-titulo">' + t + '</h1></div><div class="d-flex flex-wrap gap-2">' + (acciones || '') + '</div></div>'; }
+  function aviso(txt2, cls, ic) { return '<div class="sy-aviso ' + (cls || '') + ' mb-3"><i class="fa-regular ' + (ic || 'fa-circle-dot') + '"></i><div>' + txt2 + '</div></div>'; }
+  function guardar(txtB, volver) { return '<div class="d-flex flex-wrap gap-2 justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><a class="btn btn-outline-secondary" href="' + (volver || '#plan-2026') + '">Cancelar</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>' + txtB + '</button></div>'; }
+  function est(cls, ic, t) { return '<span class="sy-estado ' + cls + '"><i class="fa-regular ' + ic + '"></i>' + t + '</span>'; }
+  var E = {
+    borrador: est('', 'fa-pen-to-square', 'Borrador'), pend: est('sy-atencion', 'fa-hourglass-half', 'Pendiente'), aprob: est('sy-avance', 'fa-circle-check', 'Aprobado'), vig: est('sy-avance', 'fa-circle-check', 'Vigente'),
+    trans: est('sy-atencion', 'fa-clock', 'En transición'), hist: est('sy-inactivo', 'fa-clock', 'Histórico'), verif: est('sy-avance', 'fa-circle-check', 'Verificada'), obs: est('sy-atencion', 'fa-hourglass-half', 'Con observaciones'), sinv: est('sy-inactivo', 'fa-clock', 'Sin verificar'),
+    borr2: est('', 'fa-pen-to-square', 'Borrador'), nd: '<span class="sy-estado sy-externo"><i class="fa-regular fa-eye-slash"></i>No disponible</span>'
+  };
+  var rol = function () { return $('#rol').value; };
+  var ROLES = { r101: ['LG', 'Laura Gómez'], r104: ['AR', 'Andrés Ruiz'], crea: ['CR', 'Camila Ríos'], di: ['MV', 'Marcos Vela'], admin: ['DT', 'Diego Torres'] };
+  function actor() { return ROLES[rol()][1]; }
+  var minuto = 10;
+  function ahora() { minuto += 1; return '24 mar 2027, 10:' + (minuto < 10 ? '0' : '') + minuto; }
+
+  /* ---------- datos ficticios ---------- */
+  var TIPOS = ['Virtualización integral', 'Rediseño integral', 'Apoyo didáctico', 'Actualización parcial', 'Mejora técnica/comunicativa', 'Reutilización/adaptación'];
+  var ASIG = { '10106': ['Gestión de proyectos', '101'], '10110': ['Costos y presupuestos', '101'], '10120': ['Gestión de riesgos', '101'], '10401': ['Matemáticas básicas', '104'], '10405': ['Estadística aplicada', '104'] };
+  var VIGR = { '10106': '10106B r1', '10110': '10110A r2', '10120': '10120A r1', '10401': '10401B r4', '10405': '10405A r1' };
+  var PLANES = {
+    '10106': [{ k: '101 · P2026', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: true, est: 'Vigente' }, { k: '101 · P2021', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: false, est: 'En transición' }],
+    '10110': [{ k: '101 · P2026', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: true, est: 'Vigente' }],
+    '10120': [{ k: '101 · P2026', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: true, est: 'Vigente' }],
+    '10401': [{ k: '101 · P2026', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: true, est: 'Vigente' }, { k: '105 · P2024', prog: '105 Administración a distancia', mods: ['A distancia', 'Virtual'], ver: true, est: 'Vigente' }],
+    '10405': [{ k: '105 · P2024', prog: '105 Administración a distancia', mods: ['A distancia', 'Virtual'], ver: true, est: 'Vigente' }]
+  };
+  var CONTEXTOS = ['Virtual', 'Apoyo presencial', 'Híbrida'];
+  function D(o) { var d = { desc: '', alcance: '', comps: '', dur: '', pob: '', req: '', fecha: '', sinNuevos: '', material: false, reuso: false }; for (var k in o) { d[k] = o[k]; } return d; }
+  var SOL = [
+    { id: 'S-1', tipo: 'Virtualización integral', asigs: ['10106'], u: '101', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar la asignatura completa para el programa 101.', alcance: 'Las doce semanas del curso y sus evaluaciones.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [['20 mar 2027', 'Borrador creado por Laura Gómez.']] },
+    { id: 'S-2', tipo: 'Rediseño integral', asigs: ['10110'], u: '101', est: 'enviada', agr: false, d: D({ desc: 'Rediseñar la asignatura aprovechando el material de 2024.', alcance: 'Asignatura completa.', comps: 'Contenidos y recursos', dur: '10 semanas', reuso: true }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'El programa piensa ofrecer la asignatura en modalidad virtual como opción de flexibilidad.' }], exc: null, env: '22 mar 2027, 09:15', dev: '', proy: null, hist: [['22 mar 2027, 09:15', 'Enviada por Laura Gómez. Paquete generado y fijado.'], ['18 mar 2027', 'Borrador creado por Laura Gómez.']] },
+    { id: 'S-3', tipo: 'Virtualización integral', asigs: ['10120'], u: '101', est: 'admitida', agr: false, d: D({ desc: 'Virtualizar Gestión de riesgos.', alcance: 'Asignatura completa.', comps: 'Contenidos y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Híbrida', just: 'Se combina trabajo presencial y virtual.' }], exc: null, env: '10 mar 2027, 14:02', dev: '', proy: 'PV-2027-004', rec: '10 mar 2027, 14:02', hist: [['11 mar 2027', 'Admitida por Camila Ríos. Recepción completa registrada el 10 mar 2027, 14:02 y entregada a Virtualización.'], ['10 mar 2027, 14:02', 'Enviada por Laura Gómez. Paquete generado y fijado.'], ['1 mar 2027', 'Borrador creado por Laura Gómez.']] },
+    { id: 'S-4', tipo: 'Apoyo didáctico', asigs: ['10106'], u: '101', est: 'devuelta', agr: false, d: D({ desc: 'Apoyo con recursos interactivos para tres temáticas.', alcance: 'Temáticas 1 a 3.', comps: 'Recursos', dur: '4 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Apoyo presencial', just: '' }], exc: null, env: '15 mar 2027, 11:00', dev: 'No se precisa qué temáticas requieren apoyo ni los recursos esperados.', proy: null, hist: [['16 mar 2027', 'Devuelta por Camila Ríos: no se precisa qué temáticas requieren apoyo ni los recursos esperados.'], ['15 mar 2027, 11:00', 'Enviada por Laura Gómez.'], ['10 mar 2027', 'Borrador creado por Laura Gómez.']] },
+    { id: 'S-6', tipo: 'Virtualización integral', asigs: ['10401'], u: '104', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar Matemáticas básicas para todos los programas que la incorporan.', alcance: 'Asignatura completa.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'Los estudiantes de primer semestre lo piden en horarios flexibles.' }, { plan: '105 · P2024', mod: 'Virtual', just: '' }], exc: null, env: null, dev: '', proy: null, hist: [['23 mar 2027', 'Borrador creado por Andrés Ruiz.']] }
+  ];
+  var sel = 'S-1', tab = 'datos';
+  function sol(id) { return SOL.filter(function (s) { return s.id === id; })[0]; }
+  function nombres(s) { return s.asigs.map(function (c) { return c + ' ' + ASIG[c][0]; }).join(' · '); }
+  function estS(x) { return x === 'borrador' ? E.borrador : x === 'enviada' ? est('sy-atencion', 'fa-paper-plane', 'Enviada') : x === 'admitida' ? est('sy-avance', 'fa-circle-check', 'Admitida') : est('sy-atencion', 'fa-circle-left', 'Devuelta'); }
+
+  /* ---------- permisos ---------- */
+  function acc(s) {
+    var q = rol();
+    var propia = (q === 'r101' && s.u === '101') || (q === 'r104' && s.u === '104');
+    return { ver: q === 'crea' || q === 'admin' || propia || (q === 'di' && s.proy === 'PV-2027-004'), edita: propia && (s.est === 'borrador' || s.est === 'devuelta'), crea: q === 'crea' && s.est === 'enviada', exc: q === 'admin' && (s.est === 'borrador' || s.est === 'devuelta'), propia: propia };
+  }
+  function visibles() {
+    var q = rol();
+    return SOL.filter(function (s) { return q === 'crea' || q === 'admin' ? true : q === 'di' ? s.proy === 'PV-2027-004' : s.u === (q === 'r104' ? '104' : '101'); });
+  }
+  function cabecera(ctx) { $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span><a class="it" href="#solicitudes"><i class="fa-regular fa-paper-plane"></i>Solicitudes <span class="cnt">' + visibles().length + '</span></a>'; }
+  function sinPermiso(m) { return aviso(m, '', 'fa-eye'); }
+
+  /* ---------- lista de chequeo (la evalúa el servidor) ---------- */
+  function chk(s) {
+    var d = s.d, r = [], t = s.tipo;
+    r.push({ t: 'Carta vigente aplicable y revisión fijada', ok: true, w: 'Se fija ' + s.asigs.map(function (c) { return VIGR[c]; }).join(', ') + '.' });
+    r.push({ t: 'Descripción y alcance diligenciados', ok: !!(d.desc.trim() && d.alcance.trim()), w: 'Falta la descripción o el alcance.' });
+    r.push({ t: 'Componentes afectados y duración', ok: !!(d.comps.trim() && d.dur.trim()), w: 'Faltan los componentes afectados o la duración.' });
+    var sinVer = s.ctx.filter(function (c) { var p = planDe(s, c.plan); return p && !p.ver; });
+    r.push({ t: 'Al menos un contexto de uso, con plan de referencia verificado', ok: s.ctx.length > 0 && !sinVer.length, w: !s.ctx.length ? 'No hay contexto de uso registrado.' : 'El plan ' + (sinVer[0] ? sinVer[0].plan : '') + ' tiene la referencia institucional sin verificar.' });
+    if (t === 'Virtualización integral' || t === 'Rediseño integral') { r.push({ t: 'Entrega integral de insumos aprobada sobre la revisión fijada', ok: true, w: '' }); }
+    if (t === 'Rediseño integral') { r.push({ t: 'Posible reutilización confirmada', ok: d.reuso, w: 'Confirme la posible reutilización del material.' }); }
+    if (t === 'Apoyo didáctico' || t === 'Actualización parcial') { r.push({ t: 'Insumos aprobados del alcance afectado', ok: true, w: '' }); }
+    if (t === 'Mejora técnica/comunicativa' || t === 'Reutilización/adaptación') {
+      r.push({ t: 'Justificación de no nuevos insumos', ok: !!d.sinNuevos.trim(), w: 'Escriba la justificación: CREA la comprobará, no basta una casilla.' });
+      r.push({ t: 'Material existente aplicable identificado', ok: d.material, w: 'Confirme el material existente que se aplicará.' });
+    }
+    return r;
+  }
+  function planDe(s, k) { var res = null; s.asigs.forEach(function (c) { (PLANES[c] || []).forEach(function (p) { if (p.k === k) { res = p; } }); }); return res; }
+  function advertencias(s) {
+    var w = [];
+    s.ctx.forEach(function (c) { var p = planDe(s, c.plan); if (p && c.mod !== 'Apoyo presencial' && p.mods.indexOf('Virtual') < 0 && p.mods.indexOf('A distancia') < 0) { w.push(c); } });
+    return w;
+  }
+
+  /* ---------- lista ---------- */
+  function lista() {
+    var q = rol();
+    cabecera('Syllabus · ' + (q === 'r104' ? '104 Ciencias Básicas' : q === 'crea' ? 'CREA' : '101 Administración de Empresas'));
+    var h = migas([['Syllabus', '#solicitudes'], ['Solicitudes a CREA']]) + titulo(q === 'crea' ? 'Recepción CREA · todas las unidades' : q === 'di' ? 'Mis proyectos' : 'Unidad ' + (q === 'r104' ? '104' : '101'), 'Solicitudes a CREA', (q === 'r101' || q === 'r104') ? '<button type="button" class="btn btn-outline-secondary" id="b-agr"><i class="fa-regular fa-copy me-1"></i>Solicitud agrupada</button> <button type="button" class="btn btn-primary sy-btn-principal" id="b-nueva"><i class="fa-regular fa-square-plus me-1"></i>Nueva solicitud</button>' : '');
+    if (q === 'crea') { h += aviso('Recepción CREA lee todos los borradores y solicita decisiones solo sobre las enviadas.', '', 'fa-eye'); }
+    if (q === 'di') { h += aviso('Como diseñador instruccional usted ve únicamente los paquetes de sus proyectos asignados.', '', 'fa-eye'); }
+    var v = visibles();
+    if (!v.length) { h += '<div class="sy-vacio"><i class="fa-regular fa-paper-plane"></i><h2>No hay solicitudes</h2></div>'; }
+    else {
+      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Solicitud</th><th>Asignatura</th><th>Tipo de intervención</th><th>Estado</th><th>Enviada</th><th class="text-end" style="width:110px">Acciones</th></tr></thead><tbody>' + v.map(function (s) {
+        return '<tr><td><b>' + s.id + '</b>' + (s.agr ? '<div class="sy-meta">Agrupada</div>' : '') + '</td><td>' + nombres(s) + '<div class="sy-meta">Unidad ' + s.u + '</div></td><td>' + s.tipo + '</td><td>' + estS(s.est) + (s.exc ? '<div class="mt-1"><span class="sy-etiqueta">Con excepción</span></div>' : '') + '</td><td>' + (s.env || '<span class="sy-meta">—</span>') + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-abrir" href="#solicitud" data-id="' + s.id + '" title="Abrir la solicitud" aria-label="Abrir ' + s.id + '"><i class="fa-regular fa-eye"></i></a></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    }
+    $('#sy-contenido').innerHTML = h;
+    $$('.b-abrir').forEach(function (a) { a.addEventListener('click', function () { sel = a.dataset.id; tab = 'datos'; }); });
+    if ($('#b-nueva')) { $('#b-nueva').addEventListener('click', function () { nueva(false); }); }
+    if ($('#b-agr')) { $('#b-agr').addEventListener('click', function () { nueva(true); }); }
+  }
+  function nueva(agr) {
+    var q = rol(), propias = Object.keys(ASIG).filter(function (c) { return ASIG[c][1] === (q === 'r104' ? '104' : '101'); });
+    var cuerpo = '<div class="mb-3"><label class="etq" for="n-tipo">Tipo de intervención</label><select id="n-tipo" class="form-select">' + TIPOS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div><span class="etq">' + (agr ? 'Asignaturas de la solicitud (todas de su unidad)' : 'Asignatura') + '</span>' +
+      (agr ? Object.keys(ASIG).map(function (c) { return '<div class="form-check"><input class="form-check-input n-a" type="checkbox" id="na' + c + '" value="' + c + '"><label class="form-check-label" for="na' + c + '">' + c + ' ' + ASIG[c][0] + ' <span class="sy-meta">· unidad ' + ASIG[c][1] + '</span></label></div>'; }).join('') : '<select id="n-asig" class="form-select">' + Object.keys(ASIG).map(function (c) { return '<option value="' + c + '">' + c + ' ' + ASIG[c][0] + (ASIG[c][1] !== (q === 'r104' ? '104' : '101') ? ' (unidad ' + ASIG[c][1] + ')' : '') + '</option>'; }).join('') + '</select>') + '<div class="text-danger small mt-2" id="n-err" hidden></div><div class="sy-meta mt-2">Se precargan identificación, unidad propietaria, créditos, dedicación y revisión vigente de la carta.</div>';
+    modal(agr ? 'Solicitud agrupada' : 'Nueva solicitud', cuerpo, 'Crear borrador', function () {
+      var cods = agr ? $$('.n-a').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) : [$('#n-asig').value], er = function (m) { $('#n-err').textContent = m; $('#n-err').hidden = false; return false; };
+      if (!cods.length) { return er('Elija al menos una asignatura.'); }
+      var u = q === 'r104' ? '104' : '101', fuera = cods.filter(function (c) { return ASIG[c][1] !== u; })[0];
+      if (fuera) { return er(agr ? 'La asignatura ' + fuera + ' es de la unidad ' + ASIG[fuera][1] + ': una solicitud agrupada solo reúne asignaturas de su unidad propietaria.' : 'La asignatura ' + fuera + ' pertenece a la unidad ' + ASIG[fuera][1] + '. Solo su responsable académico la solicita; usted, como programa receptor, no.'); }
+      var id = 'S-' + (SOL.length + 3);
+      SOL.unshift({ id: id, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
+      sel = id; tab = 'datos'; toast('Borrador ' + id + ' creado con los datos precargados. Si faltan datos se guarda igual y la lista de chequeo los marca.'); location.hash = '#solicitud';
+    });
+  }
+
+  /* ---------- solicitud ---------- */
+  function solicitud() {
+    var s = sol(sel), a = acc(s), q = rol();
+    cabecera('Syllabus · Solicitudes a CREA');
+    var h = migas([['Syllabus', '#solicitudes'], ['Solicitudes a CREA', '#solicitudes'], [s.id]]) + titulo(s.tipo + (s.agr ? ' · agrupada' : ''), s.id + ' · ' + nombres(s), estS(s.est));
+    if (!a.ver) { $('#sy-contenido').innerHTML = h + sinPermiso(q === 'di' ? 'Este paquete no es de un proyecto que usted tenga asignado: el servidor deniega la lectura, incluso por enlace directo.' : 'Esta solicitud es de la unidad ' + s.u + ' y no tiene permiso sobre ella.'); return; }
+    if (s.est === 'devuelta') { h += aviso('<b>Devuelta por Recepción CREA:</b> ' + esc(s.dev) + ' Corrija y vuelva a enviar: la fecha de recepción completa será la del nuevo envío.', 'sy-atencion', 'fa-circle-left'); }
+    if (s.exc) { h += aviso('<b>Excepción manual</b> concedida por ' + s.exc.quien + ': ' + esc(s.exc.motivo) + ' Se ve en el paquete y se avisa a Recepción CREA.', 'sy-atencion', 'fa-hourglass-half'); }
+    var c = chk(s), ok = c.every(function (x) { return x.ok; }), faltan = c.filter(function (x) { return !x.ok; }).length;
+    var T = [['datos', 'Datos', 'fa-pen-to-square'], ['contextos', 'Contextos de uso', 'fa-circle-dot'], ['lista', 'Lista de chequeo' + (faltan ? ' (' + faltan + ')' : ''), 'fa-square-check'], ['paquete', 'Paquete', 'fa-copy'], ['historial', 'Historial', 'fa-clock']];
+    h += '<ul class="sy-tabs mb-4" role="tablist">' + T.map(function (t) { return '<li><a href="#" data-t="' + t[0] + '" class="' + (tab === t[0] ? 'active' : '') + '" role="tab"><i class="fa-regular ' + t[2] + '"></i>' + t[1] + '</a></li>'; }).join('') + '</ul><div id="pest"></div>';
+    h += '<div class="d-flex flex-wrap gap-2 justify-content-end mt-4">' + (a.edita ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-enviar"' + (ok || s.exc ? '' : ' disabled') + '><i class="fa-regular fa-paper-plane me-1"></i>Enviar a CREA</button>' : '') + (a.exc ? '<button type="button" class="btn btn-outline-secondary" id="b-exc"><i class="fa-regular fa-circle-check me-1"></i>Conceder excepción</button>' : '') + (a.crea ? '<button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button><button type="button" class="btn btn-primary sy-btn-principal" id="b-adm"><i class="fa-regular fa-circle-check me-1"></i>Admitir</button>' : '') + '</div>' + (a.edita && !ok && !s.exc ? '<div class="sy-meta text-end mt-1">Enviar se habilita cuando la lista de chequeo cumple todos los criterios.</div>' : '');
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (x) { x.addEventListener('click', function (e) { e.preventDefault(); tab = x.dataset.t; solicitud(); }); });
+    pestana(s, a, c);
+    if ($('#b-enviar')) { $('#b-enviar').addEventListener('click', function () { enviar(s); }); }
+    if ($('#b-exc')) { $('#b-exc').addEventListener('click', function () { excepcion(s, c); }); }
+    if ($('#b-adm')) { $('#b-adm').addEventListener('click', function () { admitir(s); }); }
+    if ($('#b-dev')) { $('#b-dev').addEventListener('click', function () { devolver(s); }); }
+  }
+  function pestana(s, a, c) {
+    var d = s.d, ed = a.edita, p = $('#pest'), h = '';
+    var inp = function (id, v, rows, ph) { return ed ? (rows ? '<textarea id="' + id + '" class="form-control" rows="' + rows + '" placeholder="' + (ph || '') + '">' + esc(v) + '</textarea>' : '<input id="' + id + '" class="form-control" value="' + esc(v) + '" placeholder="' + (ph || '') + '">') : '<div class="campo-ro">' + (v ? esc(v) : '<span class="sy-meta">—</span>') + '</div>'; };
+    if (tab === 'datos') {
+      h = '<div class="sy-card p-4"><h2 class="h6 fw-semibold">Datos recuperados (solo lectura)</h2><div class="row g-3 mb-3">' + s.asigs.map(function (cd) { return '<div class="col-md-6"><span class="etq">' + cd + ' ' + ASIG[cd][0] + '</span><div class="campo-ro">Unidad ' + ASIG[cd][1] + ' · 3 créditos · 48 h + 96 h · carta ' + VIGR[cd] + '</div></div>'; }).join('') + '</div><h2 class="h6 fw-semibold mt-3">Requerimiento</h2><div class="row g-3"><div class="col-12"><label class="etq" for="f-desc">Descripción <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + inp('f-desc', d.desc, 2) + '</div><div class="col-12"><label class="etq" for="f-alc">Alcance <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + inp('f-alc', d.alcance, 2) + '</div><div class="col-md-6"><label class="etq" for="f-comp">Componentes afectados <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + inp('f-comp', d.comps) + '</div><div class="col-md-3"><label class="etq" for="f-dur">Duración <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + inp('f-dur', d.dur, 0, 'p. ej. 12 semanas') + '</div><div class="col-md-3"><label class="etq" for="f-fec">Fecha deseada de oferta</label>' + (ed ? '<input id="f-fec" type="date" class="form-control" value="' + d.fecha + '">' : '<div class="campo-ro">' + (d.fecha || '—') + '</div>') + '</div><div class="col-md-6"><label class="etq" for="f-pob">Población (si es relevante)</label>' + inp('f-pob', d.pob) + '</div><div class="col-md-6"><label class="etq" for="f-req">Requerimientos particulares</label>' + inp('f-req', d.req) + '</div>' +
+        (s.tipo === 'Rediseño integral' ? '<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="f-reu"' + (d.reuso ? ' checked' : '') + (ed ? '' : ' disabled') + '><label class="form-check-label" for="f-reu">Se confirma la posible reutilización del material existente</label></div></div>' : '') +
+        (s.tipo === 'Mejora técnica/comunicativa' || s.tipo === 'Reutilización/adaptación' ? '<div class="col-12"><label class="etq" for="f-sin">Justificación de no nuevos insumos <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + inp('f-sin', d.sinNuevos, 3) + '<div class="sy-meta">CREA comprueba la integridad de la carta, el contexto y el material de origen: no basta con declararla.</div></div><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="f-mat"' + (d.material ? ' checked' : '') + (ed ? '' : ' disabled') + '><label class="form-check-label" for="f-mat">Identifiqué el material existente que se aplicará</label></div></div>' : '') + '</div>' +
+        (ed ? '<div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary sy-btn-principal" id="b-gd"><i class="fa-regular fa-floppy-disk me-1"></i>Guardar borrador</button></div>' : '') + '</div>';
+    } else if (tab === 'contextos') {
+      var ws = advertencias(s), disp = [];
+      s.asigs.forEach(function (cd) { (PLANES[cd] || []).forEach(function (pl) { if (!disp.some(function (x) { return x.k === pl.k; })) { disp.push(pl); } }); });
+      h = '<div class="sy-card p-4"><h2 class="h6 fw-semibold">Planes que incorporan la asignatura</h2><p class="sy-meta">Una asignatura común tiene una sola solicitud oficial válida para todos los programas que la incorporan: registre cada plan como contexto de uso.</p>' + disp.map(function (pl, i) {
+        var ctx = s.ctx.filter(function (x) { return x.plan === pl.k; })[0];
+        return '<div class="py-2" style="border-top:1px solid var(--sy-borde-suave)"><div class="d-flex flex-wrap justify-content-between gap-2"><div><b>' + pl.k + '</b> · ' + pl.prog + '<div class="sy-meta">' + pl.est + ' · modalidad autorizada: ' + pl.mods.join(', ') + ' · ' + (pl.ver ? 'referencia verificada' : 'referencia institucional sin verificar') + '</div></div><div class="d-flex gap-2 align-items-center">' + (ed ? '<select class="form-select form-select-sm w-auto ctx-m" data-k="' + pl.k + '"><option value="">No usar</option>' + CONTEXTOS.map(function (m) { return '<option' + (ctx && ctx.mod === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' : '<span>' + (ctx ? ctx.mod : '<span class="sy-meta">No incluido</span>') + '</span>') + '</div></div>' +
+          (ctx && ws.indexOf(ctx) >= 0 ? '<div class="sy-aviso sy-atencion mt-2 mb-0"><i class="fa-regular fa-hourglass-half"></i><div><b>Advertencia:</b> el contexto «' + ctx.mod + '» no coincide con la modalidad autorizada del programa (' + pl.mods.join(', ') + '). No bloquea el envío, pero requiere justificación y viaja en el paquete.' + (ed ? '<textarea class="form-control mt-2 ctx-j" data-k="' + pl.k + '" rows="2" placeholder="Justificación (obligatoria)">' + esc(ctx.just) + '</textarea>' : '<div class="mt-1">' + (ctx.just ? esc(ctx.just) : '<span class="sy-meta">Sin justificar</span>') + '</div>') + '</div></div>' : '') + '</div>';
+      }).join('') + (ed ? '<div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary sy-btn-principal" id="b-gc"><i class="fa-regular fa-floppy-disk me-1"></i>Guardar contextos</button></div>' : '') + '</div>';
+    } else if (tab === 'lista') {
+      h = '<div class="sy-card p-4"><h2 class="h6 fw-semibold mb-2">Lista de chequeo · ' + s.tipo + '</h2>' + c.map(function (x) { return '<div class="d-flex gap-2 py-1"><i class="fa-regular ' + (x.ok ? 'fa-circle-check toc-ok' : 'fa-circle-xmark') + ' mt-1" style="' + (x.ok ? '' : 'color:#A33232') + '"></i><div><b>' + x.t + '</b>' + (x.ok ? '' : '<div class="sy-meta">' + x.w + '</div>') + '</div></div>'; }).join('') + '<div class="sy-meta mt-2">La calcula el servidor cada vez que usted guarda y otra vez al enviar.</div></div>';
+    } else if (tab === 'paquete') {
+      var enviado = s.est === 'enviada' || s.est === 'admitida';
+      h = (enviado ? aviso('Paquete generado y <b>fijado</b> al enviar (' + s.env + '). No se modifica después: un cambio posterior en la carta o los insumos no lo altera; solo una adopción explícita genera una versión nueva.', '', 'fa-clipboard') : aviso('Vista previa del paquete que se generará al enviar. Se arma a partir de datos ya registrados, sin digitación adicional.', '', 'fa-circle-dot'));
+      var ws2 = advertencias(s), B = [['Contexto', 'Unidad ' + s.u + ' · planes: ' + (s.ctx.length ? s.ctx.map(function (x) { return x.plan + ' (' + x.mod + ')'; }).join(', ') : 'sin registrar') + ' · RAI/RAP aplicables'], ['Carta', s.asigs.map(function (x) { return VIGR[x]; }).join(', ') + ' · objetivos, competencias, dedicación, metodología'], ['Relaciones', 'Árbol de temas, contribuciones a RAP y bibliografía con localizadores'], ['Evaluación', 'Horizonte metodológico y estrategias, sin ponderaciones'], ['Insumos', s.tipo === 'Mejora técnica/comunicativa' || s.tipo === 'Reutilización/adaptación' ? 'Sin nuevos insumos · justificación: ' + (s.d.sinNuevos || '—') : 'Entrega aprobada del alcance: temáticas, desarrollos, recursos con procedencia y condición de uso'], ['Solicitud', s.tipo + ' · ' + (s.d.alcance || 'alcance sin registrar') + ' · oferta deseada: ' + (s.d.fecha || '—') + (ws2.length ? ' · <b>advertencia de modalidad</b> con justificación' : '') + (s.exc ? ' · <b>excepción manual</b>' : '')], ['Trazabilidad', 'Identificadores y revisiones fijados · autor: Laura Gómez · aprobaciones · ' + (s.rec ? 'recepción completa ' + s.rec : 'recepción pendiente') + ' · estado de producción: ' + est('sy-externo', 'fa-eye-slash', 'No disponible')]];
+      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><tbody>' + B.map(function (b) { return '<tr><th style="width:150px">' + b[0] + '</th><td>' + b[1] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      if (s.est === 'enviada' && rol() === 'crea') { h += '<div class="sy-card p-3 mt-3"><h2 class="h6 fw-semibold">Verificación de Recepción CREA</h2>' + ['Suficiencia', 'Alcance', 'Viabilidad', 'Condiciones especiales, capacidad y disponibilidad de materiales'].map(function (x, i) { return '<div class="form-check"><input class="form-check-input vcrea" type="checkbox" id="vc' + i + '"><label class="form-check-label" for="vc' + i + '">' + x + '</label></div>'; }).join('') + (s.tipo === 'Mejora técnica/comunicativa' || s.tipo === 'Reutilización/adaptación' ? '<div class="form-check"><input class="form-check-input vcrea" type="checkbox" id="vc9"><label class="form-check-label" for="vc9">Comprobé la justificación de no nuevos insumos</label></div>' : '') + '</div>'; }
+    } else {
+      h = '<div class="sy-card p-4"><h2 class="h6 fw-semibold mb-2">Historial</h2>' + s.hist.map(function (x) { return '<div class="d-flex gap-3 py-1"><span class="sy-meta" style="min-width:150px">' + x[0] + '</span><span>' + esc(x[1]) + '</span></div>'; }).join('') + '<div class="sy-meta mt-2">El historial no se elimina ni siquiera ante una solicitud de borrado de datos personales (D-038).</div></div>';
+      if (s.tipo === 'Rediseño integral' || s.tipo === 'Actualización parcial') { h += '<div class="sy-card p-4 mt-3"><h2 class="h6 fw-semibold mb-2">Antecedentes de la asignatura</h2><div>Virtualización 2025 · proyecto PV-2025-017 · curso Moodle 10110-2025 <span class="sy-meta">(ficticio)</span></div><div class="sy-meta">Cada identificador es distinto: solicitud, proyecto y curso Moodle.</div></div>'; }
+    }
+    p.innerHTML = h;
+    var lee = function () { d.desc = $('#f-desc').value; d.alcance = $('#f-alc').value; d.comps = $('#f-comp').value; d.dur = $('#f-dur').value; d.fecha = $('#f-fec').value; d.pob = $('#f-pob').value; d.req = $('#f-req').value; if ($('#f-reu')) { d.reuso = $('#f-reu').checked; } if ($('#f-sin')) { d.sinNuevos = $('#f-sin').value; d.material = $('#f-mat').checked; } };
+    if ($('#b-gd')) { $('#b-gd').addEventListener('click', function () { lee(); toast('Borrador guardado. La lista de chequeo se recalculó.'); solicitud(); }); }
+    if ($('#b-gc')) {
+      $('#b-gc').addEventListener('click', function () {
+        var nuevos = [];
+        $$('.ctx-m').forEach(function (x) { if (x.value) { var pr = s.ctx.filter(function (c2) { return c2.plan === x.dataset.k; })[0]; nuevos.push({ plan: x.dataset.k, mod: x.value, just: pr ? pr.just : '' }); } });
+        $$('.ctx-j').forEach(function (x) { nuevos.forEach(function (n) { if (n.plan === x.dataset.k) { n.just = x.value; } }); });
+        var cambio = s.ctx.length !== nuevos.length || nuevos.some(function (n, i) { return !s.ctx[i] || s.ctx[i].mod !== n.mod; });
+        s.ctx = nuevos; var sin = advertencias(s).filter(function (c3) { return !c3.just.trim(); });
+        toast(sin.length ? 'Contextos guardados. Hay una advertencia de modalidad sin justificar.' : 'Contextos guardados.'); solicitud();
+      });
+    }
+  }
+
+  /* ---------- acciones ---------- */
+  function enviar(s) {
+    var c = chk(s), sim = $('#sim-chg').checked;
+    modal('Enviar ' + s.id + ' a CREA', '<p>El servidor reevalúa su permiso y la lista de chequeo completa. Si todo cumple, fija revisión, contextos, referentes, alcance e insumos, genera el paquete y avisa a Recepción CREA.</p>' + (sim ? '<div class="sy-aviso sy-atencion mb-0"><i class="fa-regular fa-hourglass-half"></i><div>Simulación: un requisito cambió entre la carga de la pantalla y el envío.</div></div>' : ''), 'Enviar', function () {
+      var fallas = c.filter(function (x) { return !x.ok; }).map(function (x) { return x.t; });
+      if (sim && !s.exc) { fallas.push('El plan 101 · P2026 dejó de estar vigente mientras usted completaba la solicitud'); }
+      if (fallas.length && !s.exc) { setTimeout(function () { modal('No se pudo enviar', '<p>El servidor rechazó el envío. Criterios que no se cumplen:</p><ul class="mb-0">' + fallas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>', '', null); }, 0); $('#sim-chg').checked = false; return; }
+      s.est = 'enviada'; s.env = ahora(); s.hist.unshift([s.env, 'Enviada por ' + actor() + '. Paquete generado y fijado' + (s.exc ? ' con marca de excepción.' : '.')]); s.dev = '';
+      toast(s.id + ' enviada. Recepción CREA recibió el aviso' + (s.exc ? ' con el motivo de la excepción.' : '.')); solicitud();
+    });
+  }
+  function excepcion(s, c) {
+    var inc = c.filter(function (x) { return !x.ok; });
+    modal('Conceder excepción a ' + s.id, '<p>Criterios incumplidos:</p>' + (inc.length ? '<ul>' + inc.map(function (x) { return '<li>' + x.t + '</li>'; }).join('') + '</ul>' : '<p class="sy-meta">La solicitud cumple todos los criterios: no necesita excepción.</p>') + '<label class="etq" for="x-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="x-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="x-err" hidden>El motivo es obligatorio.</div><div class="sy-meta mt-2">La excepción no es una decisión académica: el responsable sigue enviando, el paquete la marca y Recepción CREA recibe el aviso con el motivo.</div>', 'Conceder', function () {
+      var m = $('#x-mot').value.trim(); if (!m) { $('#x-err').hidden = false; return false; }
+      s.exc = { motivo: m, quien: actor() }; s.hist.unshift([ahora(), 'Excepción manual concedida por ' + actor() + ': ' + m]); toast('Excepción registrada. El responsable académico ya puede enviar.'); solicitud();
+    });
+  }
+  function admitir(s) {
+    var inc = $$('.vcrea').filter(function (x) { return !x.checked; });
+    if (tab !== 'paquete') { tab = 'paquete'; solicitud(); toast('Revise y marque la verificación en la pestaña Paquete antes de admitir.'); return; }
+    if (inc.length) { toast('Complete la verificación de suficiencia, alcance y viabilidad antes de admitir.'); return; }
+    modal('Admitir ' + s.id, '<p>Se registra como fecha de recepción completa el instante del envío que se admite (<b>' + s.env + '</b>), se emite el evento de solicitud admitida y se entrega a Virtualización, que ordena su cola por llegada.</p><p class="sy-meta mb-0">En el MVP la entrega la recibe el proveedor simulado.</p>', 'Admitir', function () {
+      s.est = 'admitida'; s.rec = s.env; s.hist.unshift([ahora(), 'Admitida por ' + actor() + '. Recepción completa: ' + s.env + '. Entregada a Virtualización (simulado).']); toast(s.id + ' admitida y entregada a Virtualización; el responsable recibe el aviso.'); solicitud();
+    });
+  }
+  function devolver(s) {
+    modal('Devolver ' + s.id, '<label class="etq" for="d-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="d-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="d-err" hidden>La devolución exige un motivo.</div><div class="sy-meta mt-2">Si el responsable reenvía, la fecha de recepción completa será la del nuevo envío.</div>', 'Devolver', function () {
+      var m = $('#d-mot').value.trim(); if (!m) { $('#d-err').hidden = false; return false; }
+      s.est = 'devuelta'; s.dev = m; s.hist.unshift([ahora(), 'Devuelta por ' + actor() + ': ' + m]); toast(s.id + ' devuelta con motivo; el responsable recibe el aviso.'); solicitud();
+    });
+  }
+
+  /* ---------- ruta ---------- */
+  function ruta() {
+    var h = (location.hash || '').slice(1) || 'solicitudes';
+    $('#ini').textContent = ROLES[rol()][0];
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
+    if (h === 'solicitud') { return solicitud(); }
+    return lista();
+  }
+  $('#rol').addEventListener('change', ruta);
+  window.addEventListener('hashchange', ruta);
+  ruta();
+
+})();
+</script>
+</body>
+</html>
