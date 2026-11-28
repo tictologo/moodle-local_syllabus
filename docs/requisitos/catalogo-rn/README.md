@@ -29,12 +29,12 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 21 | 6 | 3 | 0 | 0 |
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 15 | 6 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 2 | 1 | 0 | 0 |
-| APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 1 | 4 | 0 | 1 |
-| **Total** | | **283** | **232** | **30** | **20** | **0** | **1** |
+| APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 2 | 4 | 0 | 0 |
+| **Total** | | **283** | **232** | **31** | **20** | **0** | **0** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 232 + 30 + 20 + 0 + 1 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 232 + 31 + 20 + 0 + 0 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (30)
+### RN ajustadas (31)
 
 | Decisión | RN |
 | --- | --- |
@@ -55,14 +55,13 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 232 + 30 +
 | D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
 | D-031 (la cola de CREA es de Virtualización) | RN-SOL-08, RN-SOL-27 |
 | D-033 (complementación como bloqueo simulado) | RN-SEG-20 |
+| D-034 (retiro de revisión) | RN-APR-14 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
-### RN por decidir (1)
+### RN por decidir (0)
 
-| RN | Pregunta |
-| --- | --- |
-| RN-APR-14 | Q-25 (retiro de revisión) |
+Todas las RN por decidir quedaron resueltas por D-010 a D-034.
 
 ## Duplicados (20 fusiones)
 
@@ -159,7 +158,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 | V-16 | Conservación íntegra (RN-GEN-07) frente a solicitudes de borrado de datos personales (Privacy API). | RN-GEN-07, maestro §15 | Q-29. |
 | V-17 | Indicadores operativos del maestro §02 (tiempo de preparación, espera en cola, devoluciones por insuficiencia): ninguna RN los calcula. | Maestro §02 | Confirmar alcance en fase 2. |
 | V-18 | Retiro o cancelación de una solicitud por el responsable académico. | RN-SOL-27, P-10 | P-10. |
-| V-19 | Quién puede retirar un registro de revisión y desde qué estados. | RN-APR-14 | Q-25. |
+| V-19 | Quién puede retirar un registro de revisión y desde qué estados. | RN-APR-14 | Resuelto por D-034. |
 
 ## Preguntas
 

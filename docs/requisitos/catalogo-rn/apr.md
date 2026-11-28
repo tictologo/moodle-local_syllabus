@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/apr.md` (25 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 25 RN · vigente 19 · ajustada 1 · fusionada 4 · descartada 0 · por decidir 1.
+**Conteo:** 25 RN · vigente 19 · ajustada 2 · fusionada 4 · descartada 0 · por decidir 0.
 
 Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **responsable académico**.
 
@@ -21,7 +21,7 @@ Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **respons
 | RN-APR-11 | vigente | El responsable académico aprueba o devuelve un registro para ajustes. | — |
 | RN-APR-12 | vigente | Toda devolución incluye observaciones que permitan comprender los cambios solicitados. | Análoga a RN-SOL-14 para CREA. |
 | RN-APR-13 | vigente | Un registro devuelto vuelve a borrador. | Contratos §01. |
-| RN-APR-14 | por decidir Q-25 | El retiro de un registro de la revisión requiere asignación vigente, motivo e historial; no reabre una entrega aprobada ni da acceso a un colaborador vencido. | No se define quién puede retirar (autor, responsable académico) ni desde qué estados. |
+| RN-APR-14 | ajustada por D-034 | El retiro de un registro de la revisión requiere asignación vigente, motivo e historial; no reabre una entrega aprobada ni da acceso a un colaborador vencido. | No se define quién puede retirar (autor, responsable académico) ni desde qué estados. |
 | RN-APR-15 | vigente | Cada decisión conserva autor, fecha, resultado, observaciones y referencia al registro y revisión decididos. | — |
 | RN-APR-16 | vigente | Las decisiones anteriores no se sobrescriben ni eliminan por actualizaciones posteriores. | — |
 | RN-APR-17 | vigente | Se admiten aprobaciones agrupadas cuando el responsable académico puede revisar e identificar cada registro incluido. | Absorbe RN-PLA-14. |

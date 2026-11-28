@@ -241,7 +241,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** servicio de permiso efectivo y notificaciones.
 - **Criterio de cierre:** D-xxx; RN-APR-07 pasa a vigente o ajustada.
 
-### Q-25 · Retiro de revisión
+### Q-25 · Retiro de revisión — **Cerrada por D-034**
 - **Actor:** colaborador de cartas o de insumos; responsable académico.
 - **Pregunta:** ¿quién puede retirar un registro enviado a revisión y desde qué estados?
 - **Propuesta recomendada:** el autor con asignación vigente o el responsable académico, solo desde "pendiente", con motivo; el registro vuelve a borrador.
