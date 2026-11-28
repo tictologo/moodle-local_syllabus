@@ -1,0 +1,50 @@
+# Syllabus · local_syllabus
+
+Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA. Lema: *el programa prepara y aprueba; CREA transforma y produce.*
+
+## Etapa actual
+
+**Etapa 1 · ingeniería de requisitos (30 nov – 11 dic 2026).** No se escribe código del plugin hasta que Alejandro apruebe requisitos y diseño (Puerta 3). Fases y puertas: `docs/README.md`.
+
+## Reglas permanentes
+
+1. **Compatibilidad 4.5 → 5.3.** Base: Moodle 4.5. Cada liberación se verifica también en Moodle 5.3; lo que no funcione se registra en `docs/hoja-de-ruta-5.3.md`. No se libera sin una de las dos cosas.
+2. **Normativa colombiana.** Toda regla de negocio u operación se coteja con la normativa vigente de educación superior (Ley 30/1992, Ley 1188/2008, Decreto 1075/2015 modificado por 1330/2019, Decreto 0529/2024, resoluciones y guías del MEN). Si algo no está alineado, **alertar a Alejandro** con la norma, el punto y la decisión que debe tomar. No resolverlo en silencio ni afirmar contenido normativo sin verificarlo.
+3. **Prevalencia de fuentes:** `docs/requisitos/decisiones.md` > RN v2.0 (`docs/fuentes/rn/`) > `docs/fuentes/documento-maestro.md` > prototipo HTML.
+4. **Vocabulario:** usar solo los términos canónicos de `docs/requisitos/glosario.md` (p. ej. "responsable académico", nunca "director"; "versión curricular" = letra, "revisión" = número interno).
+5. **No inventar datos oficiales.** Los datos de prueba son ficticios pero curricularmente coherentes (D-005) y se marcan como ficticios.
+6. **Las fuentes no se editan.** `docs/fuentes/` es una transcripción; los cambios van al registro de decisiones y al catálogo depurado.
+
+## Convenciones técnicas (para cuando empiece el código)
+
+- Componente `local_syllabus`; solo APIs públicas de Moodle (DML, XMLDB, Forms, Access, File, Messaging, Task, Events, Privacy, Hooks). No modificar core.
+- PHP 8.2+ como mínimo de facto; plantillas Mustache y JS con Bootstrap 5 (`data-bs-*`); nada que dependa de la ruta física del plugin.
+- Permiso efectivo evaluado en servidor en cada operación: usuario activo + capability + asignación vigente + ámbito + acción + estado del registro.
+- Plugin hermano **Virtualización** (en diseño paralelo, D-004): se integra por API PHP pública y eventos de Syllabus, nunca leyendo tablas del otro.
+- Strings en `lang/en` y `lang/es`; código, clases y tablas en inglés; términos del dominio en español en la interfaz.
+- PHPUnit y Behat para cada historia; pruebas negativas de permisos, vencimiento y concurrencia.
+
+## Mapa del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `docs/fuentes/` | Línea base v13 transcrita: maestro, 283 RN por bloque, contratos y escenarios, originales. |
+| `docs/requisitos/` | Glosario, registro de decisiones y, en adelante, catálogo RN depurado, historias y matriz de trazabilidad. |
+| `docs/diseno/` | (Fase 3) ADR, ERD, diccionario, capabilities, servicios, eventos y contrato con Virtualización. |
+| `.claude/agents/` | Agentes especializados del proyecto. |
+
+## Agentes
+
+| Agente | Cuándo usarlo |
+| --- | --- |
+| `analista-requisitos` | Depurar RN, preguntas, historias y criterios. |
+| `arquitecto-moodle` | ADR, modelo de datos, APIs, compatibilidad 5.3. |
+| `desarrollador` | Implementar una historia aprobada (solo después de la Puerta 3). |
+| `ingeniero-pruebas` | Escribir PHPUnit/Behat desde los criterios. |
+| `control-calidad` | Revisar cada PR antes del merge. |
+
+Codex y Antigravity participan como revisores alternos y generadores (ver `docs/README.md`); sus aportes entran por PR o por el registro de decisiones.
+
+## Ahorro de contexto
+
+Cargar solo los archivos del bloque en curso. Citar RN por ID en lugar de copiarlas. No leer los PDF de `originales/` salvo duda de transcripción.
