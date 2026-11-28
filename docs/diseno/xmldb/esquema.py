@@ -150,7 +150,8 @@ tables=[
  ('logicalkey',C,36,True,None,'UUID estable entre revisiones.',None),
  ('parentid',I,10,True,'0','Temática padre; 0 en la raíz.','syllabus_item'),
  ('sortorder',I,10,True,'0','Orden entre hermanos.',None),
- ('essential',I,1,True,'0','Objetivos: 1 esencial, 0 complementario.',None),
+ ('essential',I,1,True,'0','Objetivos: 1 esencial, 0 transversal (D-050).',None),
+ ('cognitivelevel',C,12,False,None,'Objetivos: nivel de Bloom (remember, understand, apply, analyze, evaluate, create); nulo = sin clasificar, revisiones previas a D-049 (RN-CAR-58).',None),
  ('title',C,1333,False,None,'Enunciado corto o título.',None),
  ('description',T,None,False,None,'Texto largo o cita bibliográfica.',None),
  ('catalogitemid',I,10,True,'0','Estrategia de evaluación del catálogo.','catalog_item'),
@@ -282,7 +283,7 @@ tables=[
  ('progress',I,3,True,'0','Porcentaje de avance.',None),
  ('queueposition',I,5,True,'0','Posición en cola simulada.',None),
  ('blocked',I,1,True,'0','1 bloqueo por novedad académica (D-033).',None),
- ('novelty',T,None,False,None,'JSON: elemento, revisión, motivo, responsable, estado.',None)]+STD,[('requestitemid',)],[]),
+ ('novelties',T,None,False,None,'JSON: lista de novedades, cada una con id, elemento, clave lógica, revisión, motivo, responsable, estado, carácter bloqueante y fecha (D-053).',None)]+STD,[('requestitemid',)],[]),
 ('Transversal','history','Historial inmutable de cambios y transiciones.','RN-GEN-07; el logstore puede purgarse (ADR-010).',[
  ('entitytype',C,20,True,None,'Tipo de entidad.',None),
  ('entityid',I,10,True,None,'Entidad.',None),

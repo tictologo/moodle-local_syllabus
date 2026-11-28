@@ -286,6 +286,8 @@ La alerta de unidad sin responsable académico (D-017) es un aviso en la interfa
 - **CA-GEN-08.5** · Dado el envío de una solicitud, cuando se confirma, entonces se dispara el evento público con el identificador de la solicitud y su fecha de recepción completa, y Syllabus no calcula posición en la cola (D-031).
 - **CA-GEN-08.6** · Dado un cambio aprobado en Syllabus, cuando se completa, entonces no se escribe en ningún sistema institucional externo ni en cursos Moodle (RN-GEN-10).
 - **CA-GEN-08.7** · Dada una solicitud, cuando se consulta su trazabilidad, entonces se muestran por separado la fecha de inicio de la preparación, la fecha de recepción completa y, si existe, el estado de producción del proveedor (RN-GEN-13).
+- **CA-GEN-08.8** · (negativo de permisos) Dados el administrador del sitio y un usuario de Virtualización sin la capability, cuando llaman a `package::adopt` o a `request::get_admitted`, entonces se deniega; `local/syllabus:adoptpackage` y `local/syllabus:readadmitted` no tienen arquetipo por defecto y se evalúan con `doanything = false` (D-052).
+- **CA-GEN-08.9** · Dado el contrato 1.1.0, cuando se ejecutan las pruebas de contrato, entonces el DTO de objetivo trae `logicalkey`, `objectivetype` y `cognitivelevel`, el estado de proyecto trae `novelties` además de `novelty`, y un consumidor 1.0.0 sigue funcionando sin cambios (D-053, semver menor).
 
 **Pruebas:** PHPUnit `\local_syllabus\api\package_test`, `\local_syllabus\hook\project_status_test` · Behat `@local_syllabus @gen @integracion`
 

@@ -2,13 +2,13 @@
 
 Fuente: `docs/fuentes/rn/eva.md` (10 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 10 RN · vigente 7 · ajustada 0 · fusionada 3 · descartada 0 · por decidir 0.
+**Conteo:** 10 RN · vigente 6 · ajustada 1 · fusionada 3 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
 | RN-EVA-01 | vigente | La carta descriptiva establece un horizonte metodológico de evaluación, no un diseño operativo de actividades. | Absorbe parte de RN-CAR-23. ADR-06. |
 | RN-EVA-02 | vigente | Las estrategias de evaluación se seleccionan de un catálogo institucional configurable, con procedencia y clave estable. | Catálogo ficticio coherente (D-005) hasta recibir el oficial (P-03). Autoridad del catálogo: Q-09. |
-| RN-EVA-03 | vigente | Cada estrategia se relaciona con uno o varios objetivos (esenciales o complementarios) de la carta. | Absorbe parte de RN-CAR-23. |
+| RN-EVA-03 | ajustada por D-050 | Cada estrategia se relaciona con uno o varios objetivos (esenciales o transversales) de la carta. | Absorbe parte de RN-CAR-23. |
 | RN-EVA-04 | vigente | La relación estrategia-temática es opcional; los RAP se recuperan por las relaciones curriculares aplicables, sin digitación duplicada. | Absorbe parte de RN-CAR-23. Ver alerta normativa (abajo). |
 | RN-EVA-05 | fusionada con RN-CAR-24 | Integrada en RN-CAR-24. | Duplicado literal (cobertura de todos los objetivos antes de aprobar). |
 | RN-EVA-06 | vigente | El responsable académico valora la pertinencia de las estrategias; la cobertura estructural no garantiza calidad académica. | Coherente con RN-APR-20. |

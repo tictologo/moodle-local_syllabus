@@ -408,7 +408,8 @@
         <FIELD NAME="logicalkey" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="UUID estable entre revisiones."/>
         <FIELD NAME="parentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Temática padre; 0 en la raíz."/>
         <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Orden entre hermanos."/>
-        <FIELD NAME="essential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Objetivos: 1 esencial, 0 complementario."/>
+        <FIELD NAME="essential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Objetivos: 1 esencial, 0 transversal (D-050)."/>
+        <FIELD NAME="cognitivelevel" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="Objetivos: nivel de Bloom (remember, understand, apply, analyze, evaluate, create); nulo = sin clasificar, revisiones previas a D-049 (RN-CAR-58)."/>
         <FIELD NAME="title" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Enunciado corto o título."/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Texto largo o cita bibliográfica."/>
         <FIELD NAME="catalogitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Estrategia de evaluación del catálogo."/>
@@ -758,7 +759,7 @@
         <FIELD NAME="progress" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Porcentaje de avance."/>
         <FIELD NAME="queueposition" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Posición en cola simulada."/>
         <FIELD NAME="blocked" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 bloqueo por novedad académica (D-033)."/>
-        <FIELD NAME="novelty" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: elemento, revisión, motivo, responsable, estado."/>
+        <FIELD NAME="novelties" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: lista de novedades, cada una con id, elemento, clave lógica, revisión, motivo, responsable, estado, carácter bloqueante y fecha (D-053)."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>

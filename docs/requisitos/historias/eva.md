@@ -12,7 +12,7 @@ Alcance: apartado 8 de la carta descriptiva (evaluación): horizonte metodológi
 | HU-EVA-06 | Fijar la evaluación en la revisión aprobada y llevarla al paquete académico | Responsable académico | Debe |
 | HU-EVA-07 | Delimitar la evaluación operativa como competencia de Virtualización | Administrador técnico | Debe |
 
-Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de Empresas, unidad 101) con objetivos O1 (esencial) y O2 (complementario), RAP-2 y RAP-3 del plan; Matemáticas básicas 10401 (departamento de Ciencias Básicas, unidad 104), asignatura común. Estrategias del catálogo ficticio (D-005): EST-01 «Estudio de caso», EST-02 «Proyecto aplicado», EST-03 «Prueba escrita». Zona horaria America/Bogota (D-036).
+Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de Empresas, unidad 101) con objetivos O1 (esencial) y O2 (transversal), RAP-2 y RAP-3 del plan; Matemáticas básicas 10401 (departamento de Ciencias Básicas, unidad 104), asignatura común. Estrategias del catálogo ficticio (D-005): EST-01 «Estudio de caso», EST-02 «Proyecto aplicado», EST-03 «Prueba escrita». Zona horaria America/Bogota (D-036).
 
 ---
 
@@ -91,7 +91,7 @@ Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de E
 
 **Precondiciones:** revisión de trabajo en borrador con objetivos registrados.
 
-**Flujo principal:** 1. En el apartado 8 selecciona una estrategia del catálogo. 2. La relaciona con uno o varios objetivos (esenciales o complementarios) de la misma revisión. 3. Opcionalmente la relaciona con temáticas. 4. No hay relación directa estrategia → RAP: los RAP se recuperan por las relaciones curriculares (D-040).
+**Flujo principal:** 1. En el apartado 8 selecciona una estrategia del catálogo. 2. La relaciona con uno o varios objetivos (esenciales o transversales) de la misma revisión. 3. Opcionalmente la relaciona con temáticas. 4. No hay relación directa estrategia → RAP: los RAP se recuperan por las relaciones curriculares (D-040).
 
 **Excepciones:** E1 estrategia sin objetivo: error bloqueante (HU-EVA-04). E2 estrategia retirada del catálogo en una revisión de trabajo: QN-EVA-2.
 
@@ -122,13 +122,13 @@ Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de E
 
 **Precondiciones:** revisión con evaluación registrada.
 
-**Flujo principal:** 1. Al validar, remitir o aprobar, Syllabus comprueba que cada objetivo (esencial o complementario) tenga al menos una estrategia y que cada estrategia tenga al menos un objetivo. 2. En el formulario de aprobación muestra las estrategias con sus objetivos para que el responsable académico valore su pertinencia. 3. La aprobación sigue siendo una decisión explícita.
+**Flujo principal:** 1. Al validar, remitir o aprobar, Syllabus comprueba que cada objetivo (esencial o transversal) tenga al menos una estrategia y que cada estrategia tenga al menos un objetivo. 2. En el formulario de aprobación muestra las estrategias con sus objetivos para que el responsable académico valore su pertinencia. 3. La aprobación sigue siendo una decisión explícita.
 
 **Excepciones:** E1 objetivo sin estrategia o estrategia sin objetivo: se guarda en borrador, no se remite ni se aprueba (CA-06 de contratos).
 
 **Criterios de aceptación**
 
-- **CA-EVA-04.1** · Dado una revisión de 10106 *(ficticio)* donde O2 (complementario) no tiene estrategia, cuando se valida, entonces aparece un error bloqueante que identifica O2; el borrador se guarda y el servidor rechaza remitir y aprobar.
+- **CA-EVA-04.1** · Dado una revisión de 10106 *(ficticio)* donde O2 (transversal) no tiene estrategia, cuando se valida, entonces aparece un error bloqueante que identifica O2; el borrador se guarda y el servidor rechaza remitir y aprobar.
 - **CA-EVA-04.2** · Dado una revisión con EST-03 *(ficticio)* seleccionada sin objetivos, cuando se valida, entonces aparece un error bloqueante que identifica EST-03.
 - **CA-EVA-04.3** · Dado una revisión con todos los objetivos cubiertos, cuando la validación termina sin bloqueantes, entonces el estado no cambia: la revisión solo queda vigente mediante la aprobación explícita del responsable académico (HU-CAR-10).
 - **CA-EVA-04.4** · Dado una revisión pendiente, cuando el responsable académico abre el formulario de aprobación, entonces se listan las estrategias seleccionadas con sus objetivos y temáticas relacionados.

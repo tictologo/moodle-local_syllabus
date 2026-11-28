@@ -223,6 +223,7 @@ erDiagram
         int parentid FK
         int sortorder
         int essential
+        char cognitivelevel
         char title
         text description
         int catalogitemid FK
@@ -437,7 +438,7 @@ erDiagram
         int progress
         int queueposition
         int blocked
-        text novelty
+        text novelties
     }
     sim_state }o--|| request_item : "requestitemid"
 ```

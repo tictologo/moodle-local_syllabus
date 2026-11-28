@@ -401,7 +401,8 @@ Componente tipado de una revisión: objetivo, competencia, temática, fuente o e
 | logicalkey | char(36) | no | — | UUID estable entre revisiones. |
 | parentid | int(10) | no | 0 | Temática padre; 0 en la raíz. → `local_syllabus_syllabus_item` |
 | sortorder | int(10) | no | 0 | Orden entre hermanos. |
-| essential | int(1) | no | 0 | Objetivos: 1 esencial, 0 complementario. |
+| essential | int(1) | no | 0 | Objetivos: 1 esencial, 0 transversal (D-050). |
+| cognitivelevel | char(12) | sí | — | Objetivos: nivel de Bloom (remember, understand, apply, analyze, evaluate, create); nulo = sin clasificar, revisiones previas a D-049 (RN-CAR-58). |
 | title | char(1333) | sí | — | Enunciado corto o título. |
 | description | text | sí | — | Texto largo o cita bibliográfica. |
 | catalogitemid | int(10) | no | 0 | Estrategia de evaluación del catálogo. → `local_syllabus_catalog_item` |
@@ -704,7 +705,7 @@ Estado simulado de un proyecto (solo MVP, D-003). Datos del proveedor simulado; 
 | progress | int(3) | no | 0 | Porcentaje de avance. |
 | queueposition | int(5) | no | 0 | Posición en cola simulada. |
 | blocked | int(1) | no | 0 | 1 bloqueo por novedad académica (D-033). |
-| novelty | text | sí | — | JSON: elemento, revisión, motivo, responsable, estado. |
+| novelties | text | sí | — | JSON: lista de novedades, cada una con id, elemento, clave lógica, revisión, motivo, responsable, estado, carácter bloqueante y fecha (D-053). |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |

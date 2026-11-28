@@ -92,26 +92,30 @@ Datos de ejemplo *(ficticio)* usados en todo el archivo: programa Administració
 | Campo | Valor |
 | --- | --- |
 | Actor | Colaborador de cartas |
-| Historia | Como colaborador de cartas, quiero registrar la justificación, los objetivos esenciales o complementarios y las competencias tipificadas, para expresar los propósitos formativos de la asignatura. |
+| Historia | Como colaborador de cartas, quiero registrar la justificación, los objetivos esenciales o transversales, con su nivel cognitivo, y las competencias tipificadas, para expresar los propósitos formativos de la asignatura. |
 | Prioridad | Debe |
 | Tipo | Funcional |
-| RN | RN-CAR-08, RN-CAR-09, RN-CAR-10, RN-CAR-11, RN-CAR-12 |
-| Decisiones | D-023 |
+| RN | RN-CAR-08, RN-CAR-09, RN-CAR-10, RN-CAR-11, RN-CAR-12, RN-CAR-58 |
+| Decisiones | D-023, D-049, D-050 |
 | Depende de | HU-CAR-01, HU-CAR-16, HU-PRO (catálogos de tipologías) |
 
 **Precondiciones:** revisión de trabajo en borrador; el colaborador de cartas tiene asignación vigente sobre la carta de la asignatura; existen tipologías configuradas de objetivos y competencias.
 
-**Flujo principal:** 1. Registra la justificación académica. 2. Agrega objetivos, cada uno clasificado como esencial o complementario. 3. Agrega competencias, una por registro, con su tipología institucional.
+**Flujo principal:** 1. Registra la justificación académica. 2. Agrega objetivos, cada uno clasificado como esencial o transversal y con su nivel cognitivo de Bloom. 3. Agrega competencias, una por registro, con su tipología institucional.
 
 **Excepciones:** E1 tipología inexistente o retirada: no se admite. E2 objetivo con relaciones activas que se quiere eliminar: ver HU-CAR-05 (RN-CAR-29).
 
 **Criterios de aceptación**
 
-- **CA-CAR-03.1** · Dado una revisión en borrador, cuando se agrega un objetivo sin indicar «esencial» o «complementario», entonces el servidor no lo guarda e informa el campo faltante.
-- **CA-CAR-03.2** · Dado una revisión con dos objetivos complementarios y ninguno esencial, cuando se valida, entonces aparece el error bloqueante «sin objetivo esencial».
+- **CA-CAR-03.1** · Dado una revisión en borrador, cuando se agrega un objetivo sin indicar «esencial» o «transversal», entonces el servidor no lo guarda e informa el campo faltante.
+- **CA-CAR-03.2** · Dado una revisión con dos objetivos transversales y ninguno esencial, cuando se valida, entonces aparece el error bloqueante «sin objetivo esencial».
 - **CA-CAR-03.3** · Dado una revisión sin justificación, cuando se valida, entonces aparece un error bloqueante de justificación ausente.
 - **CA-CAR-03.4** · Dado una competencia, cuando se guarda, entonces queda como registro individual con una tipología de la lista configurada; una tipología que no está en la lista se rechaza.
 - **CA-CAR-03.5** · Dado un administrador técnico que agrega una tipología de competencia, cuando un colaborador abre el selector, entonces la nueva tipología está disponible sin cambiar código (catálogo configurable).
+- **CA-CAR-03.7** · Dado un objetivo esencial y uno transversal, cuando se guardan, entonces cada uno admite elegir un nivel cognitivo de los seis de la clasificación controlada (recordar o conocer, comprender, aplicar, analizar, evaluar, crear); un valor fuera de la lista se rechaza y el servidor no lo infiere del enunciado.
+- **CA-CAR-03.8** · Dada una revisión en borrador con un objetivo sin nivel cognitivo, cuando se guarda, entonces se admite; cuando se valida, remite o aprueba, entonces aparece el error bloqueante «objetivo sin nivel cognitivo» que lo identifica (RN-CAR-58).
+- **CA-CAR-03.9** · Dadas una carta vigente y revisiones históricas anteriores a D-049 con objetivos sin nivel, cuando se activa la funcionalidad, entonces esas revisiones y los paquetes ya fijados no cambian, ningún objetivo recibe nivel automático y el paquete los entrega como «sin clasificar».
+- **CA-CAR-03.10** · Dada una nueva revisión abierta desde una carta con objetivos sin nivel, cuando se copian los objetivos, entonces conservan su `logicalkey`, el nivel sigue vacío y no se puede remitir hasta clasificarlos; clasificar sin cambiar la redacción se registra en el historial y en la comparación de revisiones (Q-56).
 - **CA-CAR-03.6** · (negativo de permisos) Dado un colaborador de cartas cuya asignación terminó el 2026-12-15 *(ficticio)*, cuando intenta agregar un objetivo el 2026-12-16 a las 00:00:00 America/Bogota, entonces el servidor deniega la operación; el mismo intento el 2026-12-15 a las 23:59:59 se admite.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\propositos_test` · Behat `@local_syllabus @car`
@@ -621,7 +625,7 @@ Matriz esperada sobre la carta de una asignatura:
 | RN-CAR-07 | vigente | HU-CAR-01, HU-CAR-17 | CA-CAR-01.3, CA-CAR-17.1 |
 | RN-CAR-08 | vigente | HU-CAR-03, HU-EVA-02 | CA-CAR-03.4, CA-CAR-03.5, CA-EVA-02.1 |
 | RN-CAR-09 | vigente | HU-CAR-03 | CA-CAR-03.3 |
-| RN-CAR-10 | vigente | HU-CAR-03 | CA-CAR-03.1 |
+| RN-CAR-10 | ajustada por D-050 | HU-CAR-03 | CA-CAR-03.1 |
 | RN-CAR-11 | vigente | HU-CAR-03, HU-CAR-07 | CA-CAR-03.2 |
 | RN-CAR-12 | vigente | HU-CAR-03 | CA-CAR-03.4 |
 | RN-CAR-13 | vigente | HU-CAR-04 | CA-CAR-04.1, CA-CAR-04.2 |
@@ -669,3 +673,4 @@ Matriz esperada sobre la carta de una asignatura:
 | RN-CAR-55 | vigente | HU-CAR-02 | CA-CAR-02.1 |
 | RN-CAR-56 | vigente | HU-CAR-04, HU-CAR-15 | CA-CAR-04.6, CA-CAR-15.3 |
 | RN-CAR-57 | vigente | HU-CAR-02, HU-CAR-15 | CA-CAR-02.5, CA-CAR-15.3 |
+| RN-CAR-58 | nueva por D-049 | HU-CAR-03 | CA-CAR-03.7 a CA-CAR-03.10 |
