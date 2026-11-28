@@ -20,7 +20,7 @@ Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona progr
 ## Convenciones técnicas (para cuando empiece el código)
 
 - Componente `local_syllabus`; solo APIs públicas de Moodle (DML, XMLDB, Forms, Access, File, Messaging, Task, Events, Privacy, Hooks). No modificar core.
-- Código compatible con PHP 8.1 (mínimo de Moodle 4.5) y probado hasta PHP 8.4 (Moodle 5.3 exige 8.3+); plantillas Mustache y JS con Bootstrap 5 (`data-bs-*`); nada que dependa de la ruta física del plugin (5.1+ usa `public/`).
+- Código compatible con PHP 8.1 (mínimo de Moodle 4.5) y probado hasta PHP 8.4 (Moodle 5.3 exige 8.3+); plantillas Mustache y JS que funcionen con Bootstrap 4.6 (Moodle 4.5) y Bootstrap 5 (Moodle 5.x): interacción con módulos JS de Moodle (`core/modal_form`, `core/notification`…), sin atributos `data-bs-*` ni `data-toggle` fijos en plantillas; si hace falta uno, el renderer pasa el prefijo según la rama (D-045, ADR-012); nada que dependa de la ruta física del plugin (5.1+ usa `public/`).
 - Permiso efectivo evaluado en servidor en cada operación: usuario activo + capability + asignación vigente + ámbito + acción + estado del registro.
 - Plugin hermano **Virtualización** (en diseño paralelo, D-004): se integra por API PHP pública y eventos de Syllabus, nunca leyendo tablas del otro.
 - Strings en `lang/en` y `lang/es`; código, clases y tablas en inglés; términos del dominio en español en la interfaz.

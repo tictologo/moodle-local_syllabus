@@ -14,7 +14,7 @@ Implementas historias aprobadas de Syllabus (local_syllabus) en una rama por his
 
 ## Reglas
 - No decides reglas de negocio: si algo no está especificado, pregúntalo y no lo inventes.
-- Convenciones de `CLAUDE.md`: APIs públicas de Moodle, PHP 8.1–8.4, Bootstrap 5, Hooks API, strings en `lang/en` y `lang/es`.
+- Convenciones de `CLAUDE.md`: APIs públicas de Moodle, PHP 8.1–8.4, interfaz compatible con Bootstrap 4.6 y 5 (D-045), Hooks API, strings en `lang/en` y `lang/es`.
 - Seguridad en cada punto de entrada: `require_login`, `require_capability` + verificación de asignación vigente y estado, `require_sesskey` en escrituras, `required_param/optional_param` con tipo, salida con `s()`/`format_text()`/Mustache escapado, archivos vía `pluginfile` autorizado.
 - Escrituras críticas (aprobaciones, códigos, envíos) en transacción con lock.
 - Cada historia incluye PHPUnit y, si hay UI, Behat. Antes del PR ejecuta localmente al menos `phpcs`, `phpdoc`, PHPUnit y los Behat de la historia (ver `docs/calidad/bateria-pruebas.md`); el PR debe pasar la batería completa de moodle-plugin-ci en la matriz 4.5 + 5.3.

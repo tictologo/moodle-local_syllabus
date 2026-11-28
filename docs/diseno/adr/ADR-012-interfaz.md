@@ -10,7 +10,7 @@ Guía de diseño v0.4 (D-041) y prototipo v13. Verificado en el código fuente: 
 
 - Páginas PHP clásicas por módulo (`index.php`, `unit.php`, `plan.php`, `syllabus.php`, `delivery.php`, `request.php`, `team.php`, `approvals.php`, `tracking.php`), con `$PAGE->set_context(context_system::instance())`.
 - Plantillas Mustache y módulos AMD; formularios con `moodleform` y, en ventanas modales, `\core_form\dynamic_form`.
-- Componentes interactivos con los módulos de Moodle (`core/modal_form`, `core/notification`, `core/ajax`), no con atributos de Bootstrap. Si hace falta un atributo de Bootstrap, el renderer pasa a la plantilla el prefijo correcto según la rama (`data-` en 4.5, `data-bs-` en 5.x). **Ajusta la convención de CLAUDE.md** («Bootstrap 5, `data-bs-*`»), que no funcionaría en 4.5.
+- Componentes interactivos con los módulos de Moodle (`core/modal_form`, `core/notification`, `core/ajax`), no con atributos de Bootstrap. Si hace falta un atributo de Bootstrap, el renderer pasa a la plantilla el prefijo correcto según la rama (`data-` en 4.5, `data-bs-` en 5.x). Ajusta la convención de `CLAUDE.md` («Bootstrap 5, `data-bs-*`»), que no funcionaría en 4.5: **aprobado por Alejandro (D-045)**.
 - Entrada en la navegación principal con el hook `\core\hook\navigation\primary_extend` (presente en 4.5 y 5.3); accesos de cabecera (Equipo académico, Aprobaciones) con el callback `local_syllabus_render_navbar_output` (presente en 5.3).
 - No se usa el enrutador `\core\router` en el MVP; se reevalúa en la hoja de ruta 5.3.
 
@@ -21,4 +21,4 @@ Guía de diseño v0.4 (D-041) y prototipo v13. Verificado en el código fuente: 
 ## Consecuencias
 
 - Las maquetas por módulo (frente paralelo) se traducen directamente a plantillas.
-- Requiere decisión de Alejandro sobre el ajuste de la convención Bootstrap (ver la alerta técnica en `compatibilidad-5.3.md`).
+- La convención Bootstrap quedó ajustada por D-045.

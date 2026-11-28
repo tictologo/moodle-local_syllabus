@@ -19,7 +19,7 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 
 - Historias de usuario (fase 2) en `docs/requisitos/historias/`: 133 historias y 786 criterios Dado/cuando/entonces, con matriz `docs/requisitos/matriz-trazabilidad.md` (283 RN cubiertas) y cotejo normativo `docs/requisitos/cotejo-normativo-fase2.md`. Preguntas derivadas agrupadas en Q-35 a Q-54 (`preguntas.md`). **Puerta 2 aprobada el 2026-11-28**: Alejandro revisó las historias y aprobó todas las propuestas de Q-35 a Q-54 y de las alertas A1 a A7 (D-043). Siguiente: fase 3, maquetas y diseño técnico.
 
-- **Fase 3, diseño técnico (28 nov 2026, propuesta para la Puerta 3):** `docs/diseno/` con 15 ADR, modelo de 35 tablas (ERD, diccionario y borrador XMLDB generados desde `docs/diseno/xmldb/esquema.py`), capabilities y matriz de permisos, estados, servicios, API pública, eventos y hooks, contrato 1.0.0 con Virtualización, amenazas y compatibilidad 5.3 verificada en el código fuente (`docs/hoja-de-ruta-5.3.md`). Catálogo RN ampliado a 287 (RN-PLA-28, RN-PLA-29, RN-SEG-24, RN-EQU-29 por D-043). Decreto 1330/2019 verificado para A1, A2, A4 y A5; ajustes aprobados en D-044. Alerta técnica: Moodle 4.5 usa Bootstrap 4.6.2, así que la convención «Bootstrap 5, `data-bs-*`» de `CLAUDE.md` necesita ajuste (ADR-012).
+- **Fase 3, diseño técnico (28 nov 2026, propuesta para la Puerta 3):** `docs/diseno/` con 15 ADR, modelo de 35 tablas (ERD, diccionario y borrador XMLDB generados desde `docs/diseno/xmldb/esquema.py`), capabilities y matriz de permisos, estados, servicios, API pública, eventos y hooks, contrato 1.0.0 con Virtualización, amenazas y compatibilidad 5.3 verificada en el código fuente (`docs/hoja-de-ruta-5.3.md`). Catálogo RN ampliado a 287 (RN-PLA-28, RN-PLA-29, RN-SEG-24, RN-EQU-29 por D-043). Decreto 1330/2019 verificado para A1, A2, A4 y A5; ajustes aprobados en D-044. Moodle 4.5 usa Bootstrap 4.6.2: la interfaz usa módulos JS de Moodle y no fija atributos `data-bs-*` ni `data-toggle` (D-045, ADR-012).
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
@@ -35,7 +35,7 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Propuesta técnica: integración por API PHP pública de Syllabus y eventos, sin lecturas directas de tablas.
 
 ## Decisiones de negocio vigentes
-Ver `docs/requisitos/decisiones.md` (D-001 a D-044). Resumen:
+Ver `docs/requisitos/decisiones.md` (D-001 a D-045). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.
 - CREA ve en lectura borradores y avance de todas las unidades.
 - El código de 5 dígitos es la identidad de la asignatura; no hay variantes: otra carta o creditaje = asignatura nueva (D-010, D-011). En áreas comunes lo oficial es del departamento; los receptores solo siguen en lectura el estado de virtualización (D-012).
