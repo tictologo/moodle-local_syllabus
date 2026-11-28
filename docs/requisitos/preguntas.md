@@ -197,7 +197,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** orden de cola y auditoría.
 - **Criterio de cierre:** D-xxx.
 
-### Q-20 · Solicitudes agrupadas entre unidades
+### Q-20 · Solicitudes agrupadas entre unidades — **Cerrada por D-032**
 - **Actor:** responsable académico.
 - **Pregunta:** ¿una solicitud agrupada puede incluir asignaturas de distintas unidades?
 - **Propuesta recomendada:** no; solo asignaturas de la misma unidad propietaria (coherente con RN-SOL-05 y D-001).
