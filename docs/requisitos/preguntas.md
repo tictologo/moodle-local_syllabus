@@ -21,7 +21,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque PLA · Planes de estudio
 
-### Q-01 · Criterio de identidad única de asignatura — **CRÍTICA Puerta 1** (refina P-04)
+### Q-01 · Criterio de identidad única de asignatura — **CRÍTICA Puerta 1** (refina P-04) — **Cerrada por D-010**
 - **Actor:** responsable académico de programa y de departamento; gestor curricular.
 - **Pregunta:** ¿Cuándo dos asignaturas registradas en planes distintos son una sola identidad (propietario único, carta única, participaciones múltiples) y cuándo son asignaturas distintas? El prototipo tiene Matemáticas básicas como 10103 y 10401, y Gestión de proyectos como 10106 y 10113.
 - **Propuesta recomendada:** una sola identidad cuando coinciden unidad propietaria, propósito y dedicación autorizada; las demás participaciones la incorporan por referencia. Para los datos de prueba (ficticios, D-005): Matemáticas básicas queda como asignatura común del departamento (código 104xx del prototipo) incorporada por referencia en Administración de Empresas; Gestión de proyectos queda como una identidad del programa con participación en los planes donde aparezca. Los casos dudosos los decide el responsable académico de la unidad que sería propietaria, con registro de la decisión.
