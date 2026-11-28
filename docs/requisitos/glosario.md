@@ -40,6 +40,8 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Departamento | Unidad sin SNIES ni datos de programa formal que posee asignaturas comunes (D-042). | departamento académico |
 | Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |
 | Asignatura | Identidad estable con unidad propietaria, código y dedicación autorizada. | asignatura propietaria |
+| Código de asignatura | Código numérico de cinco dígitos (código de unidad más consecutivo de dos dígitos, p. ej. 10106) que identifica la asignatura en Syllabus y en el proceso de virtualización (D-010, RN-PLA-19). | código Syllabus |
+| Código SUI | Código de la asignatura en el Sistema Universitario de Información (SUI) institucional (p. ej. PSM 033). Metadato opcional que no sustituye al código de asignatura y permitirá integrar con el sistema académico en versiones posteriores (D-056). | código institucional, código del sistema académico |
 | Asignatura común | Asignatura de un departamento incorporada por referencia en planes de programas. | asignatura compartida, área común |
 | Participación | Vínculo asignatura ↔ plan con nivel, carácter, revisión adoptada y contribuciones RAP. | participación en plan |
 | RAI | Resultado de aprendizaje institucional, de catálogo autorizado. | — |
