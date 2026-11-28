@@ -71,7 +71,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** generador atómico de códigos (ADR-20), validaciones, pruebas de concurrencia (CA-18).
 - **Criterio de cierre:** D-xxx con las tres reglas; RN-PLA-19 y RN-CAR-51 pasan a vigente.
 
-### Q-08 · Uno o varios códigos SNIES por programa (ALERTA NORMATIVA)
+### Q-08 · Uno o varios códigos SNIES por programa (ALERTA NORMATIVA) — **Cerrada por D-022**
 - **Actor:** gestor curricular; Planeación / Registro Académico.
 - **Pregunta:** ¿algún programa de la Universidad tiene más de un código SNIES (por lugar de desarrollo, modalidad o registro anterior)?
 - **Propuesta recomendada:** un SNIES vigente por programa más un historial de códigos SNIES con vigencia, lugar y modalidad, hasta verificar el Decreto 0529/2024.

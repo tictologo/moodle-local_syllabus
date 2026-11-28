@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pro.md` (19 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 19 RN · vigente 19 · ajustada 0 · fusionada 0 · descartada 0 · por decidir 0.
+**Conteo:** 19 RN · vigente 18 · ajustada 1 · fusionada 0 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Fuente: `docs/fuentes/rn/pro.md` (19 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PRO-02 | vigente | Solo el gestor curricular crea, modifica, archiva o elimina unidades; un ámbito de consulta no concede esas facultades. | Coherente con RN-EQU-12 y RN-EQU-28. |
 | RN-PRO-03 | vigente | Cada unidad tiene código Syllabus único, automático o manual autorizado; el consecutivo se parametriza con base 100 y primer código automático 101. | Formato del código manual y efecto sobre RN-PLA-19: Q-04. |
 | RN-PRO-04 | vigente | La generación de códigos es atómica, sin duplicados y sin reutilizar códigos retirados; el código funcional no es clave primaria ni código SNIES. | CA-18 (concurrencia). ADR-20. |
-| RN-PRO-05 | vigente | El programa registra nombre oficial, SNIES, unidad académica, nivel de formación y modalidades autorizadas; el departamento no requiere SNIES, nivel ni modalidad. | Ver alerta normativa sobre SNIES (abajo) y Q-08. Catálogos: P-03. |
+| RN-PRO-05 | ajustada por D-022 | El programa registra nombre oficial, un único SNIES (otro SNIES es otro programa), unidad académica, nivel de formación y modalidades autorizadas; el departamento no requiere SNIES, nivel ni modalidad. | D-022: un SNIES por programa. Alerta normativa (abajo) aún por verificar. Catálogos: P-03. |
 | RN-PRO-06 | vigente | Pregrado o posgrado se deriva del nivel de formación seleccionado, sin doble digitación. | Ver alerta normativa sobre niveles (abajo) y Q-28. |
 | RN-PRO-07 | vigente | Sedes y modalidades admiten selección múltiple, con la correspondencia autorizada cuando no todas las modalidades se ofrecen en todos los lugares. | Catálogos oficiales: P-03. |
 | RN-PRO-08 | vigente | Se distingue sede administrativa de lugar de desarrollo; la oferta virtual no exige lugar físico cuando no corresponda; el registro SNIES no se duplica por sede. | Ver alerta normativa (abajo) y Q-08. |
