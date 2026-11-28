@@ -7,7 +7,7 @@
     <TABLE NAME="local_syllabus_catalog_item" COMMENT="Elemento de un catálogo institucional simple.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="catalogtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory."/>
+        <FIELD NAME="catalogtype" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="programtype, modality (presencial, virtual, híbrida, a distancia y dual; D-063, D-069), place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory."/>
         <FIELD NAME="code" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Código estable del elemento."/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre visible."/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Descripción."/>
@@ -100,7 +100,7 @@
         <FIELD NAME="graduateprofile" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: perfil de egreso."/>
         <FIELD NAME="purpose" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: propósito formativo."/>
         <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: documento curricular de referencia."/>
-        <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento docente (D-044 a)."/>
+        <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento directo (D-044 a)."/>
         <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a)."/>
         <FIELD NAME="continuingcategoryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo educación continua: categoría parametrizable (Q-54 a, D-047)."/>
         <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa de educación continua registra solo horas totales (Q-54 b)."/>
@@ -139,6 +139,22 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="unitid-modalityid-placeid" UNIQUE="true" FIELDS="unitid, modalityid, placeid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_unit_offer_component" COMMENT="Modalidades que combina una modalidad híbrida autorizada.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="offerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Oferta (unit_offer) cuya modalidad es híbrida."/>
+        <FIELD NAME="modalityid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Modalidad componente (catálogo), p. ej. presencial o virtual."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="offerid" TYPE="foreign" FIELDS="offerid" REFTABLE="local_syllabus_unit_offer" REFFIELDS="id"/>
+        <KEY NAME="modalityid" TYPE="foreign" FIELDS="modalityid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="offerid-modalityid" UNIQUE="true" FIELDS="offerid, modalityid"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_registration" COMMENT="Registro calificado de un programa, como referencia.">
@@ -690,7 +706,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="requestid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Solicitud."/>
         <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura de la misma unidad."/>
-        <FIELD NAME="code" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si ya hubo otra solicitud sobre la misma asignatura y versión (10401B-2, D-062); solo una solicitud activa por asignatura y versión. La solicitud agrupada no tiene código único."/>
         <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión fijada."/>
         <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega aprobada fijada; 0 si el tipo no la exige."/>
         <FIELD NAME="scope" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Alcance y componentes afectados."/>

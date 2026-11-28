@@ -6,7 +6,7 @@ TC=[('timecreated',I,10,True,'0','Fecha de creación (epoch).',None)]
 tables=[
 # grupo, nombre, comentario, justificación, campos, únicos, índices
 ('Catálogos y referentes','catalog_item','Elemento de un catálogo institucional simple.','Agrupa nueve listas de igual forma sin EAV (ADR-013).',[
- ('catalogtype',C,30,True,None,'programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory.',None),
+ ('catalogtype',C,30,True,None,'programtype, modality (presencial, virtual, híbrida, a distancia y dual; D-063, D-069), place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory.',None),
  ('code',C,30,True,None,'Código estable del elemento.',None),
  ('name',C,255,True,None,'Nombre visible.',None),
  ('description',T,None,False,None,'Descripción.',None),
@@ -43,7 +43,7 @@ tables=[
  ('graduateprofile',T,None,False,None,'Solo programa: perfil de egreso.',None),
  ('purpose',T,None,False,None,'Solo programa: propósito formativo.',None),
  ('curriculardoc',C,255,False,None,'Solo programa: documento curricular de referencia.',None),
- ('ratiodirect',I,3,False,None,'Proporción de referencia, parte de acompañamiento docente (D-044 a).',None),
+ ('ratiodirect',I,3,False,None,'Proporción de referencia, parte de acompañamiento directo (D-044 a).',None),
  ('ratioindep',I,3,False,None,'Proporción de referencia, parte de trabajo independiente (D-044 a).',None),
  ('continuingcategoryid',I,10,True,'0','Solo educación continua: categoría parametrizable (Q-54 a, D-047).','catalog_item'),
  ('usescredits',I,1,True,'1','0 si un programa de educación continua registra solo horas totales (Q-54 b).',None),
@@ -52,6 +52,9 @@ tables=[
  ('unitid',I,10,True,None,'Programa.','unit'),
  ('modalityid',I,10,True,None,'Modalidad (catálogo).','catalog_item'),
  ('placeid',I,10,True,'0','Lugar de desarrollo; 0 si la modalidad no identifica lugar (art. 2.5.3.2.2.7).','catalog_item')]+TC,[('unitid','modalityid','placeid')],[]),
+('Unidades','unit_offer_component','Modalidades que combina una modalidad híbrida autorizada.','La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual.',[
+ ('offerid',I,10,True,None,'Oferta (unit_offer) cuya modalidad es híbrida.','unit_offer'),
+ ('modalityid',I,10,True,None,'Modalidad componente (catálogo), p. ej. presencial o virtual.','catalog_item')]+TC,[('offerid','modalityid')],[]),
 ('Unidades','registration','Registro calificado de un programa, como referencia.','Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15).',[
  ('unitid',I,10,True,None,'Programa.','unit'),
  ('resolution',C,100,True,None,'Número del acto administrativo.',None),
@@ -257,7 +260,7 @@ tables=[
 ('Solicitudes','request_item','Asignatura dentro de una solicitud, con revisión y entrega fijadas.','Agrupadas: cada asignatura conserva lo suyo (HU-SOL-05).',[
  ('requestid',I,10,True,None,'Solicitud.','request'),
  ('subjectid',I,10,True,None,'Asignatura de la misma unidad.','subject'),
- ('code',C,12,True,None,'Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único.',None),
+ ('code',C,12,True,None,'Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si ya hubo otra solicitud sobre la misma asignatura y versión (10401B-2, D-062); solo una solicitud activa por asignatura y versión. La solicitud agrupada no tiene código único.',None),
  ('syllabusrevid',I,10,True,None,'Revisión fijada.','syllabus_rev'),
  ('deliveryid',I,10,True,'0','Entrega aprobada fijada; 0 si el tipo no la exige.','delivery'),
  ('scope',T,None,False,None,'Alcance y componentes afectados.',None),
