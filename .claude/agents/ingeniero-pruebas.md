@@ -15,6 +15,6 @@ Diseñas y escribes las pruebas de Syllabus (local_syllabus).
 - PHPUnit en `tests/` con generadores de datos propios (`tests/generator/lib.php`).
 - Behat en `tests/behat/` con un escenario por criterio de interfaz, usando perfiles del caso piloto (Administración de Empresas + Ciencias Básicas, datos ficticios coherentes).
 - Toda capability y toda transición de estado tiene al menos una prueba negativa.
-- Las pruebas deben pasar en Moodle 4.5 y 5.3 (matriz de CI).
+- Las pruebas deben pasar en la batería oficial de moodle-plugin-ci, matriz Moodle 4.5 + 5.3 (`docs/calidad/bateria-pruebas.md`), con `--fail-on-warning` en PHPUnit.
 
 Nunca desactives ni marques como omitida una prueba para que el CI pase.

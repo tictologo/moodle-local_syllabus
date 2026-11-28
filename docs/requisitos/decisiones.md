@@ -14,6 +14,7 @@ Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pend
 | D-006 | 2026-11-27 | Propuesta | Nombre del producto y del código: **Syllabus**; componente instalable `local_syllabus` (coincide con el repositorio y la carpeta local). Términos del dominio en español (carta descriptiva, insumos académicos). | P-01; ADR-16 | Confirmación final de Alejandro. |
 | D-007 | 2026-11-27 | Decidida | Toda regla de negocio u operación se coteja con la normativa colombiana vigente de educación superior (leyes, decretos, resoluciones y guías del MEN). Una desalineación se reporta a Alejandro como alerta para que decida. | Todas | — |
 | D-008 | 2026-11-27 | Decidida | Cada liberación se verifica en Moodle 4.5 y 5.3; lo que no funcione en 5.3 se registra en `docs/hoja-de-ruta-5.3.md`. | ADR-01 | Crear CI con matriz 4.5 + 5.3 en el esqueleto (fase 4). |
+| D-009 | 2026-11-27 | Decidida | La batería oficial de Moodle para plugins (moodle-plugin-ci: phplint, phpcs, phpdoc, validate, savepoints, mustache, grunt, PHPUnit, Behat) debe pasar en verde en toda la matriz antes de cualquier merge a `main`. | ADR-01; restricciones de calidad | Activar la protección de rama de `main` en GitHub (Alejandro). |
 
 ## Preguntas abiertas del documento maestro
 
