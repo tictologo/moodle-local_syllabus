@@ -104,7 +104,7 @@ Lo más reciente primero.
 
 | Fecha | Qué se hizo | Qué quedó pendiente |
 | --- | --- | --- |
-| 28 nov 2026 | Plan de 14 sesiones propuesto; hoja de ruta y agente `seguimiento` creados | Aprobación de Alejandro para empezar S1 |
+| 28 nov 2026 | Alejandro aprobó el plan de 14 sesiones, la hoja de ruta y el agente `seguimiento` (PR #25) | Empezar S1 · Cimientos de seguridad |
 | 28 nov 2026 | Esqueleto 0.1.0 fusionado, en verde en 4.5 y 5.3 (PR #24) | — |
 | 28 nov 2026 | Diseño técnico (D-046), maquetas de 10 bloques y decisiones D-001 a D-069 aprobados | — |
 
