@@ -7,16 +7,16 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | Bloque | Historias | Criterios | RN cubiertas |
 | --- | ---: | ---: | ---: |
 | [GEN](historias/gen.md) | 11 | 69 | 15 |
-| [PRO](historias/pro.md) | 15 | 73 | 19 |
-| [PLA](historias/pla.md) | 16 | 97 | 27 |
-| [CAR](historias/car.md) | 17 | 114 | 57 |
-| [EVA](historias/eva.md) | 7 | 37 | 10 |
+| [PRO](historias/pro.md) | 16 | 81 | 19 |
+| [PLA](historias/pla.md) | 16 | 98 | 27 |
+| [CAR](historias/car.md) | 17 | 115 | 57 |
+| [EVA](historias/eva.md) | 7 | 38 | 10 |
 | [INS](historias/ins.md) | 15 | 104 | 49 |
-| [SOL](historias/sol.md) | 12 | 90 | 30 |
+| [SOL](historias/sol.md) | 12 | 91 | 30 |
 | [SEG](historias/seg.md) | 13 | 63 | 23 |
 | [EQU](historias/equ.md) | 14 | 68 | 28 |
 | [APR](historias/apr.md) | 12 | 59 | 25 |
-| **Total** | **132** | **774** | **283** |
+| **Total** | **133** | **786** | **283** |
 
 ## Índice de historias
 
@@ -48,6 +48,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | HU-PRO-13 | Asignar supervisores académicos de forma masiva | Debería | PHPUnit `\local_syllabus\local\assignment\bulk_supervisor_test` · Behat `@local_syllabus @pro @supervisores` |
 | HU-PRO-14 | Vincular una unidad con categorías Moodle | Podría (MVP) | PHPUnit `\local_syllabus\local\unit\category_link_test` · Behat `@local_syllabus @pro @categorias` |
 | HU-PRO-15 | Alertar el vencimiento próximo del registro calificado | Podría (MVP) | PHPUnit `\local_syllabus\task\accreditation_expiry_test` · Behat `@local_syllabus @pro @registro` |
+| HU-PRO-16 | Registrar un programa de formación no formal | Debe | PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal` |
 | HU-PLA-01 | Registrar un plan de estudios del programa | Debe | PHPUnit `plan_service_test` (nombre tentativo) · Behat `@local_syllabus @pla` |
 | HU-PLA-02 | Clasificar el plan y restringir operaciones según su estado | Debe | PHPUnit `plan_state_test` (matriz estado × operación, proveedor de datos) · Behat `@local_syllabus @pla` |
 | HU-PLA-03 | Aprobar el plan de estudios con el PDF del acta o acto | Debe | PHPUnit `plan_approval_test` · Behat `@local_syllabus @pla @_file_upload` |
@@ -179,20 +180,20 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 
 | RN | Estado | HU | CA |
 | --- | --- | --- | --- |
-| RN-PRO-01 | vigente | HU-PRO-01, HU-PRO-02 | CA-PRO-01.1, CA-PRO-02.1, CA-PRO-02.2 |
-| RN-PRO-02 | vigente | HU-PRO-01, HU-PRO-02, HU-PRO-04, HU-PRO-05 | CA-PRO-01.6, CA-PRO-02.3, CA-PRO-04.4, CA-PRO-05.4 |
-| RN-PRO-03 | vigente | HU-PRO-03 | CA-PRO-03.1, CA-PRO-03.4, CA-PRO-03.5, CA-PRO-03.6 |
+| RN-PRO-01 | ajustada por D-042 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.1, CA-PRO-02.1, CA-PRO-02.2, CA-PRO-16.1 |
+| RN-PRO-02 | vigente | HU-PRO-01, HU-PRO-02, HU-PRO-04, HU-PRO-05, HU-PRO-16 | CA-PRO-01.6, CA-PRO-02.3, CA-PRO-04.4, CA-PRO-05.4, CA-PRO-16.1 |
+| RN-PRO-03 | vigente | HU-PRO-03, HU-PRO-16 | CA-PRO-03.1, CA-PRO-03.4, CA-PRO-03.5, CA-PRO-03.6, CA-PRO-16.1 |
 | RN-PRO-04 | vigente | HU-PRO-03, HU-PRO-05 | CA-PRO-03.2, CA-PRO-03.3, CA-PRO-03.7, CA-PRO-05.1 |
-| RN-PRO-05 | ajustada por D-022 | HU-PRO-01, HU-PRO-02 | CA-PRO-01.1, CA-PRO-01.3, CA-PRO-02.1 |
-| RN-PRO-06 | ajustada por D-037 | HU-PRO-01, HU-PRO-07 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1 |
+| RN-PRO-05 | ajustada por D-022, D-042 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.3, CA-PRO-02.1, CA-PRO-16.1 |
+| RN-PRO-06 | ajustada por D-037, D-042 | HU-PRO-01, HU-PRO-07, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1, CA-PRO-16.1 |
 | RN-PRO-07 | vigente | HU-PRO-01 | CA-PRO-01.1, CA-PRO-01.4 |
 | RN-PRO-08 | vigente | HU-PRO-01 | CA-PRO-01.3, CA-PRO-01.5 |
 | RN-PRO-09 | vigente | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-08.1 |
-| RN-PRO-10 | vigente | HU-PRO-06, HU-PRO-15 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2 |
+| RN-PRO-10 | ajustada por D-042 | HU-PRO-06, HU-PRO-15, HU-PRO-16 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2, CA-PRO-16.1 |
 | RN-PRO-11 | vigente | HU-PRO-04, HU-PRO-05 | CA-PRO-04.3, CA-PRO-05.1, CA-PRO-05.2, CA-PRO-05.3 |
-| RN-PRO-12 | vigente | HU-PRO-09 | CA-PRO-09.1 |
+| RN-PRO-12 | ajustada por D-042 | HU-PRO-09, HU-PRO-16 | CA-PRO-09.1, CA-PRO-16.1 |
 | RN-PRO-13 | vigente | HU-PRO-07, HU-PRO-08, HU-PRO-11 | CA-PRO-07.5, CA-PRO-07.6, CA-PRO-08.3, CA-PRO-11.4 |
-| RN-PRO-14 | vigente | HU-PRO-10 | CA-PRO-10.1, CA-PRO-10.4, CA-PRO-10.6 |
+| RN-PRO-14 | ajustada por D-042 | HU-PRO-10, HU-PRO-16 | CA-PRO-10.1, CA-PRO-10.4, CA-PRO-10.6, CA-PRO-16.1 |
 | RN-PRO-15 | vigente | HU-PRO-09, HU-PRO-10, HU-PRO-11 | CA-PRO-09.3, CA-PRO-10.5, CA-PRO-11.1 |
 | RN-PRO-16 | vigente | HU-PRO-07, HU-PRO-09, HU-PRO-10, HU-PRO-11 | CA-PRO-07.3, CA-PRO-09.2, CA-PRO-10.3, CA-PRO-11.3 |
 | RN-PRO-17 | vigente | HU-PRO-12 | CA-PRO-12.1, CA-PRO-12.4 |

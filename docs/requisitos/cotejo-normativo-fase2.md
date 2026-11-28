@@ -1,6 +1,6 @@
 # Cotejo normativo · Fase 2 (historias)
 
-Consolida las alertas normativas de `historias/*.md` (28 nov 2026). Ninguna se resuelve en silencio: cada una pide una decisión de Alejandro o una verificación con Planeación, Registro Académico, Secretaría General o el área jurídica.
+Consolida las alertas normativas de `historias/*.md` (28 nov 2026; A7 añadida por D-042). Ninguna se resuelve en silencio: cada una pide una decisión de Alejandro o una verificación con Planeación, Registro Académico, Secretaría General o el área jurídica.
 
 ## Verificado en esta fase
 
@@ -23,6 +23,7 @@ Fuente: [Decreto 0529 de 2024, MEN](https://www.mineducacion.gov.co/1780/article
 | A4 | Decreto 1075/2015 mod. 1330/2019 y resoluciones del MEN, resultados de aprendizaje | RAP aprobados por el responsable académico citando el documento curricular (D-023); cobertura evaluación → RAP derivada (D-040, atiende la alerta de RN-EVA-04). Falta confirmar si los RAP deben aprobarse en un órgano colegiado. | HU-PRO-10, HU-PLA-11, HU-EVA-05 | Ligada a Q-45. |
 | A5 | Decreto 1075/2015 mod. 1330/2019, renovación del registro calificado | La alerta de vencimiento (V-14) propone antelaciones sin conocer el plazo legal de radicación de la renovación. | HU-PRO-15 | Ligada a Q-46. |
 | A6 | Ley 30/1992 (autonomía, arts. 28 y 29) y estatuto interno | Órganos que aprueban lo curricular (comité, D-016), vacancia asumida por la decanatura (D-017) y autoaprobación (RN-APR-03). | HU-APR-04, HU-EQU-10, HU-CAR-10 | Verificar con Secretaría General que el estatuto respalda este modelo. |
+| A7 | Ley 115/1994, Ley 1064/2006 y Decreto 1075/2015, Parte 6 (educación para el trabajo y el desarrollo humano; educación informal) | D-042 crea programas de formación no formal sin SNIES ni registro calificado. Un programa de educación para el trabajo requiere licencia y registro ante la secretaría de educación y no conduce a título; la educación continua o informal solo otorga constancia. | HU-PRO-16 | Q-54: qué subtipos admite Syllabus y qué respaldo registran. Nunca presentarlos como programas con registro calificado. |
 
 ## Para validación jurídica (fuera del cotejo MEN)
 

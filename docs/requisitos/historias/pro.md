@@ -19,6 +19,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 | HU-PRO-13 | Asignar supervisores académicos de forma masiva | Gestor curricular | Debería |
 | HU-PRO-14 | Vincular una unidad con categorías Moodle | Gestor curricular | Podría (MVP) |
 | HU-PRO-15 | Alertar el vencimiento próximo del registro calificado | Gestor curricular, responsable académico | Podría (MVP) |
+| HU-PRO-16 | Registrar un programa de formación no formal | Gestor curricular | Debe |
 
 ---
 
@@ -49,6 +50,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-01.5** · Dado un programa solo virtual, cuando se guarda sin lugar de desarrollo físico, entonces se acepta; y la sede administrativa sigue siendo obligatoria.
 - **CA-PRO-01.6** · (negativo, permisos) Dados un responsable académico, un supervisor académico o un administrador técnico sin la capability de gestión de unidades, cuando intentan crear un programa por la interfaz o el servicio web, entonces se deniega.
 - **CA-PRO-01.7** · (negativo, catálogo) Dado un elemento de catálogo archivado o sin verificar (HU-PRO-08), cuando se busca en el selector de modalidades, sedes o tipo, entonces no aparece.
+- **CA-PRO-01.8** · (D-042) Dado el formulario de unidad, cuando el gestor curricular elige el tipo de unidad, entonces SNIES, registro calificado, tipo de programa académico, modalidades autorizadas, perfil de egreso, propósito formativo, documento curricular de referencia y RAP solo se muestran y se exigen para «programa académico»; el servidor rechaza esos datos si llegan para otro tipo de unidad.
 
 **Pruebas:** PHPUnit `\local_syllabus\local\unit\unit_service_test` · Behat `@local_syllabus @pro @programa`
 
@@ -77,6 +79,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-02.1** · Dado el gestor curricular, cuando registra el departamento de Ciencias Básicas *(ficticio)* sin SNIES, tipo ni modalidad, entonces queda creado con código de unidad propio (104 en los datos ficticios) y tipo de unidad "departamento".
 - **CA-PRO-02.2** · Dado un departamento, cuando se abre su ficha, entonces ofrece "Asignaturas comunes" y no ofrece "Planes de estudio"; y el servicio de planes rechaza crear un plan con un departamento como unidad (RN-PRO-01).
 - **CA-PRO-02.3** · (negativo, permisos) Dado un responsable académico del departamento, cuando intenta crear otro departamento, entonces se deniega.
+- **CA-PRO-02.4** · (D-042) Dado un departamento, cuando se consultan sus referentes, entonces no se le piden perfil de egreso, propósito formativo, documento curricular de referencia ni RAP, y ninguna validación de cartas, evaluación o solicitudes de sus asignaturas falla o advierte por esa ausencia.
 
 **Pruebas:** PHPUnit `\local_syllabus\local\unit\unit_service_test` · Behat `@local_syllabus @pro @departamento`
 
@@ -470,6 +473,37 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 
 ---
 
+### HU-PRO-16 · Registrar un programa de formación no formal
+
+| Campo | Valor |
+| --- | --- |
+| Actor | Gestor curricular |
+| Historia | Como gestor curricular, quiero registrar un programa de formación no formal (p. ej., educación continua o diplomados) sin SNIES ni datos de programa formal, para gestionar en Syllabus sus cursos, cartas e insumos y solicitar su virtualización a CREA. |
+| Prioridad | Debe |
+| Tipo | Funcional |
+| RN | RN-PRO-01, RN-PRO-02, RN-PRO-03, RN-PRO-05, RN-PRO-06, RN-PRO-10, RN-PRO-12, RN-PRO-14 |
+| Decisiones | D-042 |
+| Depende de | HU-PRO-03 |
+
+**Precondiciones:** el catálogo de tipos de unidad incluye «programa de formación no formal».
+
+**Flujo principal:** 1. El gestor elige «Nuevo programa de formación no formal». 2. Diligencia nombre, unidad académica y descripción. 3. Al guardar se asigna el código de unidad y el responsable académico se asigna como en cualquier unidad (HU-EQU-01).
+
+**Excepciones:** E1 Se envían SNIES, registro calificado, tipo de programa académico o RAP para esta unidad: el servidor los rechaza. E2 Qué datos y reglas propios aplican (planes, créditos y 48 h, referentes de la carta, acta, solicitudes): pendiente de Q-54; mientras tanto se aplican las propuestas marcadas *supuesto Q-54*.
+
+**Criterios de aceptación**
+
+- **CA-PRO-16.1** · Dado el gestor curricular, cuando registra «Diplomado en Gestión Financiera» *(ficticio)* como programa de formación no formal sin SNIES, tipo de programa académico, modalidades autorizadas, perfil de egreso ni RAP, entonces queda creado con código de unidad propio y tipo de unidad «programa de formación no formal».
+- **CA-PRO-16.2** · (negativo, datos) Dado ese programa, cuando una llamada al servicio intenta guardar un SNIES, una resolución de registro calificado o un RAP, entonces se rechaza con mensaje que indica que el dato aplica solo a programas académicos.
+- **CA-PRO-16.3** · Dado ese programa, cuando se lista junto a los programas académicos, entonces se identifica visiblemente como «formación no formal» y no muestra estado SNIES ni vigencia de registro calificado (evita presentarlo como programa con registro calificado, A7).
+- **CA-PRO-16.4** · Dado una carta de una asignatura de ese programa, cuando se valida para remitir o aprobar, entonces ninguna validación exige RAP ni cobertura estrategia → RAP (D-040), y la advertencia de modalidad de D-030 no se genera.
+- **CA-PRO-16.5** · *(supuesto Q-54)* Dado ese programa, cuando su responsable académico crea una solicitud de virtualización, entonces Syllabus la admite con el mismo flujo de lista de chequeo, sin criterios que dependan de SNIES, modalidad autorizada ni RAP.
+- **CA-PRO-16.6** · (negativo, permisos) Dados un responsable académico, un supervisor académico y el administrador técnico, cuando intentan crear un programa de formación no formal, entonces se deniega (RN-PRO-02).
+
+**Pruebas:** PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal`
+
+---
+
 ## Preguntas nuevas
 
 - **QN-PRO-1 · Formato del código manual de unidad (pendiente derivado de D-018).** Actor: gestor curricular. Propuesta recomendada: numérico de tres dígitos (100–999), único entre unidades activas, archivadas y retiradas; el automático salta los usados. Impacto: RN-PRO-03, RN-PLA-19 (el código de asignatura de 5 dígitos = unidad + consecutivo). Criterio de cierre: ampliación de D-018.
@@ -481,6 +515,9 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **QN-PRO-7 · Alerta por vencimiento del registro calificado (V-14, P-05).** Actor: gestor curricular, responsable académico. Propuesta recomendada: avisos configurables por el administrador técnico, por defecto a 18 y 12 meses de la fecha final registrada (por verificar el plazo normativo de solicitud de renovación), dirigidos al gestor curricular y al responsable académico del programa. Impacto: RN-PRO-10, HU-PRO-15, catálogo de notificaciones (QN-GEN-1). Criterio de cierre: decisión registrada y verificación normativa.
 
 ## Alertas normativas
+
+> ALERTA NORMATIVA (A7): **Ley 115 de 1994, Ley 1064 de 2006 y Decreto 1075 de 2015 (Parte 6, educación para el trabajo y el desarrollo humano y educación informal)**, por verificar. D-042 permite programas de formación no formal sin SNIES ni registro calificado. Si alguno es un programa de educación para el trabajo y el desarrollo humano, su oferta requiere licencia y registro ante la secretaría de educación, no ante el MEN, y no conduce a título; si es educación continua o informal de la IES, solo otorga constancia. Decisión requerida: qué subtipos admite Syllabus y si deben registrar su respaldo (acto interno o registro de la secretaría). Syllabus no los presenta como programas con registro calificado (CA-PRO-16.3).
+
 
 > ALERTA NORMATIVA: **Decreto 0529 de 2024 y Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019** (registro calificado único, modalidades, lugares de desarrollo). HU-PRO-01 aplica D-022 (un SNIES por programa) y rechaza un SNIES repetido. Sigue por verificar si un registro calificado único con varios lugares o modalidades puede implicar un SNIES compartido o varios SNIES para un mismo programa. **Decisión requerida:** confirmar con Planeación/Registro Académico y el texto vigente antes de la Puerta 3 (pendiente derivado de D-022).
 
@@ -494,20 +531,20 @@ La alerta sobre pregrado y posgrado (RN-PRO-06) quedó atendida por D-037; HU-PR
 
 | RN | Estado catálogo | HU | CA |
 | --- | --- | --- | --- |
-| RN-PRO-01 | vigente | HU-PRO-01, HU-PRO-02 | CA-PRO-01.1, CA-PRO-02.1, CA-PRO-02.2 |
-| RN-PRO-02 | vigente | HU-PRO-01, HU-PRO-02, HU-PRO-04, HU-PRO-05 | CA-PRO-01.6, CA-PRO-02.3, CA-PRO-04.4, CA-PRO-05.4 |
-| RN-PRO-03 | vigente | HU-PRO-03 | CA-PRO-03.1, CA-PRO-03.4, CA-PRO-03.5, CA-PRO-03.6 |
+| RN-PRO-01 | ajustada por D-042 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.1, CA-PRO-02.1, CA-PRO-02.2, CA-PRO-16.1 |
+| RN-PRO-02 | vigente | HU-PRO-01, HU-PRO-02, HU-PRO-04, HU-PRO-05, HU-PRO-16 | CA-PRO-01.6, CA-PRO-02.3, CA-PRO-04.4, CA-PRO-05.4, CA-PRO-16.1 |
+| RN-PRO-03 | vigente | HU-PRO-03, HU-PRO-16 | CA-PRO-03.1, CA-PRO-03.4, CA-PRO-03.5, CA-PRO-03.6, CA-PRO-16.1 |
 | RN-PRO-04 | vigente | HU-PRO-03, HU-PRO-05 | CA-PRO-03.2, CA-PRO-03.3, CA-PRO-03.7, CA-PRO-05.1 |
-| RN-PRO-05 | ajustada por D-022 | HU-PRO-01, HU-PRO-02 | CA-PRO-01.1, CA-PRO-01.3, CA-PRO-02.1 |
-| RN-PRO-06 | ajustada por D-037 | HU-PRO-01, HU-PRO-07 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1 |
+| RN-PRO-05 | ajustada por D-022, D-042 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.3, CA-PRO-02.1, CA-PRO-16.1 |
+| RN-PRO-06 | ajustada por D-037, D-042 | HU-PRO-01, HU-PRO-07, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1, CA-PRO-16.1 |
 | RN-PRO-07 | vigente | HU-PRO-01 | CA-PRO-01.1, CA-PRO-01.4 |
 | RN-PRO-08 | vigente | HU-PRO-01 | CA-PRO-01.3, CA-PRO-01.5 |
 | RN-PRO-09 | vigente | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-08.1 |
-| RN-PRO-10 | vigente | HU-PRO-06, HU-PRO-15 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2 |
+| RN-PRO-10 | ajustada por D-042 | HU-PRO-06, HU-PRO-15, HU-PRO-16 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2, CA-PRO-16.1 |
 | RN-PRO-11 | vigente | HU-PRO-04, HU-PRO-05 | CA-PRO-04.3, CA-PRO-05.1, CA-PRO-05.2, CA-PRO-05.3 |
-| RN-PRO-12 | vigente | HU-PRO-09 | CA-PRO-09.1 |
+| RN-PRO-12 | ajustada por D-042 | HU-PRO-09, HU-PRO-16 | CA-PRO-09.1, CA-PRO-16.1 |
 | RN-PRO-13 | vigente | HU-PRO-07, HU-PRO-08, HU-PRO-11 | CA-PRO-07.5, CA-PRO-07.6, CA-PRO-08.3, CA-PRO-11.4 |
-| RN-PRO-14 | vigente | HU-PRO-10 | CA-PRO-10.1, CA-PRO-10.4, CA-PRO-10.6 |
+| RN-PRO-14 | ajustada por D-042 | HU-PRO-10, HU-PRO-16 | CA-PRO-10.1, CA-PRO-10.4, CA-PRO-10.6, CA-PRO-16.1 |
 | RN-PRO-15 | vigente | HU-PRO-09, HU-PRO-10, HU-PRO-11 | CA-PRO-09.3, CA-PRO-10.5, CA-PRO-11.1 |
 | RN-PRO-16 | vigente | HU-PRO-07, HU-PRO-09, HU-PRO-10, HU-PRO-11 | CA-PRO-07.3, CA-PRO-09.2, CA-PRO-10.3, CA-PRO-11.3 |
 | RN-PRO-17 | vigente | HU-PRO-12 | CA-PRO-12.1, CA-PRO-12.4 |

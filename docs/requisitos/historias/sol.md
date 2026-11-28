@@ -149,6 +149,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-04.6** · Dada 10401 con contextos en 101 (solo presencial) y 103 (presencial y virtual) *(ficticio)*, cuando el contexto de uso es «híbrida», entonces la advertencia aparece solo para el contexto de 101.
 - **CA-SOL-04.7** · Dado cualquier envío, cuando se comparan las modalidades autorizadas del programa antes y después, entonces no cambian: la solicitud nunca modifica datos del programa ni del registro calificado (RN-SOL-22).
 - **CA-SOL-04.8** · (negativo de permisos) Dado un usuario con capacidad de Recepción CREA, cuando intenta editar la justificación, entonces Syllabus deniega la operación.
+- **CA-SOL-04.9** · (D-042) Dado un contexto de uso en un departamento o en un programa de formación no formal, cuando se evalúa la advertencia de modalidad, entonces no se genera, porque esas unidades no tienen modalidad autorizada.
 
 **Pruebas:** PHPUnit `request_modality_warning_test` · Behat `@local_syllabus @sol` (advertencia y justificación)
 

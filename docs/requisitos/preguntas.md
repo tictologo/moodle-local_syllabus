@@ -311,7 +311,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Fase 2 · Preguntas derivadas de las historias (28 nov 2026)
 
-Las historias dejaron 57 preguntas puntuales (QN-…), cada una con propuesta, impacto y criterio de cierre en la sección «Preguntas nuevas» de su archivo en `historias/`. Aquí se agrupan en 19 preguntas (Q-35 a Q-53). **Prioridad Puerta 2** marca las que cambian historias o criterios de forma visible; el resto puede aceptarse con su propuesta en bloque. **Técnica** indica que la resuelve el diseño de la fase 3 con aprobación de Alejandro. QN-PLA-4 quedó cerrada por D-019 (ampliada por Q-33).
+Las historias dejaron 57 preguntas puntuales (QN-…), cada una con propuesta, impacto y criterio de cierre en la sección «Preguntas nuevas» de su archivo en `historias/`. Aquí se agrupan en 19 preguntas (Q-35 a Q-53); Q-54 se añadió después por D-042. **Prioridad Puerta 2** marca las que cambian historias o criterios de forma visible; el resto puede aceptarse con su propuesta en bloque. **Técnica** indica que la resuelve el diseño de la fase 3 con aprobación de Alejandro. QN-PLA-4 quedó cerrada por D-019 (ampliada por Q-33).
 
 | Q | Tema | Agrupa | Propuesta resumida | Tipo | Prioridad Puerta 2 |
 | --- | --- | --- | --- | --- | --- |
@@ -334,6 +334,7 @@ Las historias dejaron 57 preguntas puntuales (QN-…), cada una con propuesta, i
 | Q-51 | Aprobación agrupada y autoaprobación | QN-APR-3, QN-APR-4 | La aprobación agrupada exige acusar cada advertencia de cada registro y admite una sola acta en PDF para varias cartas aprobadas en la misma sesión del comité; la autoaprobación en insumos y solicitudes se marca como tal y queda visible. | Negocio | No |
 | Q-52 | Seguimiento simulado en el MVP | QN-GEN-5, QN-SEG-1, QN-SEG-3, QN-SEG-4, QN-SEG-5, QN-PLA-12 | Proveedor de estados simulado sustituible detrás de una interfaz; cuenta como virtualizada la asignatura cuyo proyecto simulado llega a «entrega» (en una común, solo si el plan es contexto de uso del proyecto); indicadores del maestro §02 como «Podría». | Técnica | No |
 | Q-53 | Privacidad: qué es un borrador no entregado (D-038) | QN-GEN-4 | Solo se borran datos personales nunca compartidos (preferencias, notificaciones, comentarios privados); revisiones de trabajo y entregas en borrador se conservan como trabajo institucional. | Técnica | No |
+| Q-54 | Programa de formación no formal (D-042) | — | (a) Subtipos admitidos: educación continua, diplomados, cursos de extensión y, si aplica, programas de educación para el trabajo y el desarrollo humano. (b) Puede tener plan de estudios propio; la regla de 48 h por crédito aplica solo si usa créditos, si no se registran horas totales. (c) La carta usa RAI por referencia y no RAP. (d) La vigencia de la carta exige acta del órgano que aprueba la oferta (D-016). (e) Solicitudes de virtualización con el mismo flujo, sin criterios de SNIES, modalidad ni RAP. | Negocio | Sí |
 
 ---
 

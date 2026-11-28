@@ -19,9 +19,9 @@ Prevalencia: decisiones > RN depuradas > documento maestro > prototipo v13. Voca
 | [equ.md](equ.md) | Equipo académico, asignaciones y suplencias | HU-EQU |
 | [apr.md](apr.md) | Aprobaciones | HU-APR |
 | [../matriz-trazabilidad.md](../matriz-trazabilidad.md) | RN → historia → criterio → prueba | — |
-| [../cotejo-normativo-fase2.md](../cotejo-normativo-fase2.md) | Alertas normativas consolidadas (A1–A6) y lo verificado | — |
+| [../cotejo-normativo-fase2.md](../cotejo-normativo-fase2.md) | Alertas normativas consolidadas (A1–A7) y lo verificado | — |
 
-**Totales:** 132 historias y 774 criterios; las 283 RN quedan cubiertas (las 20 fusionadas, por su canónica). Las preguntas que dejaron las historias se agrupan en Q-35 a Q-53 de `../preguntas.md`.
+**Totales:** 133 historias y 786 criterios; las 283 RN quedan cubiertas (las 20 fusionadas, por su canónica). Las preguntas que dejaron las historias se agrupan en Q-35 a Q-54 de `../preguntas.md`.
 
 ## Plantilla de historia
 

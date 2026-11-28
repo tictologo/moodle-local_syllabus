@@ -165,6 +165,7 @@ Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de E
 - **CA-EVA-05.4** · Dado la carta de 10401 *(ficticio)* consultada desde el plan de Administración de Empresas con contribución receptora O1 → RAP-2, cuando se abre la vista consolidada, entonces RAP-2 aparece cubierto por las estrategias de O1; consultada desde el departamento 104, no aparece cobertura de RAP de programa.
 - **CA-EVA-05.5** · Dado una revisión aprobada, cuando se construye el paquete académico, entonces el bloque Evaluación incluye la cobertura estrategia → RAP derivada calculada sobre las relaciones fijadas en esa revisión y en la contribución del contexto de la solicitud.
 - **CA-EVA-05.6** · (negativo de permisos) Dado un usuario sin lectura sobre la carta, cuando solicita la cobertura derivada por servicio, entonces se deniega.
+- **CA-EVA-05.7** · (D-042) Dada una carta de un programa de formación no formal, cuando se construye la vista consolidada, entonces la cobertura estrategia → RAP muestra «no aplica» y no genera advertencias.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\cobertura_rap_test` · Behat `@local_syllabus @eva`
 
