@@ -223,6 +223,7 @@
   var TIPOS = ['Virtualización integral', 'Rediseño integral', 'Apoyo didáctico', 'Actualización parcial', 'Mejora técnica/comunicativa', 'Reutilización/adaptación'];
   var ASIG = { '10106': ['Gestión de proyectos', '101'], '10110': ['Costos y presupuestos', '101'], '10120': ['Gestión de riesgos', '101'], '10401': ['Matemáticas básicas', '104'], '10405': ['Estadística aplicada', '104'] };
   var AX = { '10106': ['Presencial', 'Medellín', 'Teórico-práctico', 3, 144], '10110': ['Presencial', 'Bogotá', 'Teórico', 2, 96], '10120': ['Híbrida', 'Montería', 'Teórico-práctico', 3, 144], '10401': ['Presencial', 'Medellín', 'Teórico', 4, 192], '10405': ['A distancia', 'Apartadó', 'Teórico-práctico', 3, 144] };
+  var SEDE = { '101': 'Manizales', '104': 'Medellín' };
   var VIGR = { '10106': '10106B r1', '10110': '10110A r2', '10120': '10120A r1', '10401': '10401B r4', '10405': '10405A r1' };
   var PLANES = {
     '10106': [{ k: '101 · P2026', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: true, est: 'Vigente' }, { k: '101 · P2021', prog: '101 Administración de Empresas', mods: ['Presencial'], ver: false, est: 'En transición' }],
@@ -316,7 +317,7 @@
     }).join('');
   }
   function sm(s) {
-    return s.asigs.map(function (c) { var a = AX[c]; return '<div class="d-flex flex-column align-items-center gap-1 mb-1"><span class="sy-etiqueta">' + a[0] + '</span><span class="sy-etiqueta">' + a[1] + '</span></div>'; }).join('');
+    return s.asigs.map(function (c) { var a = AX[c]; return '<div class="d-flex flex-column align-items-center gap-1 mb-1"><span class="sy-etiqueta">' + a[0] + '</span><span class="sy-etiqueta">' + SEDE[s.u] + '</span></div>'; }).join('');
   }
   function alertas(s) {
     var r = [];
