@@ -40,8 +40,8 @@ Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pend
 | D-032 | 2026-11-27 | Decidida | Una solicitud de virtualización agrupada solo puede incluir asignaturas de la misma unidad propietaria. | Q-20; RN-SOL-09, RN-SOL-10; D-001 | — |
 | D-033 | 2026-11-27 | Decidida | La complementación académica es una interacción del proceso de virtualización y se tramita en el plugin de Virtualización. Debe ser excepcional: los temas críticos se resuelven antes de virtualizar. En el MVP, Seguimiento de Syllabus simula esa novedad como un **bloqueo** del proyecto de virtualización, visible para el programa, que se mantiene hasta que la unidad académica resuelve el asunto por el flujo normal de revisión (RN-SEG-21). | Q-21; RN-SEG-20, RN-SEG-21, RN-SEG-22; D-003, D-004 | Definir el estado simulado "bloqueado por novedad académica" en el contrato con Virtualización. |
 | D-034 | 2026-11-27 | Decidida | Un registro enviado a revisión solo puede retirarlo su autor con asignación vigente o el responsable académico, solo mientras está en estado "pendiente" y con motivo obligatorio; el registro vuelve a borrador. | Q-25; RN-APR-14 | — |
-| D-035 | 2026-11-27 | Decidida | El diseñador instruccional solo consulta el paquete académico de los proyectos que tiene asignados; la lectura transversal de borradores y avance (D-002) es exclusiva de la capacidad de Recepción CREA. | Q-26; RN-EQU-11; D-002 | — |
-| D-036 | 2026-11-27 | Decidida | Zona horaria institucional America/Bogota y recordatorios de vencimiento por defecto a 7 y 1 días; ambos configurables. | Q-27 | — |
+| D-035 | 2026-11-27 | Decidida | El diseñador instruccional solo consulta el paquete académico de los proyectos que tiene asignados; la lectura transversal de borradores y avance (D-002) es exclusiva de la capacidad de Recepción CREA. | Q-26; RN-EQU-11, RN-EQU-19, RN-SOL-14; D-002 | — |
+| D-036 | 2026-11-27 | Decidida | Zona horaria institucional America/Bogota y recordatorios de vencimiento por defecto a 7 y 1 días; ambos configurables. | Q-27; RN-EQU-21, RN-EQU-22, RN-EQU-25 | — |
 
 ## Preguntas abiertas del documento maestro
 
