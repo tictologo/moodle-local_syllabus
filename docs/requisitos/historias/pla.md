@@ -21,7 +21,7 @@ Alcance: planes de estudio de cada programa (D-022), sus estados y operaciones (
 | HU-PLA-15 | Archivar una asignatura en lugar de eliminarla | Responsable académico | Debe |
 | HU-PLA-16 | Evaluar el permiso efectivo en toda operación de planes y asignaturas | Responsable académico | Debe |
 
-Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administración de Empresas (unidad 101), plan de estudios ADM-P1 y ADM-P2; departamento de Ciencias Básicas (unidad 104) con Matemáticas básicas 10401 y Estadística 10402; asignatura propia Gestión de proyectos 10106 (3 créditos, 48 h de acompañamiento docente + 96 h de trabajo independiente).
+Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administración de Empresas (unidad 101), plan de estudios ADM-P1 y ADM-P2; departamento de Ciencias Básicas (unidad 104) con Matemáticas básicas 10401 y Estadística 10402; asignatura propia Gestión de proyectos 10106 (3 créditos, 48 h de acompañamiento directo + 96 h de trabajo independiente).
 
 ---
 
@@ -172,7 +172,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 
 **Precondiciones:** unidad propietaria activa (programa o departamento) con código de tres dígitos; catálogo de tipo de curso cargado.
 
-**Flujo principal:** 1. El responsable registra nombre, Código SUI (obligatorio), créditos, horas de acompañamiento docente, horas de trabajo independiente y tipo de curso. 2. El servidor asigna el siguiente consecutivo de dos dígitos de la unidad (p. ej., 10106) de forma atómica. 3. La asignatura queda en borrador, sin nivel ni carácter (que pertenecen a la participación). 4. La confirmación de la identidad sigue la validación de HU-PLA-06.
+**Flujo principal:** 1. El responsable registra nombre, Código SUI (obligatorio), créditos, horas de acompañamiento directo, horas de trabajo independiente y tipo de curso. 2. El servidor asigna el siguiente consecutivo de dos dígitos de la unidad (p. ej., 10106) de forma atómica. 3. La asignatura queda en borrador, sin nivel ni carácter (que pertenecen a la participación). 4. La confirmación de la identidad sigue la validación de HU-PLA-06.
 
 **Excepciones:** E1 sin tipo de curso: se rechaza (D-019). E2 la unidad agotó el consecutivo 99: la creación se bloquea con aviso de que el gestor curricular debe asignar un nuevo código de unidad (D-018; ver QN-PLA-8). E3 se pretende «una variante» con otro creditaje: no existe esa opción; se crea otra asignatura (D-011).
 
@@ -198,11 +198,11 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 | Campo | Valor |
 | --- | --- |
 | Actor | Responsable académico |
-| Historia | Como responsable académico, quiero que Syllabus compare créditos × 48 con la suma de horas de acompañamiento docente y de trabajo independiente, para no aprobar ninguna asignatura ni plan con una dedicación inconsistente. |
+| Historia | Como responsable académico, quiero que Syllabus compare créditos × 48 con la suma de horas de acompañamiento directo y de trabajo independiente, para no aprobar ninguna asignatura ni plan con una dedicación inconsistente. |
 | Prioridad | Debe |
 | Tipo | Técnica |
-| RN | RN-PLA-26 (absorbe RN-PLA-08) |
-| Decisiones | D-021, D-011 |
+| RN | RN-PLA-26 (absorbe RN-PLA-08), RN-PLA-31 |
+| Decisiones | D-021, D-011, D-058 |
 | Depende de | HU-PLA-05 |
 
 **Precondiciones:** asignatura con créditos y ambas horas registradas.
@@ -218,6 +218,10 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-06.3** · Dada una asignatura de 3 créditos con 48 + 80 horas, cuando se guarda, entonces queda en borrador con la inconsistencia visible; y cuando se intenta confirmarla, entonces el servidor bloquea la confirmación.
 - **CA-PLA-06.4** · (negativo) Dado el formulario y el servicio de asignatura, cuando se busca un campo o parámetro para exceptuar la regla, entonces no existe; enviar un parámetro desconocido de excepción no altera la validación.
 - **CA-PLA-06.5** · (revisión explícita) Dada la carta descriptiva de la asignatura, cuando se revisa su apartado de identificación, entonces créditos y horas se muestran en solo lectura desde la identidad (RN-CAR-55) y la carta no puede modificarlos.
+- **CA-PLA-06.6** · (D-058) Dada una asignatura virtual de 3 créditos con 48 + 96 horas *(ficticio)*, cuando se guarda con 20 horas sincrónicas y 28 asincrónicas, entonces pasa (20 + 28 = 48); con 20 + 20 queda en borrador con la inconsistencia visible y el servidor bloquea la confirmación y la aprobación del plan que la contiene.
+- **CA-PLA-06.7** · (D-058) Dada una asignatura presencial, cuando se guarda, entonces no se piden ni se admiten horas sincrónicas y asincrónicas; cuando se cambia su modalidad a virtual, entonces el desglose pasa a ser obligatorio para confirmarla (modalidad de la asignatura: Q-58).
+- **CA-PLA-06.8** · (D-058) Dada una asignatura virtual, cuando se calcula créditos × 48 y la proporción de referencia del programa (D-044 a), entonces se usa el total de acompañamiento directo; el desglose en sincrónicas y asincrónicas no cambia ninguno de los dos cálculos.
+- **CA-PLA-06.9** · (revisión explícita) Dado el formulario de la asignatura y su ayuda, cuando se revisa, entonces el acompañamiento directo se describe como tiempo del profesor con los estudiantes ligado a su dedicación contractual al curso, y no existe ningún campo, validación ni cálculo de contrato, pago ni carga docente en Syllabus.
 
 **Pruebas:** PHPUnit `dedication_validator_test` (proveedor de datos con los casos de CA-05 de contratos) · Behat `@local_syllabus @pla`
 
@@ -553,7 +557,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 
 **QN-PLA-6 · Contribución a RAP de una asignatura común (vacío V-04).** Propuesta: la relación objetivo → RAP receptor la registra y confirma el responsable académico del plan receptor sobre la revisión adoptada. Al adoptar una nueva revisión, nada cambia solo: las relaciones con objetivos que siguen iguales se proponen precargadas para confirmar, las de objetivos modificados o eliminados quedan marcadas para revisión, y la adopción no se completa hasta confirmarlas (análogo a D-013). Impacto: RN-PLA-22, RN-PLA-23, RN-CAR-14, HU-PLA-11, HU-PLA-12. Cierre: decisión que cierre V-04.
 
-**QN-PLA-7 · Incorporación masiva (vacío V-10) y su alcance en el MVP.** Pregunta: D-039 excluye importar planes existentes; ¿la incorporación masiva de RN-PLA-13 entra en el MVP? Propuesta: fuera del MVP (prioridad Posterior); cuando entre: plantilla CSV UTF-8 con columnas código (vacío para asignatura nueva propia), nombre, código institucional, créditos, horas de acompañamiento docente, horas de trabajo independiente, tipo de curso, nivel, carácter; las asignaturas comunes solo por código existente; vista previa sin escritura; confirmación todo o nada; reversión del lote completo mientras el plan esté en borrador. Impacto: RN-PLA-13, HU-PLA-13. Cierre: decisión de alcance y formato.
+**QN-PLA-7 · Incorporación masiva (vacío V-10) y su alcance en el MVP.** Pregunta: D-039 excluye importar planes existentes; ¿la incorporación masiva de RN-PLA-13 entra en el MVP? Propuesta: fuera del MVP (prioridad Posterior); cuando entre: plantilla CSV UTF-8 con columnas código (vacío para asignatura nueva propia), nombre, código institucional, créditos, horas de acompañamiento directo, horas de trabajo independiente, tipo de curso, nivel, carácter; las asignaturas comunes solo por código existente; vista previa sin escritura; confirmación todo o nada; reversión del lote completo mientras el plan esté en borrador. Impacto: RN-PLA-13, HU-PLA-13. Cierre: decisión de alcance y formato.
 
 **QN-PLA-8 · Agotamiento del consecutivo de unidad.** Pregunta: cuando una unidad llega al consecutivo 99, ¿quién crea el nuevo código de unidad (D-018) y la creación de asignaturas se bloquea mientras tanto? Propuesta: el gestor curricular registra el nuevo código (formato pendiente en D-018); hasta entonces se bloquea la creación con aviso. Impacto: RN-PLA-19, HU-PLA-05. Cierre: ampliación de D-018.
 
@@ -569,7 +573,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 
 ## Alertas normativas
 
-> ALERTA NORMATIVA: **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019 (crédito académico).** D-021 fija 48 horas por crédito sin excepción y sin proporción 2:1 (HU-PLA-06). El artículo exacto y si la norma exige que la institución declare la proporción entre acompañamiento docente y trabajo independiente por nivel o modalidad (p. ej., posgrado) están **por verificar**. Decisión requerida: confirmar, tras verificar el texto vigente, que la validación sin proporción es suficiente o si Syllabus debe registrar la proporción institucional declarada.
+> ALERTA NORMATIVA: **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019 (crédito académico).** D-021 fija 48 horas por crédito sin excepción y sin proporción 2:1 (HU-PLA-06). El artículo exacto y si la norma exige que la institución declare la proporción entre acompañamiento directo y trabajo independiente por nivel o modalidad (p. ej., posgrado) están **por verificar**. Decisión requerida: confirmar, tras verificar el texto vigente, que la validación sin proporción es suficiente o si Syllabus debe registrar la proporción institucional declarada.
 
 > ALERTA NORMATIVA: **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019 (registro calificado y sus modificaciones).** Un cambio del plan de estudios (créditos totales, asignaturas) podría requerir aviso o aprobación ante el MEN según el tipo de modificación; **por verificar**. Syllabus solo conserva el PDF del acta o acto (*D-016 ampliada por Q-32*) y la verificación del gestor curricular (HU-PLA-04), sin validar contra el registro calificado. Decisión requerida: si el plan debe registrar también la referencia de la resolución de registro calificado y su total de créditos, y si la verificación institucional debe comparar ese total.
 
@@ -604,6 +608,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 | RN-PLA-23 | vigente | HU-PLA-12 | CA-PLA-12.1 a CA-PLA-12.7 |
 | RN-PLA-24 | vigente | HU-PLA-11, HU-PLA-14 | CA-PLA-11.2 |
 | RN-PLA-25 | ajustada por D-011 | HU-PLA-10 | CA-PLA-10.1 a CA-PLA-10.5 |
-| RN-PLA-26 | ajustada por D-021 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
+| RN-PLA-26 | ajustada por D-021, D-058 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
 | RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-14.8 |
+| RN-PLA-31 | nueva por D-058 | HU-PLA-06 | CA-PLA-06.6 a CA-PLA-06.9 |

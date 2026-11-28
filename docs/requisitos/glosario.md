@@ -42,6 +42,9 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Asignatura | Identidad estable con unidad propietaria, código y dedicación autorizada. | asignatura propietaria |
 | Código de asignatura | Código numérico de cinco dígitos (código de unidad más consecutivo de dos dígitos, p. ej. 10106) que identifica la asignatura en Syllabus y en el proceso de virtualización (D-010, RN-PLA-19). | código Syllabus |
 | Código SUI | Código de la asignatura en el Sistema Universitario de Información (SUI) institucional (p. ej. PSM 033). Obligatorio al crear la asignatura; no sustituye al código de asignatura y permitirá integrar con el sistema académico en versiones posteriores (D-056). | código institucional, código del sistema académico |
+| Acompañamiento directo | Horas de la asignatura de las que dispone el profesor para trabajar con los estudiantes; se relacionan con su vínculo contractual y con el tiempo de su contrato dedicado al curso. Junto con el trabajo independiente suman créditos × 48 (D-021, D-058). | horas de acompañamiento docente |
+| Trabajo independiente | Horas de trabajo del estudiante sin el profesor; con el acompañamiento directo suman créditos × 48 (D-021). | — |
+| Horas sincrónicas y asincrónicas | Desglose del acompañamiento directo en asignaturas de modalidad virtual: horas con profesor y estudiantes al mismo tiempo y horas mediadas en tiempos distintos (D-058). | — |
 | Asignatura común | Asignatura de un departamento incorporada por referencia en planes de programas. | asignatura compartida, área común |
 | Participación | Vínculo asignatura ↔ plan con nivel, carácter, revisión adoptada y contribuciones RAP. | participación en plan |
 | RAI | Resultado de aprendizaje institucional, de catálogo autorizado. | — |

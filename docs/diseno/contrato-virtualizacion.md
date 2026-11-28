@@ -140,7 +140,7 @@ Syllabus **no implementa ni almacena** lo siguiente; se documenta para que el pa
 
 - Cada objetivo esencial genera una ruta de aprendizaje independiente = un módulo o sección del curso Moodle; los transversales no generan módulos y se desarrollan a lo largo de las rutas. Una actividad o evidencia puede contribuir a ambos tipos.
 - Tipología de ruta a partir del nivel cognitivo del objetivo esencial: recordar o conocer y comprender → fundamentación; aplicar y analizar → inmersiva; evaluar y crear → activa.
-- Dedicación: Syllabus entrega la del curso (créditos, horas de acompañamiento docente, trabajo independiente y total); Virtualización la reparte, con 48 horas por ruta en el escenario estándar, sin bolsas para los transversales.
+- Dedicación: Syllabus entrega la del curso (créditos, horas de acompañamiento directo, trabajo independiente y total); Virtualización la reparte, con 48 horas por ruta en el escenario estándar, sin bolsas para los transversales.
 - Evaluación: 80 % de la calificación final por los objetivos esenciales y 20 % por los transversales, repartido por igual dentro de cada categoría. **Pendiente (Q-55):** tratamiento de cursos sin objetivos transversales.
 
 ## 8. Versionado y cambios
