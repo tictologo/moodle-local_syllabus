@@ -1,5 +1,5 @@
 /*
- * Syllabus · estilos de la guía de diseño (v0.1, borrador).
+ * Syllabus · estilos de la guía de diseño (v0.2, borrador).
  *
  * Dos bloques:
  *  1. CAMPUS (.cv-*): emula el header y el fondo del tema del campus SOLO para maquetas.
@@ -7,41 +7,39 @@
  *  2. SYLLABUS (.sy-*): lo único que el plugin agregaría en su styles.css.
  *     Todo lo demás se resuelve con clases de Bootstrap y plantillas core de Moodle.
  *
- * Colores muestreados de las capturas del campus (nov 2026). SUPUESTO: no hay manual
- * de marca a la mano; los valores se confirman con CREA/Comunicaciones.
+ * Paleta de cuatro colores tomada del header del campus:
+ *   blanco · grafito (con su escala de grises) · teal (con petróleo y agua) · naranja (solo indicador).
+ * Valores muestreados de capturas (nov 2026). SUPUESTO S1: se confirman con el manual de marca.
  */
 
 :root {
-  /* Marca (muestreados) */
-  --sy-teal: #007898;          /* "Campus" del logo; marca y enlaces de navegación */
-  --sy-petroleo: #004458;      /* saludo y títulos de página */
-  --sy-naranja: #F39200;       /* "virtual" del logo; subrayado activo. Nunca texto (2.35:1) */
-  --sy-naranja-tab: #E47C20;   /* borde superior de la pestaña activa del curso */
-  --sy-azul-accion: #5470B0;   /* botón primario "Agregar recurso" (SUPUESTO: $primary del tema) */
-  --sy-noche: #143444;         /* banda oscura de la ficha del curso */
-  --sy-amarillo: #FCDC78;      /* badge de tipo sobre banda oscura */
-
-  /* Neutros (fondo cálido del tema) */
-  --sy-fondo: #F8F8F6;
+  /* 1 · Blanco */
   --sy-superficie: #FFFFFF;
-  --sy-borde: #E6E5E0;
-  --sy-borde-suave: #EFEEEA;
-  --sy-texto: #333333;
-  --sy-texto-2: #6B6B66;
+  --sy-fondo: #F8F8F6;          /* fondo cálido del tema */
 
-  /* Familias de tinte: fondo / tinta (texto e icono, AA >= 4.5:1 sobre su fondo) */
-  --sy-ocre-bg: #FCF0C8;    --sy-ocre: #8A5A00;
-  --sy-lavanda-bg: #EEEEF8; --sy-lavanda: #4F4F9A;
-  --sy-agua-bg: #E7F3F3;    --sy-agua: #1F6F73;
-  --sy-coral-bg: #FBE7E2;   --sy-coral: #A8402B;  --sy-coral-vivo: #D85840;
-  --sy-verde-bg: #E3F1EC;   --sy-verde: #1D6B5C;
-  --sy-gris-bg: #EFEFEC;    --sy-gris: #5C5C58;
+  /* 2 · Grafito: texto, iconos y estructura */
+  --sy-texto: #333333;          /* texto principal, iconos del header */
+  --sy-texto-2: #6B6B66;        /* descripciones, metadatos, iconos de silueta (5,4:1) */
+  --sy-texto-3: #9A9993;        /* iconos inactivos, marcadores vacíos */
+  --sy-borde: #E3E2DD;
+  --sy-borde-suave: #EEEDE9;
+  --sy-gris-bg: #F3F3F0;        /* rellenos neutros: cabeceras de tabla, casillas de icono */
+
+  /* 3 · Teal: el único acento de interacción */
+  --sy-teal: #007898;           /* "Campus" del logo: enlaces, botón primario, foco, completado */
+  --sy-teal-hover: #00687F;
+  --sy-petroleo: #004458;       /* sombra del teal: títulos de página */
+  --sy-agua: #E7F3F3;           /* tinte del teal: selección, hover, en curso */
+
+  /* 4 · Naranja: solo indicador (activo, requiere atención). Nunca texto ni relleno grande */
+  --sy-naranja: #F39200;        /* subrayado activo, como en el header */
+  --sy-naranja-icono: #C77700;  /* misma tinta para iconos de estado (3,5:1, WCAG 1.4.11) */
 
   /* Forma */
-  --sy-radio: .5rem;        /* tarjetas, ficha, modales */
-  --sy-radio-sm: .375rem;   /* botones, campos */
-  --sy-radio-xs: .25rem;    /* badges */
-  --sy-sombra: 0 1px 3px rgba(20, 52, 68, .06), 0 1px 2px rgba(20, 52, 68, .04);
+  --sy-radio: .5rem;
+  --sy-radio-sm: .375rem;
+  --sy-radio-xs: .25rem;
+  --sy-sombra: 0 1px 2px rgba(51, 51, 51, .05);
 
   --sy-fuente: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   color-scheme: light;
@@ -57,16 +55,16 @@
   --bs-body-font-family: var(--sy-fuente);
   --bs-link-color: var(--sy-teal); --bs-link-color-rgb: 0, 120, 152;
   --bs-link-hover-color: var(--sy-petroleo); --bs-link-hover-color-rgb: 0, 68, 88;
-  --bs-primary: var(--sy-azul-accion); --bs-primary-rgb: 84, 112, 176;
+  --bs-primary: var(--sy-teal); --bs-primary-rgb: 0, 120, 152;
 }
 .cv-app a { text-decoration: none; }
 .cv-app a:hover { text-decoration: underline; }
-.cv-app .btn-primary { --bs-btn-bg: var(--sy-azul-accion); --bs-btn-border-color: var(--sy-azul-accion); --bs-btn-hover-bg: #47609A; --bs-btn-hover-border-color: #47609A; --bs-btn-active-bg: #3E5588; --bs-btn-active-border-color: #3E5588; --bs-btn-disabled-bg: var(--sy-azul-accion); --bs-btn-disabled-border-color: var(--sy-azul-accion); --bs-btn-focus-shadow-rgb: 84, 112, 176; }
-.cv-app .btn-outline-primary { --bs-btn-color: var(--sy-azul-accion); --bs-btn-border-color: var(--sy-azul-accion); --bs-btn-hover-bg: var(--sy-azul-accion); --bs-btn-hover-border-color: var(--sy-azul-accion); --bs-btn-active-bg: var(--sy-azul-accion); --bs-btn-disabled-color: var(--sy-azul-accion); --bs-btn-disabled-border-color: var(--sy-azul-accion); }
+.cv-app .btn-primary { --bs-btn-bg: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal-hover); --bs-btn-hover-border-color: var(--sy-teal-hover); --bs-btn-active-bg: var(--sy-petroleo); --bs-btn-active-border-color: var(--sy-petroleo); --bs-btn-disabled-bg: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); --bs-btn-focus-shadow-rgb: 0, 120, 152; }
+.cv-app .btn-outline-primary { --bs-btn-color: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal); --bs-btn-hover-border-color: var(--sy-teal); --bs-btn-active-bg: var(--sy-teal); --bs-btn-disabled-color: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); }
 .cv-app .btn-secondary { --bs-btn-color: var(--sy-texto); --bs-btn-bg: #E9EAEC; --bs-btn-border-color: #DADCE0; --bs-btn-hover-color: var(--sy-texto); --bs-btn-hover-bg: #DEE0E3; --bs-btn-hover-border-color: #CDD0D4; --bs-btn-active-color: var(--sy-texto); --bs-btn-active-bg: #D3D6DA; }
 .cv-app .btn:hover { text-decoration: none; }
-.cv-app .pagination { --bs-pagination-color: var(--sy-teal); --bs-pagination-active-bg: var(--sy-azul-accion); --bs-pagination-active-border-color: var(--sy-azul-accion); }
-.cv-app .form-check-input:checked { background-color: var(--sy-azul-accion); border-color: var(--sy-azul-accion); }
+.cv-app .pagination { --bs-pagination-color: var(--sy-teal); --bs-pagination-active-bg: var(--sy-teal); --bs-pagination-active-border-color: var(--sy-teal); }
+.cv-app .form-check-input:checked { background-color: var(--sy-teal); border-color: var(--sy-teal); }
 .cv-app .form-control:focus, .cv-app .form-select:focus, .cv-app .form-check-input:focus { border-color: #8FB8C6; box-shadow: 0 0 0 .25rem rgba(0, 120, 152, .2); }
 
 .cv-header {
@@ -93,7 +91,7 @@
 .cv-tools > * { display: flex; align-items: center; height: 100%; padding: 0 .9rem; color: var(--sy-texto); font-size: 1.25rem; text-decoration: none; }
 .cv-tools .cv-sep { border-left: 1px solid var(--sy-borde); height: 60%; padding: 0; margin: 0 .2rem; }
 .cv-avatar { gap: .6rem; }
-.cv-avatar span.ini { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sy-agua-bg); color: var(--sy-agua); font-size: .95rem; font-weight: 600; }
+.cv-avatar span.ini { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sy-gris-bg); color: var(--sy-texto-2); font-size: .95rem; font-weight: 600; }
 .cv-avatar .fa-chevron-down { font-size: .65rem; }
 .cv-edicion { gap: .6rem; font-size: 1.125rem !important; }
 .cv-edicion .form-switch { margin: 0; padding-left: 2.5em; min-height: 0; }
@@ -115,107 +113,116 @@
 
 /* ================= 2. SYLLABUS (styles.css del plugin) ================= */
 
+/* Iconos: siempre de silueta (Font Awesome regular) y en gris; el color solo marca estado o actividad */
+.sy-ico { color: var(--sy-texto-2); }
+
 /* Encabezado de página */
 .sy-titulo { color: var(--sy-petroleo); font-weight: 600; font-size: 1.875rem; letter-spacing: -.01em; text-wrap: balance; margin: 0; }
 .sy-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
 .sy-meta { font-size: .8125rem; color: var(--sy-texto-2); }
-.sy-meta i { margin-right: .25rem; }
+.sy-meta i { margin-right: .3rem; }
 
-/* Superficie: tarjeta blanca sin borde fuerte */
+/* Superficie: tarjeta blanca, borde fino, sin color */
 .sy-card { background: var(--sy-superficie); border: 1px solid var(--sy-borde-suave); border-radius: var(--sy-radio); box-shadow: var(--sy-sombra); }
 
-/* Ficha de entidad (banda oscura del curso, sin imagen) */
-.sy-ficha { background: var(--sy-noche); color: #fff; border-radius: var(--sy-radio); padding: 1.75rem 2rem; }
-.sy-ficha h2 { color: #fff; font-size: 1.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; margin: 0; }
-.sy-ficha .sy-ficha-meta { color: #C9D6DC; font-size: .9375rem; }
-.sy-tipo { display: inline-block; background: var(--sy-amarillo); color: var(--sy-noche); font-weight: 700; font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; padding: .3rem .65rem; border-radius: var(--sy-radio-xs); }
-.sy-ficha .sy-tipo-alt { display: inline-block; background: rgba(255, 255, 255, .08); color: #fff; font-weight: 600; font-size: .875rem; padding: .3rem .65rem; border-radius: var(--sy-radio-xs); }
+/* Ficha de entidad: blanca, sobria; el código y el estado hacen el trabajo */
+.sy-ficha { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.5rem 1.75rem; }
+.sy-ficha-cuerpo { flex: 1 1 22rem; min-width: 0; }
+.sy-ficha h2 { font-size: 1.5rem; font-weight: 600; color: var(--sy-texto); margin: .25rem 0 .5rem; }
+.sy-ficha-datos { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; color: var(--sy-texto-2); font-size: .9375rem; }
+.sy-ficha-datos i { color: var(--sy-texto-3); margin-right: .35rem; }
+.sy-etiqueta { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); border: 1px solid var(--sy-borde); border-radius: var(--sy-radio-xs); padding: .15rem .5rem; }
 
-/* Pestañas con icono (patrón de pestañas del curso) */
-.sy-tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--sy-borde); margin: 0; padding: 0; list-style: none; }
-.sy-tabs a { display: flex; align-items: center; gap: .55rem; padding: .8rem 1.1rem; color: var(--sy-texto); text-decoration: none; font-size: 1.0625rem; border: 1px solid transparent; border-top-width: 3px; border-radius: var(--sy-radio-sm) var(--sy-radio-sm) 0 0; margin-bottom: -1px; }
-.sy-tabs a:hover { background: var(--sy-superficie); }
-.sy-tabs a.active { background: var(--sy-superficie); border-color: var(--sy-borde) var(--sy-borde) var(--sy-superficie); border-top-color: var(--sy-naranja-tab); font-weight: 600; }
-.sy-tabs a.disabled { color: var(--sy-texto-2); opacity: .7; pointer-events: none; }
-.sy-tabs i { font-size: 1.15rem; }
+/* Pestañas: mismo lenguaje que el header (texto grafito, subrayado naranja en la activa) */
+.sy-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; border-bottom: 1px solid var(--sy-borde); margin: 0; padding: 0; list-style: none; }
+.sy-tabs a { display: flex; align-items: center; gap: .5rem; padding: .85rem 0 .7rem; color: var(--sy-texto); font-size: 1.0625rem; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.sy-tabs a i { color: var(--sy-texto-2); }
+.sy-tabs a:hover { text-decoration: none; color: var(--sy-teal); }
+.sy-tabs a:hover i { color: var(--sy-teal); }
+.sy-tabs a.active { border-bottom-color: var(--sy-naranja); font-weight: 600; }
+.sy-tabs a.disabled { color: var(--sy-texto-3); pointer-events: none; }
+.sy-tabs a.disabled i { color: var(--sy-texto-3); }
 
-/* Tintes reutilizables: icono en círculo (acceso) y en franja (recurso) */
-.sy-t-ocre { --t-bg: var(--sy-ocre-bg); --t-fg: var(--sy-ocre); }
-.sy-t-lavanda { --t-bg: var(--sy-lavanda-bg); --t-fg: var(--sy-lavanda); }
-.sy-t-agua { --t-bg: var(--sy-agua-bg); --t-fg: var(--sy-agua); }
-.sy-t-coral { --t-bg: var(--sy-coral-bg); --t-fg: var(--sy-coral); }
-.sy-t-verde { --t-bg: var(--sy-verde-bg); --t-fg: var(--sy-verde); }
-.sy-t-gris { --t-bg: var(--sy-gris-bg); --t-fg: var(--sy-gris); }
+/* Casilla de icono: silueta gris en un contorno fino. Sin relleno de color */
+.sy-icono { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--sy-borde); color: var(--sy-texto-2); font-size: 1.25rem; background: var(--sy-superficie); }
+.sy-icono.lg { width: 4rem; height: 4rem; font-size: 1.6rem; }
+.sy-icono.sm { width: 2.25rem; height: 2.25rem; font-size: .95rem; }
+.sy-icono.cuadro { border-radius: var(--sy-radio-sm); background: var(--sy-gris-bg); border-color: transparent; }
 
-.sy-icono-circulo { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: var(--t-bg); color: var(--t-fg); font-size: 2rem; }
-.sy-icono-circulo.sm { width: 2.5rem; height: 2.5rem; font-size: 1rem; }
-
-.sy-acceso { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .75rem; padding: 2rem 1.5rem 1.5rem; height: 100%; }
-.sy-acceso h3 { font-size: 1.375rem; font-weight: 600; margin: .5rem 0 0; color: var(--sy-texto); }
+/* Tarjeta de acceso (inicio del plugin) */
+.sy-acceso { display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem; height: 100%; transition: border-color .15s; }
+.sy-acceso h3 { font-size: 1.25rem; font-weight: 600; margin: .5rem 0 0; color: var(--sy-texto); }
 .sy-acceso p { color: var(--sy-texto-2); margin: 0; }
-.sy-acceso .sy-acceso-cifra { font-size: .9375rem; color: var(--t-fg); font-weight: 600; }
-.sy-acceso a.stretched-link { margin-top: auto; padding-top: .75rem; color: var(--t-fg); font-weight: 600; text-decoration: none; }
+.sy-acceso .sy-cifra { font-size: .9375rem; color: var(--sy-texto); font-variant-numeric: tabular-nums; }
+.sy-acceso .sy-cifra b { font-weight: 600; }
+.sy-acceso a.stretched-link { margin-top: auto; padding-top: .5rem; font-weight: 600; }
+.sy-acceso:hover { border-color: var(--sy-teal); }
+.sy-acceso:hover .sy-icono { color: var(--sy-teal); border-color: var(--sy-teal); }
 
-.sy-recurso { display: flex; overflow: hidden; height: 100%; }
-.sy-recurso .sy-franja { flex: 0 0 4.5rem; display: grid; place-items: center; background: var(--t-bg); color: var(--t-fg); font-size: 1.6rem; }
-.sy-recurso .sy-cuerpo { padding: 1rem 1.25rem; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
-.sy-recurso h4 { font-size: 1.125rem; font-weight: 600; margin: 0; }
+/* Tarjeta de recurso (insumos, archivos) */
+.sy-recurso { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 1.25rem; height: 100%; }
+.sy-recurso .sy-cuerpo { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.sy-recurso h4 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
 .sy-recurso .sy-sub { color: var(--sy-texto-2); font-size: .9375rem; }
-.sy-recurso .sy-meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .35rem; }
+.sy-recurso .sy-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; }
 
-/* Estados de flujo: siempre icono + texto (no solo color) */
-.sy-estado { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: var(--sy-radio-xs); font-size: .8125rem; font-weight: 600; line-height: 1.2; white-space: nowrap; background: var(--t-bg); color: var(--t-fg); border: 1px solid transparent; }
-.sy-estado i { font-size: .8em; }
-.sy-estado.sy-borrador { --t-bg: var(--sy-gris-bg); --t-fg: var(--sy-gris); }
-.sy-estado.sy-pendiente { --t-bg: var(--sy-ocre-bg); --t-fg: var(--sy-ocre); }
-.sy-estado.sy-devuelta { --t-bg: var(--sy-coral-bg); --t-fg: var(--sy-coral); }
-.sy-estado.sy-vigente { --t-bg: var(--sy-verde-bg); --t-fg: var(--sy-verde); }
-.sy-estado.sy-enviada { --t-bg: var(--sy-lavanda-bg); --t-fg: var(--sy-lavanda); }
-.sy-estado.sy-aceptada { --t-bg: var(--sy-agua-bg); --t-fg: var(--sy-agua); }
-.sy-estado.sy-historica { --t-bg: transparent; --t-fg: var(--sy-texto-2); border-color: var(--sy-borde); }
-.sy-estado.sy-nodisponible { --t-bg: transparent; --t-fg: var(--sy-texto-2); border: 1px dashed #B9B8B2; font-weight: 500; }
+/* Estados de flujo: píldora blanca con contorno, icono de silueta y texto grafito.
+   Color solo en el icono: teal = avanzó o terminó · naranja = requiere atención · gris = neutro */
+.sy-estado { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .65rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.3; white-space: nowrap; color: var(--sy-texto); background: var(--sy-superficie); border: 1px solid var(--sy-borde); }
+.sy-estado i { color: var(--sy-texto-2); }
+.sy-estado.sy-avance i { color: var(--sy-teal); }
+.sy-estado.sy-atencion i { color: var(--sy-naranja-icono); }
+.sy-estado.sy-inactivo { color: var(--sy-texto-2); }
+.sy-estado.sy-inactivo i { color: var(--sy-texto-3); }
+.sy-estado.sy-externo { color: var(--sy-texto-2); border-style: dashed; }
 
 /* Código de versión curricular + revisión */
 .sy-version { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; }
-.sy-version small { font-weight: 500; color: var(--sy-texto-2); margin-left: .15rem; }
+.sy-version small { font-weight: 400; color: var(--sy-texto-2); margin-left: .15rem; }
 
-/* Línea de flujo (stepper) */
-.sy-flujo { display: flex; flex-wrap: wrap; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
-.sy-flujo li { flex: 1 1 8rem; position: relative; padding: 2.4rem .5rem 0; text-align: center; font-size: .9375rem; color: var(--sy-texto-2); }
-.sy-flujo li::before { content: ""; position: absolute; top: .95rem; left: 0; right: 0; height: 2px; background: var(--sy-borde); }
+/* Línea de flujo */
+.sy-flujo { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.sy-flujo li { flex: 1 1 8rem; position: relative; padding: 2.25rem .5rem 0; text-align: center; font-size: .9375rem; color: var(--sy-texto-2); }
+.sy-flujo li::before { content: ""; position: absolute; top: .875rem; left: 0; right: 0; height: 1px; background: var(--sy-borde); }
 .sy-flujo li:first-child::before { left: 50%; }
 .sy-flujo li:last-child::before { right: 50%; }
-.sy-flujo .sy-punto { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sy-superficie); border: 2px solid var(--sy-borde); color: var(--sy-texto-2); font-size: .8rem; z-index: 1; }
-.sy-flujo li.hecho .sy-punto { background: var(--sy-verde); border-color: var(--sy-verde); color: #fff; }
-.sy-flujo li.hecho::before { background: var(--sy-verde); }
+.sy-flujo .sy-punto { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sy-superficie); border: 1px solid var(--sy-borde); color: var(--sy-texto-3); font-size: .8rem; z-index: 1; }
+.sy-flujo li.hecho::before { background: var(--sy-teal); }
+.sy-flujo li.hecho .sy-punto { border-color: var(--sy-teal); color: var(--sy-teal); }
 .sy-flujo li.actual { color: var(--sy-texto); font-weight: 600; }
-.sy-flujo li.actual .sy-punto { border-color: var(--sy-ocre); color: var(--sy-ocre); background: var(--sy-ocre-bg); }
+.sy-flujo li.actual .sy-punto { border: 2px solid var(--sy-naranja); color: var(--sy-naranja-icono); }
 
-/* Rúbrica de suficiencia: Suficiente / Parcial / Insuficiente */
-.sy-nivel { display: inline-flex; gap: 2px; vertical-align: middle; }
-.sy-nivel span { width: .9rem; height: .5rem; border-radius: 1px; background: var(--sy-borde); }
-.sy-nivel.n3 span { background: var(--sy-verde); }
-.sy-nivel.n2 span:nth-child(-n+2) { background: var(--sy-ocre); }
-.sy-nivel.n1 span:first-child { background: var(--sy-coral-vivo); }
+/* Rúbrica de suficiencia: tres marcas, solo contorno y relleno teal */
+.sy-nivel { display: inline-flex; gap: 3px; vertical-align: middle; }
+.sy-nivel span { width: .55rem; height: .55rem; border-radius: 50%; border: 1px solid var(--sy-texto-3); }
+.sy-nivel.n3 span { background: var(--sy-teal); border-color: var(--sy-teal); }
+.sy-nivel.n2 span:nth-child(-n+2) { background: var(--sy-naranja-icono); border-color: var(--sy-naranja-icono); }
+.sy-nivel.n1 span:first-child { background: var(--sy-texto); border-color: var(--sy-texto); }
 
-/* Anuncio (lista con icono en círculo, como "Anuncios importantes") */
+/* Anuncio: lista con icono de silueta */
 .sy-anuncio { display: flex; gap: 1rem; padding: 1rem 0; }
 .sy-anuncio + .sy-anuncio { border-top: 1px solid var(--sy-borde-suave); }
-.sy-anuncio h4 { font-size: 1.125rem; font-weight: 600; margin: 0 0 .25rem; }
-.sy-anuncio p { margin: 0; }
-.sy-subrayado { display: inline-block; padding-bottom: .5rem; background: linear-gradient(var(--sy-coral-vivo), var(--sy-coral-vivo)) left bottom / 3.25rem 3px no-repeat; }
+.sy-anuncio h4 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 .25rem; }
+.sy-anuncio p { margin: 0; color: var(--sy-texto-2); }
+.sy-subrayado { display: inline-block; padding-bottom: .5rem; background: linear-gradient(var(--sy-naranja), var(--sy-naranja)) left bottom / 2.5rem 3px no-repeat; }
+
+/* Aviso sobrio (para mensajes informativos del plugin; los de error usan core/notification) */
+.sy-aviso { display: flex; gap: .75rem; align-items: flex-start; padding: .85rem 1rem; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio-sm); background: var(--sy-superficie); }
+.sy-aviso i { margin-top: .2rem; color: var(--sy-texto-2); }
+.sy-aviso.sy-avance i { color: var(--sy-teal); }
+.sy-aviso.sy-atencion i { color: var(--sy-naranja-icono); }
 
 /* Estado vacío */
 .sy-vacio { text-align: center; padding: 3rem 1.5rem; color: var(--sy-texto-2); }
-.sy-vacio .sy-icono-circulo { margin: 0 auto 1rem; }
+.sy-vacio .sy-icono { margin: 0 auto 1rem; }
 .sy-vacio h3 { color: var(--sy-texto); font-size: 1.25rem; font-weight: 600; }
 
 /* Tabla: hereda .table/.generaltable; solo ajusta cabecera */
-.sy-tabla thead th { font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--sy-texto-2); background: var(--sy-fondo); border-bottom-width: 1px; white-space: nowrap; }
-.sy-tabla td { vertical-align: middle; }
-.sy-tabla tbody tr:hover > * { background: #FBFBF9; }
+.sy-tabla thead th { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--sy-texto-2); background: var(--sy-superficie); border-bottom: 1px solid var(--sy-borde); white-space: nowrap; }
+.sy-tabla td { vertical-align: middle; border-color: var(--sy-borde-suave); }
+.sy-tabla tbody tr:hover > * { background: var(--sy-fondo); }
 
 /* Foco visible coherente */
-.cv-app a:focus-visible, .cv-app button:focus-visible { outline: 3px solid rgba(0, 120, 152, .45); outline-offset: 2px; }
+.cv-app a:focus-visible, .cv-app button:focus-visible { outline: 2px solid var(--sy-teal); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .cv-app * { transition: none !important; } }
