@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Gestión de la unidad</title>
+<!--
+  MAQUETA · Bloque 2: Gestión de la unidad (HU-PRO-01 a 11, 14, 16)
+  Los formularios son moodleform en el plugin: aquí se aproximan solo para validar campos, orden y reglas.
+  Datos FICTICIOS salvo las cinco sedes. Guía de diseño v0.4. Sin data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .sy-cab { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: 0 max(1rem, 4vw); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; min-height: 3rem; }
+  .sy-cab .ctx { font-weight: 600; margin-right: auto; padding: .6rem 0; }
+  .sy-cab a.it { display: flex; align-items: center; gap: .45rem; padding: .7rem 0; color: var(--sy-texto); }
+  .sy-cab a.it i { color: var(--sy-texto-2); }
+  .lectura { max-width: 960px; }
+  .fila { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem 1.5rem; padding: .75rem 0; align-items: start; }
+  .fila + .fila { border-top: 1px solid var(--sy-borde-suave); }
+  .fila > label, .fila > .lbl { font-weight: 500; padding-top: .4rem; }
+  .fila .ayuda { font-size: .8125rem; color: var(--sy-texto-2); margin-top: .25rem; }
+  .req { color: #B3261E; font-size: .6rem; vertical-align: super; margin-left: .2rem; }
+  .err { color: #B3261E; font-size: .875rem; margin-top: .25rem; }
+  @media (max-width: 767.98px) { .fila { grid-template-columns: 1fr; } .fila > label, .fila > .lbl { padding-top: 0; } }
+  .sy-etiqueta.sy-mod { background: var(--sy-agua); border-color: transparent; color: var(--sy-petroleo); }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .dato { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem 1rem; padding: .6rem 0; border-top: 1px solid var(--sy-borde-suave); }
+  .dato:first-child { border-top: 0; }
+  .dato dt { font-weight: 400; color: var(--sy-texto-2); }
+  .dato dd { margin: 0; }
+  @media (max-width: 575.98px) { .dato { grid-template-columns: 1fr; } }
+  .tabla-wrap { overflow-x: auto; }
+  .menu-pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 15rem; background: #fff; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: .35rem; margin-top: .25rem; }
+  .menu-pop a { display: flex; gap: .6rem; padding: .5rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); }
+  .menu-pop a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .menu-pop[hidden] { display: none !important; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 36rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height: 90vh; overflow: auto; }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .rap { border-top: 1px solid var(--sy-borde-suave); padding: .85rem 0; display: grid; grid-template-columns: 4.5rem 1fr auto; gap: .25rem 1rem; align-items: start; }
+  .rap:first-of-type { border-top: 0; }
+  .rap .cod { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sy-texto-2); }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#unidad-101" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch"><ul class="cv-nav">
+      <li><a href="#">Área personal</a></li><li><a href="#unidad-101" class="active">Syllabus</a></li><li><a href="#">Calendario</a></li></ul></nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
+      <span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a>
+      <a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" id="ini" aria-hidden="true">GC</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta · bloque 2</b>
+    <label class="d-flex align-items-center gap-2">Entrar como
+      <select id="rol" class="form-select form-select-sm w-auto">
+        <option value="gestor">Gestor curricular</option>
+        <option value="resp">Responsable académico de 101</option>
+      </select></label>
+    <a href="#nuevo-programa" data-r="nuevo-programa">Nuevo programa</a>
+    <a href="#nuevo-departamento" data-r="nuevo-departamento">Nuevo departamento</a>
+    <a href="#nuevo-continua" data-r="nuevo-continua">Nueva educación continua</a>
+    <a href="#unidad-101" data-r="unidad-101">Unidad 101</a>
+    <a href="#unidad-106" data-r="unidad-106">Unidad 106 (sin dependencias)</a>
+    <a href="#catalogos" data-r="catalogos">Catálogos</a>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios; las cinco sedes son las reales</span>
+  </div>
+
+  <div id="cab" class="sy-cab"></div>
+  <main id="sy-contenido" class="cv-page"></main>
+</div>
+
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header><div class="cuerpo" id="m-cuerpo"></div>
+    <footer><button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button></footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var gestor = function () { return $('#rol').value === 'gestor'; };
+
+  var SEDES = ['Medellín', 'Manizales', 'Apartadó', 'Montería', 'Bogotá'];
+  var MODS = ['Presencial', 'A distancia', 'Virtual', 'Dual', 'Híbrida'];
+  var TIPOS = { 'Técnica profesional': 'Pregrado', 'Tecnológica': 'Pregrado', 'Profesional universitaria': 'Pregrado', 'Especialización': 'Posgrado', 'Maestría': 'Posgrado', 'Doctorado': 'Posgrado' };
+  var FACULTADES = ['Facultad de Ciencias Administrativas (ficticia)', 'Facultad de Ciencias Básicas e Ingeniería (ficticia)', 'Facultad de Educación (ficticia)'];
+  var CATS = ['Diplomado', 'Curso corto', 'Seminario', 'Taller'];
+  var estado = { 101: { arch: false }, 106: { arch: false } };
+
+  function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3200); }
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) { $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton; $('#m-ok').disabled = false; accion = fn; $('#modal').hidden = false; $('#m-ok').focus(); }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; if (f && f() === false) { return; } cierra(); });
+
+  function opts(arr, sel) { return arr.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function campo(id, etq, ctl, o) {
+    o = o || {};
+    return '<div class="fila"><label for="' + id + '">' + etq + (o.req ? '<i class="fa-solid fa-asterisk req" aria-label="obligatorio"></i>' : '') + '</label><div>' + ctl + (o.ayuda ? '<div class="ayuda">' + o.ayuda + '</div>' : '') + '<div class="err" id="e-' + id + '" hidden></div></div></div>';
+  }
+  function txt(id, v, ph) { return '<input id="' + id + '" class="form-control" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function checks(name, arr, sel) { return arr.map(function (o, i) { return '<div class="form-check form-check-inline"><input class="form-check-input ' + name + '" type="checkbox" id="' + name + i + '" value="' + esc(o) + '"' + (sel && sel.indexOf(o) >= 0 ? ' checked' : '') + '><label class="form-check-label" for="' + name + i + '">' + esc(o) + '</label></div>'; }).join(''); }
+  function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
+
+  function cabecera(ctx) {
+    $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span>' + (gestor() ? '<a class="it" href="#catalogos"><i class="fa-regular fa-clipboard"></i>Catálogos institucionales</a>' : '') + '<a class="it" href="#" id="c-eq"><i class="fa-regular fa-address-book"></i>Equipo académico</a>';
+    $('#c-eq').addEventListener('click', function (e) { e.preventDefault(); toast('Se maqueta en el bloque 4 (Equipo académico).'); });
+  }
+  function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
+  function titulo(eyebrow, t, acciones) { return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="sy-eyebrow mb-1">' + eyebrow + '</div><h1 class="sy-titulo">' + t + '</h1></div>' + (acciones || '') + '</div>'; }
+  function barraGuardar(txtBoton) { return '<div class="d-flex flex-wrap gap-2 justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><a class="btn btn-outline-secondary" href="#unidad-101">Cancelar</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>' + txtBoton + '</button></div>'; }
+
+  /* ---------- formularios de creación ---------- */
+  function formPrograma(edit) {
+    var v = edit ? { nom: 'Administración de Empresas', snies: '90101', fac: FACULTADES[0], tipo: 'Profesional universitaria', mods: ['Presencial', 'Virtual'], sede: 'Medellín', lugares: ['Medellín', 'Apartadó'] } : { nom: '', snies: '', fac: '', tipo: '', mods: [], sede: 'Medellín', lugares: [] };
+    var h = migas([['Syllabus', '#unidad-101'], ['Programas y departamentos académicos', '#unidad-101'], [edit ? 'Editar 101' : 'Nuevo programa académico']]) +
+      titulo('Programa académico', edit ? 'Editar programa 101' : 'Nuevo programa académico');
+    if (edit) { h += '<div class="sy-aviso sy-atencion mb-3 lectura"><i class="fa-regular fa-hourglass-half"></i><div><b>El SNIES ya tiene planes de estudio asociados.</b> Cambiarlo exige confirmación del gestor y deja constancia en el historial (regla por definir, QN-PRO-3).</div></div>'; }
+    h += '<form class="sy-card p-4 lectura" id="f" novalidate>' +
+      campo('nom', 'Nombre oficial', txt('nom', v.nom), { req: 1 }) +
+      campo('snies', 'Código SNIES', txt('snies', v.snies, 'Ej.: 90103') + '', { req: 1, ayuda: 'Un único SNIES por programa; no se repite por sede (D-022).' }) +
+      campo('fac', 'Unidad académica', '<select id="fac" class="form-select"><option value="">Elegir…</option>' + opts(FACULTADES, v.fac) + '</select>', { req: 1 }) +
+      campo('tipo', 'Tipo de programa académico', '<select id="tipo" class="form-select"><option value="">Elegir…</option>' + opts(Object.keys(TIPOS), v.tipo) + '</select><div class="mt-2"><span class="sy-meta">Nivel: </span><span class="sy-etiqueta" id="nivel">' + (TIPOS[v.tipo] || 'Se deriva del tipo') + '</span></div>', { req: 1, ayuda: 'El nivel (pregrado o posgrado) no se edita: lo fija el tipo.' }) +
+      campo('mod0', 'Modalidades', checks('mod', MODS, v.mods), { req: 1, ayuda: 'Selección múltiple. Catálogo institucional, por contrastar con el Decreto 1330/2019.' }) +
+      campo('sede', 'Sede', '<select id="sede" class="form-select">' + opts(SEDES, v.sede) + '</select>', { req: 1, ayuda: 'Sede del programa. Medellín es la sede central; las otras son centros regionales.' }) +
+      campo('lug0', 'Lugares de desarrollo', '<div id="lugares">' + checks('lug', SEDES, v.lugares) + '</div><div class="ayuda" id="lug-ayuda"></div>', { ayuda: '' }) +
+      '<div id="matriz"></div>' +
+      campo('codigo', 'Código de la unidad', '<div class="campo-ro" style="background:var(--sy-gris-bg);border:1px solid var(--sy-borde-suave);border-radius:var(--sy-radio-sm);padding:.45rem .75rem">' + (edit ? '<b class="sy-version">101</b>' : '<b class="sy-version">103</b> <span class="sy-meta">· se asigna al guardar (siguiente libre)</span>') + '</div>', {}) +
+      barraGuardar(edit ? 'Guardar cambios' : 'Crear programa') + '</form>';
+    $('#sy-contenido').innerHTML = h;
+    cabecera('Syllabus · Programas');
+    function matriz() {
+      var mods = $$('.mod:checked').map(function (x) { return x.value; }), lug = $$('.lug:checked').map(function (x) { return x.value; });
+      var solo = mods.length === 1 && mods[0] === 'Virtual';
+      $$('.lug').forEach(function (x) { x.disabled = solo; if (solo) { x.checked = false; } });
+      $('#lug-ayuda').textContent = solo ? 'Solo modalidad virtual: no se exige lugar físico de desarrollo.' : 'Selección múltiple. Solo los lugares donde se desarrolla el programa.';
+      if (mods.length > 1 && lug.length > 1) {
+        $('#matriz').innerHTML = '<div class="fila"><span class="lbl">Correspondencia modalidad-lugar</span><div><div class="ayuda mb-2" style="margin-top:0">Marque en qué lugares se ofrece cada modalidad.</div><div class="tabla-wrap"><table class="table table-sm mx mb-0"><thead><tr><th>Modalidad</th>' + lug.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '</tr></thead><tbody>' + mods.map(function (m, i) { return '<tr><td>' + m + '</td>' + lug.map(function (l, j) { return '<td><input class="form-check-input" type="checkbox" checked aria-label="' + m + ' en ' + l + '"></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div></div>';
+      } else { $('#matriz').innerHTML = ''; }
+    }
+    $$('.mod, .lug').forEach(function (x) { x.addEventListener('change', matriz); });
+    matriz();
+    $('#tipo').addEventListener('change', function () { $('#nivel').textContent = TIPOS[this.value] || 'Se deriva del tipo'; });
+    $('#snies').addEventListener('input', function () { falla('snies', this.value === '90102' ? 'Este SNIES ya está registrado en el programa 102. No se guarda (D-022).' : ''); });
+    $('#b-guardar').addEventListener('click', function () {
+      var m = 0;
+      m += falla('nom', $('#nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0;
+      if (!$('#snies').value.trim()) { falla('snies', 'Obligatorio.'); m++; } else if ($('#snies').value === '90102') { m++; }
+      m += falla('fac', $('#fac').value ? '' : 'Obligatorio.') ? 1 : 0;
+      m += falla('tipo', $('#tipo').value ? '' : 'Obligatorio.') ? 1 : 0;
+      m += falla('mod0', $$('.mod:checked').length ? '' : 'Elija al menos una modalidad.') ? 1 : 0;
+      if (!m) { toast(edit ? 'Cambios guardados; quedó registro en el historial.' : 'Programa creado con el código 103. Asigne su responsable académico en Equipo.'); location.hash = 'unidad-101'; }
+      else { toast('Revise los campos marcados.'); }
+    });
+  }
+  function formDepto() {
+    $('#sy-contenido').innerHTML = migas([['Syllabus', '#unidad-101'], ['Programas y departamentos académicos', '#unidad-101'], ['Nuevo departamento']]) + titulo('Departamento académico', 'Nuevo departamento') +
+      '<div class="sy-aviso mb-3 lectura"><i class="fa-regular fa-circle-dot"></i><div>Un departamento no tiene SNIES, registro calificado, RAP, planes de estudio ni sede: se administra desde la sede central.</div></div>' +
+      '<form class="sy-card p-4 lectura" id="f" novalidate>' + campo('nom', 'Nombre', txt('nom'), { req: 1 }) + campo('fac', 'Unidad académica', '<select id="fac" class="form-select"><option value="">Elegir…</option>' + opts(FACULTADES) + '</select>', { req: 1 }) +
+      campo('codigo', 'Código de la unidad', '<b class="sy-version">103</b> <span class="sy-meta">· se asigna al guardar</span>') + barraGuardar('Crear departamento') + '</form>';
+    cabecera('Syllabus · Programas');
+    $('#b-guardar').addEventListener('click', function () { var m = (falla('nom', $('#nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('fac', $('#fac').value ? '' : 'Obligatorio.') ? 1 : 0); if (!m) { toast('Departamento creado con el código 103.'); location.hash = 'unidad-101'; } else { toast('Revise los campos marcados.'); } });
+  }
+  function formContinua() {
+    $('#sy-contenido').innerHTML = migas([['Syllabus', '#unidad-101'], ['Programas y departamentos académicos', '#unidad-101'], ['Nuevo programa de educación continua']]) + titulo('Programa de educación continua', 'Nuevo programa de educación continua') +
+      '<div class="sy-aviso mb-3 lectura"><i class="fa-regular fa-circle-dot"></i><div>No lleva SNIES, registro calificado, tipo de programa académico ni RAP. Se clasifica por categoría.</div></div>' +
+      '<form class="sy-card p-4 lectura" id="f" novalidate>' + campo('nom', 'Nombre', txt('nom'), { req: 1 }) + campo('fac', 'Unidad académica', '<select id="fac" class="form-select"><option value="">Elegir…</option>' + opts(FACULTADES) + '</select>', { req: 1 }) +
+      campo('cat', 'Categoría', '<select id="cat" class="form-select"><option value="">Elegir…</option>' + opts(CATS) + '</select>', { req: 1, ayuda: 'Catálogo parametrizable (D-047).' }) +
+      campo('sede', 'Sede', '<select id="sede" class="form-select">' + opts(SEDES) + '</select>', { req: 1 }) +
+      campo('desc', 'Descripción', '<textarea id="desc" class="form-control" rows="3"></textarea>') +
+      campo('codigo', 'Código de la unidad', '<b class="sy-version">103</b> <span class="sy-meta">· se asigna al guardar</span>') + barraGuardar('Crear programa') + '</form>';
+    cabecera('Syllabus · Programas');
+    $('#b-guardar').addEventListener('click', function () { var m = (falla('nom', $('#nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('fac', $('#fac').value ? '' : 'Obligatorio.') ? 1 : 0) + (falla('cat', $('#cat').value ? '' : 'Obligatorio.') ? 1 : 0); if (!m) { toast('Programa de educación continua creado con el código 103.'); location.hash = 'unidad-101'; } else { toast('Revise los campos marcados.'); } });
+  }
+
+  /* ---------- ficha y pestañas ---------- */
+  var tab = 'resumen';
+  function ficha(id) {
+    var u = id === '106' ? { cod: '106', nom: 'Tecnología en Gestión Comercial', sede: 'Medellín', mods: ['Presencial'], resp: null, extra: 'Recién creada' } : { cod: '101', nom: 'Administración de Empresas', sede: 'Medellín', mods: ['Presencial', 'Virtual'], resp: 'Laura Gómez', extra: 'Vigente hasta 31 may 2031' };
+    var arch = estado[id].arch;
+    var menu = gestor() ? '<div class="position-relative"><button type="button" class="btn btn-outline-secondary" id="b-mas" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones"><i class="fa-solid fa-ellipsis"></i></button><div class="menu-pop" id="menu" hidden>' +
+      (arch ? '<a href="#" data-a="reactivar"><i class="fa-regular fa-clock"></i>Reactivar</a>' : '<a href="#" data-a="archivar"><i class="fa-regular fa-folder"></i>Archivar</a><a href="#" data-a="eliminar"><i class="fa-regular fa-trash-can"></i>Eliminar</a>') + '</div></div>' : '';
+    var editar = gestor() && !arch ? '<a class="btn btn-outline-secondary" href="#editar-' + id + '"><i class="fa-regular fa-pen-to-square me-1"></i>Editar</a>' : '';
+    return { u: u, html: '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><h2 class="d-flex flex-wrap align-items-center gap-2"><span class="badges" style="font-size:1rem"><span class="sy-etiqueta"><i class="fa-regular fa-bookmark me-1"></i>Programa académico</span><span class="sy-etiqueta">Pregrado</span></span><span><span class="sy-version">' + u.cod + '</span> · ' + u.nom + '</span><span class="badges" style="font-size:1rem">' + u.mods.map(function (m) { return '<span class="sy-etiqueta sy-mod">' + m + '</span>'; }).join('') + '</span></h2>' +
+      '<div class="sy-ficha-datos"><span><i class="fa-regular fa-compass"></i>' + u.sede + '</span><span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + u.resp : 'Sin responsable académico vigente') + '</span><span><i class="fa-regular fa-calendar"></i>' + u.extra + '</span></div></div>' +
+      (arch ? '<span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Archivada</span>' : '') + '<div class="d-flex gap-2">' + editar + menu + '</div></div>' };
+  }
+  function unidad(id) {
+    cabecera('Syllabus · Programas');
+    var f = ficha(id), arch = estado[id].arch;
+    var T = [['resumen', 'Resumen', 'fa-file-lines'], ['referentes', 'Referentes', 'fa-clipboard'], ['rc', 'Registro calificado', 'fa-calendar'], ['rap', 'RAP', 'fa-circle-dot'], ['equipo', 'Equipo', 'fa-address-book'], ['cat', 'Categorías Moodle', 'fa-folder']];
+    var h = migas([['Syllabus', '#unidad-101'], ['Programas y departamentos académicos', '#unidad-101'], [id]]) + f.html;
+    if (arch) { h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-eye"></i><div><b>Unidad archivada.</b> Está en solo lectura. Solo el gestor curricular puede reactivarla, con motivo.</div></div>'; }
+    h += '<ul class="sy-tabs mb-4" role="tablist">' + T.map(function (t) { return '<li><a href="#" data-t="' + t[0] + '" class="' + (tab === t[0] ? 'active' : '') + '" role="tab" aria-selected="' + (tab === t[0]) + '"><i class="fa-regular ' + t[2] + '"></i>' + t[1] + '</a></li>'; }).join('') + '</ul><div id="pestana"></div>';
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); if (a.dataset.t === 'equipo') { toast('Se maqueta en el bloque 4 (Equipo académico).'); return; } tab = a.dataset.t; unidad(id); }); });
+    var b = $('#b-mas');
+    if (b) {
+      b.addEventListener('click', function () { var m = $('#menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
+      $$('#menu a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); $('#menu').hidden = true; acciones(id, a.dataset.a); }); });
+    }
+    ({ resumen: resumen, referentes: referentes, rc: registro, rap: rap, cat: categorias })[tab](id, arch);
+  }
+  function acciones(id, a) {
+    var conDep = id === '101';
+    if (a === 'eliminar') {
+      if (conDep) { modal('No se puede eliminar 101', '<p>La unidad tiene dependencias: <b>2 planes de estudio, 14 asignaturas, 3 asignaciones, 2 referentes</b> y solicitudes.</p><p class="mb-0">Puede archivarla: queda en solo lectura y conserva su historial.</p>', 'Archivar en su lugar', function () { acciones(id, 'archivar'); return false; }); }
+      else { modal('Eliminar la unidad 106', '<p>La unidad no tiene dependencias ni historial distinto de su creación. Se elimina y su código <b>106</b> queda retirado: no se reutiliza.</p>', 'Eliminar', function () { toast('Unidad eliminada. El código 106 quedó retirado.'); location.hash = 'unidad-101'; }); }
+    } else if (a === 'archivar') {
+      modal('Archivar la unidad ' + id, '<p>Queda en solo lectura. Los catálogos y referencias históricas se conservan.</p><label class="form-label" for="m-mot">Motivo <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-mot" class="form-control" rows="2"></textarea><div class="err" id="m-err" hidden>El motivo es obligatorio.</div>', 'Archivar', function () { if (!$('#m-mot').value.trim()) { $('#m-err').hidden = false; return false; } estado[id].arch = true; toast('Unidad ' + id + ' archivada.'); setTimeout(function () { unidad(id); }, 0); });
+    } else {
+      modal('Reactivar la unidad ' + id, '<label class="form-label" for="m-mot">Motivo <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-mot" class="form-control" rows="2"></textarea><div class="err" id="m-err" hidden>El motivo es obligatorio.</div>', 'Reactivar', function () { if (!$('#m-mot').value.trim()) { $('#m-err').hidden = false; return false; } estado[id].arch = false; toast('Unidad ' + id + ' reactivada.'); setTimeout(function () { unidad(id); }, 0); });
+    }
+  }
+  function resumen(id) {
+    var d = id === '106' ? { sn: '90106 (ficticio)', rc: 'Sin registrar' } : { sn: '90101 (ficticio)', rc: 'Vigente hasta 31 may 2031' };
+    $('#pestana').innerHTML = '<div class="row g-3"><div class="col-lg-5"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3">Datos de la unidad</h3><dl class="mb-0"><div class="dato"><dt>Código</dt><dd class="sy-version">' + id + '</dd></div><div class="dato"><dt>Tipo</dt><dd>Profesional universitaria · Pregrado</dd></div><div class="dato"><dt>SNIES</dt><dd>' + d.sn + '</dd></div><div class="dato"><dt>Unidad académica</dt><dd>Facultad de Ciencias Administrativas (ficticia)</dd></div><div class="dato"><dt>Sede</dt><dd>Medellín</dd></div><div class="dato"><dt>Lugares de desarrollo</dt><dd>Medellín y Apartadó</dd></div><div class="dato"><dt>Registro calificado</dt><dd>' + d.rc + '</dd></div></dl></section></div>' +
+      '<div class="col-lg-7"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3"><i class="fa-regular fa-clock me-2 text-secondary"></i>Historial de cambios</h3><div class="tabla-wrap"><table class="table table-sm sy-tabla mb-0"><thead><tr><th>Cambio</th><th>Antes</th><th>Después</th><th>Quién</th><th>Fecha</th></tr></thead><tbody>' +
+      (id === '106' ? '<tr><td>Creación</td><td>—</td><td>Unidad 106</td><td>Gestor curricular</td><td>28 nov 2026</td></tr>' : '<tr><td>Lugares</td><td>Medellín</td><td>Medellín y Apartadó</td><td>Gestor curricular</td><td>14 sep 2026</td></tr><tr><td>Modalidades</td><td>Presencial</td><td>Presencial y Virtual</td><td>Gestor curricular</td><td>14 sep 2026</td></tr><tr><td>Creación</td><td>—</td><td>Unidad 101</td><td>Gestor curricular</td><td>12 ene 2026</td></tr>') + '</tbody></table></div></section></div></div>';
+  }
+  function sinPermiso(msg) { return '<div class="sy-aviso mb-3"><i class="fa-regular fa-eye"></i><div>' + msg + '</div></div>'; }
+  function registro(id, arch) {
+    var ed = gestor() && !arch, dis = ed ? '' : ' disabled';
+    $('#pestana').innerHTML = (ed ? '' : sinPermiso(arch ? 'Unidad archivada: solo lectura.' : 'Solo el gestor curricular registra el registro calificado. Usted lo ve en consulta.')) +
+      '<div class="sy-aviso sy-atencion mb-3 lectura" id="av-rc"><i class="fa-regular fa-hourglass-half"></i><div><b>Dato de referencia registrado en Syllabus; no verificado con el Ministerio de Educación Nacional.</b></div></div>' +
+      '<form class="sy-card p-4 lectura" id="f" novalidate>' +
+      campo('res', 'Resolución', '<div class="row g-2"><div class="col-6"><input id="res" class="form-control" value="' + (id === '106' ? '' : '012345') + '" placeholder="Número"' + dis + '></div><div class="col-6"><input id="resf" type="date" class="form-control" value="' + (id === '106' ? '' : '2024-05-31') + '"' + dis + '></div></div>', { req: 1, ayuda: 'Número y fecha de la resolución (datos ficticios).' }) +
+      campo('ini', 'Vigencia', '<div class="row g-2 align-items-center"><div class="col-6"><label class="visually-hidden" for="ini">Inicial</label><input id="ini" type="date" class="form-control" value="' + (id === '106' ? '' : '2024-06-01') + '"' + dis + '></div><div class="col-6"><label class="visually-hidden" for="fin">Final</label><input id="fin" type="date" class="form-control" value="' + (id === '106' ? '' : '2031-05-31') + '"' + dis + '></div></div>', { req: 1, ayuda: 'Fecha inicial y final. La final no puede ser anterior a la inicial.' }) +
+      campo('est', 'Estado SNIES', '<select id="est" class="form-select"' + dis + '>' + opts(['Activo', 'Inactivo', 'En trámite'], 'Activo') + '</select>') +
+      campo('tit', 'Título que otorga', txt('tit', 'Administrador de Empresas').replace('>', dis + '>')) +
+      campo('obs', 'Observaciones', '<textarea id="obs" class="form-control" rows="3"' + dis + '></textarea>') +
+      (ed ? barraGuardar('Guardar registro calificado').replace('href="#unidad-101"', 'href="#unidad-' + id + '"') : '') + '</form>';
+    var g = $('#b-guardar');
+    if (g) { g.addEventListener('click', function () { var i = $('#ini').value, f = $('#fin').value; if (!i || !f) { falla('ini', 'Indique las fechas inicial y final.'); return; } if (f < i) { falla('ini', 'La fecha final no puede ser anterior a la inicial. No se guarda.'); return; } falla('ini', ''); toast('Registro calificado guardado con entrada de historial.'); }); }
+  }
+  function referentes(id, arch) {
+    var ed = !gestor() && !arch;
+    $('#pestana').innerHTML = (ed ? '' : sinPermiso(arch ? 'Unidad archivada: solo lectura.' : 'Los referentes los registra el responsable académico del programa. Usted los consulta.')) +
+      '<div class="row g-3"><div class="col-lg-8"><form class="sy-card p-4" id="f" novalidate>' +
+      campo('perfil', 'Perfil de egreso', '<textarea id="perfil" class="form-control" rows="4"' + (ed ? '' : ' disabled') + '>El egresado gestiona organizaciones con criterios éticos, de sostenibilidad y de innovación, y toma decisiones con base en información financiera y de mercado. (texto ficticio)</textarea>', { req: 1 }) +
+      campo('prop', 'Propósito formativo', '<textarea id="prop" class="form-control" rows="3"' + (ed ? '' : ' disabled') + '>Formar profesionales con visión estratégica y compromiso social. (texto ficticio)</textarea>', { req: 1 }) +
+      campo('doc', 'Documento curricular de referencia', '<input id="doc" class="form-control mb-2" value="Documento curricular del programa 2026 (ficticio)"' + (ed ? '' : ' disabled') + '><div class="row g-2"><div class="col-6"><input type="date" class="form-control" aria-label="Fecha" value="2026-02-10"' + (ed ? '' : ' disabled') + '></div><div class="col-6"><input class="form-control" aria-label="Procedencia" value="Consejo de Facultad"' + (ed ? '' : ' disabled') + '></div></div>', { req: 1, ayuda: 'Nombre, fecha y procedencia.' }) +
+      campo('apl', 'Aplica a los planes', '<div class="form-check"><input class="form-check-input" type="checkbox" id="pl1" checked' + (ed ? '' : ' disabled') + '><label class="form-check-label" for="pl1">Plan de estudios 2026 (vigente)</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="pl2" checked' + (ed ? '' : ' disabled') + '><label class="form-check-label" for="pl2">Plan de estudios 2019 (en transición)</label></div>') +
+      (ed ? '<div class="d-flex justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>Guardar como nueva revisión</button></div>' : '') + '</form></div>' +
+      '<div class="col-lg-4"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3">Revisiones</h3><div class="d-flex flex-column gap-3"><div><span class="sy-version">Referentes<small>r2</small></span> <span class="sy-estado sy-avance ms-1"><i class="fa-regular fa-circle-check"></i>Vigente</span><div class="sy-meta">10 feb 2026 · usada por cartas y paquetes</div></div><div><span class="sy-version">Referentes<small>r1</small></span> <span class="sy-estado sy-inactivo ms-1"><i class="fa-regular fa-clock"></i>Histórica</span><div class="sy-meta">12 ene 2026 · se conserva</div></div></div></section></div></div>';
+    var g = $('#b-guardar'); if (g) { g.addEventListener('click', function () { toast('Se guardó la revisión r3 de los referentes. Las anteriores se conservan.'); }); }
+  }
+  function rap(id, arch) {
+    var ed = !gestor() && !arch;
+    var R = [['RAP1', 'Formula estrategias de gestión organizacional con criterios éticos y de sostenibilidad.', 'Aprobado', 'Planes 2026 y 2019'], ['RAP2', 'Analiza información financiera para la toma de decisiones.', 'Aprobado', 'Plan 2026'], ['RAP3', 'Lidera equipos de trabajo en contextos organizacionales diversos.', 'Borrador', '—']];
+    $('#pestana').innerHTML = (ed ? '' : sinPermiso(arch ? 'Unidad archivada: solo lectura.' : 'Los RAP los registra y aprueba el responsable académico. Usted los consulta.')) +
+      '<div class="sy-card p-4 mb-3"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2"><div><h3 class="h5 fw-semibold mb-1">Resultados de aprendizaje del programa (RAP)</h3><span class="sy-meta">Se registran una sola vez y las cartas los seleccionan. Un RAP en borrador no se puede seleccionar en cartas.</span></div>' + (ed ? '<button type="button" class="btn btn-outline-secondary btn-sm" id="b-rap"><i class="fa-regular fa-square-plus me-1"></i>Agregar RAP</button>' : '') + '</div>' +
+      R.map(function (r) { return '<div class="rap"><span class="cod">' + r[0] + '</span><div>' + r[1] + '<div class="sy-meta mt-1">Documento: Documento curricular 2026 · ' + r[3] + '</div></div><div class="d-flex gap-2 align-items-center">' + (r[2] === 'Aprobado' ? '<span class="sy-estado sy-avance"><i class="fa-regular fa-circle-check"></i>Aprobado</span>' : '<span class="sy-estado"><i class="fa-regular fa-pen-to-square"></i>Borrador</span>' + (ed ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm b-apr">Aprobar</button>' : '')) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="sy-card p-4"><h3 class="h5 fw-semibold mb-1">Correspondencias RAI-RAP</h3><span class="sy-meta d-block mb-3">Qué RAI respalda cada RAP. Solo RAI verificados; se ligan a las revisiones exactas.</span><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>RAP</th><th>RAI que lo respaldan</th><th>Estado</th></tr></thead><tbody><tr><td><b>RAP1</b></td><td>RAI-01 Pensamiento crítico · RAI-03 Responsabilidad social (ficticios)</td><td><span class="sy-estado sy-avance"><i class="fa-regular fa-circle-check"></i>Aprobada</span></td></tr><tr><td><b>RAP2</b></td><td>RAI-02 Razonamiento cuantitativo (ficticio)</td><td><span class="sy-estado sy-avance"><i class="fa-regular fa-circle-check"></i>Aprobada</span></td></tr><tr><td><b>RAP3</b></td><td><span class="sy-meta">Sin correspondencia: el RAP está en borrador</span></td><td><span class="sy-estado sy-inactivo">No aplica</span></td></tr></tbody></table></div></div>';
+    var b = $('#b-rap'); if (b) { b.addEventListener('click', function () { modal('Agregar RAP', '<div class="mb-3"><label class="form-label" for="m-cod">Código <i class="fa-solid fa-asterisk req"></i></label><input id="m-cod" class="form-control" value="RAP4"></div><div class="mb-3"><label class="form-label" for="m-tx">Texto <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-tx" class="form-control" rows="3"></textarea></div><div><label class="form-label" for="m-doc">Documento curricular citado <i class="fa-solid fa-asterisk req"></i></label><select id="m-doc" class="form-select"><option>Documento curricular del programa 2026 (ficticio)</option></select></div>', 'Guardar borrador', function () { if (!$('#m-tx').value.trim()) { $('#m-tx').classList.add('is-invalid'); return false; } toast('RAP4 guardado en borrador.'); }); }); }
+    $$('.b-apr').forEach(function (x) { x.addEventListener('click', function () { modal('Aprobar RAP3', '<p>Queda aprobado y seleccionable en cartas. Para cambiarlo después se crea y aprueba una nueva revisión.</p><div class="sy-aviso"><i class="fa-regular fa-circle-dot"></i><div>La evidencia que respalda la aprobación está por definir (QN-PRO-5).</div></div>', 'Aprobar', function () { toast('RAP3 aprobado.'); }); }); });
+  }
+  function categorias(id, arch) {
+    var ed = gestor() && !arch;
+    var P = [['Oferta', 'Pregrado / Administración de Empresas', true], ['Diseño', 'Diseño / Administración de Empresas', true], ['Semilla', 'Semilla / Plantillas de curso', true], ['Histórico', 'Histórico / Administración (eliminada)', false]];
+    $('#pestana').innerHTML = (ed ? '' : sinPermiso(arch ? 'Unidad archivada: solo lectura.' : 'Solo el gestor curricular vincula categorías.')) +
+      '<div class="sy-card p-4 lectura"><h3 class="h5 fw-semibold mb-1">Categorías de Moodle</h3><span class="sy-meta d-block mb-3">Vínculo opcional por propósito. Facilita ubicar cursos; no concede autoridad curricular.</span>' +
+      P.map(function (p, i) { return '<div class="fila"><label for="cat' + i + '">' + p[0] + '</label><div>' + (p[2] ? '<select id="cat' + i + '" class="form-select"' + (ed ? '' : ' disabled') + '><option>' + p[1] + '</option><option>Sin vínculo</option></select>' : '<select id="cat' + i + '" class="form-select"' + (ed ? '' : ' disabled') + '><option>Categoría no disponible</option><option>Sin vínculo</option></select><div class="ayuda"><i class="fa-regular fa-circle-left" style="color:var(--sy-naranja-icono)"></i> La categoría ya no existe en Moodle. Elija otra o quite el vínculo.</div>') + '</div></div>'; }).join('') +
+      (ed ? '<div class="d-flex justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>Guardar vínculos</button></div>' : '') + '</div>';
+    var g = $('#b-guardar'); if (g) { g.addEventListener('click', function () { toast('Vínculos guardados; quedó registro en el historial.'); }); }
+  }
+
+  /* ---------- catálogos ---------- */
+  var catTab = 'sedes';
+  var CAT = {
+    sedes: { t: 'Sedes', extra: 'Tipo de sede', filas: [['MDE', 'Medellín', 'Sede central', 1], ['MZL', 'Manizales', 'Centro regional', 1], ['APT', 'Apartadó', 'Centro regional', 1], ['MTR', 'Montería', 'Centro regional', 1], ['BOG', 'Bogotá', 'Centro regional', 2]] },
+    modalidades: { t: 'Modalidades', extra: '', filas: [['PRE', 'Presencial', '', 1], ['DIS', 'A distancia', '', 1], ['VIR', 'Virtual', '', 1], ['DUA', 'Dual', '', 0], ['HIB', 'Híbrida', '', 0]] },
+    tipos: { t: 'Tipos de programa', extra: 'Nivel', filas: [['TEC', 'Técnica profesional', 'Pregrado', 1], ['TNL', 'Tecnológica', 'Pregrado', 1], ['PRO', 'Profesional universitaria', 'Pregrado', 1], ['ESP', 'Especialización', 'Posgrado', 1], ['MAE', 'Maestría', 'Posgrado', 0]] },
+    unidades: { t: 'Unidades académicas', extra: '', filas: [['FCA', 'Facultad de Ciencias Administrativas (ficticia)', '', 1], ['FCB', 'Facultad de Ciencias Básicas e Ingeniería (ficticia)', '', 1], ['FED', 'Facultad de Educación (ficticia)', '', 0]] },
+    continua: { t: 'Categorías de educación continua', extra: '', filas: [['DIP', 'Diplomado', '', 1], ['CCO', 'Curso corto', '', 1], ['SEM', 'Seminario', '', 0], ['TAL', 'Taller', '', 0]] }
+  };
+  var VER = ['<span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Sin verificar</span>', '<span class="sy-estado sy-avance"><i class="fa-regular fa-circle-check"></i>Verificado</span>', '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Con observaciones</span>'];
+  function catalogos() {
+    cabecera('Syllabus · Catálogos institucionales');
+    var c = CAT[catTab];
+    var h = migas([['Syllabus', '#unidad-101'], ['Catálogos institucionales']]) + titulo('Administración', 'Catálogos institucionales', gestor() ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-cargar"><i class="fa-regular fa-square-plus me-1"></i>Cargar catálogo</button>' : '');
+    if (!gestor()) { h += sinPermiso('Solo el gestor curricular administra los catálogos.'); }
+    h += '<ul class="sy-tabs mb-3">' + Object.keys(CAT).map(function (k) { return '<li><a href="#" data-c="' + k + '" class="' + (k === catTab ? 'active' : '') + '"><i class="fa-regular fa-clipboard"></i>' + CAT[k].t + '</a></li>'; }).join('') + '</ul>';
+    h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-circle-dot"></i><div>Un elemento sin verificar no se puede elegir en formularios. Los elementos archivados conservan sus referencias históricas.</div></div>';
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código</th><th>Nombre</th>' + (c.extra ? '<th>' + c.extra + '</th>' : '') + '<th>Respaldo institucional</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody>' +
+      c.filas.map(function (f, i) { return '<tr><td><b class="sy-version">' + f[0] + '</b></td><td>' + f[1] + '</td>' + (c.extra ? '<td>' + (catTab === 'sedes' ? '<span class="sy-etiqueta">' + f[2] + '</span>' : f[2]) + '</td>' : '') + '<td>' + VER[f[3]] + '</td><td>Activo</td><td class="text-end text-nowrap">' + (gestor() ? '<button type="button" class="btn btn-outline-secondary btn-sm b-ver" data-n="' + esc(f[1]) + '">Verificar</button> <button type="button" class="btn btn-outline-secondary btn-sm b-arc" data-n="' + esc(f[1]) + '">Archivar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    if (catTab === 'sedes') { h += '<p class="sy-meta mt-3"><i class="fa-regular fa-compass"></i>El tipo de sede es un campo del catálogo. Los departamentos no llevan sede: se administran desde la sede central.</p>'; }
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); catTab = a.dataset.c; catalogos(); }); });
+    var b = $('#b-cargar'); if (b) { b.addEventListener('click', function () { modal('Cargar catálogo: ' + c.t, '<p>Suba un archivo CSV con código estable y nombre. Los códigos existentes se actualizan; ninguno se borra.</p><input type="file" class="form-control" id="m-arch" accept=".csv"><div class="sy-meta mt-2">Los elementos cargados quedan sin verificar hasta que se registre su respaldo institucional.</div>', 'Cargar', function () { toast('Catálogo cargado. Falta verificar el respaldo de los elementos nuevos.'); }); }); }
+    $$('.b-ver').forEach(function (x) { x.addEventListener('click', function () { modal('Verificar respaldo de «' + x.dataset.n + '»', '<p>Registre si el elemento coincide con la fuente institucional.</p><div class="form-check"><input class="form-check-input" type="radio" name="v" id="v1" checked><label class="form-check-label" for="v1">Verificado</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="v" id="v2"><label class="form-check-label" for="v2">Con observaciones</label></div><label class="form-label" for="m-ob">Observaciones</label><textarea id="m-ob" class="form-control" rows="2"></textarea>', 'Registrar verificación', function () { toast('Verificación registrada.'); }); }); });
+    $$('.b-arc').forEach(function (x) { x.addEventListener('click', function () { modal('Archivar «' + x.dataset.n + '»', '<p>Deja de poder elegirse en formularios nuevos. Las unidades que ya lo usan lo conservan.</p>', 'Archivar', function () { toast('Elemento archivado.'); }); }); });
+  }
+
+  /* ---------- ruta ---------- */
+  function ruta() {
+    var h = (location.hash || '#unidad-101').slice(1);
+    $('#ini').textContent = gestor() ? 'GC' : 'LG';
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
+    if (h === 'nuevo-programa') { return gestor() ? formPrograma(false) : denegado(); }
+    if (h === 'nuevo-departamento') { return gestor() ? formDepto() : denegado(); }
+    if (h === 'nuevo-continua') { return gestor() ? formContinua() : denegado(); }
+    if (h === 'editar-101' || h === 'editar-106') { return gestor() ? formPrograma(true) : denegado(); }
+    if (h === 'catalogos') { return catalogos(); }
+    if (h === 'unidad-106') { tab = tab || 'resumen'; return unidad('106'); }
+    return unidad('101');
+  }
+  function denegado() { cabecera('Syllabus'); $('#sy-contenido').innerHTML = '<div class="sy-card lectura mx-auto"><div class="sy-vacio"><span class="sy-icono lg"><i class="fa-regular fa-eye"></i></span><h3>No tiene permiso para esta acción</h3><p class="mb-0">Solo el gestor curricular crea y edita unidades.</p></div></div>'; }
+  $('#rol').addEventListener('change', function () { tab = 'resumen'; ruta(); });
+  window.addEventListener('hashchange', function () { tab = 'resumen'; ruta(); });
+  ruta();
+})();
+</script>
+</body>
+</html>
