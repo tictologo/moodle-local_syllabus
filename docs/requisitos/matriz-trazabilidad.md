@@ -8,7 +8,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | --- | ---: | ---: | ---: |
 | [GEN](historias/gen.md) | 11 | 71 | 15 |
 | [PRO](historias/pro.md) | 16 | 84 | 19 |
-| [PLA](historias/pla.md) | 16 | 100 | 30 |
+| [PLA](historias/pla.md) | 16 | 101 | 30 |
 | [CAR](historias/car.md) | 17 | 119 | 58 |
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
 | [INS](historias/ins.md) | 15 | 104 | 49 |
@@ -16,7 +16,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | [SEG](historias/seg.md) | 13 | 67 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
 | [APR](historias/apr.md) | 12 | 59 | 25 |
-| **Total** | **133** | **802** | **290** |
+| **Total** | **133** | **803** | **290** |
 
 ## Índice de historias
 
@@ -233,7 +233,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
 | RN-PLA-28 | nueva por D-043 | HU-PLA-05 | CA-PLA-05.2 |
 | RN-PLA-29 | nueva por D-043 | HU-PLA-08 | CA-PLA-08.1 a CA-PLA-08.6 |
-| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-14 | CA-PLA-05.9, CA-PLA-14.8 |
+| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-14.8 |
 
 ## CAR
 

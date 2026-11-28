@@ -172,7 +172,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 
 **Precondiciones:** unidad propietaria activa (programa o departamento) con código de tres dígitos; catálogo de tipo de curso cargado.
 
-**Flujo principal:** 1. El responsable registra nombre, Código SUI (opcional), créditos, horas de acompañamiento docente, horas de trabajo independiente y tipo de curso. 2. El servidor asigna el siguiente consecutivo de dos dígitos de la unidad (p. ej., 10106) de forma atómica. 3. La asignatura queda en borrador, sin nivel ni carácter (que pertenecen a la participación). 4. La confirmación de la identidad sigue la validación de HU-PLA-06.
+**Flujo principal:** 1. El responsable registra nombre, Código SUI (obligatorio), créditos, horas de acompañamiento docente, horas de trabajo independiente y tipo de curso. 2. El servidor asigna el siguiente consecutivo de dos dígitos de la unidad (p. ej., 10106) de forma atómica. 3. La asignatura queda en borrador, sin nivel ni carácter (que pertenecen a la participación). 4. La confirmación de la identidad sigue la validación de HU-PLA-06.
 
 **Excepciones:** E1 sin tipo de curso: se rechaza (D-019). E2 la unidad agotó el consecutivo 99: la creación se bloquea con aviso de que el gestor curricular debe asignar un nuevo código de unidad (D-018; ver QN-PLA-8). E3 se pretende «una variante» con otro creditaje: no existe esa opción; se crea otra asignatura (D-011).
 
@@ -186,7 +186,8 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-05.6** · Dada una asignatura existente, cuando el responsable necesita otros créditos o propósitos, entonces la interfaz y el servicio no ofrecen variante: la única vía es crear una asignatura nueva con código propio; el servicio rechaza cambiar los créditos de una asignatura ya confirmada que tenga cartas aprobadas (D-011).
 - **CA-PLA-05.7** · (negativo de permisos) Dado el responsable académico del programa 101, cuando intenta crear una asignatura con unidad propietaria 104, entonces el servidor lo rechaza por estar fuera de su ámbito.
 - **CA-PLA-05.8** · (negativo de permisos) Dado un colaborador de cartas con asignación vigente sobre 10106, cuando intenta crear o editar la identidad de una asignatura, entonces recibe denegación (RN-PLA-11).
-- **CA-PLA-05.9** · (D-056) Dada Gestión de proyectos 10106 con Código SUI «PSM 033» *(ficticio)*, cuando el responsable lo cambia o lo borra, entonces el código de asignatura 10106 no cambia, no se crea versión curricular ni revisión de carta, el cambio queda en el historial con su autor, y una asignatura sin Código SUI se guarda sin error; el servidor lo guarda normalizado (mayúsculas, un solo espacio) según Q-57.
+- **CA-PLA-05.9** · (D-056) Dado el formulario de creación de asignatura, cuando el responsable intenta guardar Gestión de proyectos sin Código SUI, entonces el servidor la rechaza e informa el campo faltante; con el Código SUI «PSM 033» *(ficticio)* se crea con el código de asignatura 10106; la misma exigencia rige al crear la asignatura desde una nueva malla o plan y al atender una solicitud de asignatura nueva (HU-PLA-10).
+- **CA-PLA-05.10** · (D-056) Dada la asignatura 10106 con Código SUI «PSM 033» *(ficticio)*, cuando el responsable lo cambia, entonces el código 10106 no cambia, no se crea versión curricular ni revisión de carta y el cambio queda en el historial con su autor; si intenta dejarlo vacío, se rechaza. El valor se guarda normalizado (mayúsculas, un solo espacio) según Q-57.
 
 **Pruebas:** PHPUnit `course_subject_service_test`, `code_generator_test` (concurrencia) · Behat `@local_syllabus @pla`
 
@@ -465,7 +466,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-14.5** · Dado que Virtualización no responde, cuando se consulta el plan, entonces el estado de virtualización se muestra «no disponible» y la vista de preparación sigue funcionando.
 - **CA-PLA-14.6** · (revisión explícita) Dada la vista del plan, cuando se revisa, entonces no existe ninguna acción de asignar prioridad ni reservar turno de virtualización (RN-PLA-27, D-031).
 - **CA-PLA-14.7** · (negativo de ámbito) Dado un supervisor académico del programa 102, cuando abre por enlace directo un plan de 101, entonces recibe denegación; y dado un usuario con capacidad de Recepción CREA, cuando lo abre, entonces lo ve en lectura incluidos borradores (D-002).
-- **CA-PLA-14.8** · (D-056) Dada la lista del plan, cuando se consulta, entonces cada asignatura aparece en una sola fila con su código de asignatura y su Código SUI en columnas separadas (vacío si no tiene), junto con nivel, carácter, preparación y virtualización; el Código SUI no se usa para agrupar ni para calcular indicadores.
+- **CA-PLA-14.8** · (D-056) Dada la lista del plan, cuando se consulta, entonces cada asignatura aparece en una sola fila con su código de asignatura y su Código SUI en columnas separadas, junto con nivel, carácter, preparación y virtualización; el Código SUI no se usa para agrupar ni para calcular indicadores.
 
 **Pruebas:** PHPUnit `plan_indicators_test` · Behat `@local_syllabus @pla`
 
@@ -605,4 +606,4 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 | RN-PLA-25 | ajustada por D-011 | HU-PLA-10 | CA-PLA-10.1 a CA-PLA-10.5 |
 | RN-PLA-26 | ajustada por D-021 | HU-PLA-06, HU-PLA-03, HU-PLA-13 | CA-PLA-06.1 a CA-PLA-06.4, CA-PLA-03.3, CA-PLA-13.2 |
 | RN-PLA-27 | vigente | HU-PLA-14 | CA-PLA-14.6 |
-| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-14 | CA-PLA-05.9, CA-PLA-14.8 |
+| RN-PLA-30 | nueva por D-056 | HU-PLA-05, HU-PLA-10, HU-PLA-14 | CA-PLA-05.9, CA-PLA-05.10, CA-PLA-14.8 |
