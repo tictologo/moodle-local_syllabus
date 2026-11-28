@@ -217,7 +217,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque EQU / APR · Equipo académico, autoridad y aprobaciones
 
-### Q-22 · Modelo de suplencia — **CRÍTICA Puerta 1** (refina P-02)
+### Q-22 · Modelo de suplencia — **CRÍTICA Puerta 1** (refina P-02) — **Cerrada por D-015**
 - **Actor:** gestor curricular; responsable académico.
 - **Pregunta:** ¿cómo se designa una suplencia temporal sin autoridad simultánea contradictoria?
 - **Propuesta recomendada:** el gestor curricular crea una asignación de responsable académico suplente con fecha inicial y final obligatorias; durante ese intervalo la autoridad del principal queda suspendida para aprobar y enviar (sigue con lectura). Las decisiones registran "en calidad de suplente". Al terminar, la autoridad vuelve al principal sin intervención.

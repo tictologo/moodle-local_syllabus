@@ -56,7 +56,7 @@ D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo norma
 | RN-INS-04 | Q-10 (temáticas y tipo de revisión) |
 | RN-INS-45 | Q-15 / P-14 (efecto de los criterios críticos) |
 | RN-SOL-27 | P-10 (desempates y retiro en la cola) |
-| RN-EQU-16, RN-APR-07 | P-02 / Q-22, Q-24 (suplencia y vacancia) |
+| RN-EQU-16, RN-APR-07 | Q-24 (vacancia; la suplencia quedó en D-015) |
 | RN-APR-14 | Q-25 (retiro de revisión) |
 
 ## Duplicados (20 fusiones)
