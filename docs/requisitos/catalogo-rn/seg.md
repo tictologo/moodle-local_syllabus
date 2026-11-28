@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/seg.md` (23 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 23 RN · vigente 15 · ajustada 6 · fusionada 2 · descartada 0 · por decidir 0.
+**Conteo:** 24 RN · vigente 15 · ajustada 6 · fusionada 2 · nueva 1 · descartada 0 · por decidir 0.
 
 Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulados** y no incluye aceptación final real; el contrato de estados con Virtualización está pendiente (P-11, D-004).
 
@@ -31,3 +31,4 @@ Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulad
 | RN-SEG-21 | vigente | Un complemento sustantivo aprobado genera nueva revisión de carta o nueva entrega según corresponda; el proyecto adopta explícitamente el paquete actualizado y conserva la base anterior. | CA-15. |
 | RN-SEG-22 | vigente | Una decisión de mediación que no cambia el currículo pertenece a Virtualización y no obliga a actualizar la carta. | — |
 | RN-SEG-23 | vigente | Los hallazgos posteriores a la entrega se registran como antecedentes de mejora o rediseño; la analítica de aprendizaje avanzada queda fuera de la primera versión. | — |
+| RN-SEG-24 | nueva por D-043 | El responsable académico y el supervisor académico de un programa receptor consultan en lectura, para cada asignatura común incorporada en sus planes de estudio, la unidad propietaria, el estado del proyecto de virtualización, su porcentaje de avance y, si existe, el bloqueo por novedad académica, tal como los informa Virtualización (simulados en el MVP y rotulados así). No acceden a borradores, insumos, observaciones ni al paquete académico de la unidad propietaria, ni ejecutan acciones sobre la asignatura, su solicitud o su proyecto. | D-012; texto aprobado en Q-37 (QN-SEG-2). Complementa RN-SEG-19. |

@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/equ.md` (28 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 28 RN · vigente 25 · ajustada 2 · fusionada 1 · descartada 0 · por decidir 0.
+**Conteo:** 29 RN · vigente 25 · ajustada 2 · fusionada 1 · nueva 1 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -34,3 +34,4 @@ Fuente: `docs/fuentes/rn/equ.md` (28 RN). Prevalece `docs/requisitos/decisiones.
 | RN-EQU-26 | vigente | Equipo académico es un botón destacado en la cabecera del responsable académico; centraliza integrantes, cartas e insumos, con asignaciones individuales y masivas, ampliación y retirada. | — |
 | RN-EQU-27 | vigente | La navegación muestra solo módulos autorizados: el colaborador de insumos abre Insumos y consulta Cartas de su ámbito; el colaborador de cartas abre Cartas; el supervisor académico consulta sin acciones de edición. | "Experto" → colaborador de insumos. |
 | RN-EQU-28 | vigente | Solo el gestor curricular gestiona permisos institucionales y solo el responsable académico de la unidad propietaria delega colaboradores; no hay escalada por autoasignación. | — |
+| RN-EQU-29 | nueva por D-043 | Quien tiene la capacidad de Recepción CREA consulta en solo lectura los borradores, las revisiones de trabajo y el avance de planes de estudio, cartas descriptivas e insumos de todas las unidades, incluidos sus archivos adjuntos. Esa lectura no permite editar, comentar, aprobar, devolver ni asignar, no se extiende al diseñador instruccional (D-035) y cada consulta y descarga queda en el registro de Moodle. | D-002, D-035; texto aprobado en Q-37 (QN-EQU-1), con descarga de adjuntos registrada. Cierra V-01. |

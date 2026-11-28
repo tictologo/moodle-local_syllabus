@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 27 RN · vigente 18 · ajustada 7 · fusionada 2 · descartada 0 · por decidir 0.
+**Conteo:** 29 RN · vigente 18 · ajustada 7 · fusionada 2 · nueva 2 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -33,5 +33,7 @@ Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PLA-25 | ajustada por D-011 | Si un plan receptor necesita una asignatura común con otros créditos, horas o propósitos, el programa lo solicita al departamento académico, que crea una asignatura nueva con carta y código propios; la referencia existente no se sobrescribe. | D-011 reemplaza la "variante autorizada" por una asignatura nueva gestionada por el departamento. |
 | RN-PLA-26 | ajustada por D-021 | La validación de dedicación compara créditos × 48 con la suma de horas de acompañamiento docente y de trabajo independiente, sin imponer proporción 2:1; una inconsistencia permite guardar borrador pero bloquea la aprobación aplicable. | Absorbe RN-PLA-08. D-021: sin excepciones, se elimina el "cuando aplique". CA-05. Ver alerta normativa (abajo). |
 | RN-PLA-27 | vigente | El plan de estudios muestra el avance de cartas e insumos sin asignar prioridad ni reservar turno de virtualización. | Coherente con RN-GEN-14. |
+| RN-PLA-28 | nueva por D-043 | Toda asignatura registra obligatoriamente un tipo de curso del catálogo institucional configurable (p. ej., regular, práctica, trabajo de grado). El tipo de curso es atributo de la identidad, se ve en la interfaz y puede usarse en reglas; no sustituye el carácter obligatorio o electivo, que pertenece a la participación. | D-019 (ampliada por Q-33); texto aprobado en Q-37 (QN-PLA-3). El catálogo no incluye «electivo». |
+| RN-PLA-29 | nueva por D-043 | Por excepción, el responsable académico del programa puede registrar prerrequisitos o correquisitos entre asignaturas que participan en el mismo plan de estudios, elegidas con un selector con buscador. La relación es opcional, pertenece al plan, no admite una asignatura como requisito de sí misma ni ciclos de prerrequisitos, y debe retirarse antes de retirar la participación de la que depende. El nivel de cada asignatura no se valida; solo se advierte. | D-019; texto aprobado en Q-37 (QN-PLA-3), con ciclos prohibidos y nivel solo como advertencia. Cierra V-13. |
 
 > ALERTA NORMATIVA (por verificar): **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019** (crédito académico). El maestro recoge que un crédito equivale a 48 horas sin proporción universal; el artículo exacto y si la norma exige que la institución declare la proporción entre acompañamiento docente y trabajo independiente están **por verificar**. RN-PLA-08/26 dicen "cuando aplique" sin definir excepciones. **Decisión requerida (Q-07):** qué asignaturas quedan fuera de la validación de 48 horas (si alguna) y con qué soporte institucional.
