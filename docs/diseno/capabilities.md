@@ -30,8 +30,10 @@ Todas en `CONTEXT_SYSTEM`. Las cuatro primeras se conceden por defecto al arquet
 | `local/syllabus:grantexception` | write | RISK_CONFIG | ninguno | Administrador técnico | Excepción manual a la lista de chequeo (D-029). Sin autoridad académica. |
 | `local/syllabus:viewindicators` | read | — | ninguno | Recepción CREA, gestor curricular | Indicadores operativos (HU-SEG-13, «Podría»). |
 | `local/syllabus:simulatetracking` | write | — | ninguno | Operador del piloto | Cambiar estados del proveedor simulado (solo MVP, Q-52). Se retira con Virtualización. |
+| `local/syllabus:adoptpackage` | write | — | ninguno | Líder de Mediaciones Virtuales o gestor de proyectos expresamente autorizado (concede Virtualización a su rol) | Llamar a `package::adopt` (D-052). Se evalúa con `doanything = false`. Virtualización verifica además la autorización del actor sobre el proyecto. |
+| `local/syllabus:readadmitted` | read | — | ninguno | Usuario de servicio u otro contexto de tarea de Virtualización | Llamar a `request::get_admitted` en tareas programadas (D-052). Mecanismo exacto (usuario de servicio con la capability u otro contexto de tarea de autorización equivalente) a concretar en el esqueleto de la fase 4. |
 
-La configuración del plugin (`settings.php`) usa `moodle/site:config`. El diseñador instruccional no tiene capability en Syllabus: Virtualización responde por él a través del hook de acceso (D-035, `contrato-virtualizacion.md`).
+La configuración del plugin (`settings.php`) usa `moodle/site:config`. El diseñador instruccional, el profesor experto, el revisor pedagógico y el gestor del proyecto no tienen capability de lectura en Syllabus: Virtualización responde por ellos a través del hook de acceso booleano (D-035, D-052). El productor multimedia no recibe acceso completo al paquete por defecto. Solo `adoptpackage` y `readadmitted` son capabilities de Syllabus que concede Virtualización a sus roles.
 
 ## 3. Roles de asignación (`local_syllabus_assignment.role`)
 

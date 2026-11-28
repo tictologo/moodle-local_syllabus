@@ -55,6 +55,10 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Corrección formal | Cambio sin alteración de sentido académico (ortografía, presentación). | cambio formal |
 | Cambio sustantivo | Cambio de sentido académico; crea nueva versión curricular. | cambio curricular |
 | Adopción | Decisión explícita de un plan receptor o proyecto de usar una revisión. | — |
+| Objetivo esencial | Objetivo de la carta que genera una ruta de aprendizaje propia en Virtualización; toda carta tiene al menos uno (RN-CAR-11, D-050). | — |
+| Objetivo transversal | Objetivo de la carta que se desarrolla a lo largo de las rutas de los objetivos esenciales; no genera módulo propio (D-050, D-051). | objetivo complementario |
+| Nivel cognitivo | Nivel de la taxonomía de Bloom de un objetivo: recordar o conocer, comprender, aplicar, analizar, evaluar o crear (D-049). | — |
+| Ruta de aprendizaje | Módulo o sección de un curso que Virtualización crea por cada objetivo esencial. No es un dato de Syllabus (D-051). | — |
 
 ## Insumos, solicitudes y aprobación
 

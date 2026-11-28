@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 57 RN · vigente 54 · ajustada 2 · fusionada 1 · descartada 0 · por decidir 0.
+**Conteo:** 58 RN · vigente 52 · ajustada 4 · fusionada 1 · nueva 1 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-07 | vigente | Cada componente se almacena estructurado y recuperable individualmente. | — |
 | RN-CAR-08 | vigente | Las tipologías de objetivos, competencias y bibliografía y el catálogo de estrategias de evaluación son configurables; RAI y RAP provienen de referentes autorizados, no de tipologías libres. | Quién autoriza los catálogos: Q-09. |
 | RN-CAR-09 | vigente | Toda carta tiene justificación académica. | — |
-| RN-CAR-10 | vigente | Los objetivos se clasifican como esenciales o complementarios. | — |
+| RN-CAR-10 | ajustada por D-050 | Los objetivos se clasifican como esenciales o transversales. | D-050: «complementario» pasa a «transversal». Almacenamiento: `essential` 1/0. |
 | RN-CAR-11 | vigente | Toda carta tiene al menos un objetivo esencial. | Error bloqueante (RN-CAR-44/45). |
 | RN-CAR-12 | vigente | Las competencias se registran individualmente y se clasifican según la tipología institucional. | — |
 | RN-CAR-13 | vigente | Los RAI provienen del catálogo institucional y los RAP de los referentes autorizados del programa y del plan; no existen RAC. | Sustitución crítica v2.0. El prototipo permite editar RAP en la carta: no reproducir. |
@@ -29,7 +29,7 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-21 | vigente | Una temática puede relacionarse explícitamente con referentes de resultados autorizados en el contexto correspondiente. | — |
 | RN-CAR-22 | vigente | Toda carta establece su metodología de enseñanza y aprendizaje. | — |
 | RN-CAR-23 | fusionada con RN-EVA-01, RN-EVA-03 y RN-EVA-04 | Integrada en RN-EVA-01 (horizonte), RN-EVA-03 (estrategia ↔ objetivos) y RN-EVA-04 (temática opcional). | Resumen duplicado del bloque EVA. |
-| RN-CAR-24 | vigente | Antes de aprobar la carta, todos los objetivos (esenciales y complementarios) están cubiertos por al menos una estrategia de evaluación; los RAP se recuperan por las relaciones curriculares pertinentes. | Absorbe RN-EVA-05. Ver alerta en `eva.md` (RN-EVA-04). CA-06. |
+| RN-CAR-24 | ajustada por D-050 | Antes de aprobar la carta, todos los objetivos (esenciales y transversales) están cubiertos por al menos una estrategia de evaluación; los RAP se recuperan por las relaciones curriculares pertinentes. | Absorbe RN-EVA-05. Ver alerta en `eva.md` (RN-EVA-04). CA-06. |
 | RN-CAR-25 | vigente | Syllabus no exige ni calcula actividades evaluativas, evidencias, instrumentos, libro de calificaciones, ponderaciones, porcentajes ni matriz de tributación; no existe validación de suma de porcentajes. La concreción corresponde a Virtualización o a la planeación docente. | Absorbe RN-EVA-07 y RN-EVA-08. Sustitución crítica v2.0. |
 | RN-CAR-26 | vigente | Toda carta incorpora referencias bibliográficas, clasificadas inicialmente como básicas o complementarias. | — |
 | RN-CAR-27 | vigente | Una referencia puede fundamentar varias temáticas y una temática puede tener varias referencias. | — |
@@ -63,5 +63,6 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-55 | vigente | La identificación de la carta muestra créditos, horas de acompañamiento docente, trabajo independiente y total, sin duplicar la fuente autorizada. | Absorbe la parte de presentación de RN-PLA-08. |
 | RN-CAR-56 | vigente | La carta de un departamento no exige RAP de programa; la contribución contextual se muestra al consultarla desde un plan receptor. | Solapa con RN-CAR-14 y RN-PLA-22. |
 | RN-CAR-57 | vigente | La revisión de carta muestra en solo lectura el perfil de egreso y los referentes aplicables como contexto. | Para asignatura común: perfil del plan receptor desde el que se consulta. |
+| RN-CAR-58 | nueva por D-049 | Todo objetivo, esencial o transversal, lleva un nivel cognitivo de la taxonomía de Bloom (recordar o conocer, comprender, aplicar, analizar, evaluar, crear), elegido manualmente de la clasificación controlada; un objetivo sin nivel es error bloqueante al remitir y al aprobar, no al guardar el borrador. El nivel viaja en el paquete académico. Las revisiones previas a D-049 conservan el nivel vacío («sin clasificar»): no se asigna automáticamente, no se modifican revisiones aprobadas ni paquetes fijados, y una nueva revisión que parta de ellas exige clasificar antes de remitir. | D-049. Clasificar un objetivo ya aprobado sin cambiar su redacción: propuesta de corrección formal (Q-56). |
 
 > ALERTA NORMATIVA (por verificar): **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019**, régimen de modificaciones del registro calificado (cambios en el plan de estudios o en créditos que podrían requerir aviso o aprobación del MEN). RN-CAR-53 trata la dedicación como cambio sustantivo dentro de la carta; RN-CAR-02, RN-PLA-25 y RN-GEN-10 impiden cambiarla unilateralmente. Si Syllabus permite aprobar una nueva versión curricular con créditos u horas distintos sin respaldo de un acto institucional, podría quedar registrada una dedicación que no coincide con el plan aprobado por el MEN. **Decisión requerida (Q-07):** que un cambio de dedicación solo se origine en la identidad de asignatura con soporte en el acto del plan (RN-PLA-03) y que la carta nunca la edite.

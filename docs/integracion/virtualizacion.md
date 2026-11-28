@@ -3,7 +3,9 @@
 Documento autocontenido para el agente que diseña y desarrolla el plugin hermano **Virtualización**. Reúne lo de Syllabus (`local_syllabus`) que le afecta: qué está decidido, qué sigue abierto, el contrato, las reglas de negocio, las historias, las capabilities y los ADR aplicables.
 
 - **Fecha de corte:** 28 nov 2026. Repositorio: `tictologo/moodle-local_syllabus`, rama `main` con el diseño técnico de la fase 3 aprobado (D-046, PR #9).
-- **Contrato vigente:** 1.0.0 (`docs/diseno/contrato-virtualizacion.md`). Es la fuente de verdad técnica; este documento la resume y la contextualiza.
+> **Actualización posterior (28 nov 2026):** Alejandro tomó las decisiones D-048 a D-054 a partir de la retroalimentación de Virtualización. Este documento describe el estado **antes** de ellas; lo vigente es el contrato **1.1.0** y [`resumen-cambios-1.1.0.md`](resumen-cambios-1.1.0.md). En particular: la dirección de la dependencia (D-004) quedó resuelta y los vacíos de la sección 11 (puntos 1 a 5) fueron cerrados.
+
+- **Contrato:** 1.0.0 al momento de este documento; vigente 1.1.0 (`docs/diseno/contrato-virtualizacion.md`). Es la fuente de verdad técnica; este documento la resume y la contextualiza.
 - **Prevalencia de fuentes en Syllabus:** `docs/requisitos/decisiones.md` > RN v2.0 (`docs/fuentes/rn/`) > documento maestro > prototipo. Si algo de este resumen discrepa de esas fuentes, gana la fuente.
 - **Marcas:** **[Decidido]** aprobado por Alejandro · **[Parcial]** decidido con parte abierta · **[Abierto]** vacío detectado al preparar este documento (no es una decisión; pide resolución).
 

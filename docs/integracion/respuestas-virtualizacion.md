@@ -1,3 +1,5 @@
+> **Superado:** Alejandro decidió el 28 nov 2026 (D-048 a D-054). Ver `resumen-cambios-1.1.0.md`.
+
 # Respuestas de Syllabus a la retroalimentación de Virtualización (contrato 1.0.0)
 
 Fecha: 28 nov 2026. Contrastado con `docs/diseno/` (diccionario de datos, ADR-004, capabilities, servicios y eventos, contrato) y el catálogo RN de `main`. Ninguna respuesta modifica el contrato 1.0.0: lo que exige cambio queda como **propuesta** que decide Alejandro, se registra en `decisiones.md` y sube la versión de la API. Nota: los DTO se fijan a nivel de campo en el esqueleto de la fase 4; hoy el contrato define bloques y campos principales, no clases finales.

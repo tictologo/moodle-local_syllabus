@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/seg.md` (23 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 24 RN · vigente 15 · ajustada 6 · fusionada 2 · nueva 1 · descartada 0 · por decidir 0.
+**Conteo:** 25 RN · vigente 15 · ajustada 6 · fusionada 2 · nueva 2 · descartada 0 · por decidir 0.
 
 Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulados** y no incluye aceptación final real; el contrato de estados con Virtualización está pendiente (P-11, D-004).
 
@@ -27,8 +27,9 @@ Contexto: por D-003, en el MVP Seguimiento muestra estados de proyecto **simulad
 | RN-SEG-17 | vigente | Se conserva el historial de proyectos y sus bases curriculares. | — |
 | RN-SEG-18 | ajustada por D-003 | Si no se puede consultar el estado real del proyecto, se muestra como "no disponible", sin inventar ni inferir avance; en el MVP los estados simulados se rotulan como simulados y nunca se presentan como reales. | D-003. CA-16. |
 | RN-SEG-19 | vigente | Seguimiento muestra la posición o estado de cola de las solicitudes autorizadas sin divulgar información de otras unidades fuera de ámbito. | Recepción CREA tiene lectura transversal por D-002 (no es contradicción: capacidad distinta). D-012: los planes receptores ven en lectura el estado y el porcentaje de avance de las asignaturas comunes que incorporan; falta redactar esa RN. |
-| RN-SEG-20 | ajustada por D-033 | La solicitud de complementación académica que emite Virtualización identifica elemento, motivo, responsable, estado y versión; el responsable académico la atiende o habilita temporalmente a un colaborador. | D-033: se tramita en Virtualización; en el MVP se simula como bloqueo visible en Seguimiento. |
+| RN-SEG-20 | ajustada por D-033 | La solicitud de complementación académica que emite Virtualización identifica elemento, motivo, responsable, estado y versión; el responsable académico la atiende o habilita temporalmente a un colaborador. Pueden existir varias novedades simultáneas (colección `novelties`); el proyecto está bloqueado mientras exista alguna activa y bloqueante. | D-033: se tramita en Virtualización; en el MVP se simula como bloqueo visible en Seguimiento. Varias novedades: D-053. |
 | RN-SEG-21 | vigente | Un complemento sustantivo aprobado genera nueva revisión de carta o nueva entrega según corresponda; el proyecto adopta explícitamente el paquete actualizado y conserva la base anterior. | CA-15. |
 | RN-SEG-22 | vigente | Una decisión de mediación que no cambia el currículo pertenece a Virtualización y no obliga a actualizar la carta. | — |
 | RN-SEG-23 | vigente | Los hallazgos posteriores a la entrega se registran como antecedentes de mejora o rediseño; la analítica de aprendizaje avanzada queda fuera de la primera versión. | — |
 | RN-SEG-24 | nueva por D-043 | El responsable académico y el supervisor académico de un programa receptor consultan en lectura, para cada asignatura común incorporada en sus planes de estudio, la unidad propietaria, el estado del proyecto de virtualización, su porcentaje de avance y, si existe, el bloqueo por novedad académica, tal como los informa Virtualización (simulados en el MVP y rotulados así). No acceden a borradores, insumos, observaciones ni al paquete académico de la unidad propietaria, ni ejecutan acciones sobre la asignatura, su solicitud o su proyecto. | D-012; texto aprobado en Q-37 (QN-SEG-2). Complementa RN-SEG-19. |
+| RN-SEG-25 | nueva por D-054 | Al activar el proveedor real, los ítems admitidos se concilian de forma idempotente por `requestitemid`; los proyectos reales solo nacen de solicitudes admitidas. Los estados simulados se conservan como antecedente del piloto, no se convierten en reales ni alimentan los indicadores de producción; un ítem no conciliado muestra «no disponible». | D-054. Complementa RN-SEG-18. |

@@ -80,6 +80,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-02.4** · (negativo de permisos) Dados el responsable académico, el supervisor académico y Recepción CREA, cuando intentan cambiar el estado, el porcentaje o la fase de un proyecto desde Syllabus por interfaz o servicio, entonces se deniega: la unidad no modifica el avance (RN-SEG-12).
 - **CA-SEG-02.5** · (negativo de estado) Dado el proveedor simulado, cuando intenta registrar un estado para una solicitud no admitida, entonces se rechaza (RN-SOL-17).
 - **CA-SEG-02.6** · Dado que el proveedor simulado cambia un estado, cuando se registra, entonces Syllabus guarda en el historial del proyecto el estado anterior, el nuevo, la fecha y el origen «simulado».
+- **CA-SEG-02.7** · Dado un sitio con Virtualización instalada y el ajuste `simulatedtracking` desactivado, cuando se muestra Seguimiento, entonces solo se consulta al proveedor real: un ítem admitido sin proyecto real conciliado aparece «no disponible», y ningún estado simulado se convierte en real ni alimenta los indicadores de producción (D-054, RN-SEG-25).
+- **CA-SEG-02.8** · Dado un lote de ítems admitidos, cuando Virtualización lo concilia dos veces por `requestitemid`, entonces el resultado es el mismo (idempotente), los proyectos reales solo nacen de ítems admitidos y los registros de `sim_state` se conservan como antecedente del piloto (D-054).
 
 **Pruebas:** PHPUnit `project_status_provider_test`, `simulated_provider_test` · Behat `@local_syllabus @seg` (estado simulado visible)
 
@@ -230,6 +232,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-07.5** · Dado ese bloqueo, cuando el responsable académico asigna temporalmente a un colaborador de insumos para atenderlo, entonces la asignación sigue las reglas del bloque EQU y el colaborador no obtiene acceso a Seguimiento (RN-SEG-10, RN-SEG-20).
 - **CA-SEG-07.6** · Dada una novedad de tipo «decisión de mediación sin cambio curricular», cuando el proveedor la registra, entonces se muestra como informativa, el proyecto no queda bloqueado y no se crea ninguna revisión de carta (RN-SEG-22).
 - **CA-SEG-07.7** · (negativo de permisos) Dados el responsable académico y el supervisor académico, cuando intentan crear un bloqueo desde Syllabus, entonces se deniega: solo el proveedor de estados lo registra.
+- **CA-SEG-07.8** · Dado un ítem con dos novedades simultáneas, una bloqueante sobre una temática y otra no bloqueante sobre un recurso, cuando se consulta el estado, entonces `novelties` lista ambas con identidad, elemento, clave lógica, revisión, motivo, responsable, estado y carácter bloqueante, y `blocked` es verdadero mientras la bloqueante esté activa; al resolverse esa, `blocked` pasa a falso aunque la otra siga activa (D-053).
+- **CA-SEG-07.9** · Dadas varias novedades activas, cuando se consulta el campo de compatibilidad `novelty`, entonces devuelve de forma determinista la novedad activa bloqueante más antigua (o, si ninguna bloquea, la activa más antigua), con desempate por identificador menor, y no se pierde ninguna en `novelties` (D-053).
 
 **Pruebas:** PHPUnit `academic_block_test` · Behat `@local_syllabus @seg` (bloqueo visible y resolución)
 
@@ -258,7 +262,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-08.1** · Dado el proyecto de 10401 con paquete sobre 10401B r2 y 10401B r3 aprobada, cuando se registra la adopción con motivo, entonces se crea la versión 2 del paquete sobre r3, la versión 1 sigue consultable sin cambios y el historial registra autor, fecha y motivo.
 - **CA-SEG-08.2** · (negativo de estado) Dada una revisión en borrador o pendiente, cuando se pide su adopción, entonces Syllabus la rechaza.
 - **CA-SEG-08.3** · Dado un proyecto sin adopción registrada, cuando se aprueba una nueva revisión de la carta, entonces el paquete del proyecto no cambia (RN-SOL-20).
-- **CA-SEG-08.4** · (negativo de permisos) Dados el responsable académico, el supervisor académico y un usuario sin la capacidad de adopción, cuando invocan la adopción por servicio, entonces se deniega.
+- **CA-SEG-08.4** · (negativo de permisos) Dados el responsable académico, el supervisor académico y un usuario sin la capability `local/syllabus:adoptpackage`, cuando invocan la adopción por servicio, entonces se deniega; la capability se evalúa con `doanything = false`, de modo que el administrador del sitio tampoco adopta sin ella (D-052).
 
 **Pruebas:** PHPUnit `package_adoption_test`, `external_api_test` · Behat `@local_syllabus @seg` (versiones del paquete)
 
@@ -481,7 +485,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SEG-17 | vigente | HU-SEG-10 | CA-SEG-10.1, CA-SEG-10.6 |
 | RN-SEG-18 | ajustada por D-003 | HU-SEG-03 | CA-SEG-03.1, CA-SEG-03.2, CA-SEG-03.3 |
 | RN-SEG-19 | vigente | HU-SEG-01, HU-SEG-04 | CA-SEG-01.3, CA-SEG-01.5, CA-SEG-04.3 |
-| RN-SEG-20 | ajustada por D-033 | HU-SEG-07 | CA-SEG-07.1, CA-SEG-07.5 |
+| RN-SEG-20 | ajustada por D-033 | HU-SEG-07 | CA-SEG-07.1, CA-SEG-07.5, CA-SEG-07.8, CA-SEG-07.9 |
 | RN-SEG-21 | vigente | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1 |
 | RN-SEG-22 | vigente | HU-SEG-07 | CA-SEG-07.6 |
 | RN-SEG-23 | vigente | HU-SEG-10 | CA-SEG-10.2, CA-SEG-10.5 |
+| RN-SEG-25 | nueva por D-054 | HU-SEG-02 | CA-SEG-02.7, CA-SEG-02.8 |
