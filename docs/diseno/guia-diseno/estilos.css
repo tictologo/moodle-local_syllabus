@@ -1,0 +1,230 @@
+/*
+ * Syllabus · estilos de la guía de diseño (v0.2, borrador).
+ *
+ * Dos bloques:
+ *  1. CAMPUS (.cv-*): emula el header y el fondo del tema del campus SOLO para maquetas.
+ *     En Moodle lo pinta el tema; el plugin no lo reproduce.
+ *  2. SYLLABUS (.sy-*): lo único que el plugin agregaría en su styles.css.
+ *     Todo lo demás se resuelve con clases de Bootstrap y plantillas core de Moodle.
+ *
+ * Paleta de cuatro colores tomada del header del campus:
+ *   blanco · grafito (con su escala de grises) · teal (con petróleo y agua) · naranja (solo indicador).
+ * Valores muestreados de capturas (nov 2026). SUPUESTO S1: se confirman con el manual de marca.
+ */
+
+:root {
+  /* 1 · Blanco */
+  --sy-superficie: #FFFFFF;
+  --sy-fondo: #F8F8F6;          /* fondo cálido del tema */
+
+  /* 2 · Grafito: texto, iconos y estructura */
+  --sy-texto: #333333;          /* texto principal, iconos del header */
+  --sy-texto-2: #6B6B66;        /* descripciones, metadatos, iconos de silueta (5,4:1) */
+  --sy-texto-3: #9A9993;        /* iconos inactivos, marcadores vacíos */
+  --sy-borde: #E3E2DD;
+  --sy-borde-suave: #EEEDE9;
+  --sy-gris-bg: #F3F3F0;        /* rellenos neutros: cabeceras de tabla, casillas de icono */
+
+  /* 3 · Teal: el único acento de interacción */
+  --sy-teal: #007898;           /* "Campus" del logo: enlaces, botón primario, foco, completado */
+  --sy-teal-hover: #00687F;
+  --sy-petroleo: #004458;       /* sombra del teal: títulos de página */
+  --sy-agua: #E7F3F3;           /* tinte del teal: selección, hover, en curso */
+
+  /* 4 · Naranja: solo indicador (activo, requiere atención). Nunca texto ni relleno grande */
+  --sy-naranja: #F39200;        /* subrayado activo, como en el header */
+  --sy-naranja-icono: #C77700;  /* misma tinta para iconos de estado (3,5:1, WCAG 1.4.11) */
+
+  /* Forma */
+  --sy-radio: .5rem;
+  --sy-radio-sm: .375rem;
+  --sy-radio-xs: .25rem;
+  --sy-sombra: 0 1px 2px rgba(51, 51, 51, .05);
+
+  --sy-fuente: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* ================= 1. CAMPUS (solo maqueta) ================= */
+
+.cv-app { font-family: var(--sy-fuente); background: var(--sy-fondo); color: var(--sy-texto); min-height: 100vh; }
+.cv-app .btn, .cv-app .form-control, .cv-app .form-select, .cv-app .badge, .cv-app .table { font-family: var(--sy-fuente); }
+
+/* Emulación del tema del campus sobre Bootstrap 5.3 (en Moodle esto lo hace el tema) */
+.cv-app {
+  --bs-body-font-family: var(--sy-fuente);
+  --bs-link-color: var(--sy-teal); --bs-link-color-rgb: 0, 120, 152;
+  --bs-link-hover-color: var(--sy-petroleo); --bs-link-hover-color-rgb: 0, 68, 88;
+  --bs-primary: var(--sy-teal); --bs-primary-rgb: 0, 120, 152;
+}
+.cv-app a { text-decoration: none; }
+.cv-app a:hover { text-decoration: underline; }
+.cv-app .btn-primary { --bs-btn-bg: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal-hover); --bs-btn-hover-border-color: var(--sy-teal-hover); --bs-btn-active-bg: var(--sy-petroleo); --bs-btn-active-border-color: var(--sy-petroleo); --bs-btn-disabled-bg: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); --bs-btn-focus-shadow-rgb: 0, 120, 152; }
+.cv-app .btn-outline-primary { --bs-btn-color: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal); --bs-btn-hover-border-color: var(--sy-teal); --bs-btn-active-bg: var(--sy-teal); --bs-btn-disabled-color: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); }
+.cv-app .btn-secondary { --bs-btn-color: var(--sy-texto); --bs-btn-bg: #E9EAEC; --bs-btn-border-color: #DADCE0; --bs-btn-hover-color: var(--sy-texto); --bs-btn-hover-bg: #DEE0E3; --bs-btn-hover-border-color: #CDD0D4; --bs-btn-active-color: var(--sy-texto); --bs-btn-active-bg: #D3D6DA; }
+.cv-app .btn:hover { text-decoration: none; }
+.cv-app .pagination { --bs-pagination-color: var(--sy-teal); --bs-pagination-active-bg: var(--sy-teal); --bs-pagination-active-border-color: var(--sy-teal); }
+.cv-app .form-check-input:checked { background-color: var(--sy-teal); border-color: var(--sy-teal); }
+.cv-app .form-control:focus, .cv-app .form-select:focus, .cv-app .form-check-input:focus { border-color: #8FB8C6; box-shadow: 0 0 0 .25rem rgba(0, 120, 152, .2); }
+
+.cv-header {
+  position: sticky; top: 0; z-index: 1030;
+  display: flex; align-items: center; gap: 2rem;
+  height: 4.25rem; padding: 0 max(1rem, 2vw);
+  background: var(--sy-superficie);
+  box-shadow: 0 1px 0 var(--sy-borde), 0 2px 6px rgba(0, 0, 0, .04);
+}
+.cv-logo { display: flex; align-items: center; gap: .35rem; text-decoration: none; font-size: 1.75rem; font-weight: 500; line-height: 1; letter-spacing: -.01em; flex-shrink: 0; }
+.cv-logo svg { width: 2rem; height: 2rem; }
+.cv-logo .c1 { color: var(--sy-teal); }
+.cv-logo .c2 { color: var(--sy-naranja); }
+.cv-nav { display: flex; height: 100%; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.cv-nav a {
+  display: flex; align-items: center; gap: .35rem; height: 100%; padding: 0 .75rem;
+  color: var(--sy-texto); text-decoration: none; font-size: 1.125rem;
+  border-bottom: 3px solid transparent; border-top: 3px solid transparent;
+}
+.cv-nav a:hover { color: var(--sy-teal); }
+.cv-nav a.active { border-bottom-color: var(--sy-naranja); }
+.cv-nav .fa-chevron-down { font-size: .65rem; }
+.cv-tools { margin-left: auto; display: flex; align-items: center; align-self: stretch; }
+.cv-tools > * { display: flex; align-items: center; height: 100%; padding: 0 .9rem; color: var(--sy-texto); font-size: 1.25rem; text-decoration: none; }
+.cv-tools .cv-sep { border-left: 1px solid var(--sy-borde); height: 60%; padding: 0; margin: 0 .2rem; }
+.cv-avatar { gap: .6rem; }
+.cv-avatar span.ini { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sy-gris-bg); color: var(--sy-texto-2); font-size: .95rem; font-weight: 600; }
+.cv-avatar .fa-chevron-down { font-size: .65rem; }
+.cv-edicion { gap: .6rem; font-size: 1.125rem !important; }
+.cv-edicion .form-switch { margin: 0; padding-left: 2.5em; min-height: 0; }
+.cv-edicion .form-check-input { width: 2.5em; height: 1.35em; margin-top: 0; }
+
+.cv-page { padding: 2rem max(1rem, 4vw) 4rem; }
+
+@media (max-width: 991.98px) {
+  .cv-nav, .cv-edicion > span, .cv-tools .cv-sep { display: none !important; }
+  .cv-header { gap: 1rem; }
+}
+@media (max-width: 575.98px) {
+  .cv-header { padding: 0 max(1rem, env(safe-area-inset-left, 0px)); }
+  .cv-logo { font-size: 1.4rem; }
+  .cv-logo svg { width: 1.6rem; height: 1.6rem; }
+  .cv-tools > * { padding: 0 .5rem; font-size: 1.1rem; }
+  .cv-tools a[aria-label="Mensajes"], .cv-avatar .fa-chevron-down, .cv-edicion { display: none !important; }
+}
+
+/* ================= 2. SYLLABUS (styles.css del plugin) ================= */
+
+/* Iconos: siempre de silueta (Font Awesome regular) y en gris; el color solo marca estado o actividad */
+.sy-ico { color: var(--sy-texto-2); }
+
+/* Encabezado de página */
+.sy-titulo { color: var(--sy-petroleo); font-weight: 600; font-size: 1.875rem; letter-spacing: -.01em; text-wrap: balance; margin: 0; }
+.sy-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+.sy-meta { font-size: .8125rem; color: var(--sy-texto-2); }
+.sy-meta i { margin-right: .3rem; }
+
+/* Superficie: tarjeta blanca, borde fino, sin color */
+.sy-card { background: var(--sy-superficie); border: 1px solid var(--sy-borde-suave); border-radius: var(--sy-radio); box-shadow: var(--sy-sombra); }
+
+/* Ficha de entidad: blanca, sobria; el código y el estado hacen el trabajo */
+.sy-ficha { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.5rem 1.75rem; }
+.sy-ficha-cuerpo { flex: 1 1 22rem; min-width: 0; }
+.sy-ficha h2 { font-size: 1.5rem; font-weight: 600; color: var(--sy-texto); margin: .25rem 0 .5rem; }
+.sy-ficha-datos { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; color: var(--sy-texto-2); font-size: .9375rem; }
+.sy-ficha-datos i { color: var(--sy-texto-3); margin-right: .35rem; }
+.sy-etiqueta { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); border: 1px solid var(--sy-borde); border-radius: var(--sy-radio-xs); padding: .15rem .5rem; }
+
+/* Pestañas: mismo lenguaje que el header (texto grafito, subrayado naranja en la activa) */
+.sy-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; border-bottom: 1px solid var(--sy-borde); margin: 0; padding: 0; list-style: none; }
+.sy-tabs a { display: flex; align-items: center; gap: .5rem; padding: .85rem 0 .7rem; color: var(--sy-texto); font-size: 1.0625rem; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.sy-tabs a i { color: var(--sy-texto-2); font-size: 1.15rem; }
+.sy-tabs a.active i { color: var(--sy-teal); }
+.sy-tabs a:hover { text-decoration: none; color: var(--sy-teal); }
+.sy-tabs a:hover i { color: var(--sy-teal); }
+.sy-tabs a.active { border-bottom-color: var(--sy-naranja); font-weight: 600; }
+.sy-tabs a.disabled { color: var(--sy-texto-3); pointer-events: none; }
+.sy-tabs a.disabled i { color: var(--sy-texto-3); }
+
+/* Icono de entidad o módulo: silueta teal, sin contenedor.
+   Los iconos pequeños de metadatos y acciones siguen en gris (.sy-ico) */
+.sy-icono { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--sy-teal); font-size: 1.75rem; line-height: 1; }
+.sy-icono.lg { font-size: 2.5rem; }
+.sy-icono.sm { font-size: 1.375rem; }
+
+/* Tarjeta de acceso (inicio del plugin) */
+.sy-acceso { display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem; height: 100%; transition: border-color .15s; }
+.sy-acceso .sy-icono { align-self: flex-start; }
+.sy-acceso h3 { font-size: 1.25rem; font-weight: 600; margin: .5rem 0 0; color: var(--sy-texto); }
+.sy-acceso p { color: var(--sy-texto-2); margin: 0; }
+.sy-acceso .sy-cifra { font-size: .9375rem; color: var(--sy-texto); font-variant-numeric: tabular-nums; }
+.sy-acceso .sy-cifra b { font-weight: 600; }
+.sy-acceso a.stretched-link { margin-top: auto; padding-top: .5rem; font-weight: 600; }
+.sy-acceso:hover { border-color: var(--sy-teal); }
+
+/* Tarjeta de recurso (insumos, archivos) */
+.sy-recurso { display: flex; gap: 1.1rem; align-items: flex-start; padding: 1rem 1.25rem; height: 100%; }
+.sy-recurso .sy-cuerpo { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.sy-recurso h4 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
+.sy-recurso .sy-sub { color: var(--sy-texto-2); font-size: .9375rem; }
+.sy-recurso .sy-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; }
+
+/* Estados de flujo: píldora blanca con contorno, icono de silueta y texto grafito.
+   Color solo en el icono: teal = avanzó o terminó · naranja = requiere atención · gris = neutro */
+.sy-estado { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .65rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.3; white-space: nowrap; color: var(--sy-texto); background: var(--sy-superficie); border: 1px solid var(--sy-borde); }
+.sy-estado i { color: var(--sy-texto-2); }
+.sy-estado.sy-avance i { color: var(--sy-teal); }
+.sy-estado.sy-atencion i { color: var(--sy-naranja-icono); }
+.sy-estado.sy-inactivo { color: var(--sy-texto-2); }
+.sy-estado.sy-inactivo i { color: var(--sy-texto-3); }
+.sy-estado.sy-externo { color: var(--sy-texto-2); border-style: dashed; }
+
+/* Código de versión curricular + revisión */
+.sy-version { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; }
+.sy-version small { font-weight: 400; color: var(--sy-texto-2); margin-left: .15rem; }
+
+/* Línea de flujo */
+.sy-flujo { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.sy-flujo li { flex: 1 1 8rem; position: relative; padding: 2.25rem .5rem 0; text-align: center; font-size: .9375rem; color: var(--sy-texto-2); }
+.sy-flujo li::before { content: ""; position: absolute; top: .875rem; left: 0; right: 0; height: 1px; background: var(--sy-borde); }
+.sy-flujo li:first-child::before { left: 50%; }
+.sy-flujo li:last-child::before { right: 50%; }
+.sy-flujo .sy-punto { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sy-superficie); border: 1px solid var(--sy-borde); color: var(--sy-texto-3); font-size: .8rem; z-index: 1; }
+.sy-flujo li.hecho::before { background: var(--sy-teal); }
+.sy-flujo li.hecho .sy-punto { border-color: var(--sy-teal); color: var(--sy-teal); }
+.sy-flujo li.actual { color: var(--sy-texto); font-weight: 600; }
+.sy-flujo li.actual .sy-punto { border: 2px solid var(--sy-naranja); color: var(--sy-naranja-icono); }
+
+/* Rúbrica de suficiencia: tres marcas, solo contorno y relleno teal */
+.sy-nivel { display: inline-flex; gap: 3px; vertical-align: middle; }
+.sy-nivel span { width: .55rem; height: .55rem; border-radius: 50%; border: 1px solid var(--sy-texto-3); }
+.sy-nivel.n3 span { background: var(--sy-teal); border-color: var(--sy-teal); }
+.sy-nivel.n2 span:nth-child(-n+2) { background: var(--sy-naranja-icono); border-color: var(--sy-naranja-icono); }
+.sy-nivel.n1 span:first-child { background: var(--sy-texto); border-color: var(--sy-texto); }
+
+/* Anuncio: lista con icono de silueta */
+.sy-anuncio { display: flex; gap: 1rem; padding: 1rem 0; align-items: flex-start; }
+.sy-anuncio + .sy-anuncio { border-top: 1px solid var(--sy-borde-suave); }
+.sy-anuncio h4 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 .25rem; }
+.sy-anuncio p { margin: 0; color: var(--sy-texto-2); }
+.sy-subrayado { display: inline-block; padding-bottom: .5rem; background: linear-gradient(var(--sy-naranja), var(--sy-naranja)) left bottom / 2.5rem 3px no-repeat; }
+
+/* Aviso sobrio (para mensajes informativos del plugin; los de error usan core/notification) */
+.sy-aviso { display: flex; gap: .75rem; align-items: flex-start; padding: .85rem 1rem; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio-sm); background: var(--sy-superficie); }
+.sy-aviso i { margin-top: .2rem; color: var(--sy-texto-2); }
+.sy-aviso.sy-avance i { color: var(--sy-teal); }
+.sy-aviso.sy-atencion i { color: var(--sy-naranja-icono); }
+
+/* Estado vacío */
+.sy-vacio { text-align: center; padding: 3rem 1.5rem; color: var(--sy-texto-2); }
+.sy-vacio .sy-icono { margin: 0 auto 1rem; font-size: 2.5rem; }
+.sy-vacio h3 { color: var(--sy-texto); font-size: 1.25rem; font-weight: 600; }
+
+/* Tabla: hereda .table/.generaltable; solo ajusta cabecera */
+.sy-tabla thead th { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--sy-texto-2); background: var(--sy-superficie); border-bottom: 1px solid var(--sy-borde); white-space: nowrap; }
+.sy-tabla td { vertical-align: middle; border-color: var(--sy-borde-suave); }
+.sy-tabla tbody tr:hover > * { background: var(--sy-fondo); }
+
+/* Foco visible coherente */
+.cv-app a:focus-visible, .cv-app button:focus-visible { outline: 2px solid var(--sy-teal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .cv-app * { transition: none !important; } }
+
