@@ -107,6 +107,26 @@
   .btn-ico { border: 1px solid transparent !important; padding: .25rem .5rem; }
   .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
   .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .toc { list-style: none; margin: 0; padding: 0; }
+  .toc li { display: flex; align-items: center; gap: .5rem; padding: .35rem .25rem; }
+  .toc-meta { border-bottom: 1px solid var(--sy-borde-suave); margin-bottom: .5rem; padding-bottom: .35rem; }
+  .toc-meta li { justify-content: space-between; font-size: .85rem; color: var(--sy-texto-2); }
+  .toc-p { font-weight: 600; margin-top: .25rem; }
+  .toc-h { padding-left: 1.5rem !important; }
+  .toc-h a { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .25rem .5rem; margin: -.25rem 0; border-radius: 6px; color: inherit; text-decoration: none; }
+  .toc-h a.active { background: #E7F3F3; box-shadow: inset 3px 0 0 var(--sy-naranja); font-weight: 600; }
+  .toc-n { color: var(--sy-texto-2); min-width: 1.9rem; }
+  .toc-t { flex: 1; }
+  .toc i { font-size: 1.05rem; }
+  .toc-ok { color: #2E7D4F; } .toc-cur { color: var(--sy-naranja); } .toc-pend { color: #9AA3AB; }
+  .toc-off { opacity: .55; } .toc-fuera { font-size: .72rem; font-weight: 400; color: var(--sy-texto-2); }
+  .ed-rico { border: 1px solid #CED4DA; border-radius: 6px; background: #fff; overflow: hidden; }
+  .ed-rico:focus-within { border-color: #007898; box-shadow: 0 0 0 .2rem rgba(0,120,152,.18); }
+  .ed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; padding: .3rem .4rem; background: #F4F6F8; border-bottom: 1px solid #DEE2E6; }
+  .ed-b { border: 0; background: transparent; min-width: 30px; height: 30px; border-radius: 4px; color: #343A40; }
+  .ed-b:hover { background: #E3E8EC; }
+  .ed-sep { width: 1px; height: 18px; background: #CED4DA; margin: 0 .25rem; }
+  .ed-area { padding: .6rem .75rem; outline: none; }
   .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
   .ico-rap:hover { background: #E0D5F0 !important; }
   .ico-req:hover { background: #CFE0F4 !important; } .ico-ret:hover { background: #F6CFCF !important; }
@@ -279,6 +299,27 @@
   }
 
   /* ---------- entrega: editor temático ---------- */
+  var PADRES = { '1': 'Funciones', '2': 'Interpretación de datos' };
+  function ic(x, t) { return x === 'des' ? '<i class="fa-regular fa-circle-check toc-ok" title="' + t + '" aria-label="' + t + '"></i>' : x === 'cur' ? '<i class="fa-regular fa-pen-to-square toc-cur" title="' + t + '" aria-label="' + t + '"></i>' : '<i class="fa-regular fa-circle toc-pend" title="' + t + '" aria-label="' + t + '"></i>'; }
+  function toc(e) {
+    var arbol = e.rev === VIG ? ['1', '1.1', '1.2', '2', '2.1'] : ['1', '1.1', '1.2', '2', '2.1', '2.2'];
+    var apr = e.est === 'aprobada' ? 'des' : e.est === 'pendiente' ? 'cur' : 'pend', suf = e.suf ? 'des' : 'pend';
+    var h = '<ul class="toc toc-meta"><li><span class="toc-t">Aprobación</span>' + ic(apr, e.est === 'aprobada' ? 'Aprobada' : e.est === 'pendiente' ? 'Pendiente de revisión' : 'Borrador') + '</li><li><span class="toc-t">Suficiencia</span>' + ic(suf, e.suf ? 'Suficiente' : 'Sin valorar') + '</li></ul><ul class="toc" id="tem-nav">';
+    arbol.forEach(function (k) {
+      var padre = k.indexOf('.') < 0;
+      if (padre) {
+        var hijos = e.tem.filter(function (x) { return x.split('.')[0] === k; });
+        var todos = hijos.length && hijos.every(function (x) { return e.d[x].est === 'des'; }), alguno = hijos.some(function (x) { return e.d[x].est !== 'pend'; });
+        h += '<li class="toc-p"><span class="toc-n">' + k + '</span><span class="toc-t">' + PADRES[k] + '</span>' + (hijos.length ? ic(todos ? 'des' : alguno ? 'cur' : 'pend', todos ? 'Todas desarrolladas' : alguno ? 'En desarrollo' : 'Pendiente') : '<span class="toc-fuera">Fuera del alcance</span>') + '</li>';
+      } else if (e.tem.indexOf(k) < 0) {
+        h += '<li class="toc-h toc-off"><span class="toc-n">' + k + '</span><span class="toc-t">' + nombreT(e, k) + '</span><span class="toc-fuera">Fuera del alcance</span></li>';
+      } else {
+        var dd = e.d[k], et = dd.est === 'des' ? 'Desarrollada' : dd.est === 'cur' ? 'En desarrollo' : 'Pendiente';
+        h += '<li class="toc-h"><a href="#" data-k="' + k + '" class="' + (k === selT ? 'active' : '') + '"><span class="toc-n">' + k + '</span><span class="toc-t">' + nombreT(e, k) + '</span>' + ic(dd.est, et) + '</a></li>';
+      }
+    });
+    return h + '</ul>';
+  }
   function entrega() {
     var e = ent(selE), a = acceso(e);
     cabecera('Syllabus · 104 Ciencias Básicas');
@@ -293,22 +334,27 @@
     else if (rol() === 'r104') { h += sinPermiso('El responsable académico lee la entrega y la valora desde Aprobaciones; la elaboración es del colaborador asignado.'); }
     else if (rol() === 'revisor') { h += sinPermiso('Como revisor disciplinar usted lee y comenta; no edita, no valora ni decide.'); }
     if (e.tem.indexOf(selT) < 0) { selT = e.tem[0]; }
-    h += '<div class="row g-3"><div class="col-lg-4" style="min-width:0"><div class="sy-card p-2"><ul class="apt-nav" id="tem-nav">' + e.tem.map(function (k) { var d = e.d[k]; return '<li><a href="#" data-k="' + k + '" class="' + (k === selT ? 'active' : '') + '"><span class="n">' + k + '</span><span>' + nombreT(e, k) + '</span></a><div class="ps-4 pb-1">' + estTem(d.est) + '</div></li>'; }).join('') + '</ul></div>' +
+    h += '<div class="row g-3"><div class="col-lg-4" style="min-width:0"><div class="sy-card p-3"><h2 class="h6 fw-semibold mb-2">Contenido de la entrega</h2>' + toc(e) + '</div>' +
       '<div class="sy-meta mt-2">' + (e.alc === 'Parcial' ? 'Alcance parcial: las demás temáticas de la carta se ven como contexto y no se editan.' : 'Alcance integral.') + '</div></div><div class="col-lg-8" style="min-width:0" id="panel"></div></div>';
     $('#sy-contenido').innerHTML = h;
     $$('#tem-nav a').forEach(function (x) { x.addEventListener('click', function (ev) { ev.preventDefault(); selT = x.dataset.k; entrega(); }); });
     panel(e, a);
     if ($('#b-remitir')) { $('#b-remitir').addEventListener('click', function () { remitir(e); }); }
   }
+  function txt(v) { return String(v || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim(); }
+  function rich(id, v, rows) {
+    var tb = [['bold', '<b>B</b>', 'Negrita'], ['italic', '<i>I</i>', 'Cursiva'], ['underline', '<u>U</u>', 'Subrayado'], ['|'], ['insertUnorderedList', '<i class="fa-solid fa-list-ul"></i>', 'Lista con viñetas'], ['insertOrderedList', '<i class="fa-solid fa-list-ol"></i>', 'Lista numerada'], ['|'], ['x-link', '<i class="fa-solid fa-link"></i>', 'Enlace'], ['x-img', '<i class="fa-regular fa-image"></i>', 'Imagen'], ['x-tab', '<i class="fa-solid fa-table"></i>', 'Tabla'], ['x-math', '<i>fx</i>', 'Fórmula']];
+    return '<div class="ed-rico"><div class="ed-bar" role="toolbar" aria-label="Formato">' + tb.map(function (t) { return t[0] === '|' ? '<span class="ed-sep"></span>' : '<button type="button" class="ed-b" data-cmd="' + t[0] + '" title="' + t[2] + '" aria-label="' + t[2] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="' + id + '" class="ed-area" contenteditable="true" role="textbox" aria-multiline="true" style="min-height:' + (rows * 26 + 16) + 'px">' + (v || '') + '</div></div>';
+  }
   function minimos(d) {
     var f = [];
-    if (!d.pq.trim()) { f.push('pregunta orientadora'); }
-    if (!d.dd.trim()) { f.push('desarrollo disciplinar'); }
-    if (!d.ej.trim() && !d.ap.trim() && !d.jus.trim()) { f.push('ejemplificación o aplicación (o justificación de su ausencia)'); }
+    if (!txt(d.pq)) { f.push('pregunta orientadora'); }
+    if (!txt(d.dd)) { f.push('desarrollo disciplinar'); }
+    if (!txt(d.ej) && !txt(d.ap) && !txt(d.jus)) { f.push('ejemplificación o aplicación (o justificación de su ausencia)'); }
     return f;
   }
   function panel(e, a) {
-    var k = selT, d = e.d[k], ed = a.edita, ta = function (id, v, rows) { return ed ? '<textarea id="' + id + '" class="form-control" rows="' + (rows || 3) + '">' + esc(v) + '</textarea>' : '<div class="campo-ro">' + (v ? esc(v) : '<span class="sy-meta">Sin contenido</span>') + '</div>'; };
+    var k = selT, d = e.d[k], ed = a.edita, ta = function (id, v, rows) { return ed ? rich(id, v, rows || 3) : '<div class="campo-ro">' + (txt(v) ? v : '<span class="sy-meta">Sin contenido</span>') + '</div>'; };
     var c = CARTA[k] || [HISTORICO_R3[k] || '', '—', '—'];
     var h = '<div class="sy-card p-4 mb-3"><h2 class="h5 fw-semibold mb-1">' + k + ' · ' + nombreT(e, k) + '</h2><p class="sy-meta">Carta aplicable (' + e.rev + ', solo lectura): fuente prevista «' + c[1] + '» · ' + c[2] + '.</p>' +
       '<h3 class="h6 fw-semibold mt-3">Desarrollo temático</h3><div class="mb-3"><label class="etq" for="t-pq">Pregunta orientadora <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + ta('t-pq', d.pq, 2) + '</div><div class="mb-3"><label class="etq" for="t-dd">Desarrollo disciplinar <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + ta('t-dd', d.dd, 5) + '</div>' +
@@ -319,10 +365,11 @@
     var cs = e.com.filter(function (x) { return x[2] === k || x[2] === ''; });
     h += '<div class="sy-card p-4"><h3 class="h6 fw-semibold mb-2">Comentarios del revisor disciplinar</h3>' + (cs.length ? cs.map(function (x) { return '<div class="mb-2"><b>' + x[0] + '</b> · ' + (x[2] || 'General') + '<div class="sy-meta">' + esc(x[1]) + '</div></div>'; }).join('') : '<div class="sy-meta">Sin comentarios en esta temática.</div>') + (a.coment ? '<div class="mt-3"><label class="etq" for="t-com">Nuevo comentario</label><textarea id="t-com" class="form-control" rows="2"></textarea><div class="d-flex justify-content-end mt-2"><button type="button" class="btn btn-primary sy-btn-principal" id="b-com">Comentar</button></div></div>' : '') + '</div>';
     $('#panel').innerHTML = h;
-    var lee = function () { d.pq = $('#t-pq').value; d.dd = $('#t-dd').value; d.ctx = $('#t-ctx').value; d.ej = $('#t-ej').value; d.ap = $('#t-ap').value; d.jus = $('#t-jus').value; };
+    var lee = function () { d.pq = $('#t-pq').innerHTML; d.dd = $('#t-dd').innerHTML; d.ctx = $('#t-ctx').innerHTML; d.ej = $('#t-ej').innerHTML; d.ap = $('#t-ap').innerHTML; d.jus = $('#t-jus').innerHTML; };
+    $$('.ed-b').forEach(function (b) { b.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); b.addEventListener('click', function () { var c = b.dataset.cmd; if (c.indexOf('x-') === 0) { toast('El selector de Moodle resuelve esta inserción (enlace, imagen, tabla o fórmula).'); } else { document.execCommand(c); } }); });
     var conflicto = function () { if ($('#sim-conc').checked) { modal('Conflicto de edición', '<p>Otra sesión guardó esta temática mientras usted la editaba. Se rechaza el guardado obsoleto para no perder el trabajo de la otra persona.</p><p class="mb-0">Recargue para ver la versión actual.</p>', 'Recargar', function () { $('#sim-conc').checked = false; entrega(); }); return true; } return false; };
     if ($('#b-gt')) {
-      $('#b-gt').addEventListener('click', function () { if (conflicto()) { return; } lee(); d.est = (d.pq || d.dd || d.ctx || d.ej || d.ap || d.jus) ? 'cur' : 'pend'; toast('Avance de ' + k + ' guardado.'); entrega(); });
+      $('#b-gt').addEventListener('click', function () { if (conflicto()) { return; } lee(); d.est = (txt(d.pq) || txt(d.dd) || txt(d.ctx) || txt(d.ej) || txt(d.ap) || txt(d.jus)) ? 'cur' : 'pend'; toast('Avance de ' + k + ' guardado.'); entrega(); });
       $('#b-des').addEventListener('click', function () {
         if (conflicto()) { return; } lee(); var f = minimos(d);
         if (f.length) { d.est = 'cur'; modal('No se puede marcar desarrollada', '<p>Faltan los mínimos de la temática ' + k + ':</p><ul class="mb-0">' + f.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>', '', null); entrega(); return; }
