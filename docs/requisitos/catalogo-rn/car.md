@@ -16,7 +16,7 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-08 | vigente | Las tipologías de objetivos, competencias y bibliografía y el catálogo de estrategias de evaluación son configurables; RAI y RAP provienen de referentes autorizados, no de tipologías libres. | Quién autoriza los catálogos: Q-09. |
 | RN-CAR-09 | vigente | Toda carta tiene justificación académica. | — |
 | RN-CAR-10 | ajustada por D-050 | Los objetivos se clasifican como esenciales o transversales. | D-050: «complementario» pasa a «transversal». Almacenamiento: `essential` 1/0. |
-| RN-CAR-11 | vigente | Toda carta tiene al menos un objetivo esencial. | Error bloqueante (RN-CAR-44/45). |
+| RN-CAR-11 | vigente | Toda carta tiene al menos un objetivo esencial con su nivel de Bloom; los objetivos transversales son opcionales y, si no hay, el 100 % recae en los esenciales y el paquete lo indica como «sin transversales». | Error bloqueante (RN-CAR-44/45). Q-55 cerrada por D-069. |
 | RN-CAR-12 | vigente | Las competencias se registran individualmente y se clasifican según la tipología institucional. | — |
 | RN-CAR-13 | vigente | Los RAI provienen del catálogo institucional y los RAP de los referentes autorizados del programa y del plan; no existen RAC. | Sustitución crítica v2.0. El prototipo permite editar RAP en la carta: no reproducir. |
 | RN-CAR-14 | vigente | Cada RAP seleccionado en el contexto aplicable tiene contribución explícita mediante objetivos y competencias de la carta cuando corresponda; las cartas de departamento no crean RAP de programa. | Para asignaturas comunes la contribución la registra el plan receptor (RN-PLA-22). README, C-08. |

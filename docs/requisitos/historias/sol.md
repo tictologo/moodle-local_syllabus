@@ -320,6 +320,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-09.6** · (negativo de estado) Dada una solicitud en borrador, devuelta o ya admitida, cuando Recepción CREA intenta admitirla o devolverla, entonces Syllabus rechaza la operación.
 - **CA-SOL-09.7** · (concurrencia) Dados dos usuarios de Recepción CREA que deciden la misma solicitud a la vez, cuando ambas decisiones se procesan, entonces solo una se registra y la otra recibe error de estado.
 - **CA-SOL-09.8** · Dada una solicitud admitida, cuando se consulta su estado, entonces se muestra «admitida» y no «en producción»: la admisión no implica inicio efectivo (RN-SOL-29).
+- **CA-SOL-09.9** · (D-069) Dada una solicitud admitida con código 10106B, cuando Recepción CREA la cierra con motivo, entonces pasa a cancelada, se conserva el historial, se emite `request_cancelled` y puede abrirse una nueva (10106B-2); el responsable académico y el administrador técnico no pueden cerrarla.
 
 **Pruebas:** PHPUnit `request_reception_test` · Behat `@local_syllabus @sol` (admitir, devolver con motivo)
 
@@ -512,4 +513,4 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SOL-28 | vigente | HU-SOL-10 | CA-SOL-10.7 |
 | RN-SOL-29 | vigente | HU-SOL-09 | CA-SOL-09.1, CA-SOL-09.8 |
 | RN-SOL-30 | vigente | HU-SOL-10 | CA-SOL-10.8 |
-| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-06.14, CA-SOL-10.10 |
+| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-09, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-06.14, CA-SOL-09.9, CA-SOL-10.10 |

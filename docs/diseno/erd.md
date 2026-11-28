@@ -70,6 +70,10 @@ erDiagram
         int modalityid FK
         int placeid FK
     }
+    unit_offer_component {
+        int offerid FK
+        int modalityid FK
+    }
     registration {
         int unitid FK
         char resolution
@@ -84,6 +88,8 @@ erDiagram
     unit_offer }o--|| unit : "unitid"
     unit_offer }o--|| catalog_item : "modalityid"
     unit_offer }o--|| catalog_item : "placeid"
+    unit_offer_component }o--|| unit_offer : "offerid"
+    unit_offer_component }o--|| catalog_item : "modalityid"
     registration }o--|| unit : "unitid"
 ```
 

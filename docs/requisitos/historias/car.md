@@ -117,6 +117,8 @@ Datos de ejemplo *(ficticio)* usados en todo el archivo: programa Administració
 - **CA-CAR-03.8** · Dada una revisión en borrador con un objetivo sin nivel cognitivo, cuando se guarda, entonces se admite; cuando se valida, remite o aprueba, entonces aparece el error bloqueante «objetivo sin nivel cognitivo» que lo identifica (RN-CAR-58).
 - **CA-CAR-03.9** · Dadas una carta vigente y revisiones históricas anteriores a D-049 con objetivos sin nivel, cuando se activa la funcionalidad, entonces esas revisiones y los paquetes ya fijados no cambian, ningún objetivo recibe nivel automático y el paquete los entrega como «sin clasificar».
 - **CA-CAR-03.10** · Dada una nueva revisión abierta desde una carta con objetivos sin nivel, cuando se copian los objetivos, entonces conservan su `logicalkey`, el nivel sigue vacío y no se puede remitir hasta clasificarlos; clasificar sin cambiar la redacción se registra en el historial y en la comparación de revisiones (Q-56).
+- **CA-CAR-03.11** · Dada una carta con dos objetivos esenciales con nivel de Bloom y ningún objetivo transversal, cuando se valida, entonces pasa; el paquete indica «sin transversales» y el 100 % de la evaluación recae en los esenciales (RN-CAR-11, D-069).
+- **CA-CAR-03.12** · Dado un objetivo de una carta vigente 10401B r1 *(ficticio)* sin nivel de Bloom, cuando se le asigna un nivel sin cambiar su redacción, entonces es una corrección formal: la revisión pasa a 10401B r2, la letra no cambia y su aprobación exige acta (D-016, D-069).
 - **CA-CAR-03.6** · (negativo de permisos) Dado un colaborador de cartas cuya asignación terminó el 2026-12-15 *(ficticio)*, cuando intenta agregar un objetivo el 2026-12-16 a las 00:00:00 America/Bogota, entonces el servidor deniega la operación; el mismo intento el 2026-12-15 a las 23:59:59 se admite.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\propositos_test` · Behat `@local_syllabus @car`
@@ -627,7 +629,7 @@ Matriz esperada sobre la carta de una asignatura:
 | RN-CAR-08 | vigente | HU-CAR-03, HU-EVA-02 | CA-CAR-03.4, CA-CAR-03.5, CA-EVA-02.1 |
 | RN-CAR-09 | vigente | HU-CAR-03 | CA-CAR-03.3 |
 | RN-CAR-10 | ajustada por D-050 | HU-CAR-03 | CA-CAR-03.1 |
-| RN-CAR-11 | vigente | HU-CAR-03, HU-CAR-07 | CA-CAR-03.2 |
+| RN-CAR-11 | vigente | HU-CAR-03, HU-CAR-07 | CA-CAR-03.2, CA-CAR-03.11 |
 | RN-CAR-12 | vigente | HU-CAR-03 | CA-CAR-03.4 |
 | RN-CAR-13 | vigente | HU-CAR-04 | CA-CAR-04.1, CA-CAR-04.2 |
 | RN-CAR-14 | vigente | HU-CAR-04 | CA-CAR-04.5, CA-CAR-04.6 |
@@ -653,7 +655,7 @@ Matriz esperada sobre la carta de una asignatura:
 | RN-CAR-34 | vigente | HU-CAR-12 | CA-CAR-12.5, CA-CAR-12.6 |
 | RN-CAR-35 | vigente | HU-CAR-10 | CA-CAR-10.8 |
 | RN-CAR-36 | ajustada por D-016 | HU-CAR-10, HU-CAR-16 | CA-CAR-10.2, CA-CAR-10.3, CA-CAR-10.4, CA-CAR-10.10, CA-CAR-16.2 |
-| RN-CAR-37 | vigente | HU-CAR-10, HU-CAR-12 | CA-CAR-10.1, CA-CAR-12.1 |
+| RN-CAR-37 | vigente | HU-CAR-03, HU-CAR-10, HU-CAR-12 | CA-CAR-03.12, CA-CAR-10.1, CA-CAR-12.1 |
 | RN-CAR-38 | vigente | HU-CAR-12, HU-CAR-17 | CA-CAR-12.1, CA-CAR-12.2, CA-CAR-17.2 |
 | RN-CAR-39 | vigente | HU-CAR-10, HU-CAR-17 | CA-CAR-10.5, CA-CAR-17.4 |
 | RN-CAR-40 | vigente | HU-CAR-13 | CA-CAR-13.1, CA-CAR-13.2 |

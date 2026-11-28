@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**35 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**36 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -16,6 +16,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Catálogos y referentes | [`local_syllabus_outcome_link`](#local_syllabus_outcome_link) | Correspondencia RAI-RAP fijada en la revisión del RAP. | N:M entre revisiones (HU-PRO-11). |
 | Unidades | [`local_syllabus_unit`](#local_syllabus_unit) | Unidad: programa académico, departamento o programa de educación continua (D-042). | Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa. |
 | Unidades | [`local_syllabus_unit_offer`](#local_syllabus_unit_offer) | Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. | Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024). |
+| Unidades | [`local_syllabus_unit_offer_component`](#local_syllabus_unit_offer_component) | Modalidades que combina una modalidad híbrida autorizada. | La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual. |
 | Unidades | [`local_syllabus_registration`](#local_syllabus_registration) | Registro calificado de un programa, como referencia. | Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15). |
 | Planes y asignaturas | [`local_syllabus_subject`](#local_syllabus_subject) | Identidad de una asignatura (código de 5 dígitos, D-010). | Separada de su participación en planes (ADR-05 del maestro). |
 | Planes y asignaturas | [`local_syllabus_subject_request`](#local_syllabus_subject_request) | Solicitud de un programa a un departamento por una asignatura nueva. | Q-39 (HU-PLA-10). |
@@ -55,7 +56,7 @@ Elemento de un catálogo institucional simple. Agrupa nueve listas de igual form
 | Campo | Tipo | Nulo | Defecto | Descripción |
 | --- | --- | --- | --- | --- |
 | id | int(10) | no | secuencia | Clave primaria. |
-| catalogtype | char(30) | no | — | programtype, modality, place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory. |
+| catalogtype | char(30) | no | — | programtype, modality (presencial, virtual, híbrida, a distancia y dual; D-063, D-069), place, academicunit, coursetype, planstructure, evalstrategy, resourcetype, continuingcategory. |
 | code | char(30) | no | — | Código estable del elemento. |
 | name | char(255) | no | — | Nombre visible. |
 | description | text | sí | — | Descripción. |
@@ -140,7 +141,7 @@ Unidad: programa académico, departamento o programa de educación continua (D-0
 | graduateprofile | text | sí | — | Solo programa: perfil de egreso. |
 | purpose | text | sí | — | Solo programa: propósito formativo. |
 | curriculardoc | char(255) | sí | — | Solo programa: documento curricular de referencia. |
-| ratiodirect | int(3) | sí | — | Proporción de referencia, parte de acompañamiento docente (D-044 a). |
+| ratiodirect | int(3) | sí | — | Proporción de referencia, parte de acompañamiento directo (D-044 a). |
 | ratioindep | int(3) | sí | — | Proporción de referencia, parte de trabajo independiente (D-044 a). |
 | continuingcategoryid | int(10) | no | 0 | Solo educación continua: categoría parametrizable (Q-54 a, D-047). → `local_syllabus_catalog_item` |
 | usescredits | int(1) | no | 1 | 0 si un programa de educación continua registra solo horas totales (Q-54 b). |
@@ -166,6 +167,19 @@ Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. Relaci
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 
 Únicos: (unitid, modalityid, placeid).
+
+### local_syllabus_unit_offer_component
+
+Modalidades que combina una modalidad híbrida autorizada. La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual.
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| offerid | int(10) | no | — | Oferta (unit_offer) cuya modalidad es híbrida. → `local_syllabus_unit_offer` |
+| modalityid | int(10) | no | — | Modalidad componente (catálogo), p. ej. presencial o virtual. → `local_syllabus_catalog_item` |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+
+Únicos: (offerid, modalityid).
 
 ### local_syllabus_registration
 
@@ -646,7 +660,7 @@ Asignatura dentro de una solicitud, con revisión y entrega fijadas. Agrupadas: 
 | id | int(10) | no | secuencia | Clave primaria. |
 | requestid | int(10) | no | — | Solicitud. → `local_syllabus_request` |
 | subjectid | int(10) | no | — | Asignatura de la misma unidad. → `local_syllabus_subject` |
-| code | char(12) | no | — | Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único. |
+| code | char(12) | no | — | Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si ya hubo otra solicitud sobre la misma asignatura y versión (10401B-2, D-062); solo una solicitud activa por asignatura y versión. La solicitud agrupada no tiene código único. |
 | syllabusrevid | int(10) | no | — | Revisión fijada. → `local_syllabus_syllabus_rev` |
 | deliveryid | int(10) | no | 0 | Entrega aprobada fijada; 0 si el tipo no la exige. → `local_syllabus_delivery` |
 | scope | text | sí | — | Alcance y componentes afectados. |
