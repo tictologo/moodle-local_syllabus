@@ -331,7 +331,7 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * A revocation between opening the approval form and sending it denies the approval, with no decision.
      *
-     * Covers the permission part of CA-GEN-01.9; the decision itself arrives with the approval service (S6).
+     * Partial, permission only (story HU-GEN-01, criterion 9); the decision itself arrives with the approval service (S6).
      */
     public function test_revocation_between_opening_and_sending(): void {
         global $DB;
@@ -373,7 +373,7 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * Downloads of the files of a delivery are denied to an expired collaborator and to users of other units.
      *
-     * Permission part of CA-GEN-02.3 and CA-EQU-08.3; the pluginfile entry point arrives in S9.
+     * Partial, permission only (HU-GEN-02 criterion 3, HU-EQU-08 criterion 3); the pluginfile entry point arrives in S9.
      */
     public function test_file_download_needs_a_current_assignment(): void {
         $target = $this->delivery();
@@ -601,7 +601,7 @@ final class permission_service_test extends \advanced_testcase {
      * One user per column: RA (Andrés), SU (Marta), DE, CC (Carlos), CI (Julián), RD, CR, GC (Sofía), AT.
      * While Julián is a current inputs collaborator, the academic lead does not write inputs (D-060).
      *
-     * Supports the explicit reviews CA-GEN-01.10 and CA-EQU-08.4, which are made on each pull request.
+     * Supports the explicit reviews of HU-GEN-01 (criterion 10) and HU-EQU-08 (criterion 4), which are made on each pull request.
      */
     public function test_permission_matrix(): void {
         $deanery = (int) $this->getDataGenerator()->create_user()->id;
