@@ -59,4 +59,4 @@ Regla de `novelty`: activa bloqueante más antigua; si ninguna bloquea, activa m
 - Procedimiento para incorporar antecedentes reales de proyectos previos.
 
 ## 7. Qué cambia en la documentación de Syllabus
-Decisiones D-048 a D-054; glosario (objetivo esencial, objetivo transversal, nivel cognitivo, ruta de aprendizaje); RN-CAR-10, RN-CAR-24, RN-EVA-03, RN-SEG-20 ajustadas y RN-CAR-58 y RN-SEG-25 nuevas (289 RN); 11 criterios nuevos (797; 824 con D-055 y D-056) en HU-CAR-03, HU-SOL-08, HU-SEG-02, HU-SEG-07 y HU-GEN-08, más los ajustes de CA-SOL-10.6 y CA-SEG-08.4; modelo de datos (`syllabus_item.cognitivelevel`, `sim_state.novelties`); capabilities; servicios y ADR-008.
+Decisiones D-048 a D-054; glosario (objetivo esencial, objetivo transversal, nivel cognitivo, ruta de aprendizaje); RN-CAR-10, RN-CAR-24, RN-EVA-03, RN-SEG-20 ajustadas y RN-CAR-58 y RN-SEG-25 nuevas (289 RN); 11 criterios nuevos (797; 825 con D-055 y D-056) en HU-CAR-03, HU-SOL-08, HU-SEG-02, HU-SEG-07 y HU-GEN-08, más los ajustes de CA-SOL-10.6 y CA-SEG-08.4; modelo de datos (`syllabus_item.cognitivelevel`, `sim_state.novelties`); capabilities; servicios y ADR-008.
