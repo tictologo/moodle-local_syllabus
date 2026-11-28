@@ -171,7 +171,8 @@
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre."/>
         <FIELD NAME="coursetypeid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Tipo de curso (RN-PLA-28)."/>
         <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos; nulo solo en educación continua sin créditos."/>
-        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de acompañamiento docente."/>
+        <FIELD NAME="modalityid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Modalidad en que se dicta la asignatura (catálogo); si es virtual, la carta debe desglosar el acompañamiento directo en sincrónico y asincrónico. 0 sin definir."/>
+        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de acompañamiento directo: tiempo del profesor con los estudiantes, ligado al tiempo dedicado a la asignatura en su vínculo contractual."/>
         <FIELD NAME="hoursindep" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Horas de trabajo independiente."/>
         <FIELD NAME="totalhours" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas totales cuando no hay créditos (Q-54 b)."/>
         <FIELD NAME="originsubjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura de procedencia, solo referencia (D-011, Q-39)."/>
@@ -184,6 +185,7 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
         <KEY NAME="coursetypeid" TYPE="foreign" FIELDS="coursetypeid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
+        <KEY NAME="modalityid" TYPE="foreign" FIELDS="modalityid" REFTABLE="local_syllabus_catalog_item" REFFIELDS="id"/>
         <KEY NAME="originsubjectid" TYPE="foreign" FIELDS="originsubjectid" REFTABLE="local_syllabus_subject" REFFIELDS="id"/>
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
@@ -199,7 +201,7 @@
         <FIELD NAME="depunitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Departamento que atiende."/>
         <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Motivo."/>
         <FIELD NAME="credits" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Créditos deseados."/>
-        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento deseadas."/>
+        <FIELD NAME="hoursdirect" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento directo deseadas."/>
         <FIELD NAME="hoursindep" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas independientes deseadas."/>
         <FIELD NAME="purposes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Propósitos deseados."/>
         <FIELD NAME="originsubjectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Asignatura de procedencia opcional."/>
@@ -379,6 +381,8 @@
         <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Apartado de justificación."/>
         <FIELD NAME="methodology" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Metodología."/>
         <FIELD NAME="specialconditions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Condiciones especiales."/>
+        <FIELD NAME="hourssync" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento directo sincrónico; obligatorio si la asignatura es virtual. Con hoursasync debe sumar subject.hoursdirect; no altera créditos ni horas autorizados."/>
+        <FIELD NAME="hoursasync" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento directo asincrónico; obligatorio si la asignatura es virtual."/>
         <FIELD NAME="evalhorizon" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Horizonte metodológico de evaluación (HU-EVA-01)."/>
         <FIELD NAME="baserevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de la que se copió."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
