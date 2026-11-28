@@ -14,6 +14,7 @@ Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona progr
 4. **Vocabulario:** usar solo los términos canónicos de `docs/requisitos/glosario.md` (p. ej. "responsable académico", nunca "director"; "versión curricular" = letra, "revisión" = número interno).
 5. **No inventar datos oficiales.** Los datos de prueba son ficticios pero curricularmente coherentes (D-005) y se marcan como ficticios.
 6. **Las fuentes no se editan.** `docs/fuentes/` es una transcripción; los cambios van al registro de decisiones y al catálogo depurado.
+7. **Memoria compartida.** `docs/contexto-proyecto.md` es la memoria legible por Codex y Antigravity. Cada vez que guardes algo relevante en la memoria de Claude, refléjalo también ahí. Los agentes externos siguen `AGENTS.md` y entregan sus informes en `docs/revisiones/<herramienta>/`; revísalos y lleva sus propuestas al registro de decisiones.
 
 ## Convenciones técnicas (para cuando empiece el código)
 
@@ -32,6 +33,9 @@ Plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona progr
 | `docs/requisitos/` | Glosario, registro de decisiones y, en adelante, catálogo RN depurado, historias y matriz de trazabilidad. |
 | `docs/diseno/` | (Fase 3) ADR, ERD, diccionario, capabilities, servicios, eventos y contrato con Virtualización. |
 | `.claude/agents/` | Agentes especializados del proyecto. |
+| `AGENTS.md`, `GEMINI.md` | Instrucciones para Codex y Antigravity. |
+| `docs/contexto-proyecto.md` | Memoria compartida del proyecto para todos los agentes. |
+| `docs/revisiones/`, `docs/maquetas/` | Informes de Codex/Antigravity y maquetas. |
 
 ## Agentes
 
