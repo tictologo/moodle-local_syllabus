@@ -42,6 +42,7 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
 - Catálogos y RAP: autoridad y revisión de temáticas (D-023, D-024); aprobar con advertencias exige acuse y alerta trazable (D-025); se pueden duplicar cartas (D-026); rúbrica con criterios críticos (D-027); revisor disciplinar (D-028).
 - Solicitudes: solo con lista de chequeo completa, borrador permitido y excepción manual (D-029); advertencia por modalidad no autorizada (D-030); cola y priorización viven en Virtualización (D-031); agrupación solo dentro de la unidad (D-032); complementación simulada como bloqueo (D-033).
 - Operación: retiro de entregas (D-034); el DI solo ve sus proyectos (D-035); America/Bogota y recordatorios a 7 y 1 días (D-036).
+- Ampliaciones (28 nov 2026): el acta en PDF también se exige en correcciones formales (D-016); el gestor curricular registra la asignación cuando asume la decanatura (D-017); el tipo de curso es obligatorio y los prerrequisitos se eligen con buscador entre asignaturas existentes del plan (D-019); la alerta de aprobar con advertencias llega a la decanatura y al responsable académico del programa (D-025); la excepción manual la concede solo el administrador técnico (D-029).
 - Datos: entregables y evidencias no se anonimizan ni seudonimizan, por instrucción jurídica (D-038). El MVP no importa cartas existentes (D-039). La cobertura de la evaluación hacia RAP se deriva de los objetivos (D-040).
 
 ## Diseño de interfaces
