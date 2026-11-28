@@ -46,7 +46,7 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
 - Datos: entregables y evidencias no se anonimizan ni seudonimizan, por instrucción jurídica (D-038). El MVP no importa cartas existentes (D-039). La cobertura de la evaluación hacia RAP se deriva de los objetivos (D-040).
 
 ## Diseño de interfaces
-- Guía de diseño v0.3 (borrador, pendiente de aprobación): `docs/diseno/guia-diseno/`. Referencia: el header del campus, no los cursos. Cuatro colores (blanco, grafito, teal, naranja solo como indicador), iconos solo de silueta (FA6 `regular`), teal sin círculo en entidades y gris en metadatos, Roboto Condensed, componentes core de Moodle primero. Supuestos S1–S6 por confirmar.
+- Guía de diseño v0.4 (aprobada por Alejandro; botón principal teal con clase propia, D-041): `docs/diseno/guia-diseno/`. Referencia: el header del campus, no los cursos. Cuatro colores (blanco, grafito, teal, naranja solo como indicador), iconos solo de silueta (FA6 `regular`), teal sin círculo en entidades y gris en metadatos, Roboto Condensed, componentes core de Moodle primero. Supuestos S1–S6 por confirmar.
 - Toda maqueta por módulo copia `docs/diseno/guia-diseno/plantilla-base.html` (header del campus) y solo cambia `<main id="sy-contenido">`. Las maquetas empiezan después de la Puerta 1.
 
 ## Inconsistencias conocidas del prototipo v13
