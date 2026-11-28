@@ -6,7 +6,7 @@ Roles para «Entrar como»: responsable académico de 101 o de 104, gestor curri
 
 Pantallas:
 
-- `#equipo`: integrantes con filtro por estado (activa, programada, vencida, retirada), asignación individual y masiva, ampliar plazo y retirar. Pestañas Responsable y suplencia (reemplazo, suplencia con fechas obligatorias, terminación anticipada, supervisores, registro de la decanatura en vacancia) e Historial.
+- `#equipo`: integrantes con filtro por estado (activa, programada, vencida, retirada), asignación de un colaborador a la vez a una o varias asignaturas, ampliar plazo y retirar. Pestañas Responsable y suplencia (reemplazo, suplencia con fechas obligatorias, terminación anticipada, supervisores, registro de la decanatura en vacancia) e Historial.
 - `#mi-trabajo`: vista del colaborador con sus asignaciones, aviso de vencimiento y navegación limitada.
 - `#crea`: vista transversal de solo lectura de Recepción CREA.
 - Casilla «Simular unidad sin responsable»: muestra la alerta de vacancia y la acción del gestor curricular.

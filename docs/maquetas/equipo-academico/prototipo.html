@@ -283,26 +283,28 @@
   function compSel() { return $('#cmp3').checked ? 'Cartas e insumos' : $('#cmp2').checked ? 'Insumos' : 'Cartas'; }
   function asignarColab() {
     var u = unidad();
-    var lst = ASIGN[u].map(function (x, i) { return '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma' + i + '" value="' + x[0] + '"' + (i < 2 ? ' checked' : '') + '><label class="form-check-label" for="ma' + i + '">' + x[0] + ' · ' + x[1] + '</label></div>'; }).join('') + (u === '101' ? '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma9" value="10401" checked><label class="form-check-label" for="ma9">10401 · Matemáticas básicas <span class="sy-etiqueta sy-mod">Común · 104</span></label></div>' : '');
-    var us = PERSONAS.map(function (x, i) { return '<div class="form-check"><input class="form-check-input mm-u" type="checkbox" id="mu' + i + '" value="' + x + '"' + (x === 'Valentina Mora' || x === 'Diego Salas' ? ' checked' : '') + '><label class="form-check-label" for="mu' + i + '">' + x + '</label></div>'; }).join('');
-    modal('Asignar colaboradores',
-      '<p class="sy-meta">Elija una o varias asignaturas y uno o varios usuarios: se crea una asignación por usuario, asignatura y componente. Si una fila es inválida, no se crea ninguna.</p>' + campo('mm-a', 'Asignaturas', '<div class="mb-2"><a href="#" id="sel-todas">Seleccionar todas</a> · <a href="#" id="sel-ninguna">Ninguna</a></div>' + lst, { req: 1, ayuda: 'Solo asignaturas propias de la unidad.' }) + campo('mm-u', 'Usuarios', us, { req: 1, ayuda: 'Solo usuarios activos. Ser colaborador no da permiso de aprobar ni de asignar.' }) + campo('c-comp', 'Componente', radiosComp(), { req: 1 }) +
+    var lst = ASIGN[u].map(function (x, i) { return '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma' + i + '" value="' + x[0] + '"><label class="form-check-label" for="ma' + i + '">' + x[0] + ' · ' + x[1] + '</label></div>'; }).join('') + (u === '101' ? '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma9" value="10401"><label class="form-check-label" for="ma9">10401 · Matemáticas básicas <span class="sy-etiqueta sy-mod">Común · 104</span></label></div>' : '');
+    modal('Asignar colaborador',
+      '<p class="sy-meta">Se asigna un colaborador a la vez, a una o varias asignaturas. Se crea una asignación por asignatura y componente.</p>' +
+      campo('c-per', 'Colaborador', '<select id="c-per" class="form-select"><option value="">Buscar un usuario de Moodle…</option>' + opts(PERSONAS) + '</select>', { req: 1, ayuda: 'En el plugin es el selector de usuarios de Moodle. Solo usuarios activos. Ser colaborador no da permiso de aprobar ni de asignar.' }) +
+      campo('mm-a', 'Asignaturas', '<div class="mb-2"><a href="#" id="sel-todas">Seleccionar todas</a> · <a href="#" id="sel-ninguna">Ninguna</a></div>' + lst, { req: 1, ayuda: 'Solo asignaturas propias de la unidad.' }) +
+      campo('c-comp', 'Componente', radiosComp(), { req: 1 }) +
       campo('c-ini', 'Desde', txt('c-ini', '2027-04-01', '', 'date'), { req: 1 }) + campo('c-fin', 'Hasta', txt('c-fin', '2027-06-30', '', 'date'), { req: 1 }) + '<div class="err" id="e-lote" hidden></div>',
       'Asignar', function () {
-        var as = $$('.mm-a').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }), uu = $$('.mm-u').filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
-        var e = $('#e-lote');
-        if (uu.indexOf(actor()) >= 0) { e.hidden = false; e.textContent = 'No puede asignarse a sí mismo.'; return false; }
-        if (!as.length || !uu.length) { e.hidden = false; e.textContent = 'Elija al menos una asignatura y un usuario.'; return false; }
+        var per = $('#c-per').value, as = $$('.mm-a').filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        var e = $('#e-lote'), m = falla('c-per', per ? (per === actor() ? 'No puede asignarse a sí mismo.' : '') : 'Obligatorio.');
+        if (m) { return false; }
+        if (!as.length) { e.hidden = false; e.textContent = 'Elija al menos una asignatura.'; return false; }
         var mal = as.filter(function (c) { return !ASIGN[u].filter(function (x) { return x[0] === c; }).length; });
-        if (mal.length) { e.hidden = false; e.textContent = 'Fila inválida: ' + mal[0] + ' pertenece al departamento 104. No se creó ninguna de las ' + (as.length * uu.length) + ' asignaciones.'; return false; }
+        if (mal.length) { e.hidden = false; e.textContent = 'Fila inválida: ' + mal[0] + ' pertenece al departamento 104; solo su responsable asigna colaboradores. No se creó ninguna de las ' + as.length + ' asignaciones.'; return false; }
         if (!$('#c-fin').value) { e.hidden = false; e.textContent = 'La fecha final es obligatoria para colaboradores.'; return false; }
-        var cmp = compSel(), n = 0;
-        as.forEach(function (c) { uu.forEach(function (p) { AS.push({ id: AS.length + 1, u: u, p: p, r: 'Colaborador', a: c, c: cmp, i: $('#c-ini').value, f: $('#c-fin').value }); n++; }); });
-        addHist(u, actor(), 'Asignación masiva: ' + n + ' asignaciones de colaboradores.');
-        toast(n + ' asignaciones creadas.'); setTimeout(equipo, 0);
+        var cmp = compSel();
+        as.forEach(function (c) { AS.push({ id: AS.length + 1, u: u, p: per, r: 'Colaborador', a: c, c: cmp, i: $('#c-ini').value, f: $('#c-fin').value }); });
+        addHist(u, actor(), 'Asignó a ' + per + ' como colaborador en ' + as.length + (as.length === 1 ? ' asignatura' : ' asignaturas') + ' (' + cmp.toLowerCase() + ').');
+        toast(as.length + (as.length === 1 ? ' asignación creada' : ' asignaciones creadas') + ' para ' + per + '. Recibe un aviso.'); setTimeout(equipo, 0);
       });
     var t = $('#sel-todas'), n0 = $('#sel-ninguna');
-    if (t) { t.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = true; }); }); n0.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = false; }); }); }
+    if (t) { t.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = x.value !== '10401'; }); }); n0.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = false; }); }); }
   }
   function ampliar(id) {
     var a = AS.filter(function (x) { return x.id === id; })[0];
