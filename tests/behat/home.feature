@@ -23,6 +23,14 @@ Feature: Syllabus entry point
     When I log in as "user1"
     Then I should not see "Syllabus" in the ".primary-navigation" "css_element"
 
-  Scenario: Visitors who are not logged in are sent to the login page
+  @hu_gen_01
+  Scenario: CA-GEN-01.2 Visitors who are not logged in are sent to the login page
     When I visit "/local/syllabus/index.php"
     Then I should see "Log in" in the "#page-content" "css_element"
+
+  @hu_gen_01
+  Scenario: CA-GEN-01.2 A guest is asked to log in with an account and sees no data
+    Given I log in as "guest"
+    When I visit "/local/syllabus/index.php"
+    Then I should not see "The modules of Syllabus will appear here as they are released."
+    And I should see "Log in" in the "#page-content" "css_element"

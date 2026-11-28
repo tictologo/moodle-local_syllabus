@@ -25,6 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['error:accessdenied'] = 'You cannot perform this operation. If you think you should be able to, ask whoever manages your assignment or your role in Syllabus to review it.';
+$string['error:numberlist'] = 'Enter positive whole numbers separated by commas, without repetitions, for example 7,1.';
 $string['homeempty'] = 'The modules of Syllabus will appear here as they are released.';
 $string['homeintro'] = 'The programme prepares and approves; CREA transforms and produces.';
 $string['pluginname'] = 'Syllabus';
@@ -69,7 +71,7 @@ $string['settingreminderdays_desc'] = 'Days before the start and the end of an a
 $string['settingsimulatedtracking'] = 'Simulated tracking';
 $string['settingsimulatedtracking_desc'] = 'Use the simulated tracking provider of the pilot. Every state it shows is labelled as simulated. Turn it off when the Virtualization plugin is installed.';
 $string['settingtimezone'] = 'Time zone';
-$string['settingtimezone_desc'] = 'Time zone used to calculate the validity of assignments and the dates of reminders.';
+$string['settingtimezone_desc'] = 'Time zone used to calculate the validity of assignments and the dates of reminders. Assignments start at 00:00:00 of their first day and end at 23:59:59 of their last day in this zone, whatever the time zone of each user\'s profile.';
 $string['syllabus:adoptpackage'] = 'Adopt an updated academic package';
 $string['syllabus:contribute'] = 'Contribute to syllabi and academic inputs within an assignment';
 $string['syllabus:grantexception'] = 'Grant a manual exception to the request checklist';
@@ -82,3 +84,5 @@ $string['syllabus:simulatetracking'] = 'Change the simulated tracking states';
 $string['syllabus:supervise'] = 'Supervise a unit';
 $string['syllabus:view'] = 'View Syllabus';
 $string['syllabus:viewindicators'] = 'View operational indicators';
+$string['timezone:bogota'] = 'Colombia time (America/Bogota)';
+$string['timezone:institutional'] = 'institutional time ({$a})';

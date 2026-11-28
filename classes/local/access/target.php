@@ -1,0 +1,168 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\access;
+
+/**
+ * Record on which an action is evaluated, always loaded from the server (ADR-003, threat T-01).
+ *
+ * The scope (unit, subject, delivery) and the state come from the database, never from ids or
+ * states sent by the client. A missing id gets the same denial as an unauthorised one, so the
+ * response does not reveal whether a record exists (CA-GEN-02.4).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class target {
+    /** @var string Entity type of a unit. */
+    public const UNIT = 'unit';
+
+    /** @var string Entity type of a subject. */
+    public const SUBJECT = 'subject';
+
+    /** @var string Entity type of a syllabus revision. */
+    public const SYLLABUS_REVISION = 'syllabus_rev';
+
+    /** @var string Entity type of a delivery of academic inputs. */
+    public const DELIVERY = 'delivery';
+
+    /**
+     * Builds a target from values already loaded from the database.
+     *
+     * Internal to domain services: entry points use the loaders and never pass values sent by the client (T-01).
+     *
+     * @param string $entitytype Entity type, recorded in the history.
+     * @param int $entityid Entity id.
+     * @param int $unitid Owner unit (for a common subject, the department that owns it, D-012).
+     * @param string $unittype Type of the owner unit: program, department or continuing (D-042).
+     * @param int $subjectid Subject in scope, 0 for unit-level records.
+     * @param int $deliveryid Delivery in scope, 0 if none.
+     * @param string|null $status State of the record, null when the record has no state.
+     */
+    public function __construct(
+        /** @var string Entity type, recorded in the history. */
+        public readonly string $entitytype,
+        /** @var int Entity id. */
+        public readonly int $entityid,
+        /** @var int Owner unit. */
+        public readonly int $unitid,
+        /** @var string Type of the owner unit. */
+        public readonly string $unittype,
+        /** @var int Subject in scope, 0 for unit-level records. */
+        public readonly int $subjectid = 0,
+        /** @var int Delivery in scope, 0 if none. */
+        public readonly int $deliveryid = 0,
+        /** @var string|null State of the record, null when it has no state. */
+        public readonly ?string $status = null,
+    ) {
+    }
+
+    /**
+     * Target for a unit.
+     *
+     * @param int $unitid Unit id.
+     * @return self
+     * @throws access_denied_exception If the unit does not exist.
+     */
+    public static function unit(int $unitid): self {
+        global $DB;
+        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, unittype');
+        if (!$unit) {
+            throw new access_denied_exception();
+        }
+        return new self(self::UNIT, (int) $unit->id, (int) $unit->id, $unit->unittype);
+    }
+
+    /**
+     * Target for a subject.
+     *
+     * @param int $subjectid Subject id.
+     * @return self
+     * @throws access_denied_exception If the subject does not exist.
+     */
+    public static function subject(int $subjectid): self {
+        global $DB;
+        $sql = "SELECT s.id, s.unitid, u.unittype
+                  FROM {local_syllabus_subject} s
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE s.id = :id";
+        $record = $DB->get_record_sql($sql, ['id' => $subjectid]);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        return new self(self::SUBJECT, (int) $record->id, (int) $record->unitid, $record->unittype, (int) $record->id);
+    }
+
+    /**
+     * Target for a syllabus revision, with its state.
+     *
+     * @param int $revisionid Revision id (local_syllabus_syllabus_rev).
+     * @return self
+     * @throws access_denied_exception If the revision does not exist.
+     */
+    public static function syllabus_revision(int $revisionid): self {
+        global $DB;
+        $sql = "SELECT r.id, r.status, s.id AS subjectid, s.unitid, u.unittype
+                  FROM {local_syllabus_syllabus_rev} r
+                  JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
+                  JOIN {local_syllabus_subject} s ON s.id = y.subjectid
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE r.id = :id";
+        $record = $DB->get_record_sql($sql, ['id' => $revisionid]);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        return new self(
+            self::SYLLABUS_REVISION,
+            (int) $record->id,
+            (int) $record->unitid,
+            $record->unittype,
+            (int) $record->subjectid,
+            0,
+            $record->status
+        );
+    }
+
+    /**
+     * Target for a delivery of academic inputs, with its state.
+     *
+     * @param int $deliveryid Delivery id.
+     * @return self
+     * @throws access_denied_exception If the delivery does not exist.
+     */
+    public static function delivery(int $deliveryid): self {
+        global $DB;
+        $sql = "SELECT d.id, d.status, s.id AS subjectid, s.unitid, u.unittype
+                  FROM {local_syllabus_delivery} d
+                  JOIN {local_syllabus_subject} s ON s.id = d.subjectid
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE d.id = :id";
+        $record = $DB->get_record_sql($sql, ['id' => $deliveryid]);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        return new self(
+            self::DELIVERY,
+            (int) $record->id,
+            (int) $record->unitid,
+            $record->unittype,
+            (int) $record->subjectid,
+            (int) $record->id,
+            $record->status
+        );
+    }
+}

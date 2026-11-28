@@ -38,20 +38,18 @@ if ($hassiteconfig) {
             core_date::get_list_of_timezones(null, false)
         ));
 
-        $settings->add(new admin_setting_configtext(
+        $settings->add(new \local_syllabus\admin\setting_numberlist(
             'local_syllabus/reminderdays',
             new lang_string('settingreminderdays', 'local_syllabus'),
             new lang_string('settingreminderdays_desc', 'local_syllabus'),
-            '7,1',
-            PARAM_SEQUENCE
+            '7,1'
         ));
 
-        $settings->add(new admin_setting_configtext(
+        $settings->add(new \local_syllabus\admin\setting_numberlist(
             'local_syllabus/registrationalertmonths',
             new lang_string('settingregistrationalertmonths', 'local_syllabus'),
             new lang_string('settingregistrationalertmonths_desc', 'local_syllabus'),
-            '18,13',
-            PARAM_SEQUENCE
+            '18,13'
         ));
 
         $settings->add(new admin_setting_configcheckbox(

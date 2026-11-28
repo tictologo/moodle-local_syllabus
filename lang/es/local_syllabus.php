@@ -25,6 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['error:accessdenied'] = 'No puede realizar esta operación. Si cree que debería poder hacerlo, pida a quien gestiona su asignación o su rol en Syllabus que lo revise.';
+$string['error:numberlist'] = 'Escriba números enteros positivos separados por comas, sin repetir, por ejemplo 7,1.';
 $string['homeempty'] = 'Aquí aparecerán los módulos de Syllabus a medida que se liberen.';
 $string['homeintro'] = 'El programa prepara y aprueba; CREA transforma y produce.';
 $string['pluginname'] = 'Syllabus';
@@ -69,7 +71,7 @@ $string['settingreminderdays_desc'] = 'Días antes del inicio y del fin de una a
 $string['settingsimulatedtracking'] = 'Seguimiento simulado';
 $string['settingsimulatedtracking_desc'] = 'Usar el proveedor de seguimiento simulado del piloto. Todo estado que muestra se rotula como simulado. Desactívelo al instalar el plugin Virtualización.';
 $string['settingtimezone'] = 'Zona horaria';
-$string['settingtimezone_desc'] = 'Zona horaria con la que se calcula la vigencia de las asignaciones y las fechas de los recordatorios.';
+$string['settingtimezone_desc'] = 'Zona horaria con la que se calcula la vigencia de las asignaciones y las fechas de los recordatorios. Las asignaciones empiezan a las 00:00:00 de su primer día y terminan a las 23:59:59 de su último día en esta zona, sin importar la zona horaria del perfil de cada usuario.';
 $string['syllabus:adoptpackage'] = 'Adoptar un paquete académico actualizado';
 $string['syllabus:contribute'] = 'Colaborar en cartas descriptivas e insumos dentro de una asignación';
 $string['syllabus:grantexception'] = 'Conceder una excepción manual a la lista de chequeo de la solicitud';
@@ -82,3 +84,5 @@ $string['syllabus:simulatetracking'] = 'Cambiar los estados del seguimiento simu
 $string['syllabus:supervise'] = 'Supervisar una unidad';
 $string['syllabus:view'] = 'Ver Syllabus';
 $string['syllabus:viewindicators'] = 'Ver indicadores operativos';
+$string['timezone:bogota'] = 'hora de Colombia (America/Bogota)';
+$string['timezone:institutional'] = 'hora institucional ({$a})';
