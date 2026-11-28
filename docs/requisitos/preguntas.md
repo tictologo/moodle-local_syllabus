@@ -267,7 +267,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque GEN · Transversal
 
-### Q-29 · Conservación íntegra frente a datos personales
+### Q-29 · Conservación íntegra frente a datos personales — **Cerrada por D-038**
 - **Actor:** Alejandro; área jurídica / protección de datos.
 - **Pregunta:** ¿cómo se concilia la conservación íntegra de lo aprobado (RN-GEN-07) con solicitudes de borrado de datos personales en Moodle (Privacy API)?
 - **Propuesta recomendada:** exportar todo; ante borrado, conservar el contenido académico aprobado y la autoría necesaria para el registro institucional, seudonimizando lo demás. Validar con jurídica (protección de datos fuera del listado de cotejo de educación superior).

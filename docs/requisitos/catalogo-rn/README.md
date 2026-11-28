@@ -156,7 +156,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 | V-13 | Prerrequisitos y correquisitos: ninguna RN los menciona. | — | Resuelto por D-019: se incluyen como relación opcional; falta redactar la RN. |
 | V-14 | Alerta por vencimiento del registro calificado o del acto del plan. | RN-PRO-10, P-05 | Incluir en P-05. |
 | V-15 | Zona horaria institucional concreta para vigencias. | RN-EQU-21, RN-EQU-22 | Q-27. |
-| V-16 | Conservación íntegra (RN-GEN-07) frente a solicitudes de borrado de datos personales (Privacy API). | RN-GEN-07, maestro §15 | Q-29. |
+| V-16 | Conservación íntegra (RN-GEN-07) frente a solicitudes de borrado de datos personales (Privacy API). | RN-GEN-07, maestro §15 | Cerrado por D-038 (Q-29). |
 | V-17 | Indicadores operativos del maestro §02 (tiempo de preparación, espera en cola, devoluciones por insuficiencia): ninguna RN los calcula. | Maestro §02 | Confirmar alcance en fase 2. |
 | V-18 | Retiro o cancelación de una solicitud por el responsable académico. | RN-SOL-27, P-10 | P-10. |
 | V-19 | Quién puede retirar un registro de revisión y desde qué estados. | RN-APR-14 | Resuelto por D-034. |
