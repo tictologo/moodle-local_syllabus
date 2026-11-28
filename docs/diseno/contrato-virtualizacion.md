@@ -55,7 +55,7 @@ La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paque
 | Relaciones | Árbol temático, temática → objetivo, objetivo → RAI/RAP, fuentes → temáticas, contribuciones del receptor fijadas; las relaciones de objetivos esenciales y transversales con temáticas, fuentes y estrategias se entregan completas | `syllabus_rel`, instantánea de `contribution` |
 | Evaluación | Horizonte y estrategias con sus objetivos y temáticas; cobertura derivada estrategia → RAP (D-040); **sin ponderaciones, evidencias ni calificaciones** | `syllabus_rev`, `syllabus_rel` |
 | Insumos | Entrega aprobada del alcance: temáticas, desarrollos, ejemplos, aplicaciones, recursos con autoría, condición de uso y archivos | `delivery`, `delivery_topic`, `resource`, `source_use` |
-| Solicitud | Tipo, alcance, población, duración, fecha deseada, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029) | `request`, `request_item` |
+| Solicitud | Tipo, alcance, población, duración, entrega requerida, justificación de no nuevos insumos, excepción manual y criterios incumplidos (D-029) | `request`, `request_item` |
 | Trazabilidad | Identificadores y huellas fijados, autores, decisiones (actor, calidad, fecha, acuse de advertencias), recepción y admisibilidad, versiones del paquete | `decision`, `package`, `history` |
 
 ### 4.1 DTO de objetivo (nuevo en 1.1.0)
