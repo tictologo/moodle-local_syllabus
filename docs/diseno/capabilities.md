@@ -1,0 +1,107 @@
+# Capabilities y matriz de permisos
+
+Diseño de la autorización híbrida (ADR-003). Estado: **propuesta para la Puerta 3**. Fuentes: contratos §02, maestro §07, HU-GEN-01 a 03, HU-EQU-01 a 14, D-002, D-012, D-015, D-017, D-025, D-028, D-029, D-035, D-042 y D-043.
+
+## 1. Regla de evaluación
+
+`permission_service::require($userid, $action, $target)` decide en este orden y se detiene en el primer rechazo:
+
+1. **Usuario activo:** existe, no está suspendido ni borrado, y su autenticación no es `nologin`.
+2. **Capability de entrada** de la acción (tabla 2), en el contexto de sistema, con `has_capability($cap, $syscontext, $userid, false)`. El cuarto argumento (`doanything = false`) impide que el administrador del sitio pase sin la capability concedida.
+3. **Ámbito:** una asignación vigente (tabla 3) cuyo ámbito cubre el objetivo (unidad, asignatura o entrega). La vigencia se calcula al instante en America/Bogota con fechas inclusivas: programada antes de `timestart`, activa entre `timestart` y el final del día de `timeend`, vencida después, retirada si `timerevoked > 0` (HU-EQU-06). Las acciones de capability institucional (gestor curricular, Recepción CREA, administrador técnico) no exigen asignación.
+4. **Reglas de autoridad:** durante una suplencia vigente el principal pierde aprobar, enviar, asignar y ampliar, y conserva la lectura (D-015, Q-50); sin responsable académico vigente las acciones de aprobación y envío no se ejecutan y el registro queda pendiente (D-017); en asignaturas comunes solo actúa la unidad propietaria, y el receptor solo sigue el estado y registra su contribución a RAP (D-012, Q-40).
+5. **Estado del registro:** la acción debe estar permitida en el estado actual (`estados.md`).
+
+El servicio se usa igual en páginas, servicios externos (AJAX), `pluginfile`, tareas, observadores, notificaciones (para filtrar destinatarios) y la API pública. Un usuario con varias asignaciones obtiene la unión de permisos de cada ámbito, nunca permisos globales.
+
+## 2. Capabilities (`db/access.php`)
+
+Todas en `CONTEXT_SYSTEM`. Las cuatro primeras se conceden por defecto al arquetipo `user` porque solo abren la puerta: sin asignación no dan acceso a nada. Una institución puede quitarlas del usuario autenticado y concederlas con un rol propio.
+
+| Capability | Tipo | Riesgos | Arquetipo por defecto | Actor | Qué habilita |
+| --- | --- | --- | --- | --- | --- |
+| `local/syllabus:view` | read | — | user | Todos | Entrar al plugin y ver lo que permitan sus asignaciones. |
+| `local/syllabus:lead` | write | RISK_PERSONAL | user | Responsable académico, suplente, delegado de la decanatura | Acciones de autoridad dentro de una unidad con asignación vigente. |
+| `local/syllabus:contribute` | write | — | user | Colaboradores de cartas e insumos, revisor disciplinar | Editar, remitir o comentar dentro de su asignación. |
+| `local/syllabus:supervise` | read | — | user | Supervisor académico, decanatura | Lectura completa de su unidad (supervisor) o de sus alertas (decanatura). |
+| `local/syllabus:manageunits` | write | RISK_PERSONAL, RISK_CONFIG | manager | Gestor curricular | Unidades, registro calificado, responsables, supervisores, decanatura, suplencias, verificación de planes y del respaldo de catálogos. |
+| `local/syllabus:managecatalogs` | write | RISK_CONFIG | manager | Administrador técnico | Cargar y archivar elementos de catálogo, RAI incluidos (D-023). |
+| `local/syllabus:receive` | write | RISK_PERSONAL | ninguno | Recepción CREA | Lectura transversal (RN-EQU-29) y decisión de admisibilidad. |
+| `local/syllabus:grantexception` | write | RISK_CONFIG | ninguno | Administrador técnico | Excepción manual a la lista de chequeo (D-029). Sin autoridad académica. |
+| `local/syllabus:viewindicators` | read | — | ninguno | Recepción CREA, gestor curricular | Indicadores operativos (HU-SEG-13, «Podría»). |
+| `local/syllabus:simulatetracking` | write | — | ninguno | Operador del piloto | Cambiar estados del proveedor simulado (solo MVP, Q-52). Se retira con Virtualización. |
+
+La configuración del plugin (`settings.php`) usa `moodle/site:config`. El diseñador instruccional no tiene capability en Syllabus: Virtualización responde por él a través del hook de acceso (D-035, `contrato-virtualizacion.md`).
+
+## 3. Roles de asignación (`local_syllabus_assignment.role`)
+
+| Rol | Ámbito | Quién lo crea | Fin obligatorio | Capability de entrada |
+| --- | --- | --- | --- | --- |
+| `responsible` | Unidad | Gestor curricular | No | `lead` |
+| `substitute` | Unidad (desplaza al principal) | Gestor curricular | Sí (D-015) | `lead` |
+| `deanery` | Unidad | Gestor curricular | No (Q-35) | `supervise` (alertas) y `lead` si además se le asigna como responsable o suplente (D-017) |
+| `supervisor` | Unidad | Gestor curricular | No | `supervise` |
+| `syllabuscollab` | Asignatura propia de la unidad | Responsable académico | Sí | `contribute` |
+| `inputcollab` | Asignatura propia de la unidad | Responsable académico | Sí | `contribute` |
+| `reviewer` | Entrega concreta | Responsable académico | Sí (Q-49) | `contribute` |
+
+Nadie se asigna a sí mismo un rol de autoridad (RN-EQU-28). La asignación a una asignatura común solo la hace el departamento propietario (D-001).
+
+## 4. Matriz de permisos
+
+Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) condición al pie. RA = responsable académico de la unidad propietaria (o suplente vigente, o delegado de decanatura registrado como tal); RR = responsable académico de un programa receptor; SU = supervisor; DE = decanatura; CC = colaborador de cartas; CI = colaborador de insumos; RD = revisor disciplinar; CR = Recepción CREA; GC = gestor curricular; AT = administrador técnico.
+
+| Operación | RA | RR | SU | DE | CC | CI | RD | CR | GC | AT |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Crear, editar o archivar unidades y registro calificado | — | — | — | — | — | — | — | — | ✓ | — |
+| Asignar responsable, supervisor, decanatura o suplente | — | — | — | — | — | — | — | — | ✓ | — |
+| Cargar catálogos y RAI | — | — | — | — | — | — | — | — | — | ✓ |
+| Verificar respaldo de catálogos y correspondencia del plan | — | — | — | — | — | — | — | — | ✓ | — |
+| Registrar y aprobar RAP y correspondencias RAI-RAP (1) | ✓ | — | L | — | — | — | — | L | L | — |
+| Crear y editar planes y su revisión de trabajo (1) | ✓ | — | L | — | — | — | — | L | L | — |
+| Aprobar un plan con PDF | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Crear asignatura y registrar participación propia | ✓ | — | L | — | — | — | — | L | — | — |
+| Incorporar una asignatura común a su plan | — | ✓ | — | — | — | — | — | — | — | — |
+| Adoptar una revisión y confirmar contribución a RAP del receptor | ✓ (3) | ✓ | L | — | — | — | — | L | — | — |
+| Solicitar al departamento una asignatura nueva | ✓ (4) | ✓ | — | — | — | — | — | — | — | — |
+| Editar la revisión de trabajo de la carta | ✓ | — | L | — | ✓ (5) | L (6) | — | L | — | — |
+| Remitir o retirar una revisión de carta | ✓ | — | — | — | ✓ (5) | — | — | — | — | — |
+| Aprobar o devolver una carta (acta PDF, acuse de advertencias) | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Duplicar una carta como base (D-026) | ✓ (7) | — | — | — | — | — | — | — | — | — |
+| Asignar o ampliar colaboradores y revisores | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Iniciar una entrega o el asistente de migración | ✓ | — | — | — | — | — | — | — | — | — |
+| Escribir desarrollos, recursos y fuentes usadas | ✓ | — | L | — | — | ✓ (5) | L | L | — | — |
+| Comentar una entrega | ✓ | — | — | — | — | — | ✓ (5) | — | — | — |
+| Remitir o retirar una entrega | ✓ | — | — | — | — | ✓ (5) | — | — | — | — |
+| Valorar con la rúbrica, aprobar o devolver una entrega | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Descargar archivos de insumos y actas | ✓ | — | ✓ | — | — | ✓ (5) | ✓ (5) | ✓ (8) | — | — |
+| Preparar una solicitud | ✓ (9) | — | L | — | — | — | — | L | — | — |
+| Enviar una solicitud | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Conceder excepción manual | — | — | — | — | — | — | — | — | — | ✓ (10) |
+| Admitir o devolver una solicitud | — | — | — | — | — | — | — | ✓ | — | — |
+| Retirar o cancelar una solicitud (Q-42) | ✓ | — | — | — | — | — | — | — | — | — |
+| Consultar paquete académico | ✓ | — | ✓ | — | — | — | — | ✓ | — | — |
+| Seguimiento de su unidad | ✓ | — | ✓ | — | — | — | — | ✓ | — | — |
+| Seguimiento de asignaturas comunes recibidas (RN-SEG-24) | — | L | L (11) | — | — | — | — | — | — | — |
+| Alertas de aprobación de la unidad (Q-35) | ✓ | ✓ (12) | ✓ | ✓ | — | — | — | — | — | — |
+| Historial de un registro | ✓ | — | ✓ | — | L (5) | L (5) | — | ✓ | ✓ | — |
+
+Condiciones:
+1. Solo en programa académico formal (D-042); en departamento y no formal la operación no existe.
+2. Exige autoridad vigente: el principal no actúa durante una suplencia; sin autoridad vigente queda pendiente (D-015, D-017). La autoaprobación se marca (Q-51).
+3. Solo sobre sus propios planes.
+4. Un departamento atiende la solicitud; el programa la crea.
+5. Solo sobre la asignatura o entrega de su asignación vigente; después de vencida, nada (CA-08). La lectura de carta del colaborador de insumos es la revisión de su entrega (HU-INS-02).
+6. Lectura de la carta completa aplicable, sin edición.
+7. Solo desde cartas que puede leer; la copia nunca convierte la asignatura en común.
+8. Toda descarga queda registrada (RN-EQU-29).
+9. Solo la unidad propietaria; un receptor nunca prepara la solicitud de una asignatura común (D-001).
+10. Solo sobre una solicitud en borrador, con motivo; notifica a Recepción CREA (N6).
+11. El supervisor del programa receptor ve lo mismo que el RR (RN-SEG-24).
+12. El responsable académico del programa recibe y consulta las alertas de las asignaturas comunes que incorpora (Q-35).
+
+## 5. Acciones del servicio
+
+Constantes de `\local_syllabus\local\access\action`, una por fila de la matriz más las de lectura: `unit_manage`, `assignment_manage_institutional`, `assignment_manage_team`, `catalog_manage`, `catalog_verify`, `outcome_edit`, `outcome_approve`, `plan_edit`, `plan_approve`, `plan_verify`, `subject_create`, `participation_adopt`, `contribution_confirm`, `subjectrequest_create`, `subjectrequest_attend`, `syllabus_view`, `syllabus_edit`, `syllabus_submit`, `syllabus_withdraw`, `syllabus_decide`, `syllabus_copy`, `delivery_view`, `delivery_start`, `delivery_edit`, `delivery_comment`, `delivery_submit`, `delivery_withdraw`, `delivery_decide`, `file_download`, `request_edit`, `request_send`, `request_withdraw`, `request_cancel`, `request_exception`, `request_decide`, `package_view`, `tracking_view`, `tracking_view_received`, `alerts_view`, `history_view`, `indicators_view`, `tracking_simulate`.
+
+La prueba `permission_matrix_test` recorre esta tabla completa con un usuario por columna, más los casos negativos de vencimiento (último instante del día final y primer instante del siguiente), suplencia y vacancia.
