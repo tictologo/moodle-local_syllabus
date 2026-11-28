@@ -79,7 +79,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de programa y reportes.
 - **Criterio de cierre:** respuesta institucional y verificación del texto vigente del decreto.
 
-### Q-09 · Autoridad sobre catálogos y referentes
+### Q-09 · Autoridad sobre catálogos y referentes — **Cerrada por D-023**
 - **Actor:** gestor curricular; administrador técnico; responsable académico.
 - **Pregunta:** ¿quién autoriza el contenido de los catálogos de RAI, estrategias de evaluación y tipologías, y quién aprueba los RAP y las correspondencias RAI-RAP?
 - **Propuesta recomendada:** el administrador técnico carga los catálogos; el gestor curricular verifica su respaldo institucional (documento de origen registrado). Los RAP y las correspondencias RAI-RAP los registra y aprueba el responsable académico del programa, citando el documento curricular de referencia (RN-PRO-12).
@@ -97,7 +97,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque CAR · Cartas descriptivas
 
-### Q-10 · Cambios de temática: ¿revisión o versión curricular?
+### Q-10 · Cambios de temática: ¿revisión o versión curricular? — **Cerrada por D-024**
 - **Actor:** responsable académico.
 - **Pregunta:** RN-INS-04 exige nueva versión curricular para cualquier cambio de temática. ¿Se acepta que corregir la redacción de una temática sea corrección formal (nueva revisión, misma letra)?
 - **Propuesta recomendada:** sí: "los cambios de temáticas se gestionan con una nueva revisión de la carta, clasificada como corrección formal o cambio sustantivo según RN-CAR-53".

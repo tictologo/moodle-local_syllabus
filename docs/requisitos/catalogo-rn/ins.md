@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/ins.md` (49 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 49 RN · vigente 44 · ajustada 1 · fusionada 2 · descartada 0 · por decidir 2.
+**Conteo:** 49 RN · vigente 44 · ajustada 2 · fusionada 2 · descartada 0 · por decidir 1.
 
 Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fuente se normalizan a **colaborador de insumos**; "versión de entrega" se normaliza a **nueva entrega** (la letra de versión curricular es exclusiva de la carta).
 
@@ -11,7 +11,7 @@ Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fue
 | RN-INS-01 | vigente | Para iniciar la preparación formal de insumos debe existir una carta descriptiva vigente. | Entregas sobre una revisión no vigente adoptada por un receptor: Q-14 (README, C-04). |
 | RN-INS-02 | vigente | Cada entrega se vincula a la revisión exacta de la carta y a su alcance temático; mantener la correspondencia con una corrección formal posterior exige confirmación trazable. | Entrega en curso al aprobarse otra revisión: P-05 / Q-13. |
 | RN-INS-03 | vigente | La estructura temática se recupera automáticamente de la revisión de carta a la que se vincula la entrega. | "Versión curricular" → revisión exacta (coherente con RN-INS-02). |
-| RN-INS-04 | por decidir Q-10 | Desde Insumos académicos no se crean, eliminan ni modifican temáticas; esos cambios se gestionan con una nueva revisión de la carta (corrección formal o nueva versión curricular según RN-CAR-53). | La fuente exige "nueva versión curricular", lo que contradice RN-CAR-38/52 (corregir la redacción de una temática es corrección formal). Texto propuesto pendiente de confirmar. |
+| RN-INS-04 | ajustada por D-024 | Desde Insumos académicos no se crean, eliminan ni modifican temáticas; esos cambios se gestionan con una nueva revisión de la carta (corrección formal o nueva versión curricular según RN-CAR-53). | La fuente exige "nueva versión curricular", lo que contradice RN-CAR-38/52 (corregir la redacción de una temática es corrección formal). Texto propuesto pendiente de confirmar. |
 | RN-INS-05 | vigente | Cada temática final tiene un espacio independiente de desarrollo. | — |
 | RN-INS-06 | vigente | El colaborador de insumos consulta la carta completa vigente o la revisión exacta aplicable, los referentes autorizados y las fuentes, dentro de su ámbito y plazo. | CA-09. Coherente con RN-EQU-18. |
 | RN-INS-07 | vigente | El colaborador de insumos guarda desarrollos parciales y continúa después. | "Experto" → colaborador de insumos. |
