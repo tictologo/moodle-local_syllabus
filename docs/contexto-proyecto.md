@@ -15,7 +15,7 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Fases: Descubrimiento (30 nov–1 dic) → Requisitos (2–4 dic) → Maquetas y diseño (7–9 dic) → Validación y esqueleto (10–11 dic). Detalle en `docs/README.md`.
 - Informe inicial con lectura de claridad, consistencia, vacíos y estrategia: Claude Doc compartido por Alejandro (contiene la lista de pendientes de información institucional).
 
-- Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN, 20 fusiones, 11 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). En revisión de Alejandro.
+- Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN, 20 fusiones, 11 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). Las 8 preguntas críticas de la Puerta 1 quedaron cerradas (D-010 a D-017).
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
@@ -31,9 +31,12 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Propuesta técnica: integración por API PHP pública de Syllabus y eventos, sin lecturas directas de tablas.
 
 ## Decisiones de negocio vigentes
-Ver `docs/requisitos/decisiones.md` (D-001 a D-008). Resumen:
+Ver `docs/requisitos/decisiones.md` (D-001 a D-017). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.
 - CREA ve en lectura borradores y avance de todas las unidades.
+- El código de 5 dígitos es la identidad de la asignatura; no hay variantes: otra carta o creditaje = asignatura nueva (D-010, D-011). En áreas comunes lo oficial es del departamento; los receptores solo siguen en lectura el estado de virtualización (D-012).
+- Insumos: ligados a la carta vigente; ante nueva versión se rehacen con migración de temáticas coincidentes (D-013, D-014).
+- Autoridad: suplencia con fechas (D-015); acta del comité curricular obligatoria para la vigencia de una carta (D-016); en vacancia asume el superior y las aprobaciones quedan en cola (D-017).
 
 ## Inconsistencias conocidas del prototipo v13
 Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de la carta; asignaturas duplicadas (Matemáticas básicas 10103 y 10401) en lugar de compartidas por referencia; departamento modelado como plan (CAT-104). No reproducirlas.
