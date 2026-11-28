@@ -109,7 +109,9 @@
   .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
   .toc { list-style: none; margin: 0; padding: 0; }
   .toc li { display: flex; align-items: center; gap: .5rem; padding: .35rem .25rem; }
-  .toc-meta { border-bottom: 1px solid var(--sy-borde-suave); margin-bottom: .5rem; padding-bottom: .35rem; }
+  .toc-sep { display: flex; align-items: center; gap: .5rem; margin: .9rem 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .toc-sep::before, .toc-sep::after { content: ''; flex: 1; border-top: 1px dashed #B8C0C7; }
+  .toc-meta { }
   .toc-meta li { justify-content: space-between; font-size: .85rem; color: var(--sy-texto-2); }
   .toc-p { font-weight: 600; margin-top: .25rem; }
   .toc-h { padding-left: 1.5rem !important; }
@@ -305,21 +307,22 @@
   function toc(e) {
     var arbol = e.rev === VIG ? ['1', '1.1', '1.2', '2', '2.1'] : ['1', '1.1', '1.2', '2', '2.1', '2.2'];
     var apr = e.est === 'aprobada' ? 'des' : e.est === 'pendiente' ? 'cur' : 'pend', suf = e.suf ? 'des' : 'pend';
-    var h = '<ul class="toc toc-meta"><li><span class="toc-t">Aprobación</span>' + ic(apr, e.est === 'aprobada' ? 'Aprobada' : e.est === 'pendiente' ? 'Pendiente de revisión' : 'Borrador') + '</li><li><span class="toc-t">Suficiencia</span>' + ic(suf, e.suf ? 'Suficiente' : 'Sin valorar') + '</li></ul><ul class="toc" id="tem-nav">';
+    var meta = '<div class="toc-sep"><span>Proceso de revisión</span></div><div class="sy-meta mb-1">A cargo del responsable académico; no depende de quien elabora.</div><ul class="toc toc-meta"><li><span class="toc-t">Aprobación</span>' + ic(apr, e.est === 'aprobada' ? 'Aprobada' : e.est === 'pendiente' ? 'Pendiente de revisión' : 'Borrador') + '</li><li><span class="toc-t">Suficiencia</span>' + ic(suf, e.suf ? 'Suficiente' : 'Sin valorar') + '</li></ul>';
+    var h = '<ul class="toc" id="tem-nav">';
     arbol.forEach(function (k) {
       var padre = k.indexOf('.') < 0;
       if (padre) {
         var hijos = e.tem.filter(function (x) { return x.split('.')[0] === k; });
         var todos = hijos.length && hijos.every(function (x) { return e.d[x].est === 'des'; }), alguno = hijos.some(function (x) { return e.d[x].est !== 'pend'; });
-        h += '<li class="toc-p"><span class="toc-n">' + k + '</span><span class="toc-t">' + PADRES[k] + '</span>' + (hijos.length ? ic(todos ? 'des' : alguno ? 'cur' : 'pend', todos ? 'Todas desarrolladas' : alguno ? 'En desarrollo' : 'Pendiente') : '<span class="toc-fuera">Fuera del alcance</span>') + '</li>';
+        h += '<li class="toc-p"><span class="toc-n">' + k + '</span><span class="toc-t">' + PADRES[k] + '</span>' + (hijos.length ? ic(todos ? 'des' : alguno ? 'cur' : 'pend', todos ? 'Todas desarrolladas' : alguno ? 'En desarrollo' : 'Pendiente') : '<span class="toc-fuera">No incluida en esta entrega</span>') + '</li>';
       } else if (e.tem.indexOf(k) < 0) {
-        h += '<li class="toc-h toc-off"><span class="toc-n">' + k + '</span><span class="toc-t">' + nombreT(e, k) + '</span><span class="toc-fuera">Fuera del alcance</span></li>';
+        h += '<li class="toc-h toc-off"><span class="toc-n">' + k + '</span><span class="toc-t">' + nombreT(e, k) + '</span><span class="toc-fuera">No incluida en esta entrega</span></li>';
       } else {
         var dd = e.d[k], et = dd.est === 'des' ? 'Desarrollada' : dd.est === 'cur' ? 'En desarrollo' : 'Pendiente';
         h += '<li class="toc-h"><a href="#" data-k="' + k + '" class="' + (k === selT ? 'active' : '') + '"><span class="toc-n">' + k + '</span><span class="toc-t">' + nombreT(e, k) + '</span>' + ic(dd.est, et) + '</a></li>';
       }
     });
-    return h + '</ul>';
+    return h + '</ul>' + meta;
   }
   function entrega() {
     var e = ent(selE), a = acceso(e);
@@ -336,7 +339,7 @@
     else if (rol() === 'revisor') { h += sinPermiso('Como revisor disciplinar usted lee y comenta; no edita, no valora ni decide.'); }
     if (e.tem.indexOf(selT) < 0) { selT = e.tem[0]; }
     h += '<div class="row g-3"><div class="col-lg-4" style="min-width:0"><div class="sy-card p-3"><h2 class="h6 fw-semibold mb-2">Contenido de la entrega</h2>' + toc(e) + '</div>' +
-      '<div class="sy-meta mt-2">' + (e.alc === 'Parcial' ? 'Alcance parcial: las demás temáticas de la carta se ven como contexto y no se editan.' : 'Alcance integral.') + '</div></div><div class="col-lg-8" style="min-width:0" id="panel"></div></div>';
+      '<div class="sy-meta mt-2">' + (e.alc === 'Parcial' ? 'Alcance parcial: las temáticas no incluidas en esta entrega se ven como contexto y no se editan.' : 'Alcance integral.') + '</div></div><div class="col-lg-8" style="min-width:0" id="panel"></div></div>';
     $('#sy-contenido').innerHTML = h;
     $$('#tem-nav a').forEach(function (x) { x.addEventListener('click', function (ev) { ev.preventDefault(); selT = x.dataset.k; entrega(); }); });
     panel(e, a);
