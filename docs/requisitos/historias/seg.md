@@ -49,6 +49,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-01.5** · (negativo de ámbito) Dado el supervisor académico de 104, cuando consulta Seguimiento, entonces no aparece ninguna asignatura, solicitud ni posición de cola de otras unidades, y abrir por URL directa el proyecto de 10106 (101) se deniega (RN-SEG-19).
 - **CA-SEG-01.6** · (negativo de permisos) Dado un colaborador de insumos con asignación vigente sobre 10401, cuando intenta abrir Seguimiento o la ficha del proyecto por interfaz, URL o servicio, entonces se deniega (RN-SEG-10).
 - **CA-SEG-01.7** · Dado un supervisor académico cuya asignación termina el 2026-12-10 *(ficticio)*, cuando consulta el 2026-12-10 a las 23:59:59 America/Bogota, entonces accede; y el 2026-12-11 a las 00:00:00, se deniega (D-036).
+- **CA-SEG-01.8** · Dada una solicitud cuya entrega comprometida por CREA es el 2026-12-10 y cuya entrega requerida es el 2026-12-15, cuando se consulta la lista, entonces muestra una bandera verde con texto accesible; si la comprometida fuera el 2026-12-20, muestra un reloj naranja y la entrega requerida al pasar el cursor; ninguno altera la cola ni la prioridad (D-031, D-065).
 
 **Pruebas:** PHPUnit `tracking_service_test` · Behat `@local_syllabus @seg` (lista por unidad, denegaciones)
 
@@ -139,7 +140,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-04.1** · Dada 10401 (propietaria 104) incorporada en el plan de 101, con proyecto simulado en «mediación» y 40 % *(ficticio)*, cuando el responsable académico de 101 abre Seguimiento, entonces ve 10401 en «Asignaturas comunes» con unidad propietaria, estado «mediación», 40 % y el rótulo «simulado».
 - **CA-SEG-04.2** · (negativo de permisos) Dado el responsable académico de 101, cuando intenta registrar una observación, editar la solicitud o cambiar el estado de 10401 por interfaz o servicio, entonces se deniega (D-012).
 - **CA-SEG-04.3** · (negativo de ámbito) Dada 10402, asignatura común de 104 no incorporada en ningún plan de 101, cuando el responsable académico de 101 consulta Seguimiento o la abre por URL directa, entonces no aparece y la URL se deniega.
-- **CA-SEG-04.4** · Dado el responsable académico de 101, cuando consulta 10401, entonces no ve borradores de la carta, insumos, observaciones de la unidad propietaria ni el paquete académico, salvo lo que se decida en QN-SEG-2.
+- **CA-SEG-04.4** · Dado el responsable académico de 101, cuando consulta 10401, entonces no ve borradores de la carta, insumos, observaciones de la unidad propietaria ni el paquete académico, (RN-SEG-24, D-065).
 
 **Pruebas:** PHPUnit `tracking_receiver_access_test` · Behat `@local_syllabus @seg` (sección «Asignaturas comunes»)
 
@@ -200,6 +201,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-06.4** · (negativo de permisos) Dados un colaborador de cartas y un colaborador de insumos de 10401, cuando intentan registrar una observación por interfaz o servicio, entonces se deniega (RN-SEG-10).
 - **CA-SEG-06.5** · (negativo de vigencia) Dado un responsable académico cuya asignación terminó el 2026-12-10, cuando intenta registrar una observación el 2026-12-11 a las 00:00:00 America/Bogota, entonces se deniega (D-036).
 - **CA-SEG-06.6** · (negativo) Dada una observación registrada, cuando cualquier usuario intenta eliminarla o cambiar su autor o fecha, entonces se rechaza; una solicitud de borrado de privacidad no la elimina (D-038).
+- **CA-SEG-06.7** · Dada una observación abierta, cuando CREA registra su respuesta, entonces pasa a «atendida» con la respuesta ligada, el texto original intacto, y no existe un estado «cerrada» (RN-SEG-11, D-065).
 
 **Pruebas:** PHPUnit `tracking_observation_test` · Behat `@local_syllabus @seg` (registrar observación)
 
@@ -263,6 +265,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SEG-08.2** · (negativo de estado) Dada una revisión en borrador o pendiente, cuando se pide su adopción, entonces Syllabus la rechaza.
 - **CA-SEG-08.3** · Dado un proyecto sin adopción registrada, cuando se aprueba una nueva revisión de la carta, entonces el paquete del proyecto no cambia (RN-SOL-20).
 - **CA-SEG-08.4** · (negativo de permisos) Dados el responsable académico, el supervisor académico y un usuario sin la capability `local/syllabus:adoptpackage`, cuando invocan la adopción por servicio, entonces se deniega; la capability se evalúa con `doanything = false`, de modo que el administrador del sitio tampoco adopta sin ella (D-052).
+- **CA-SEG-08.5** · Dado el MVP sin Virtualización, cuando se adopta una revisión, entonces el proveedor simulado lo registra mediante la API como adoptante rotulado «simulado», y Recepción CREA y el responsable académico no pueden registrarla (RN-SEG-21, D-052, D-065).
 
 **Pruebas:** PHPUnit `package_adoption_test`, `external_api_test` · Behat `@local_syllabus @seg` (versiones del paquete)
 
@@ -426,7 +429,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **Impacto:** HU-SEG-02, HU-SEG-07, HU-SEG-11; ADR de integración y contrato con Virtualización (fase 3).
 - **Criterio de cierre:** decisión registrada sobre el actor de la simulación y ADR del contrato aprobado en la Puerta 3.
 
-### QN-SEG-2 · Texto de la RN nueva de seguimiento por el programa receptor (pendiente de D-012)
+### QN-SEG-2 · Texto de la RN nueva de seguimiento por el programa receptor (pendiente de D-012) — cerrada por D-065 (RN-SEG-24)
 - **Actor:** responsable académico del programa receptor; supervisor académico del programa receptor.
 - **Pregunta:** ¿Se aprueba este texto como RN nueva del bloque SEG?
 - **Propuesta recomendada (texto de la RN):** «El responsable académico y el supervisor académico de un programa receptor consultan en lectura, para cada asignatura común incorporada en sus planes de estudio, la unidad propietaria, el estado del proyecto de virtualización, su porcentaje de avance y, si existe, el bloqueo por novedad académica, tal como los informa Virtualización (simulados en el MVP y rotulados así). No acceden a borradores, insumos, observaciones ni al paquete académico de la unidad propietaria, ni ejecutan acciones sobre la asignatura, su solicitud o su proyecto.»
@@ -442,7 +445,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **Impacto:** HU-SEG-13; eventos y API con Virtualización.
 - **Criterio de cierre:** decisión registrada sobre el alcance y la prioridad.
 
-### QN-SEG-4 · Quién registra la adopción explícita de un paquete actualizado en el MVP (RN-SEG-21, RN-SOL-20)
+### QN-SEG-4 · Quién registra la adopción explícita de un paquete actualizado en el MVP (RN-SEG-21, RN-SOL-20) — cerrada por D-065: la registra Virtualización por la API (simulada en el MVP); la propuesta escrita queda sustituida
 - **Actor:** Recepción CREA; responsable académico; administrador técnico.
 - **Pregunta:** Sin Virtualización, ¿quién registra en el MVP la adopción explícita que crea una nueva versión del paquete y levanta el bloqueo simulado?
 - **Propuesta recomendada:** Recepción CREA, con una capacidad propia de adopción, a petición documentada de la unidad propietaria. Cuando exista Virtualización, la adopción entrará por la API pública. El responsable académico propone la adopción, pero no la registra, porque el proyecto pertenece a CREA.
@@ -450,7 +453,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **Impacto:** HU-SEG-07, HU-SEG-08.
 - **Criterio de cierre:** decisión registrada.
 
-### QN-SEG-5 · Ciclo de vida y destinatario de las observaciones de seguimiento (RN-SEG-11)
+### QN-SEG-5 · Ciclo de vida y destinatario de las observaciones de seguimiento (RN-SEG-11) — cerrada por D-065: dos estados, abierta y atendida; la propuesta escrita queda sustituida
 - **Actor:** responsable académico; Recepción CREA.
 - **Pregunta:** ¿Qué estados tiene una observación y quién registra su respuesta o atención?
 - **Propuesta recomendada:** estados abierta → atendida → cerrada. Recepción CREA (o, más adelante, Virtualización por API) registra la respuesta y pasa la observación a «atendida»; el responsable académico la cierra o la reabre con comentario.
@@ -476,7 +479,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SEG-08 | vigente | HU-SEG-05 | CA-SEG-05.1, CA-SEG-05.2, CA-SEG-05.4 |
 | RN-SEG-09 | vigente | HU-SEG-05 | CA-SEG-05.3 |
 | RN-SEG-10 | vigente | HU-SEG-01, HU-SEG-06 | CA-SEG-01.6, CA-SEG-06.1, CA-SEG-06.3, CA-SEG-06.4 |
-| RN-SEG-11 | vigente | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6 |
+| RN-SEG-11 | ajustada por D-065 | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6, CA-SEG-06.7 |
 | RN-SEG-12 | vigente | HU-SEG-02, HU-SEG-03 | CA-SEG-02.4, CA-SEG-03.3 |
 | RN-SEG-13 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.1, CA-SEG-12.2 |
 | RN-SEG-14 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.3 |
@@ -486,7 +489,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SEG-18 | ajustada por D-003 | HU-SEG-03 | CA-SEG-03.1, CA-SEG-03.2, CA-SEG-03.3 |
 | RN-SEG-19 | vigente | HU-SEG-01, HU-SEG-04 | CA-SEG-01.3, CA-SEG-01.5, CA-SEG-04.3 |
 | RN-SEG-20 | ajustada por D-033 | HU-SEG-07 | CA-SEG-07.1, CA-SEG-07.5, CA-SEG-07.8, CA-SEG-07.9 |
-| RN-SEG-21 | vigente | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1 |
+| RN-SEG-21 | ajustada por D-065 | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1, CA-SEG-08.5 |
 | RN-SEG-22 | vigente | HU-SEG-07 | CA-SEG-07.6 |
 | RN-SEG-23 | vigente | HU-SEG-10 | CA-SEG-10.2, CA-SEG-10.5 |
 | RN-SEG-25 | nueva por D-054 | HU-SEG-02 | CA-SEG-02.7, CA-SEG-02.8 |

@@ -13,10 +13,10 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
 | [INS](historias/ins.md) | 15 | 107 | 50 |
 | [SOL](historias/sol.md) | 12 | 101 | 31 |
-| [SEG](historias/seg.md) | 13 | 67 | 25 |
+| [SEG](historias/seg.md) | 13 | 70 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
 | [APR](historias/apr.md) | 12 | 63 | 26 |
-| **Total** | **133** | **825** | **294** |
+| **Total** | **133** | **828** | **294** |
 
 ## Índice de historias
 
@@ -419,7 +419,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-08 | vigente | HU-SEG-05 | CA-SEG-05.1, CA-SEG-05.2, CA-SEG-05.4 |
 | RN-SEG-09 | vigente | HU-SEG-05 | CA-SEG-05.3 |
 | RN-SEG-10 | vigente | HU-SEG-01, HU-SEG-06 | CA-SEG-01.6, CA-SEG-06.1, CA-SEG-06.3, CA-SEG-06.4 |
-| RN-SEG-11 | vigente | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6 |
+| RN-SEG-11 | ajustada por D-065 | HU-SEG-06 | CA-SEG-06.1, CA-SEG-06.2, CA-SEG-06.6, CA-SEG-06.7 |
 | RN-SEG-12 | vigente | HU-SEG-02, HU-SEG-03 | CA-SEG-02.4, CA-SEG-03.3 |
 | RN-SEG-13 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.1, CA-SEG-12.2 |
 | RN-SEG-14 | ajustada por D-003 | HU-SEG-11, HU-SEG-12 | CA-SEG-11.1, CA-SEG-12.3 |
@@ -429,7 +429,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-18 | ajustada por D-003 | HU-SEG-03 | CA-SEG-03.1, CA-SEG-03.2, CA-SEG-03.3 |
 | RN-SEG-19 | vigente | HU-SEG-01, HU-SEG-04 | CA-SEG-01.3, CA-SEG-01.5, CA-SEG-04.3 |
 | RN-SEG-20 | ajustada por D-033 | HU-SEG-07 | CA-SEG-07.1, CA-SEG-07.5, CA-SEG-07.8, CA-SEG-07.9 |
-| RN-SEG-21 | vigente | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1 |
+| RN-SEG-21 | ajustada por D-065 | HU-SEG-07, HU-SEG-08 | CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.1, CA-SEG-08.5 |
 | RN-SEG-22 | vigente | HU-SEG-07 | CA-SEG-07.6 |
 | RN-SEG-23 | vigente | HU-SEG-10 | CA-SEG-10.2, CA-SEG-10.5 |
 | RN-SEG-24 | nueva por D-043 | HU-SEG-04, HU-SEG-07, HU-SEG-09 | CA-SEG-04.1 a CA-SEG-04.4, CA-SEG-07.2 |
