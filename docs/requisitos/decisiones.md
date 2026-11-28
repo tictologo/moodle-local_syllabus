@@ -36,6 +36,7 @@ Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pend
 | D-028 | 2026-11-27 | Decidida | Quien presta apoyo disciplinar a la revisión de una entrega se modela como **revisor disciplinar**: asignación temporal de solo lectura y comentarios sobre una entrega concreta, sin edición ni decisión. El término entra al glosario. | Q-16; RN-INS-46, RN-EQU-05, RN-EQU-06 | — |
 | D-029 | 2026-11-27 | Decidida | Una solicitud de virtualización solo se envía si cumple todos los criterios de su lista de chequeo (incluidos los recursos "pendiente de verificar", que deben resolverse o excluirse). El responsable académico puede guardarla como borrador mientras tanto. Por excepción, la administración del plugin puede autorizar manualmente un borrador que no cumple todos los criterios, con motivo obligatorio registrado en el historial y visible en el paquete. Al aprobar una entrega con recursos pendientes solo se muestra advertencia. | Q-17; RN-INS-28, RN-INS-42, RN-SOL-11, RN-SOL-24 | Definir qué rol concede la excepción (propuesta: una capacidad específica del gestor curricular o del administrador técnico) y si la excepción notifica a Recepción CREA. |
 | D-030 | 2026-11-27 | Decidida | Si la solicitud indica un contexto de uso virtual o híbrido en un programa que solo tiene modalidad presencial autorizada, Syllabus muestra una advertencia visible con justificación obligatoria, la registra en el paquete y no bloquea el envío. | Q-18; RN-SOL-22; alerta normativa SOL-22 | Revisar esta regla cuando se verifiquen los decretos 1330/2019 y 0529/2024 (por verificar). |
+| D-031 | 2026-11-27 | Decidida | La cola de CREA, su priorización (ordinaria o extraordinaria), desempates, retiros y reinserciones se gestionan en el plugin de Virtualización, no en Syllabus. Syllabus solo envía la solicitud cuando cumple los criterios o tiene la aprobación interna por excepción (D-029) y registra la fecha de recepción completa; todo lo demás corre por cuenta del proceso de virtualización. | Q-19, P-10; RN-SOL-08, RN-SOL-27; D-004 | Incluirlo en el contrato con Virtualización (fase 3). |
 
 ## Preguntas abiertas del documento maestro
 
@@ -50,7 +51,7 @@ Estados: **Decidida** (Alejandro la aprobó), **Propuesta** (recomendación pend
 | P-07 | Evaluación futura | Abierta | Pertenece a Virtualización. |
 | P-08 | Solicitudes comunes | Parcial | Ver D-001. |
 | P-09 | Alcance parcial | Abierta | Granularidad de "temáticas afectadas". |
-| P-10 | FIFO | Abierta | Desempates, retiro y reinserción. |
+| P-10 | FIFO | Trasladada a Virtualización (D-031) | Desempates, retiro y reinserción. |
 | P-11 | Integración | Parcial | Ver D-003 y D-004. |
 | P-12 | Permisos | Abierta | Ver D-002 para CREA. |
 | P-13 | Datos | Abierta | Fase de diseño técnico. |

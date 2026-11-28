@@ -189,7 +189,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** validaciones de solicitud.
 - **Criterio de cierre:** verificación normativa y D-xxx.
 
-### Q-19 · Priorización extraordinaria en la cola
+### Q-19 · Priorización extraordinaria en la cola — **Cerrada por D-031**
 - **Actor:** Recepción CREA; Alejandro.
 - **Pregunta:** RN-SOL-08 habla de priorización "ordinaria". ¿Existe una priorización extraordinaria? (Relacionada con P-06 y P-10.)
 - **Propuesta recomendada:** no en el MVP; si se requiere, solo por decisión registrada de Recepción CREA con motivo visible en el historial.

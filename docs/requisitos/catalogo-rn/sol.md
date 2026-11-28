@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/sol.md` (30 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 30 RN · vigente 22 · ajustada 4 · fusionada 3 · descartada 0 · por decidir 1.
+**Conteo:** 30 RN · vigente 21 · ajustada 6 · fusionada 3 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Fuente: `docs/fuentes/rn/sol.md` (30 RN). Prevalece `docs/requisitos/decisiones.
 | RN-SOL-05 | ajustada por D-001 | Solo el responsable académico de la unidad propietaria prepara, formaliza y envía la solicitud a CREA; los colaboradores no solicitan virtualización. | D-001 (asignaturas comunes: departamento). Absorbe RN-SOL-06. |
 | RN-SOL-06 | fusionada con RN-SOL-05 | Integrada en RN-SOL-05. | Duplicado; además usa "director" (glosario: responsable académico). |
 | RN-SOL-07 | vigente | La solicitud registra tipo de intervención, contexto de uso, descripción y alcance, componentes afectados, población cuando sea relevante, duración y requerimientos particulares, recuperando los datos existentes. | Contextos de uso de receptores: Q-03. |
-| RN-SOL-08 | vigente | La fecha deseada de oferta orienta la planificación; no reserva turno ni compromete entrega. La priorización es cronológica por solicitud completa y admisible. | La fuente dice "priorización ordinaria", lo que supone una extraordinaria no definida: Q-19. |
+| RN-SOL-08 | ajustada por D-031 | La fecha deseada de oferta orienta la planificación; no reserva turno ni compromete entrega. Syllabus registra la fecha de recepción completa; la priorización en la cola la gestiona el plugin de Virtualización. | D-031: la cola y su priorización son de Virtualización. |
 | RN-SOL-09 | vigente | Se pueden preparar solicitudes individuales o agrupadas por asignaturas. | Agrupación entre unidades: Q-20. |
 | RN-SOL-10 | vigente | Cada asignatura conserva identificación y trazabilidad propias dentro de una solicitud agrupada. | — |
 | RN-SOL-11 | vigente | Antes del envío el sistema vuelve a verificar todos los requisitos. | Verificación en servidor en el momento del envío (RN-EQU-22). |
@@ -32,7 +32,7 @@ Fuente: `docs/fuentes/rn/sol.md` (30 RN). Prevalece `docs/requisitos/decisiones.
 | RN-SOL-24 | vigente | El paquete académico se genera sin digitación adicional: referentes y contexto, carta y revisión, dedicación, estructura temática, insumos, fuentes y condiciones de uso, horizonte evaluativo, estrategias, alcance, condiciones especiales y aprobaciones. | Contratos §05. |
 | RN-SOL-25 | vigente | El paquete fija identificadores, revisiones, relaciones y referencias a archivos disponibles históricamente; el diseño técnico decide la materialización sin duplicación innecesaria. | P-13. |
 | RN-SOL-26 | vigente | El orden FIFO de la cola se fija por fecha y hora de recepción completa, una vez Recepción CREA confirma la admisibilidad; la demora interna de revisión no lo altera. | CA-13. ADR-14. |
-| RN-SOL-27 | por decidir P-10 | Una solicitud incompleta no reserva turno; al subsanar requisitos indispensables se registra la nueva recepción completa. | La propia RN difiere desempates estables y tratamiento de retiro (P-10). |
+| RN-SOL-27 | ajustada por D-031 | Una solicitud incompleta no reserva turno; al subsanar requisitos indispensables se registra la nueva recepción completa. Desempates, retiro y reinserción en la cola son del plugin de Virtualización. | D-031 traslada P-10 a Virtualización. |
 | RN-SOL-28 | vigente | Se registran por separado recepción, aceptación, inicio de producción y entrega comprometida; la fecha deseada no es compromiso ni prioridad. | En el MVP, inicio y entrega comprometida llegan simulados (D-003). |
 | RN-SOL-29 | vigente | Recepción CREA verifica condiciones especiales, alcance, capacidad y disponibilidad de materiales; la aceptación no implica inicio efectivo. | Solapa con RN-SOL-14/17. |
 | RN-SOL-30 | vigente | Cada unidad prepara sus insumos a su ritmo; el avance previo no da prioridad ni se exige planificación anticipada para entrar. | Coherente con RN-GEN-14. |

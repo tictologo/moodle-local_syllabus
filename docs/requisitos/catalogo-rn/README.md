@@ -26,15 +26,15 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 2 | 1 | 0 | 0 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
 | INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 3 | 2 | 0 | 0 |
-| SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 22 | 4 | 3 | 0 | 1 |
+| SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 21 | 6 | 3 | 0 | 0 |
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 16 | 5 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 2 | 1 | 0 | 0 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 1 | 4 | 0 | 1 |
-| **Total** | | **283** | **234** | **27** | **20** | **0** | **2** |
+| **Total** | | **283** | **233** | **29** | **20** | **0** | **1** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 234 + 27 + 20 + 0 + 2 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 233 + 29 + 20 + 0 + 1 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (27)
+### RN ajustadas (29)
 
 | Decisión | RN |
 | --- | --- |
@@ -53,14 +53,14 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 234 + 27 +
 | D-022 (un SNIES por programa) | RN-PRO-05 |
 | D-024 (temáticas y tipo de revisión) | RN-INS-04 |
 | D-027 (criterios críticos de la rúbrica) | RN-INS-45 |
+| D-031 (la cola de CREA es de Virtualización) | RN-SOL-08, RN-SOL-27 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
-### RN por decidir (2)
+### RN por decidir (1)
 
 | RN | Pregunta |
 | --- | --- |
-| RN-SOL-27 | P-10 (desempates y retiro en la cola) |
 | RN-APR-14 | Q-25 (retiro de revisión) |
 
 ## Duplicados (20 fusiones)
