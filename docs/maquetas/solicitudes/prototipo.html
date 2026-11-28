@@ -239,7 +239,17 @@
     { id: 'S-4', tipo: 'Apoyo didáctico', asigs: ['10106'], u: '101', est: 'devuelta', agr: false, d: D({ desc: 'Apoyo con recursos interactivos para tres temáticas.', alcance: 'Temáticas 1 a 3.', comps: 'Recursos', dur: '4 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Apoyo presencial', just: '' }], exc: null, env: '15 mar 2027, 11:00', dev: 'No se precisa qué temáticas requieren apoyo ni los recursos esperados.', proy: null, hist: [['16 mar 2027', 'Devuelta por Camila Ríos: no se precisa qué temáticas requieren apoyo ni los recursos esperados.'], ['15 mar 2027, 11:00', 'Enviada por Laura Gómez.'], ['10 mar 2027', 'Borrador creado por Laura Gómez.']] },
     { id: 'S-6', tipo: 'Virtualización integral', asigs: ['10401'], u: '104', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar Matemáticas básicas para todos los programas que la incorporan.', alcance: 'Asignatura completa.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'Los estudiantes de primer semestre lo piden en horarios flexibles.' }, { plan: '105 · P2024', mod: 'Virtual', just: '' }], exc: null, env: null, dev: '', proy: null, hist: [['23 mar 2027', 'Borrador creado por Andrés Ruiz.']] }
   ];
-  var sel = 'S-1', tab = 'datos';
+  function codigo(asigs, lista) {
+    var base = asigs.map(function (c) { return VIGR[c].split(' ')[0]; }).join('+');
+    var n = lista.filter(function (x) { return x.base === base; }).length;
+    return { base: base, cod: n ? base + '-' + (n + 1) : base };
+  }
+  (function () {
+    var hechas = [];
+    SOL.forEach(function (x) { var k = codigo(x.asigs, hechas); x.base = k.base; x.id = k.cod; hechas.push(x); });
+    SOL.forEach(function (x) { if (x.proy) { x.proy = x.id; } });
+  }());
+  var sel = SOL[0].id, tab = 'datos';
   function sol(id) { return SOL.filter(function (s) { return s.id === id; })[0]; }
   function nombres(s) { return s.asigs.map(function (c) { return c + ' ' + ASIG[c][0]; }).join(' · '); }
   function estS(x) { return x === 'borrador' ? E.borrador : x === 'enviada' ? est('sy-atencion', 'fa-paper-plane', 'Enviada') : x === 'admitida' ? est('sy-avance', 'fa-circle-check', 'Admitida') : est('sy-atencion', 'fa-circle-left', 'Devuelta'); }
@@ -248,11 +258,11 @@
   function acc(s) {
     var q = rol();
     var propia = (q === 'r101' && s.u === '101') || (q === 'r104' && s.u === '104');
-    return { ver: q === 'crea' || q === 'admin' || propia || (q === 'di' && s.proy === 'PV-2027-004'), edita: propia && (s.est === 'borrador' || s.est === 'devuelta'), crea: q === 'crea' && s.est === 'enviada', exc: q === 'admin' && (s.est === 'borrador' || s.est === 'devuelta'), propia: propia };
+    return { ver: q === 'crea' || q === 'admin' || propia || (q === 'di' && !!s.proy), edita: propia && (s.est === 'borrador' || s.est === 'devuelta'), crea: q === 'crea' && s.est === 'enviada', exc: q === 'admin' && (s.est === 'borrador' || s.est === 'devuelta'), propia: propia };
   }
   function visibles() {
     var q = rol();
-    return SOL.filter(function (s) { return q === 'crea' || q === 'admin' ? true : q === 'di' ? s.proy === 'PV-2027-004' : s.u === (q === 'r104' ? '104' : '101'); });
+    return SOL.filter(function (s) { return q === 'crea' || q === 'admin' ? true : q === 'di' ? s.proy : s.u === (q === 'r104' ? '104' : '101'); });
   }
   function cabecera(ctx) { $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span><a class="it" href="#solicitudes"><i class="fa-regular fa-paper-plane"></i>Solicitudes <span class="cnt">' + visibles().length + '</span></a>'; }
   function sinPermiso(m) { return aviso(m, '', 'fa-eye'); }
@@ -282,6 +292,10 @@
   }
 
   /* ---------- lista ---------- */
+  function prog(s) {
+    var c = chk(s), t = c.length, k = c.filter(function (x) { return x.ok; }).length, p = Math.round(100 * k / t);
+    return '<div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:.45rem" role="progressbar" aria-label="Requisitos cumplidos" aria-valuenow="' + p + '" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:' + p + '%;background:' + (k === t ? '#007898' : '#F39200') + '"></div></div><span class="sy-meta">' + k + '/' + t + '</span></div>';
+  }
   function lista() {
     var q = rol();
     cabecera('Syllabus · ' + (q === 'r104' ? '104 Ciencias Básicas' : q === 'crea' ? 'CREA' : '101 Administración de Empresas'));
@@ -291,8 +305,8 @@
     var v = visibles();
     if (!v.length) { h += '<div class="sy-vacio"><i class="fa-regular fa-paper-plane"></i><h2>No hay solicitudes</h2></div>'; }
     else {
-      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Solicitud</th><th>Asignatura</th><th>Tipo de intervención</th><th>Estado</th><th>Enviada</th><th class="text-end" style="width:110px">Acciones</th></tr></thead><tbody>' + v.map(function (s) {
-        return '<tr><td><b>' + s.id + '</b>' + (s.agr ? '<div class="sy-meta">Agrupada</div>' : '') + '</td><td>' + nombres(s) + '<div class="sy-meta">Unidad ' + s.u + '</div></td><td>' + s.tipo + '</td><td>' + estS(s.est) + (s.exc ? '<div class="mt-1"><span class="sy-etiqueta">Con excepción</span></div>' : '') + '</td><td>' + (s.env || '<span class="sy-meta">—</span>') + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-abrir" href="#solicitud" data-id="' + s.id + '" title="Abrir la solicitud" aria-label="Abrir ' + s.id + '"><i class="fa-regular fa-eye"></i></a></td></tr>';
+      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código de proyecto</th><th>Asignatura</th><th>Tipo de intervención</th><th>Estado</th><th style="width:150px">Requisitos</th><th>Enviada</th><th class="text-end" style="width:110px">Acciones</th></tr></thead><tbody>' + v.map(function (s) {
+        return '<tr><td><b>' + s.id + '</b>' + (s.agr ? '<div class="sy-meta">Agrupada</div>' : '') + '</td><td>' + nombres(s) + '<div class="sy-meta">Unidad ' + s.u + '</div></td><td>' + s.tipo + '</td><td>' + estS(s.est) + (s.exc ? '<div class="mt-1"><span class="sy-etiqueta">Con excepción</span></div>' : '') + '</td><td>' + prog(s) + '</td><td>' + (s.env || '<span class="sy-meta">—</span>') + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-abrir" href="#solicitud" data-id="' + s.id + '" title="Abrir la solicitud" aria-label="Abrir ' + s.id + '"><i class="fa-regular fa-eye"></i></a></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     }
     $('#sy-contenido').innerHTML = h;
@@ -303,14 +317,14 @@
   function nueva(agr) {
     var q = rol(), propias = Object.keys(ASIG).filter(function (c) { return ASIG[c][1] === (q === 'r104' ? '104' : '101'); });
     var cuerpo = '<div class="mb-3"><label class="etq" for="n-tipo">Tipo de intervención</label><select id="n-tipo" class="form-select">' + TIPOS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div><span class="etq">' + (agr ? 'Asignaturas de la solicitud (todas de su unidad)' : 'Asignatura') + '</span>' +
-      (agr ? Object.keys(ASIG).map(function (c) { return '<div class="form-check"><input class="form-check-input n-a" type="checkbox" id="na' + c + '" value="' + c + '"><label class="form-check-label" for="na' + c + '">' + c + ' ' + ASIG[c][0] + ' <span class="sy-meta">· unidad ' + ASIG[c][1] + '</span></label></div>'; }).join('') : '<select id="n-asig" class="form-select">' + Object.keys(ASIG).map(function (c) { return '<option value="' + c + '">' + c + ' ' + ASIG[c][0] + (ASIG[c][1] !== (q === 'r104' ? '104' : '101') ? ' (unidad ' + ASIG[c][1] + ')' : '') + '</option>'; }).join('') + '</select>') + '<div class="text-danger small mt-2" id="n-err" hidden></div><div class="sy-meta mt-2">Se precargan identificación, unidad propietaria, créditos, dedicación y revisión vigente de la carta.</div>';
+      (agr ? Object.keys(ASIG).map(function (c) { return '<div class="form-check"><input class="form-check-input n-a" type="checkbox" id="na' + c + '" value="' + c + '"><label class="form-check-label" for="na' + c + '">' + c + ' ' + ASIG[c][0] + ' <span class="sy-meta">· unidad ' + ASIG[c][1] + '</span></label></div>'; }).join('') : '<select id="n-asig" class="form-select">' + Object.keys(ASIG).map(function (c) { return '<option value="' + c + '">' + c + ' ' + ASIG[c][0] + (ASIG[c][1] !== (q === 'r104' ? '104' : '101') ? ' (unidad ' + ASIG[c][1] + ')' : '') + '</option>'; }).join('') + '</select>') + '<div class="text-danger small mt-2" id="n-err" hidden></div><div class="sy-meta mt-2">El código de la solicitud es el del proyecto en CREA: código de la asignatura más la letra de su versión curricular (por ejemplo 10401B). Si ya hay otra solicitud de esa versión, se agrega un consecutivo (10401B-2).</div><div class="sy-meta mt-2">Se precargan identificación, unidad propietaria, créditos, dedicación y revisión vigente de la carta.</div>';
     modal(agr ? 'Solicitud agrupada' : 'Nueva solicitud', cuerpo, 'Crear borrador', function () {
       var cods = agr ? $$('.n-a').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) : [$('#n-asig').value], er = function (m) { $('#n-err').textContent = m; $('#n-err').hidden = false; return false; };
       if (!cods.length) { return er('Elija al menos una asignatura.'); }
       var u = q === 'r104' ? '104' : '101', fuera = cods.filter(function (c) { return ASIG[c][1] !== u; })[0];
       if (fuera) { return er(agr ? 'La asignatura ' + fuera + ' es de la unidad ' + ASIG[fuera][1] + ': una solicitud agrupada solo reúne asignaturas de su unidad propietaria.' : 'La asignatura ' + fuera + ' pertenece a la unidad ' + ASIG[fuera][1] + '. Solo su responsable académico la solicita; usted, como programa receptor, no.'); }
-      var id = 'S-' + (SOL.length + 3);
-      SOL.unshift({ id: id, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
+      var kk = codigo(cods, SOL), id = kk.cod;
+      SOL.unshift({ id: id, base: kk.base, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
       sel = id; tab = 'datos'; toast('Borrador ' + id + ' creado con los datos precargados. Si faltan datos se guarda igual y la lista de chequeo los marca.'); location.hash = '#solicitud';
     });
   }
