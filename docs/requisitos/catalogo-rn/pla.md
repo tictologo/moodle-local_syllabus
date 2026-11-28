@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 27 RN · vigente 20 · ajustada 2 · fusionada 2 · descartada 0 · por decidir 3.
+**Conteo:** 27 RN · vigente 20 · ajustada 4 · fusionada 2 · descartada 0 · por decidir 1.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PLA-07 | vigente | La identidad de asignatura registra código Syllabus, código institucional, nombre, unidad propietaria y dedicación autorizada; el nivel pertenece a la participación. | — |
 | RN-PLA-08 | fusionada con RN-PLA-26 | Integrada en RN-PLA-26 (validación) y presentada según RN-CAR-55. | Duplicado parcial. Además, "la carta explicitará créditos y horas" contradice RN-PLA-07/RN-CAR-02: la dedicación pertenece a la identidad y la carta solo la muestra. |
 | RN-PLA-09 | vigente | No se duplica el código de una asignatura dentro de un mismo plan, salvo excepciones institucionales definidas expresamente. | Las excepciones se definen en P-06. |
-| RN-PLA-10 | por decidir Q-02 (Q-01 cerrada por D-010) | Una asignatura propia o de departamento participa por referencia en varios planes, conservando identidad y carta propietaria; una diferencia sustantiva requiere variante autorizada, no edición unilateral. | La participación por referencia está confirmada (ADR-05); el criterio de identidad quedó en D-010 (el código de 5 dígitos identifica la asignatura); falta la definición de "variante autorizada". Prototipo duplica 10103/10401 y 10106/10113. |
+| RN-PLA-10 | ajustada por D-010, D-011 | Una asignatura propia o de departamento participa por referencia en varios planes con el mismo código, conservando identidad y carta propietaria; una diferencia de creditaje, propósitos o carta crea una asignatura nueva con código propio, nunca una edición desde el plan receptor. | La participación por referencia está confirmada (ADR-05); D-010: el código de 5 dígitos identifica la asignatura. D-011: no hay variantes, la diferencia crea otra asignatura; en áreas comunes la gestiona el departamento a solicitud del programa. Prototipo duplica 10103/10401 y 10106/10113. |
 | RN-PLA-11 | vigente | El responsable académico prepara y gestiona los planes y asignaturas de su unidad; colaboradores de cartas o de insumos no adquieren este permiso. | — |
 | RN-PLA-12 | vigente | Los registros estructurales requieren confirmación explícita del responsable académico para quedar aprobados; la verificación institucional es independiente. | Ver RN-PLA-15. |
 | RN-PLA-13 | vigente | Se admite incorporar asignaturas una a una o de forma masiva, con validación previa de los datos. | Vacío: formato y reglas de la carga masiva (README, V-10). |
@@ -30,7 +30,7 @@ Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PLA-22 | ajustada por D-001 | La contribución a RAP de una asignatura común pertenece al plan receptor y la confirma su responsable académico; objetivos, demás componentes de la carta, insumos y solicitud quedan bajo la autoridad del departamento propietario. | D-001. Relación con RN-CAR-14/15/56 (README, C-08). |
 | RN-PLA-23 | vigente | Una nueva revisión del departamento avisa a los planes receptores; adoptarla exige confirmar su aplicabilidad y no cambia proyectos pasados. | Efecto sobre la solicitud única del departamento: Q-03. |
 | RN-PLA-24 | vigente | La matriz de articulación se deriva de las contribuciones registradas y permite consultar la cobertura por RAP y asignatura; no exige niveles Introduce/Desarrolla/Consolida sin política institucional. | — |
-| RN-PLA-25 | por decidir P-04 / Q-02 | Una diferencia sustantiva de créditos, horas o propósitos en una asignatura común exige revisión de equivalencia y variante autorizada, no sobrescribir la referencia. | Solapa con RN-PLA-10; se mantiene para el detalle. Falta definir qué es una variante y quién la autoriza. |
+| RN-PLA-25 | ajustada por D-011 | Si un plan receptor necesita una asignatura común con otros créditos, horas o propósitos, el programa lo solicita al departamento académico, que crea una asignatura nueva con carta y código propios; la referencia existente no se sobrescribe. | D-011 reemplaza la "variante autorizada" por una asignatura nueva gestionada por el departamento. |
 | RN-PLA-26 | vigente | La validación de dedicación compara créditos × 48 con la suma de horas de acompañamiento docente y de trabajo independiente, sin imponer proporción 2:1; una inconsistencia permite guardar borrador pero bloquea la aprobación aplicable. | Absorbe RN-PLA-08. Casos en que "no aplica": Q-07. CA-05. Ver alerta normativa (abajo). |
 | RN-PLA-27 | vigente | El plan de estudios muestra el avance de cartas e insumos sin asignar prioridad ni reservar turno de virtualización. | Coherente con RN-GEN-14. |
 

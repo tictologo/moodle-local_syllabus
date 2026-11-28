@@ -29,7 +29,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de datos (identidad / participación), codificación, carga inicial y todos los indicadores por asignatura única (RN-PLA-18).
 - **Criterio de cierre:** decisión D-xxx con la regla de identidad y el tratamiento de los dos casos del prototipo; RN-PLA-10 pasa a vigente.
 
-### Q-02 · Variante autorizada — **CRÍTICA Puerta 1** (refina P-04)
+### Q-02 · Variante autorizada — **CRÍTICA Puerta 1** (refina P-04) — **Cerrada por D-011**
 - **Actor:** responsable académico del plan receptor y del departamento propietario.
 - **Pregunta:** cuando un plan receptor necesita una asignatura común con créditos, horas o propósitos distintos, ¿qué es la "variante autorizada"? ¿Una nueva identidad con su propio código y carta, o una forma particular de la misma identidad? ¿Quién la autoriza?
 - **Propuesta recomendada:** la variante es una **nueva identidad de asignatura** con código propio, unidad propietaria definida y vínculo de procedencia ("deriva de") con la original; requiere registro de la revisión de equivalencia y aprobación del responsable académico de la nueva unidad propietaria. La original nunca se edita desde el receptor. No hay motor de equivalencias automático (fuera de alcance, maestro §03).

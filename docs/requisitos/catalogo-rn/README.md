@@ -22,7 +22,7 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | GEN · Principios generales | [gen.md](gen.md) | 15 | 11 | 2 | 2 | 0 | 0 |
 | PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 19 | 0 | 0 | 0 | 0 |
-| PLA · Planes de estudio | [pla.md](pla.md) | 27 | 20 | 2 | 2 | 0 | 3 |
+| PLA · Planes de estudio | [pla.md](pla.md) | 27 | 20 | 4 | 2 | 0 | 1 |
 | CAR · Cartas descriptivas | [car.md](car.md) | 57 | 55 | 0 | 1 | 0 | 1 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
 | INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 0 | 2 | 0 | 3 |
@@ -30,11 +30,11 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 16 | 5 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 1 | 1 | 0 | 1 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 0 | 4 | 0 | 2 |
-| **Total** | | **283** | **238** | **14** | **20** | **0** | **11** |
+| **Total** | | **283** | **238** | **16** | **20** | **0** | **9** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 14 + 20 + 0 + 11 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 16 + 20 + 0 + 9 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (14)
+### RN ajustadas (16)
 
 | Decisión | RN |
 | --- | --- |
@@ -43,14 +43,14 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 14 +
 | D-003 (MVP con estados simulados, sin aceptación final) | RN-SEG-04, RN-SEG-13, RN-SEG-14, RN-SEG-15, RN-SEG-18 |
 | D-004 (Virtualización en paralelo; integración por API y eventos) | RN-GEN-12 |
 | D-008 (verificación 4.5 + 5.3) | RN-GEN-01 |
+| D-010 y D-011 (el código identifica la asignatura; sin variantes) | RN-PLA-10, RN-PLA-25 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
-### RN por decidir (11)
+### RN por decidir (9)
 
 | RN | Pregunta |
 | --- | --- |
-| RN-PLA-10, RN-PLA-25 | P-04 / Q-01, Q-02 (identidad compartida y variante) |
 | RN-PLA-19, RN-CAR-51 | Q-04 (codificación) |
 | RN-INS-04 | Q-10 (temáticas y tipo de revisión) |
 | RN-INS-39 | P-05 / Q-13, Q-14 (insumos ante cambio de carta) |
@@ -116,7 +116,7 @@ D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo norma
 | --- | --- | --- | --- |
 | C-13 | Nomenclatura "v2.0 / v3.0" para versiones de carta. | RN-CAR-51, RN-CAR-37, RN-CAR-38 | No reproducir; letra + revisión (10106B r2). |
 | C-14 | RAP editables dentro de la carta. | RN-CAR-13, RN-PRO-14, RN-PRO-16 | No reproducir; RAP por referencia. |
-| C-15 | Asignaturas duplicadas: Matemáticas básicas 10103 / 10401 y Gestión de proyectos 10106 / 10113. | RN-PLA-10, RN-PLA-19, RN-PLA-20, RN-CAR-05 | P-04 / Q-01. |
+| C-15 | Asignaturas duplicadas: Matemáticas básicas 10103 / 10401 y Gestión de proyectos 10106 / 10113. | RN-PLA-10, RN-PLA-19, RN-PLA-20, RN-CAR-05 | Resuelta por D-010: en los datos ficticios se unifican en un código cada una. |
 | C-16 | Departamento modelado como plan (CAT-104). | RN-PRO-01 | No reproducir. |
 
 ## Alertas normativas (6, todas "por verificar")
