@@ -41,7 +41,9 @@ final class target {
     public const DELIVERY = 'delivery';
 
     /**
-     * Builds a target. Entry points use the loaders; the constructor is public for services that already hold the records.
+     * Builds a target from values already loaded from the database.
+     *
+     * Internal to domain services: entry points use the loaders and never pass values sent by the client (T-01).
      *
      * @param string $entitytype Entity type, recorded in the history.
      * @param int $entityid Entity id.

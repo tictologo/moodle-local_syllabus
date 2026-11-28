@@ -25,7 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['error:accessdenied'] = 'You cannot perform this operation. If you think you should be able to, ask the academic lead of the unit to review your assignment.';
+$string['error:accessdenied'] = 'You cannot perform this operation. If you think you should be able to, ask whoever manages your assignment or your role in Syllabus to review it.';
 $string['error:numberlist'] = 'Enter positive whole numbers separated by commas, without repetitions, for example 7,1.';
 $string['homeempty'] = 'The modules of Syllabus will appear here as they are released.';
 $string['homeintro'] = 'The programme prepares and approves; CREA transforms and produces.';

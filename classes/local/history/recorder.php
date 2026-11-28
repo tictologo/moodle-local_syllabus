@@ -107,7 +107,7 @@ final class recorder {
             $limitfrom,
             $limitnum
         );
-        return array_map([self::class, 'decode'], array_values($records));
+        return array_map(fn(\stdClass $record): \stdClass => self::decode($record), array_values($records));
     }
 
     /**
@@ -128,7 +128,7 @@ final class recorder {
             $limitfrom,
             $limitnum
         );
-        return array_map([self::class, 'decode'], array_values($records));
+        return array_map(fn(\stdClass $record): \stdClass => self::decode($record), array_values($records));
     }
 
     /**

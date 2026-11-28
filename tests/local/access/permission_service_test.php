@@ -331,7 +331,7 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * A revocation between opening the approval form and sending it denies the approval, with no decision.
      *
-     * Criterios: CA-GEN-01.9
+     * Covers the permission part of CA-GEN-01.9; the decision itself arrives with the approval service (S6).
      */
     public function test_revocation_between_opening_and_sending(): void {
         global $DB;
@@ -373,7 +373,7 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * Downloads of the files of a delivery are denied to an expired collaborator and to users of other units.
      *
-     * Criterios: CA-EQU-08.3, CA-GEN-02.3
+     * Permission part of CA-GEN-02.3 and CA-EQU-08.3; the pluginfile entry point arrives in S9.
      */
     public function test_file_download_needs_a_current_assignment(): void {
         $target = $this->delivery();
@@ -392,7 +392,7 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * Only the academic lead of the owner unit approves, and the decision is in their name.
      *
-     * Criterios: CA-GEN-03.1, CA-GEN-03.3
+     * Criterios: CA-GEN-03.3
      */
     public function test_approval_is_reserved_to_the_academic_lead(): void {
         $target = $this->revision('10401', 'pending');
@@ -598,10 +598,10 @@ final class permission_service_test extends \advanced_testcase {
     /**
      * Permission matrix of docs/diseno/capabilities.md, section 4, on the department 104 and the subject 10401.
      *
-     * One user per column: RA (Andrés), SU (Marta), DE, CC (Carlos), CI (Julián), CR, GC (Sofía), AT.
+     * One user per column: RA (Andrés), SU (Marta), DE, CC (Carlos), CI (Julián), RD, CR, GC (Sofía), AT.
      * While Julián is a current inputs collaborator, the academic lead does not write inputs (D-060).
      *
-     * Criterios: CA-GEN-01.10, CA-EQU-08.4
+     * Supports the explicit reviews CA-GEN-01.10 and CA-EQU-08.4, which are made on each pull request.
      */
     public function test_permission_matrix(): void {
         $deanery = (int) $this->getDataGenerator()->create_user()->id;
@@ -611,12 +611,23 @@ final class permission_service_test extends \advanced_testcase {
             'unitid' => $this->pilot['units']['cba']->id,
             'startdate' => '2026-01-01',
         ]);
+        $reviewer = (int) $this->getDataGenerator()->create_user()->id;
+        $this->generator()->create_assignment([
+            'userid' => $reviewer,
+            'role' => policy::ROLE_REVIEWER,
+            'unitid' => $this->pilot['units']['cba']->id,
+            'subjectid' => $this->pilot['subjects']['10401']->id,
+            'deliveryid' => $this->pilot['deliveries']['10401']->id,
+            'startdate' => '2027-02-01',
+            'enddate' => '2027-04-30',
+        ]);
         $actors = [
             'RA' => $this->user('andres'),
             'SU' => $this->user('marta'),
             'DE' => $deanery,
             'CC' => $this->user('carlos'),
             'CI' => $this->user('julian'),
+            'RD' => $reviewer,
             'CR' => $this->user_with(['local/syllabus:receive']),
             'GC' => $this->user('sofia'),
             'AT' => $this->user_with(['local/syllabus:managecatalogs', 'local/syllabus:grantexception']),
@@ -642,14 +653,14 @@ final class permission_service_test extends \advanced_testcase {
             action::SYLLABUS_WITHDRAW => [$rev('pending'), ['RA', 'CC']],
             action::SYLLABUS_DECIDE => [$rev('pending'), ['RA']],
             action::SYLLABUS_COPY => [$rev('current'), ['RA']],
-            action::DELIVERY_VIEW => [$del('draft'), ['RA', 'SU', 'CI', 'CR']],
+            action::DELIVERY_VIEW => [$del('draft'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::DELIVERY_START => [$subject, ['RA']],
             action::DELIVERY_EDIT => [$del('draft'), ['CI']],
-            action::DELIVERY_COMMENT => [$del('pending'), ['RA']],
+            action::DELIVERY_COMMENT => [$del('pending'), ['RA', 'RD']],
             action::DELIVERY_SUBMIT => [$del('draft'), ['CI']],
             action::DELIVERY_WITHDRAW => [$del('pending'), ['CI']],
             action::DELIVERY_DECIDE => [$del('pending'), ['RA']],
-            action::FILE_DOWNLOAD => [$del('approved'), ['RA', 'SU', 'CI', 'CR']],
+            action::FILE_DOWNLOAD => [$del('approved'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::REQUEST_EDIT => [$req('draft'), ['RA']],
             action::REQUEST_SEND => [$req('draft'), ['RA']],
             action::REQUEST_WITHDRAW => [$req('sent'), ['RA']],
