@@ -25,6 +25,10 @@
 require_once(__DIR__ . '/../../config.php');
 
 require_login(null, false);
+// Guests see no data of Syllabus: they must log in with an account (CA-GEN-01.2).
+if (isguestuser()) {
+    redirect(get_login_url());
+}
 
 $context = \core\context\system::instance();
 // Without doanything: site administrators gain no access they were not granted (ADR-003, T-02).
