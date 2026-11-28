@@ -121,7 +121,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** permisos de lectura cruzada.
 - **Criterio de cierre:** D-xxx.
 
-### Q-31 · Trazabilidad de la evaluación hacia RAP (ALERTA NORMATIVA)
+### Q-31 · Trazabilidad de la evaluación hacia RAP (ALERTA NORMATIVA) — **Cerrada por D-040**
 - **Actor:** responsable académico; instancia de aseguramiento de la calidad.
 - **Pregunta:** ¿basta la trazabilidad indirecta (estrategia → objetivo → RAP) o se requiere mostrar la cobertura estrategia → RAP para registro calificado o autoevaluación?
 - **Propuesta recomendada:** mantener la relación directa solo con objetivos y mostrar en la vista consolidada la cobertura estrategia → RAP **derivada**, sin digitación adicional.
@@ -275,7 +275,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** proveedor de privacidad del plugin.
 - **Criterio de cierre:** concepto jurídico y D-xxx.
 
-### Q-30 · Carga inicial de cartas y planes existentes
+### Q-30 · Carga inicial de cartas y planes existentes — **Cerrada por D-039**
 - **Actor:** Alejandro; responsables académicos del caso piloto.
 - **Pregunta:** ¿el MVP debe importar cartas o planes existentes?
 - **Propuesta recomendada:** no; en el MVP se captura manualmente el caso piloto (D-005) y la importación se planifica después.

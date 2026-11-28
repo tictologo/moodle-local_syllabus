@@ -132,7 +132,7 @@ Todas las RN por decidir quedaron resueltas por D-010 a D-034.
 | `pro.md` | RN-PRO-06 | Ley 30/1992 (niveles de pregrado y posgrado); catálogo SNIES | Q-28: clasificación desde catálogo oficial. |
 | `pla.md` | RN-PLA-26 (absorbe PLA-08) | Decreto 1075/2015 mod. 1330/2019 (crédito académico, 48 h) | Q-07: excepciones a "cuando aplique". |
 | `car.md` | RN-CAR-53 | Decreto 1075/2015 mod. 1330/2019 (modificaciones del registro calificado) | Q-07: origen del cambio de dedicación. |
-| `eva.md` | RN-EVA-04 (con RN-CAR-24) | Decreto 1075/2015 mod. 1330/2019 (resultados de aprendizaje y su evaluación) | Q-31: trazabilidad estrategia → RAP. |
+| `eva.md` | RN-EVA-04 (con RN-CAR-24) | Decreto 1075/2015 mod. 1330/2019 (resultados de aprendizaje y su evaluación) | Q-31 cerrada por D-040: cobertura estrategia → RAP derivada. |
 | `sol.md` | RN-SOL-22 | Decreto 1075/2015 mod. 1330/2019; Decreto 0529/2024 (modalidad autorizada) | Q-18: contexto de uso distinto de la modalidad. |
 
 Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el texto vigente (SUIN-Juriscol, Gestor Normativo de Función Pública) y, cuando corresponda, con Planeación, Registro Académico o el área jurídica. Los derechos de autor (RN-INS-28) y la protección de datos personales (Q-29) quedan fuera del listado de cotejo de educación superior y se señalan para validación jurídica.
@@ -149,7 +149,7 @@ Ninguna alerta afirma contenido normativo verificado: todas exigen contrastar el
 | V-06 | Qué operaciones admite un plan vigente, en transición o histórico. | RN-PLA-04 | Q-06. |
 | V-07 | Catálogo de eventos notificables (devoluciones, nueva revisión departamental, decisiones de CREA, complementaciones) y destinatarios. | RN-APR-18, RN-EQU-25, RN-PLA-23 | Fase 2 (historias técnicas de Messaging API). |
 | V-08 | Rol de quien presta "apoyo disciplinar" a la revisión de insumos; término ausente del glosario. | RN-INS-46 | Q-16. |
-| V-09 | Carga inicial de cartas y planes existentes (migración) sin obligar a reescribir. | Maestro §01 | Q-30. |
+| V-09 | Carga inicial de cartas y planes existentes (migración) sin obligar a reescribir. | Maestro §01 | Cerrado por D-039 (Q-30): fuera del MVP. |
 | V-10 | Formato, validaciones y reversión de la incorporación masiva de asignaturas. | RN-PLA-13 | Historias de PLA. |
 | V-11 | Cuándo "aplica" la vinculación con categorías Moodle y quién la configura. | RN-GEN-04 | Historias técnicas de PRO. |
 | V-12 | Representación de grupos de electivas en la participación. | RN-PLA-21 | Q-05. |
