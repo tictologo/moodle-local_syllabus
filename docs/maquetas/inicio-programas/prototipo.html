@@ -93,7 +93,7 @@
         <option value="colab">Colaborador de cartas de 10401</option>
         <option value="nadie">Usuario sin asignaciones</option>
       </select></label>
-    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios, incluidas las sedes A a E</span>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios; las cinco sedes son las reales</span>
   </div>
 
   <div id="cab" class="sy-cab" role="navigation" aria-label="Syllabus"></div>
@@ -109,11 +109,11 @@
 
   /* ---------- datos ficticios ---------- */
   var U = {
-    101: { cod: '101', nom: 'Administración de Empresas', tipo: 'formal', nivel: 'Pregrado', snies: '90101 (ficticio)', mods: ['Presencial', 'Virtual'], sede: 'A', lugares: 'Sede A y Sede C', resp: 'Laura Gómez', rc: 'Vigente hasta 31 may 2031', rcAlerta: false, n: '1 plan vigente · 1 en transición', arch: false },
-    102: { cod: '102', nom: 'Contaduría Pública', tipo: 'formal', nivel: 'Pregrado', snies: '90102 (ficticio)', mods: ['Presencial'], sede: 'A', lugares: 'Sede A', resp: null, rc: 'Vigente hasta 15 mar 2027', rcAlerta: true, n: '1 plan vigente', arch: false },
-    104: { cod: '104', nom: 'Ciencias Básicas', tipo: 'depto', sede: 'A', resp: 'Andrés Ruiz', rc: null, n: '14 asignaturas comunes', arch: false },
-    201: { cod: '201', nom: 'Diplomado en Gestión Educativa Digital', tipo: 'continua', cat: 'Diplomado', sede: 'B', resp: 'Marta Salazar', rc: null, n: '1 estructura · 6 cursos', arch: false },
-    105: { cod: '105', nom: 'Tecnología en Logística', tipo: 'formal', nivel: 'Tecnología', snies: '90105 (ficticio)', mods: ['Híbrida'], sede: 'C', lugares: 'Sede C', resp: 'Carlos Peña', rc: 'Vigente hasta 12 sep 2029', rcAlerta: false, n: 'Archivado', arch: true }
+    101: { cod: '101', nom: 'Administración de Empresas', tipo: 'formal', nivel: 'Pregrado', snies: '90101 (ficticio)', mods: ['Presencial', 'Virtual'], sede: 'Medellín', lugares: 'Medellín y Apartadó', resp: 'Laura Gómez', rc: 'Vigente hasta 31 may 2031', rcAlerta: false, n: '1 plan vigente · 1 en transición', arch: false },
+    102: { cod: '102', nom: 'Contaduría Pública', tipo: 'formal', nivel: 'Pregrado', snies: '90102 (ficticio)', mods: ['Presencial'], sede: 'Medellín', lugares: 'Medellín', resp: null, rc: 'Vigente hasta 15 mar 2027', rcAlerta: true, n: '1 plan vigente', arch: false },
+    104: { cod: '104', nom: 'Ciencias Básicas', tipo: 'depto', resp: 'Andrés Ruiz', rc: null, n: '14 asignaturas comunes', arch: false },
+    201: { cod: '201', nom: 'Diplomado en Gestión Educativa Digital', tipo: 'continua', cat: 'Diplomado', sede: 'Manizales', resp: 'Marta Salazar', rc: null, n: '1 estructura · 6 cursos', arch: false },
+    105: { cod: '105', nom: 'Tecnología en Logística', tipo: 'formal', nivel: 'Tecnología', snies: '90105 (ficticio)', mods: ['Híbrida'], sede: 'Bogotá', lugares: 'Bogotá', resp: 'Carlos Peña', rc: 'Vigente hasta 12 sep 2029', rcAlerta: false, n: 'Archivado', arch: true }
   };
   var TIPO = { formal: ['Programa académico', 'fa-bookmark'], depto: ['Departamento', 'fa-building'], continua: ['Educación continua', 'fa-bookmark'] };
   var ROLES = {
@@ -128,6 +128,8 @@
 
   function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3200); }
   function badgeTipo(u) { var t = TIPO[u.tipo]; return '<span class="sy-etiqueta"><i class="fa-regular ' + t[1] + ' me-1" aria-hidden="true"></i>' + t[0] + '</span>'; }
+  function sedeTxt(u) { return u.sede ? u.sede : ''; }
+  function sedeTipo(u) { return u.sede ? (u.sede === 'Medellín' ? 'Sede central' : 'Centro regional') : 'No aplica'; }
   function badgesMod(u) { return (u.mods || []).map(function (m) { return '<span class="sy-etiqueta sy-mod">' + m + '</span>'; }).join(''); }
   function estadoRC(u) {
     if (u.arch) { return '<span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Archivada</span>'; }
@@ -163,7 +165,7 @@
     }
     h += '<div class="sy-card p-3 mb-3"><div class="row g-2 align-items-end"><div class="col-12 col-md-4"><label class="etq" for="f-q" style="font-size:.8125rem;font-weight:600;color:var(--sy-texto-2)">Buscar</label><input id="f-q" class="form-control" type="search" placeholder="Código o nombre"></div>' +
       '<div class="col-6 col-md-2"><label class="etq" for="f-t" style="font-size:.8125rem;font-weight:600;color:var(--sy-texto-2)">Tipo de unidad</label><select id="f-t" class="form-select"><option value="">Todos</option><option value="formal">Programa académico</option><option value="depto">Departamento</option><option value="continua">Educación continua</option></select></div>' +
-      '<div class="col-6 col-md-2"><label class="etq" for="f-s" style="font-size:.8125rem;font-weight:600;color:var(--sy-texto-2)">Sede</label><select id="f-s" class="form-select"><option value="">Todas</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>' +
+      '<div class="col-6 col-md-2"><label class="etq" for="f-s" style="font-size:.8125rem;font-weight:600;color:var(--sy-texto-2)">Sede</label><select id="f-s" class="form-select"><option value="">Todas</option><option>Medellín</option><option>Manizales</option><option>Apartadó</option><option>Montería</option><option>Bogotá</option></select></div>' +
       '<div class="col-6 col-md-2"><label class="etq" for="f-e" style="font-size:.8125rem;font-weight:600;color:var(--sy-texto-2)">Estado</label><select id="f-e" class="form-select"><option value="act">Activas</option><option value="arch">Archivadas</option></select></div>' +
       '<div class="col-12 col-md-1 d-flex justify-content-md-end"><div class="vista" role="group" aria-label="Vista de la lista"><button type="button" data-v="tarjetas" aria-pressed="' + (vista === 'tarjetas') + '" aria-label="Tarjetas" title="Tarjetas"><i class="fa-solid fa-table-cells-large"></i></button><button type="button" data-v="tabla" aria-pressed="' + (vista === 'tabla') + '" aria-label="Tabla" title="Tabla"><i class="fa-solid fa-list"></i></button></div></div></div></div>';
     if (vista === 'tarjetas') {
@@ -171,7 +173,7 @@
       ids.forEach(function (k) {
         var u = U[k], t = TIPO[u.tipo];
         h += '<article class="tarjeta-u fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div><div><h3><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</h3><span class="sy-meta">' + (u.tipo === 'formal' ? u.nivel + ' · SNIES ' + u.snies.split(' ')[0] : u.tipo === 'continua' ? 'Categoría: ' + u.cat : 'Unidad académica') + '</span></div>' +
-          '<div class="linea"><span>Sede</span><span>Sede ' + u.sede + '</span></div>' +
+          (u.sede ? '<div class="linea"><span>Sede</span><span>' + u.sede + ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span></span></div>' : '') +
           '<div class="linea"><span>Responsable</span><span>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Vacante</span>') + '</span></div>' +
           (u.tipo === 'formal' || u.arch ? '<div class="linea"><span>Registro calificado</span>' + estadoRC(u) + '</div>' : '') +
           '<div class="linea"><span>Contenido</span><span>' + u.n + '</span></div></article>';
@@ -182,7 +184,7 @@
     ids.forEach(function (k) {
       var u = U[k], t = TIPO[u.tipo];
       h += '<tr class="fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><td><b class="sy-version">' + u.cod + '</b> · ' + esc(u.nom) + (u.tipo === 'formal' ? '<br><span class="sy-meta">SNIES ' + u.snies + '</span>' : u.tipo === 'continua' ? '<br><span class="sy-meta">Categoría: ' + u.cat + '</span>' : '') + '</td>' +
-        '<td><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div></td><td>Sede ' + u.sede + '</td>' +
+        '<td><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div></td><td>' + (u.sede ? u.sede + '<br><span class="sy-meta">' + sedeTipo(u) + '</span>' : '<span class="sy-meta">No aplica</span>') + '</td>' +
         '<td>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Sin responsable vigente</span>') + '</td>' +
         '<td>' + estadoRC(u) + (u.rc && !u.arch ? '<br><span class="sy-meta">' + u.rc + '</span>' : '') + '</td><td>' + u.n + '</td></tr>';
     });
@@ -209,7 +211,7 @@
 
   function ficha(u, extra) {
     var t = TIPO[u.tipo], et = badgeTipo(u) + (u.nivel ? '<span class="sy-etiqueta">' + u.nivel + '</span>' : '') + (u.cat ? '<span class="sy-etiqueta">' + u.cat + '</span>' : '');
-    var d = '<span><i class="fa-regular fa-compass"></i>Sede ' + u.sede + '</span><span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + esc(u.resp) : 'Sin responsable académico vigente') + '</span>';
+    var d = (u.sede ? '<span><i class="fa-regular fa-compass"></i>' + u.sede + ' · ' + sedeTipo(u).toLowerCase() + '</span>' : '') + '<span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + esc(u.resp) : 'Sin responsable académico vigente') + '</span>';
     if (u.tipo === 'formal') { d += '<span><i class="fa-regular fa-clipboard"></i>SNIES ' + u.snies + '</span><span><i class="fa-regular fa-calendar"></i>' + u.rc + '</span>'; }
     return '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><div class="d-flex flex-wrap gap-2">' + et + '</div><h2 class="d-flex flex-wrap align-items-center gap-2"><span><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</span><span class="badges" style="font-size:1rem">' + badgesMod(u) + '</span></h2><div class="sy-ficha-datos">' + d + '</div></div>' + (extra || '') + '</div>';
   }
@@ -266,7 +268,7 @@
     if (u.rcAlerta) { h += '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-hourglass-half"></i><div><b>El registro calificado vence el 15 mar 2027.</b> Aviso enviado al gestor curricular y al responsable académico.</div></div>'; }
     if (u.tipo !== 'formal') { h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-circle-dot"></i><div>' + (u.tipo === 'depto' ? 'Un departamento no tiene SNIES, registro calificado, RAP ni planes de estudio.' : 'Un programa de educación continua no tiene SNIES, registro calificado ni RAP; se clasifica por categoría.') + '</div></div>'; }
     h += '<div class="row g-3"><div class="col-lg-5"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3">Datos de la unidad</h3><dl class="mb-0">' +
-      '<div class="dato"><dt>Código</dt><dd class="sy-version">' + u.cod + '</dd></div><div class="dato"><dt>Tipo</dt><dd>' + TIPO[u.tipo][0] + '</dd></div><div class="dato"><dt>Sede</dt><dd>Sede ' + u.sede + ' <span class="sy-meta">(sede administrativa)</span></dd></div>' +
+      '<div class="dato"><dt>Código</dt><dd class="sy-version">' + u.cod + '</dd></div><div class="dato"><dt>Tipo</dt><dd>' + TIPO[u.tipo][0] + '</dd></div>' + (u.sede ? '<div class="dato"><dt>Sede</dt><dd>' + u.sede + ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span></dd></div>' : '<div class="dato"><dt>Sede</dt><dd><span class="sy-meta">No aplica: se administra desde la sede central</span></dd></div>') +
       (u.tipo === 'formal' ? '<div class="dato"><dt>Nivel</dt><dd>' + u.nivel + '</dd></div><div class="dato"><dt>SNIES</dt><dd>' + u.snies + '</dd></div><div class="dato"><dt>Modalidades</dt><dd>' + u.mods.join(', ') + '</dd></div><div class="dato"><dt>Lugares de desarrollo</dt><dd>' + u.lugares + '</dd></div><div class="dato"><dt>Registro calificado</dt><dd>' + u.rc + '</dd></div>' : '') +
       (u.tipo === 'continua' ? '<div class="dato"><dt>Categoría</dt><dd>' + u.cat + '</dd></div>' : '') +
       '<div class="dato"><dt>Estado</dt><dd>' + (u.arch ? 'Archivada' : 'Activa') + '</dd></div></dl></section></div>' +
