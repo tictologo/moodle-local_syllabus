@@ -136,31 +136,32 @@
 /* Pestañas: mismo lenguaje que el header (texto grafito, subrayado naranja en la activa) */
 .sy-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; border-bottom: 1px solid var(--sy-borde); margin: 0; padding: 0; list-style: none; }
 .sy-tabs a { display: flex; align-items: center; gap: .5rem; padding: .85rem 0 .7rem; color: var(--sy-texto); font-size: 1.0625rem; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-.sy-tabs a i { color: var(--sy-texto-2); }
+.sy-tabs a i { color: var(--sy-texto-2); font-size: 1.15rem; }
+.sy-tabs a.active i { color: var(--sy-teal); }
 .sy-tabs a:hover { text-decoration: none; color: var(--sy-teal); }
 .sy-tabs a:hover i { color: var(--sy-teal); }
 .sy-tabs a.active { border-bottom-color: var(--sy-naranja); font-weight: 600; }
 .sy-tabs a.disabled { color: var(--sy-texto-3); pointer-events: none; }
 .sy-tabs a.disabled i { color: var(--sy-texto-3); }
 
-/* Casilla de icono: silueta gris en un contorno fino. Sin relleno de color */
-.sy-icono { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--sy-borde); color: var(--sy-texto-2); font-size: 1.25rem; background: var(--sy-superficie); }
-.sy-icono.lg { width: 4rem; height: 4rem; font-size: 1.6rem; }
-.sy-icono.sm { width: 2.25rem; height: 2.25rem; font-size: .95rem; }
-.sy-icono.cuadro { border-radius: var(--sy-radio-sm); background: var(--sy-gris-bg); border-color: transparent; }
+/* Icono de entidad o módulo: silueta teal, sin contenedor.
+   Los iconos pequeños de metadatos y acciones siguen en gris (.sy-ico) */
+.sy-icono { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--sy-teal); font-size: 1.75rem; line-height: 1; }
+.sy-icono.lg { font-size: 2.5rem; }
+.sy-icono.sm { font-size: 1.375rem; }
 
 /* Tarjeta de acceso (inicio del plugin) */
 .sy-acceso { display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem; height: 100%; transition: border-color .15s; }
+.sy-acceso .sy-icono { align-self: flex-start; }
 .sy-acceso h3 { font-size: 1.25rem; font-weight: 600; margin: .5rem 0 0; color: var(--sy-texto); }
 .sy-acceso p { color: var(--sy-texto-2); margin: 0; }
 .sy-acceso .sy-cifra { font-size: .9375rem; color: var(--sy-texto); font-variant-numeric: tabular-nums; }
 .sy-acceso .sy-cifra b { font-weight: 600; }
 .sy-acceso a.stretched-link { margin-top: auto; padding-top: .5rem; font-weight: 600; }
 .sy-acceso:hover { border-color: var(--sy-teal); }
-.sy-acceso:hover .sy-icono { color: var(--sy-teal); border-color: var(--sy-teal); }
 
 /* Tarjeta de recurso (insumos, archivos) */
-.sy-recurso { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 1.25rem; height: 100%; }
+.sy-recurso { display: flex; gap: 1.1rem; align-items: flex-start; padding: 1rem 1.25rem; height: 100%; }
 .sy-recurso .sy-cuerpo { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
 .sy-recurso h4 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
 .sy-recurso .sy-sub { color: var(--sy-texto-2); font-size: .9375rem; }
@@ -200,7 +201,7 @@
 .sy-nivel.n1 span:first-child { background: var(--sy-texto); border-color: var(--sy-texto); }
 
 /* Anuncio: lista con icono de silueta */
-.sy-anuncio { display: flex; gap: 1rem; padding: 1rem 0; }
+.sy-anuncio { display: flex; gap: 1rem; padding: 1rem 0; align-items: flex-start; }
 .sy-anuncio + .sy-anuncio { border-top: 1px solid var(--sy-borde-suave); }
 .sy-anuncio h4 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 .25rem; }
 .sy-anuncio p { margin: 0; color: var(--sy-texto-2); }
@@ -214,7 +215,7 @@
 
 /* Estado vacío */
 .sy-vacio { text-align: center; padding: 3rem 1.5rem; color: var(--sy-texto-2); }
-.sy-vacio .sy-icono { margin: 0 auto 1rem; }
+.sy-vacio .sy-icono { margin: 0 auto 1rem; font-size: 2.5rem; }
 .sy-vacio h3 { color: var(--sy-texto); font-size: 1.25rem; font-weight: 600; }
 
 /* Tabla: hereda .table/.generaltable; solo ajusta cabecera */
@@ -226,3 +227,4 @@
 .cv-app a:focus-visible, .cv-app button:focus-visible { outline: 2px solid var(--sy-teal); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .cv-app * { transition: none !important; } }
+

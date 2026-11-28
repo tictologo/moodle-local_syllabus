@@ -33,7 +33,7 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-008). Resumen:
 - CREA ve en lectura borradores y avance de todas las unidades.
 
 ## Diseño de interfaces
-- Guía de diseño v0.2 (borrador, pendiente de aprobación): `docs/diseno/guia-diseno/`. Referencia: el header del campus, no los cursos. Cuatro colores (blanco, grafito, teal, naranja solo como indicador), iconos solo de silueta (FA6 `regular`) en gris, Roboto Condensed, componentes core de Moodle primero. Supuestos S1–S6 por confirmar.
+- Guía de diseño v0.3 (borrador, pendiente de aprobación): `docs/diseno/guia-diseno/`. Referencia: el header del campus, no los cursos. Cuatro colores (blanco, grafito, teal, naranja solo como indicador), iconos solo de silueta (FA6 `regular`), teal sin círculo en entidades y gris en metadatos, Roboto Condensed, componentes core de Moodle primero. Supuestos S1–S6 por confirmar.
 - Toda maqueta por módulo copia `docs/diseno/guia-diseno/plantilla-base.html` (header del campus) y solo cambia `<main id="sy-contenido">`. Las maquetas empiezan después de la Puerta 1.
 
 ## Inconsistencias conocidas del prototipo v13

@@ -1,6 +1,6 @@
 # Guía de diseño de interfaces · Syllabus
 
-**Versión:** 0.2 · borrador para revisión de Alejandro
+**Versión:** 0.3 · borrador para revisión de Alejandro
 **Fecha:** 2026-11-27
 **Alcance:** interfaces de `local_syllabus` dentro del campus virtual (Moodle 4.5 base, verificado en 5.3).
 **Fuente:** tres capturas del campus compartidas por Alejandro (área personal, curso y página en blanco). Los datos de los ejemplos son **ficticios**.
@@ -14,7 +14,12 @@
 
 Las maquetas por módulo empiezan después de la Puerta 1 (1 de diciembre), con reglas e historias depuradas. Cada maqueta copia `plantilla-base.html` a `docs/maquetas/<modulo>/<pantalla>.html` y solo cambia el contenido de `<main id="sy-contenido">`.
 
-### Cambios de la v0.2 (pedido de Alejandro, 27 nov)
+### Cambios de la v0.3 (Alejandro, 27 nov)
+
+- Iconos de entidad y módulo en **silueta teal, sin círculo ni fondo**, y más grandes (22 a 40 px). Los iconos de metadatos y acciones siguen en gris.
+- Durante el prototipado se podrán sumar color e iconos de forma intencionada; cualquier excepción se registra aquí.
+
+### Cambios de la v0.2 (Alejandro, 27 nov)
 
 - La referencia es el **header del campus**, no los cursos. Se retiran la banda oscura del curso, los tintes por módulo (ocre, lavanda, coral, verde) y los iconos sólidos de color.
 - Paleta reducida a **cuatro colores**: blanco, grafito, teal (con petróleo y agua) y naranja (solo indicador).
@@ -27,7 +32,7 @@ Las maquetas por módulo empiezan después de la Puerta 1 (1 de diciembre), con 
 
 1. **El header manda.** La paleta, los iconos y el subrayado activo salen de la barra superior del campus.
 2. **Color con propósito.** Teal para actuar y para lo terminado; naranja para lo activo o lo que requiere atención. Nada más se colorea.
-3. **Siluetas en gris.** Iconos sin relleno, en grafito, del mismo trazo que la campana y el sobre del header.
+3. **Siluetas sin relleno.** Iconos de trazo, como la campana y el sobre del header: teal para identificar módulos y registros, gris para metadatos y acciones. Sin círculos ni fondos.
 4. **Moodle primero.** Si existe un componente core (formslib, Report Builder, `core/modal`, `core/notification`, `core/action_menu`, `tabtree`), se usa. El plugin solo aporta estados y unas pocas plantillas.
 5. **Estado siempre legible.** Todo registro con flujo muestra su estado con icono y texto, nunca solo con color (WCAG 1.4.1).
 
@@ -66,7 +71,13 @@ Códigos de versión y cifras en columnas con `font-variant-numeric: tabular-num
 
 ## 4. Iconografía
 
-Solo siluetas: Font Awesome 6 Free en estilo `regular`, el mismo trazo de la campana y el sobre del header, siempre en gris (`--sy-texto-2`). Un concepto, un icono. Las únicas excepciones son la lupa y los tres puntos (`fa-solid`), que no tienen versión de silueta, igual que en el header.
+Solo siluetas, sin círculos ni fondos: Font Awesome 6 Free en estilo `regular`, el mismo trazo de la campana y el sobre del header. Un concepto, un icono.
+
+| Uso | Color | Tamaño | Clase |
+| --- | --- | --- | --- |
+| Identifica un módulo o registro: tarjeta de acceso, ficha, tarjeta de recurso, estado vacío, pestaña activa | Teal `#007898` | 22–40 px | `.sy-icono` (`.sm`, `.lg`) |
+| Acompaña un dato o una acción: metadatos, botones, pestañas inactivas | Gris `#6B6B66` | tamaño del texto | `.sy-ico` |
+| Estado de flujo | Teal, naranja o gris según el estado | tamaño del texto | `.sy-estado` | Las únicas excepciones son la lupa y los tres puntos (`fa-solid`), que no tienen versión de silueta, igual que en el header.
 
 | Concepto | Clave pix | Icono |
 | --- | --- | --- |
@@ -75,8 +86,8 @@ Solo siluetas: Font Awesome 6 Free en estilo `regular`, el mismo trazo de la cam
 | Plan de estudios | `i/plan` | `fa-regular fa-map` |
 | Asignatura | `i/asignatura` | `fa-regular fa-folder` |
 | Carta descriptiva | `i/carta` | `fa-regular fa-file-lines` |
-| RAP y alineación curricular | `i/alineacion` | `fa-regular fa-object-group` |
-| Insumos | `i/insumos` | `fa-regular fa-folder-open` |
+| RAP y alineación curricular | `i/alineacion` | `fa-regular fa-circle-dot` |
+| Insumos | `i/insumos` | `fa-regular fa-clipboard` |
 | Equipo académico | `i/equipo` | `fa-regular fa-address-book` |
 | Aprobación | `i/aprobacion` | `fa-regular fa-square-check` |
 | Solicitud a CREA | `i/solicitud` | `fa-regular fa-paper-plane` |
@@ -89,7 +100,7 @@ Solo siluetas: Font Awesome 6 Free en estilo `regular`, el mismo trazo de la cam
 
 La versión gratuita de Font Awesome no trae en silueta iconos como birrete, diana, sello o usuarios; por eso se eligieron equivalentes que sí existen. Se verificó contra los metadatos de Font Awesome 6.5.2.
 
-**En Moodle:** se registran en `local_syllabus_get_fontawesome_icon_map()` de `lib.php` con el estilo incluido (`'local_syllabus:i/carta' => 'fa-regular fa-file-lines'`) y se pintan con `{{#pix}} i/carta, local_syllabus, alt {{/pix}}`. El gris lo pone la clase `.sy-ico`. Icono decorativo con `aria-hidden`; si el icono es la única etiqueta, lleva texto accesible.
+**En Moodle:** se registran en `local_syllabus_get_fontawesome_icon_map()` de `lib.php` con el estilo incluido (`'local_syllabus:i/carta' => 'fa-regular fa-file-lines'`) y se pintan con `{{#pix}} i/carta, local_syllabus, alt {{/pix}}`. El color lo ponen las clases de la tabla anterior, no el icono. Icono decorativo con `aria-hidden`; si el icono es la única etiqueta, lleva texto accesible.
 
 ## 5. Espaciado y distribución
 
@@ -106,10 +117,10 @@ La versión gratuita de Font Awesome no trae en silueta iconos como birrete, dia
 | Componente | Cómo se ve | En Moodle | Plantilla del plugin |
 | --- | --- | --- | --- |
 | Encabezado de página | Migas, etiqueta gris, título petróleo, acciones a la derecha | `$PAGE->set_heading()`, navegación de página; `core/action_menu` | `local_syllabus/page_header` (si core no basta) |
-| Ficha del registro | Tarjeta blanca: silueta, etiquetas con contorno, código + nombre, datos en gris, estado a la derecha | `.card` | `local_syllabus/entity_header` |
-| Pestañas | Texto grafito con silueta gris; activa con subrayado naranja, como el menú del header | `tabtree`; en móvil, navegación terciaria con `\core\output\select_menu` | — |
-| Tarjeta de acceso | Blanca, silueta en círculo de contorno; al pasar el cursor, borde e icono teal | `.card` + `stretched-link` | `local_syllabus/card_access` |
-| Tarjeta de recurso | Blanca, silueta en casilla gris claro, metadatos en gris | `.card`; File API y `moodle_url::make_pluginfile_url()` | `local_syllabus/card_resource` |
+| Ficha del registro | Tarjeta blanca: silueta teal grande, etiquetas con contorno, código + nombre, datos en gris, estado a la derecha | `.card` | `local_syllabus/entity_header` |
+| Pestañas | Texto grafito con silueta gris; la activa, con silueta teal y subrayado naranja, como el menú del header | `tabtree`; en móvil, navegación terciaria con `\core\output\select_menu` | — |
+| Tarjeta de acceso | Blanca, silueta teal grande sin círculo; al pasar el cursor, borde teal | `.card` + `stretched-link` | `local_syllabus/card_access` |
+| Tarjeta de recurso | Blanca, silueta teal según el tipo de archivo, metadatos en gris | `.card`; File API y `moodle_url::make_pluginfile_url()` | `local_syllabus/card_resource` |
 | Barra de herramientas | Búsqueda, filtro, secundario con contorno, primario teal al final | Búsqueda y filtros del Report Builder | — |
 | Tabla | Líneas finas, cabecera en mayúsculas grises, estados en píldora | `\core_reportbuilder\system_report`; `flexible_table` / `html_table` con `generaltable`; `core/paging_bar` | — |
 | Estado de flujo | Píldora blanca, contorno gris, silueta, palabra del glosario | Recibe el estado del servidor | `local_syllabus/status_badge` |
@@ -121,7 +132,7 @@ La versión gratuita de Font Awesome no trae en silueta iconos como birrete, dia
 | Confirmación | Modal blanco; botón primario con el nombre de la acción | `core/modal_save_cancel` o `core_form/modalform` | — |
 | Rúbrica de suficiencia | Tabla; tres puntos por criterio; críticos con etiqueta de contorno | `.table` | `local_syllabus/sufficiency_rubric` |
 | Avance de temáticas | Barra fina: teal (desarrollada), agua (en desarrollo), vacío (pendiente) | `.progress` | `local_syllabus/progress_topics` |
-| Estado vacío | Silueta en círculo, texto, acción deshabilitada si no aplica | — | `local_syllabus/empty_state` |
+| Estado vacío | Silueta teal grande, texto, acción deshabilitada si no aplica | — | `local_syllabus/empty_state` |
 
 ### Estados de flujo
 

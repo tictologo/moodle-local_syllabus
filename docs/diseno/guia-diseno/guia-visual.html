@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guía de diseño Syllabus</title>
-<!-- Vista previa de la guía v0.2. Texto normativo: README.md de esta carpeta. Datos de ejemplo FICTICIOS. -->
+<!-- Vista previa de la guía v0.3. Texto normativo: README.md de esta carpeta. Datos de ejemplo FICTICIOS. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap">
@@ -40,7 +40,7 @@
   .gd-tipo-fila .gd-code { color: var(--sy-texto-2); }
   .gd-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); border-top: 1px solid var(--sy-borde-suave); border-left: 1px solid var(--sy-borde-suave); background: var(--sy-superficie); border-radius: var(--sy-radio); overflow: hidden; }
   .gd-icono { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem; padding: 1.25rem .75rem 1rem; border-right: 1px solid var(--sy-borde-suave); border-bottom: 1px solid var(--sy-borde-suave); min-width: 0; }
-  .gd-icono > i { font-size: 1.5rem; color: var(--sy-texto-2); }
+  .gd-icono > i { font-size: 1.75rem; color: var(--sy-teal); }
   .gd-icono b { font-weight: 500; font-size: .9375rem; }
   .gd-icono code { font-family: "Roboto Mono", monospace; font-size: .6875rem; color: var(--sy-texto-2); word-break: break-all; }
   .gd-espacio { display: flex; align-items: center; gap: 1rem; font-size: .875rem; }
@@ -113,9 +113,9 @@
 
       <div style="min-width:0">
         <div class="gd-hero">
-          <div class="sy-eyebrow mb-2">Guía de diseño · v0.2 · borrador para revisión</div>
+          <div class="sy-eyebrow mb-2">Guía de diseño · v0.3 · borrador para revisión</div>
           <h1 class="sy-titulo" style="font-size:2.25rem">Syllabus dentro del campus virtual</h1>
-          <p class="mt-3 mb-0">Una interfaz que parte del header del campus y no de los cursos: fondo blanco y cálido, cuatro colores, iconos de silueta en gris y Roboto Condensed. El color aparece solo cuando dice algo: dónde estoy, qué puedo hacer y qué necesita atención. Los datos de los ejemplos son ficticios.</p>
+          <p class="mt-3 mb-0">Una interfaz que parte del header del campus y no de los cursos: fondo blanco y cálido, cuatro colores, iconos de silueta y Roboto Condensed. El color aparece solo cuando dice algo: dónde estoy, qué puedo hacer y qué necesita atención. Los datos de los ejemplos son ficticios.</p>
           <p class="mt-3 mb-0" style="font-size:1rem"><a href="plantilla-base.html" class="btn btn-outline-secondary btn-sm"><i class="fa-regular fa-window-maximize me-1" aria-hidden="true"></i>Abrir la plantilla base para maquetas</a></p>
         </div>
 
@@ -125,8 +125,8 @@
           <div class="gd-principios">
             <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-window-maximize" aria-hidden="true"></i></span><h3>El header manda</h3><p>La paleta, los iconos y el subrayado activo salen de la barra superior del campus, no de los cursos.</p></div>
             <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-square" aria-hidden="true"></i></span><h3>Color con propósito</h3><p>Teal para actuar y para lo terminado; naranja para lo activo o lo que requiere atención. Nada más se colorea.</p></div>
-            <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-circle" aria-hidden="true"></i></span><h3>Siluetas en gris</h3><p>Iconos sin relleno, en grafito, del mismo trazo que la campana y el sobre del header.</p></div>
-            <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-object-group" aria-hidden="true"></i></span><h3>Moodle primero</h3><p>Formularios, tablas, modales y avisos son los de Moodle. El plugin solo agrega estados y unas pocas plantillas.</p></div>
+            <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-circle" aria-hidden="true"></i></span><h3>Siluetas sin relleno</h3><p>Iconos de trazo, como la campana y el sobre del header: teal para identificar módulos y registros, gris para metadatos y acciones.</p></div>
+            <div class="sy-card"><span class="sy-icono sm"><i class="fa-regular fa-circle-dot" aria-hidden="true"></i></span><h3>Moodle primero</h3><p>Formularios, tablas, modales y avisos son los de Moodle. El plugin solo agrega estados y unas pocas plantillas.</p></div>
           </div>
         </section>
 
@@ -146,7 +146,7 @@
           <div class="gd-no">
             <div class="sy-card"><b>Banda oscura del curso</b>La ficha de un registro es blanca. El código y el estado bastan para identificarlo.</div>
             <div class="sy-card"><b>Tintes por módulo</b>Nada de ocre, lavanda, coral o verde para distinguir módulos. Los distinguen el icono y el nombre.</div>
-            <div class="sy-card"><b>Iconos sólidos de color</b>Pestañas y tarjetas usan siluetas grises, no iconos rellenos de colores.</div>
+            <div class="sy-card"><b>Iconos rellenos y en círculos</b>Solo siluetas, sin fondos ni contenedores. Un único color de icono: teal.</div>
           </div>
           <p class="gd-moodle"><b>En Moodle:</b> el plugin no redefine colores del tema. El rojo de error de Moodle (validación, fallos) se conserva porque es del sistema, no de la paleta. <span class="gd-supuesto">S2</span> Si el <code>$primary</code> del tema sigue siendo el azul <code>#5470B0</code>, el botón primario saldrá azul; la propuesta es que sea teal, ajustándolo en el tema.</p>
         </section>
@@ -170,15 +170,15 @@
         <!-- ICONOGRAFÍA -->
         <section id="iconografia" class="gd-seccion">
           <h2>Iconografía</h2>
-          <p class="gd-lead">Solo siluetas: Font Awesome 6 Free en estilo <em>regular</em>, el mismo trazo de la campana y el sobre del header, siempre en gris. Un concepto, un icono. Las únicas excepciones son la lupa y los tres puntos, que no tienen versión de silueta, igual que en el header.</p>
+          <p class="gd-lead">Solo siluetas, sin círculos ni fondos: Font Awesome 6 Free en estilo <em>regular</em>, el mismo trazo de la campana y el sobre del header. En teal cuando identifica un módulo o un registro (tarjetas, ficha, pestaña activa, estado vacío); en gris cuando acompaña un dato o una acción. Un concepto, un icono. Las únicas excepciones son la lupa y los tres puntos, que no tienen versión de silueta, igual que en el header.</p>
           <div class="gd-iconos">
             <div class="gd-icono"><i class="fa-regular fa-bookmark"></i><b>Programa</b><code>fa-bookmark</code></div>
             <div class="gd-icono"><i class="fa-regular fa-building"></i><b>Departamento</b><code>fa-building</code></div>
             <div class="gd-icono"><i class="fa-regular fa-map"></i><b>Plan de estudios</b><code>fa-map</code></div>
             <div class="gd-icono"><i class="fa-regular fa-folder"></i><b>Asignatura</b><code>fa-folder</code></div>
             <div class="gd-icono"><i class="fa-regular fa-file-lines"></i><b>Carta descriptiva</b><code>fa-file-lines</code></div>
-            <div class="gd-icono"><i class="fa-regular fa-object-group"></i><b>RAP y alineación</b><code>fa-object-group</code></div>
-            <div class="gd-icono"><i class="fa-regular fa-folder-open"></i><b>Insumos</b><code>fa-folder-open</code></div>
+            <div class="gd-icono"><i class="fa-regular fa-circle-dot"></i><b>RAP y alineación</b><code>fa-circle-dot</code></div>
+            <div class="gd-icono"><i class="fa-regular fa-clipboard"></i><b>Insumos</b><code>fa-clipboard</code></div>
             <div class="gd-icono"><i class="fa-regular fa-address-book"></i><b>Equipo académico</b><code>fa-address-book</code></div>
             <div class="gd-icono"><i class="fa-regular fa-square-check"></i><b>Aprobación</b><code>fa-square-check</code></div>
             <div class="gd-icono"><i class="fa-regular fa-paper-plane"></i><b>Solicitud a CREA</b><code>fa-paper-plane</code></div>
@@ -189,7 +189,7 @@
             <div class="gd-icono"><i class="fa-regular fa-comments"></i><b>Observaciones</b><code>fa-comments</code></div>
             <div class="gd-icono"><i class="fa-regular fa-pen-to-square"></i><b>Editar</b><code>fa-pen-to-square</code></div>
           </div>
-          <p class="gd-moodle"><b>En Moodle:</b> se registran en <code>local_syllabus_get_fontawesome_icon_map()</code> de <code>lib.php</code> con el estilo incluido (<code>'local_syllabus:i/carta' =&gt; 'fa-regular fa-file-lines'</code>) y se pintan con <code>{{#pix}}</code>. El gris lo pone la clase <code>.sy-ico</code>, no el icono. Icono decorativo con <code>aria-hidden</code>.</p>
+          <p class="gd-moodle"><b>En Moodle:</b> se registran en <code>local_syllabus_get_fontawesome_icon_map()</code> de <code>lib.php</code> con el estilo incluido (<code>'local_syllabus:i/carta' =&gt; 'fa-regular fa-file-lines'</code>) y se pintan con <code>{{#pix}}</code>. El color lo ponen las clases: <code>.sy-icono</code> (teal, sin contenedor, 22 a 40 px) y <code>.sy-ico</code> (gris, tamaño del texto). Icono decorativo con <code>aria-hidden</code>.</p>
         </section>
 
         <!-- ESPACIO -->
@@ -252,9 +252,9 @@
           </div>
           <ul class="sy-tabs mt-4" role="tablist">
             <li><a href="#" class="active" role="tab" aria-selected="true"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>Identificación</a></li>
-            <li><a href="#" role="tab"><i class="fa-regular fa-object-group" aria-hidden="true"></i>Alineación</a></li>
+            <li><a href="#" role="tab"><i class="fa-regular fa-circle-dot" aria-hidden="true"></i>Alineación</a></li>
             <li><a href="#" role="tab"><i class="fa-regular fa-square-check" aria-hidden="true"></i>Evaluación</a></li>
-            <li><a href="#" role="tab"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>Insumos</a></li>
+            <li><a href="#" role="tab"><i class="fa-regular fa-clipboard" aria-hidden="true"></i>Insumos</a></li>
             <li><a href="#" class="disabled" role="tab" aria-disabled="true"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i>Solicitud</a></li>
           </ul>
           <p class="pt-4 mb-0 text-body-secondary">La pestaña activa lleva el subrayado naranja del menú del header. La que no está disponible por estado o permiso se ve en gris claro y no responde.</p>
@@ -264,20 +264,20 @@
         <!-- TARJETAS -->
         <section id="tarjetas" class="gd-seccion">
           <h2>Tarjetas</h2>
-          <p class="gd-lead">Blancas, con borde fino y una silueta gris. Las de acceso llevan a un módulo y, al pasar el cursor, el borde y el icono toman el teal. Las de recurso listan objetos con sus metadatos.</p>
+          <p class="gd-lead">Blancas, con borde fino y una silueta teal grande, sin círculo. Las de acceso llevan a un módulo y, al pasar el cursor, el borde toma el teal. Las de recurso listan objetos con sus metadatos.</p>
           <h3 class="gd-sub">Acceso a módulo · inicio de Syllabus</h3>
           <div class="row g-3">
-            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span><h3>Cartas descriptivas</h3><p>Elabore, revise y consulte las cartas de sus asignaturas.</p><span class="sy-cifra"><b>4</b> en borrador</span><a href="#" class="stretched-link">Abrir</a></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono"><i class="fa-regular fa-square-check" aria-hidden="true"></i></span><h3>Aprobaciones</h3><p>Cartas y entregas que esperan su decisión.</p><span class="sy-cifra"><i class="fa-regular fa-hourglass-half me-1" style="color:var(--sy-naranja-icono)" aria-hidden="true"></i><b>2</b> pendientes</span><a href="#" class="stretched-link">Revisar</a></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></span><h3>Insumos</h3><p>Temáticas, desarrollos y recursos de cada entrega.</p><span class="sy-cifra"><b>12</b> temáticas en desarrollo</span><a href="#" class="stretched-link">Abrir</a></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i></span><h3>Solicitudes a CREA</h3><p>Prepare y siga sus solicitudes de virtualización.</p><span class="sy-cifra"><b>1</b> enviada</span><a href="#" class="stretched-link">Ver más</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono lg"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span><h3>Cartas descriptivas</h3><p>Elabore, revise y consulte las cartas de sus asignaturas.</p><span class="sy-cifra"><b>4</b> en borrador</span><a href="#" class="stretched-link">Abrir</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono lg"><i class="fa-regular fa-square-check" aria-hidden="true"></i></span><h3>Aprobaciones</h3><p>Cartas y entregas que esperan su decisión.</p><span class="sy-cifra"><i class="fa-regular fa-hourglass-half me-1" style="color:var(--sy-naranja-icono)" aria-hidden="true"></i><b>2</b> pendientes</span><a href="#" class="stretched-link">Revisar</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono lg"><i class="fa-regular fa-clipboard" aria-hidden="true"></i></span><h3>Insumos</h3><p>Temáticas, desarrollos y recursos de cada entrega.</p><span class="sy-cifra"><b>12</b> temáticas en desarrollo</span><a href="#" class="stretched-link">Abrir</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso position-relative"><span class="sy-icono lg"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i></span><h3>Solicitudes a CREA</h3><p>Prepare y siga sus solicitudes de virtualización.</p><span class="sy-cifra"><b>1</b> enviada</span><a href="#" class="stretched-link">Ver más</a></div></div>
           </div>
 
           <h3 class="gd-sub">Recurso · insumos de una entrega</h3>
           <div class="row g-3">
-            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono cuadro"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Álgebra elemental (texto guía)</h4><span class="sy-sub">Temática 1.2 · capítulos 3 al 5</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-copyright"></i>Uso autorizado</span></span></div></div></div>
-            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono cuadro"><i class="fa-regular fa-file" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Ejercicios resueltos de funciones</h4><span class="sy-sub">Temática 2.1 · aplicación</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-hard-drive"></i>70,4 KB</span></span></div></div></div>
-            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono cuadro"><i class="fa-regular fa-circle-play" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Introducción a los límites</h4><span class="sy-sub">Temática 3.1 · ejemplo en video</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>19 ago 2026</span><span><i class="fa-regular fa-share-from-square"></i>URL externa</span></span></div></div></div>
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono"><i class="fa-regular fa-file-pdf" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Álgebra elemental (texto guía)</h4><span class="sy-sub">Temática 1.2 · capítulos 3 al 5</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-copyright"></i>Uso autorizado</span></span></div></div></div>
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono"><i class="fa-regular fa-file" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Ejercicios resueltos de funciones</h4><span class="sy-sub">Temática 2.1 · aplicación</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-hard-drive"></i>70,4 KB</span></span></div></div></div>
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso"><span class="sy-icono"><i class="fa-regular fa-circle-play" aria-hidden="true"></i></span><div class="sy-cuerpo"><h4 class="text-truncate">Introducción a los límites</h4><span class="sy-sub">Temática 3.1 · ejemplo en video</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>19 ago 2026</span><span><i class="fa-regular fa-share-from-square"></i>URL externa</span></span></div></div></div>
           </div>
           <p class="gd-moodle"><b>En Moodle:</b> <code>.card</code> de Bootstrap en plantillas del plugin (<code>local_syllabus/card_access</code>, <code>local_syllabus/card_resource</code>). Archivos con File API y <code>moodle_url::make_pluginfile_url</code>.</p>
         </section>
