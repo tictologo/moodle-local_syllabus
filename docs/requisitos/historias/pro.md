@@ -545,7 +545,7 @@ La alerta sobre pregrado y posgrado (RN-PRO-06) quedó atendida por D-037; HU-PR
 | RN-PRO-06 | ajustada por D-037, D-042 | HU-PRO-01, HU-PRO-07, HU-PRO-16 | CA-PRO-01.1, CA-PRO-01.2, CA-PRO-07.1, CA-PRO-16.1 |
 | RN-PRO-07 | vigente | HU-PRO-01 | CA-PRO-01.1, CA-PRO-01.4 |
 | RN-PRO-08 | ajustada por D-055 | HU-PRO-01, HU-PRO-02, HU-PRO-16 | CA-PRO-01.3, CA-PRO-01.5, CA-PRO-01.9, CA-PRO-02.5, CA-PRO-16.7 |
-| RN-PRO-09 | ajustada por D-063 | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-08.1 |
+| RN-PRO-09 | ajustada por D-063 | HU-PRO-01, HU-PRO-04, HU-PRO-07, HU-PRO-08 | CA-PRO-01.7, CA-PRO-04.2, CA-PRO-07.2, CA-PRO-07.7, CA-PRO-08.1 |
 | RN-PRO-10 | ajustada por D-042 | HU-PRO-06, HU-PRO-15, HU-PRO-16 | CA-PRO-06.1, CA-PRO-06.2, CA-PRO-06.5, CA-PRO-15.2, CA-PRO-16.1 |
 | RN-PRO-11 | vigente | HU-PRO-04, HU-PRO-05 | CA-PRO-04.3, CA-PRO-05.1, CA-PRO-05.2, CA-PRO-05.3 |
 | RN-PRO-12 | ajustada por D-042 | HU-PRO-09, HU-PRO-16 | CA-PRO-09.1, CA-PRO-16.1 |
