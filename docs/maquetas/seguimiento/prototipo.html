@@ -224,8 +224,8 @@
   var ASIG = { '10106': ['Gestión de proyectos', '101'], '10110': ['Costos y presupuestos', '101'], '10120': ['Gestión de riesgos', '101'], '10401': ['Matemáticas básicas', '104'], '10402': ['Álgebra lineal', '104'], '10405': ['Estadística aplicada', '104'] };
   var UNI = { '101': '101 Administración de Empresas', '104': '104 Ciencias Básicas' };
   var PLANES = { '2024': { nom: 'Plan 2024', est: 'vigente', asigs: ['10106', '10110', '10120', '10401'] }, '2018': { nom: 'Plan 2018', est: 'histórico', asigs: ['10106', '10110', '10401'] } };
-  var ETAPAS = ['Preparación', 'Recepción', 'Cola', 'Inicio'];
-  var SOLIC = { '10106': ['10106B-2', 0], '10110': ['10110A', 1], '10120': ['10120A', 2], '10401': ['10401B', 3], '10405': ['10405A', 3] };
+  var ETAPAS = ['Preparación', 'Recibida', 'En cola', 'En proceso', 'Entregado'];
+  var SOLIC = { '10106': ['10106B-2', 0], '10110': ['10110A', 1], '10120': ['10120A', 2], '10401': ['10401B', 3], '10405': ['10405A', 4] };
 
   var PROY = [
     { cod: '10120A', asig: '10120', est: 'Espera', pct: 0, cola: 3, recep: '10 mar 2027, 14:02', adm: '11 mar 2027', ini: '', comp: '15 jul 2027', req: '1 jun 2027', tarde: true, resp: 'Marcos Vela (diseñador instruccional) · Camila Ríos (Recepción CREA)', ctx: 'Plan 2024 · Virtual', revs: { proy: '10120A r1', plan: '10120A r1', vig: '10120A r1' }, nov: [], obs: [], fin: false,
@@ -269,7 +269,7 @@
   function hayBloq(p) { return p.nov.some(function (n) { return n.bloq && n.est === 'activa'; }); }
   function etapaBar(i) {
     if (i < 0) { return '<span class="sy-meta">—</span>'; }
-    return '<div class="d-inline-flex flex-column align-items-center gap-1"><div class="d-flex gap-1">' + ETAPAS.map(function (n, k) { return '<span title="' + n + '" style="width:20px;height:6px;border-radius:3px;background:' + (k <= i ? '#007898' : '#DDE3E7') + '"></span>'; }).join('') + '</div><span class="sy-meta">' + ETAPAS[i] + '</span></div>';
+    return '<div class="d-inline-flex flex-column align-items-center gap-1"><div class="d-flex gap-1">' + ETAPAS.map(function (n, k) { return '<span title="' + n + '" style="width:18px;height:6px;border-radius:3px;background:' + (k <= i ? '#007898' : '#DDE3E7') + '"></span>'; }).join('') + '</div><span class="sy-meta">' + ETAPAS[i] + '</span></div>';
   }
   function avance(p) {
     if (!proveedor()) { return nd(); }
