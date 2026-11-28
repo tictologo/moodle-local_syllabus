@@ -37,6 +37,7 @@ final class project_status {
     public const ORIGIN_SIMULATED = 'simulated';
 
     /** @var novelty[] Novelties reported for the project. */
+    /** @var novelty[] Novelties reported for the project. */
     public readonly array $novelties;
 
     /**
@@ -53,14 +54,22 @@ final class project_status {
      * @param string|null $finalacceptance Final acceptance (outside the MVP).
      */
     public function __construct(
+        /** @var string One of self::STATES. */
         public readonly string $state,
+        /** @var int Progress from 0 to 100. */
         public readonly int $progress,
+        /** @var string self::ORIGIN_REAL or self::ORIGIN_SIMULATED. */
         public readonly string $origin,
         array $novelties = [],
+        /** @var int|null Position in the provider's queue. */
         public readonly ?int $queueposition = null,
+        /** @var int|null Time the project was accepted. */
         public readonly ?int $timeaccepted = null,
+        /** @var int|null Time the project started. */
         public readonly ?int $timestarted = null,
+        /** @var int|null Committed delivery time. */
         public readonly ?int $timecommitted = null,
+        /** @var string|null Final acceptance (outside the MVP). */
         public readonly ?string $finalacceptance = null,
     ) {
         if (!in_array($state, self::STATES, true)) {

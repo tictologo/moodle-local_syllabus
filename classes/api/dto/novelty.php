@@ -44,14 +44,23 @@ final class novelty {
      * @param string|null $responsible Who has to attend it.
      */
     public function __construct(
+        /** @var string Identity of the novelty, defined by the provider. */
         public readonly string $id,
+        /** @var string Type of the affected element (objective, topic, resource...). */
         public readonly string $elementtype,
+        /** @var string Reason. */
         public readonly string $reason,
+        /** @var string Status defined by the provider. */
         public readonly string $status,
+        /** @var bool Whether the novelty blocks the project (RN-SEG-22). */
         public readonly bool $blocking,
+        /** @var int Time the novelty was issued. */
         public readonly int $timecreated,
+        /** @var string|null Logical key of the affected element. */
         public readonly ?string $elementkey = null,
+        /** @var int|null Syllabus revision on which the novelty was issued. */
         public readonly ?int $syllabusrevid = null,
+        /** @var string|null Who has to attend it. */
         public readonly ?string $responsible = null,
     ) {
         if ($id === '' || $elementtype === '' || $status === '') {

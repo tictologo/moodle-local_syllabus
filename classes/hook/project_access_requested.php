@@ -46,7 +46,9 @@ final class project_access_requested implements StoppableEventInterface {
      * @param int $requestitemid Request item, the integration key of the contract.
      */
     public function __construct(
+        /** @var int User on whose behalf the package is read. */
         public readonly int $userid,
+        /** @var int Request item, the integration key of the contract. */
         public readonly int $requestitemid,
     ) {
     }

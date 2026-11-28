@@ -16,6 +16,9 @@
 
 namespace local_syllabus\api;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(version::class)]
 /**
  * Tests of the contract version.
  *
@@ -23,8 +26,8 @@ namespace local_syllabus\api;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\api\version
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(version::class)]
 final class version_test extends \basic_testcase {
     /**
      * The skeleton publishes contract 1.2.0 (D-062).

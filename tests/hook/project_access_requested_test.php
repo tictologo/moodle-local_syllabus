@@ -16,6 +16,9 @@
 
 namespace local_syllabus\hook;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(project_access_requested::class)]
 /**
  * Tests of the project access hook (contract 1.2.0, section 5.3).
  *
@@ -23,8 +26,8 @@ namespace local_syllabus\hook;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\hook\project_access_requested
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(project_access_requested::class)]
 final class project_access_requested_test extends \advanced_testcase {
     /**
      * Without any callback, access is denied.

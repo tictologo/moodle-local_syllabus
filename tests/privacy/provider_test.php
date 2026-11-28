@@ -21,7 +21,9 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use PHPUnit\Framework\Attributes\CoversClass;
 
+#[CoversClass(provider::class)]
 /**
  * Tests of the privacy provider (D-038, ADR-010).
  *
@@ -29,8 +31,8 @@ use core_privacy\local\request\writer;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\privacy\provider
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * Stores evidence and non-evidence data of a user.

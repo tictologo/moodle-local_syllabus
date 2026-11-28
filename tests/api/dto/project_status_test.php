@@ -16,6 +16,10 @@
 
 namespace local_syllabus\api\dto;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(project_status::class)]
+#[CoversClass(novelty::class)]
 /**
  * Tests of the project status and novelty value objects (contract 1.2.0, sections 5.1 and 5.2).
  *
@@ -23,9 +27,9 @@ namespace local_syllabus\api\dto;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\api\dto\project_status
+ * @covers     \local_syllabus\api\dto\novelty
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(project_status::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(novelty::class)]
 final class project_status_test extends \basic_testcase {
     /**
      * Builds a novelty.

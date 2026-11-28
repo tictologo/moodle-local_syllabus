@@ -16,6 +16,9 @@
 
 namespace local_syllabus\output;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(bootstrap::class)]
 /**
  * Tests of the Bootstrap attribute prefix (D-045).
  *
@@ -23,8 +26,8 @@ namespace local_syllabus\output;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\output\bootstrap
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(bootstrap::class)]
 final class bootstrap_test extends \advanced_testcase {
     /**
      * Moodle 4.5 uses Bootstrap 4.6 attributes and Moodle 5.x uses Bootstrap 5 attributes.

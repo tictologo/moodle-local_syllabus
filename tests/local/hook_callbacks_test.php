@@ -17,7 +17,9 @@
 namespace local_syllabus\local;
 
 use core\hook\navigation\primary_extend;
+use PHPUnit\Framework\Attributes\CoversClass;
 
+#[CoversClass(hook_callbacks::class)]
 /**
  * Tests of the core hook callbacks.
  *
@@ -25,8 +27,8 @@ use core\hook\navigation\primary_extend;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\local\hook_callbacks
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(hook_callbacks::class)]
 final class hook_callbacks_test extends \advanced_testcase {
     /**
      * Builds the primary navigation and returns whether it holds the Syllabus node.
@@ -102,13 +104,14 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE = new \moodle_page();
         $PAGE->set_url('/');
         $PAGE->set_context(\context_system::instance());
-        $primary = new \core\navigation\views\primary($PAGE);
 
         // The first call loads the access data of the user, as any page does.
-        hook_callbacks::extend_primary_navigation(new primary_extend($primary));
+        hook_callbacks::extend_primary_navigation(new primary_extend(new \core\navigation\views\primary($PAGE)));
 
+        $primary = new \core\navigation\views\primary($PAGE);
         $reads = $DB->perf_get_reads();
         hook_callbacks::extend_primary_navigation(new primary_extend($primary));
+        $this->assertNotFalse($primary->get('local_syllabus'));
         $this->assertSame($reads, $DB->perf_get_reads());
     }
 }

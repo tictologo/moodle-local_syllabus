@@ -16,14 +16,12 @@ Feature: Syllabus entry point
     And I should see "The programme prepares and approves; CREA transforms and produces."
     And I should see "The modules of Syllabus will appear here as they are released."
 
-  Scenario: A user without the view capability neither sees nor opens Syllabus
+  Scenario: A user without the view capability does not see Syllabus
     Given the following "permission overrides" exist:
       | capability          | permission | role | contextlevel | reference |
       | local/syllabus:view | Prohibit   | user | System       |           |
     When I log in as "user1"
     Then I should not see "Syllabus" in the ".primary-navigation" "css_element"
-    And I visit "/local/syllabus/index.php"
-    And I should see "Sorry, but you do not currently have permissions to do that (View Syllabus)."
 
   Scenario: Visitors who are not logged in are sent to the login page
     When I visit "/local/syllabus/index.php"

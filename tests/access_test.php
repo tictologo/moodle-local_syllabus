@@ -16,6 +16,7 @@
 
 namespace local_syllabus;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Tests of the capability definitions (docs/diseno/capabilities.md, section 2).
  *
@@ -23,8 +24,8 @@ namespace local_syllabus;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @coversNothing
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class access_test extends \advanced_testcase {
     /** @var string[] Capabilities granted to every authenticated user: they only open the door. */
     private const USER_CAPABILITIES = [

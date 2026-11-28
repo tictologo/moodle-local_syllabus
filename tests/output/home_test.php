@@ -16,6 +16,10 @@
 
 namespace local_syllabus\output;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(home::class)]
+#[CoversClass(renderer::class)]
 /**
  * Tests of the home page output and the icons of the design guide.
  *
@@ -23,9 +27,9 @@ namespace local_syllabus\output;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\output\home
+ * @covers     \local_syllabus\output\renderer
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(home::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 final class home_test extends \advanced_testcase {
     /**
      * The home page renders the introduction and the empty state.

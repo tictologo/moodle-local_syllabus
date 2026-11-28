@@ -17,7 +17,9 @@
 namespace local_syllabus\hook;
 
 use local_syllabus\api\dto\project_status;
+use PHPUnit\Framework\Attributes\CoversClass;
 
+#[CoversClass(project_status_requested::class)]
 /**
  * Tests of the project status hook (contract 1.2.0, section 5.1).
  *
@@ -25,8 +27,8 @@ use local_syllabus\api\dto\project_status;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\hook\project_status_requested
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(project_status_requested::class)]
 final class project_status_requested_test extends \advanced_testcase {
     /**
      * Items without an answer stay "not available"; answered items keep the provider's state.

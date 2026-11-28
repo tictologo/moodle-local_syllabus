@@ -16,6 +16,9 @@
 
 namespace local_syllabus;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(hooks::class)]
 /**
  * Tests of the hook discovery agent.
  *
@@ -23,8 +26,8 @@ namespace local_syllabus;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\hooks
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(hooks::class)]
 final class hooks_test extends \advanced_testcase {
     /**
      * The agent lists the two hooks of the contract, with their description.

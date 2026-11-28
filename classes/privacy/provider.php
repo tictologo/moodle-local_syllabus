@@ -43,7 +43,6 @@ final class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-
     /**
      * Fields that reference a user, per table without the local_syllabus_ prefix.
      *
@@ -125,7 +124,8 @@ final class provider implements
         }
         foreach (self::USER_FIELDS as $table => $fields) {
             foreach ($fields as $field) {
-                $userlist->add_from_sql('userid', "SELECT {$field} AS userid FROM {local_syllabus_{$table}} WHERE {$field} > 0", []);
+                $sql = "SELECT {$field} AS userid FROM {local_syllabus_{$table}} WHERE {$field} > 0";
+                $userlist->add_from_sql('userid', $sql, []);
             }
         }
     }

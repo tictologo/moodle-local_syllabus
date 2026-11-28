@@ -16,6 +16,7 @@
 
 namespace local_syllabus;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Tests of the installed database schema.
  *
@@ -23,8 +24,8 @@ namespace local_syllabus;
  * @category   test
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @coversNothing
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class install_test extends \advanced_testcase {
     /**
      * Loads the plugin's XMLDB schema.
