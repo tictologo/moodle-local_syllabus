@@ -2,7 +2,7 @@
 
 Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude Code, Codex, Antigravity). Claude mantiene además una memoria interna propia; lo que importa para el trabajo se refleja aquí. Si un dato de este archivo contradice `docs/requisitos/decisiones.md`, prevalece el registro de decisiones.
 
-Última sincronización: 2026-11-27 (inventario RN).
+Última sincronización: 2026-11-28 (historias de usuario, fase 2).
 
 ## Producto
 - **Syllabus** (`local_syllabus`), plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA.
@@ -16,6 +16,8 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Informe inicial con lectura de claridad, consistencia, vacíos y estrategia: Claude Doc compartido por Alejandro (contiene la lista de pendientes de información institucional).
 
 - Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN: 231 vigentes, 32 ajustadas, 20 fusionadas, 0 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). Las 31 preguntas quedaron cerradas (D-010 a D-040), las 8 críticas de la Puerta 1 incluidas.
+
+- Historias de usuario (fase 2) en `docs/requisitos/historias/`: 133 historias y 786 criterios Dado/cuando/entonces, con matriz `docs/requisitos/matriz-trazabilidad.md` (283 RN cubiertas) y cotejo normativo `docs/requisitos/cotejo-normativo-fase2.md`. Preguntas derivadas agrupadas en Q-35 a Q-54 (`preguntas.md`). **Puerta 2 aprobada el 2026-11-28**: Alejandro revisó las historias y aprobó todas las propuestas de Q-35 a Q-54 y de las alertas A1 a A7 (D-043). Siguiente: fase 3, maquetas y diseño técnico.
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
@@ -42,7 +44,8 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-040). Resumen:
 - Catálogos y RAP: autoridad y revisión de temáticas (D-023, D-024); aprobar con advertencias exige acuse y alerta trazable (D-025); se pueden duplicar cartas (D-026); rúbrica con criterios críticos (D-027); revisor disciplinar (D-028).
 - Solicitudes: solo con lista de chequeo completa, borrador permitido y excepción manual (D-029); advertencia por modalidad no autorizada (D-030); cola y priorización viven en Virtualización (D-031); agrupación solo dentro de la unidad (D-032); complementación simulada como bloqueo (D-033).
 - Operación: retiro de entregas (D-034); el DI solo ve sus proyectos (D-035); America/Bogota y recordatorios a 7 y 1 días (D-036).
-- Ampliaciones (28 nov 2026): el acta en PDF también se exige en correcciones formales (D-016); el gestor curricular registra la asignación cuando asume la decanatura (D-017); el tipo de curso es obligatorio y los prerrequisitos se eligen con buscador entre asignaturas existentes del plan (D-019); la alerta de aprobar con advertencias llega a la decanatura y al responsable académico del programa (D-025); la excepción manual la concede solo el administrador técnico (D-029).
+- Ampliaciones (28 nov 2026): el acta en PDF también se exige en correcciones formales (D-016); el gestor curricular registra la asignación cuando asume la decanatura (D-017); el tipo de curso es obligatorio y los prerrequisitos se eligen con buscador entre asignaturas existentes del plan (D-019); la alerta de aprobar con advertencias llega a la decanatura y al responsable académico del programa (D-025); la excepción manual la concede solo el administrador técnico (D-029). Ampliaciones de la fase 2 (Q-32 a Q-34): los planes de estudio también exigen PDF del acta o acto para aprobarse (D-016); el carácter obligatorio o electivo va en la participación de cada plan y el catálogo de tipo de curso no incluye «electivo» (D-019); la excepción manual notifica a Recepción CREA y marca el paquete (D-029).
+- Tipos de unidad (D-042, 28 nov 2026): programa académico formal, departamento académico y programa de formación no formal. SNIES, registro calificado, tipo de programa académico, modalidades, perfil de egreso, propósito formativo, documento curricular y RAP solo aplican al programa formal; los demás se crean sin ellos. Detalle en Q-54; alerta normativa A7.
 - Datos: entregables y evidencias no se anonimizan ni seudonimizan, por instrucción jurídica (D-038). El MVP no importa cartas existentes (D-039). La cobertura de la evaluación hacia RAP se deriva de los objetivos (D-040).
 
 ## Diseño de interfaces

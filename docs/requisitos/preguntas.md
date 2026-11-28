@@ -283,6 +283,59 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** alcance y plan de incrementos.
 - **Criterio de cierre:** D-xxx de alcance.
 
+## Fase 2 · Detalles menores (28 nov 2026)
+
+### Q-32 · Acta para aprobar planes de estudio (deriva de D-016) — **Cerrada por D-016 (ampliación)**
+- **Actor:** responsable académico del programa; gestor curricular.
+- **Pregunta:** ¿Un plan de estudios nuevo o un cambio de su estructura exige, como las cartas, adjuntar en PDF el acta o acto que lo respalda para quedar aprobado?
+- **Propuesta recomendada:** sí. PDF obligatorio del acta o acto (RN-PLA-03) para aprobar un plan nuevo o un cambio estructural; Syllabus no revisa su contenido, lo conserva como evidencia (igual que D-016).
+- **RN afectadas:** RN-PLA-03, RN-PLA-12, RN-PLA-15, RN-APR-02, RN-APR-03.
+- **Impacto:** HU-PLA de aprobación del plan; File API (área de archivos de evidencia).
+- **Criterio de cierre:** decisión registrada (ampliación de D-016 o D-nueva).
+
+### Q-33 · Carácter obligatorio o electivo por plan (deriva de D-019) — **Cerrada por D-019 (ampliación)**
+- **Actor:** responsable académico del programa.
+- **Pregunta:** ¿El carácter obligatorio o electivo es atributo de la participación en cada plan de estudios?
+- **Propuesta recomendada:** sí, por plan (RN-PLA-21, glosario «Participación»). El catálogo de tipo de curso no incluye «electivo», para no duplicar el dato.
+- **RN afectadas:** RN-PLA-06, RN-PLA-21; D-019.
+- **Impacto:** HU-PLA de participación; catálogo de tipo de curso.
+- **Criterio de cierre:** decisión registrada (ampliación de D-019).
+
+### Q-34 · Aviso a Recepción CREA por excepción manual (deriva de D-029) — **Cerrada por D-029 (ampliación)**
+- **Actor:** administrador técnico; Recepción CREA.
+- **Pregunta:** ¿La excepción manual que concede el administrador técnico notifica a Recepción CREA?
+- **Propuesta recomendada:** sí. Notificación a Recepción CREA con el motivo, y marca visible en el paquete académico con los criterios incumplidos.
+- **RN afectadas:** RN-SOL-11, RN-SOL-24, RN-APR-18; D-029.
+- **Impacto:** HU-SOL de excepción manual; catálogo de notificaciones (V-07).
+- **Criterio de cierre:** decisión registrada (ampliación de D-029).
+
+## Fase 2 · Preguntas derivadas de las historias (28 nov 2026) — **Todas cerradas por D-043**
+
+Las historias dejaron 57 preguntas puntuales (QN-…), cada una con propuesta, impacto y criterio de cierre en la sección «Preguntas nuevas» de su archivo en `historias/`. Aquí se agrupan en 19 preguntas (Q-35 a Q-53); Q-54 se añadió después por D-042. **Prioridad Puerta 2** marca las que cambian historias o criterios de forma visible; el resto puede aceptarse con su propuesta en bloque. **Técnica** indica que la resuelve el diseño de la fase 3 con aprobación de Alejandro. QN-PLA-4 quedó cerrada por D-019 (ampliada por Q-33).
+
+| Q | Tema | Agrupa | Propuesta resumida | Tipo | Prioridad Puerta 2 |
+| --- | --- | --- | --- | --- | --- |
+| Q-35 | Alerta por aprobar con advertencias (D-025): destinatarios, registro de la decanatura y lugar de consulta | QN-GEN-2, QN-GEN-3, QN-CAR-2, QN-APR-1, QN-INS-3, QN-APR-5 | El gestor curricular registra por unidad una asignación de decanatura con vigencia; la alerta llega por notificación a la decanatura de la unidad propietaria y al responsable académico del programa (en asignaturas comunes, también a los programas receptores), y se consulta en un apartado «Alertas de aprobación» de la unidad. El acuse se ata a la huella del contenido. La advertencia por recursos «pendiente de verificar» sigue el mismo acuse. | Negocio | Sí |
+| Q-36 | Catálogo de notificaciones (V-07) | QN-GEN-1, QN-EQU-5, QN-PLA-10, QN-SOL-6 | Aprobar el catálogo N1–N10 de `historias/gen.md` (HU-GEN-06); el aviso a receptores sale con cada nueva revisión y cada nueva versión curricular. | Negocio | Sí |
+| Q-37 | Texto de las RN nuevas pendientes | QN-PLA-3, QN-SEG-2, QN-EQU-1 | Aprobar los textos propuestos de RN-PLA-28 (tipo de curso), RN-PLA-29 (prerrequisitos y correquisitos, sin ciclos), la RN de seguimiento por el programa receptor (D-012) y RN-EQU-29 (lectura transversal de Recepción CREA, D-002). | Negocio | Sí |
+| Q-38 | Cambios en un plan aprobado y estados del plan | QN-PLA-1, QN-PLA-2, QN-PLA-11, QN-PLA-13 | Agregar o retirar participaciones, o cambiar nivel o carácter, abre una revisión de trabajo del plan que se aprueba con PDF (D-016 ampliada); la verificación institucional tiene estados sin verificar · verificada · con observaciones; una asignatura con participación en un plan vigente no se archiva sin retirar antes la participación. | Negocio | Sí |
+| Q-39 | Solicitud del programa al departamento por una asignatura nueva (D-011) | QN-PLA-5 | Registro con motivo, créditos, horas y propósitos deseados, asignatura de procedencia opcional y estados propios; la atiende el departamento. | Negocio | Sí |
+| Q-40 | Asignaturas comunes en el plan receptor (V-04) | QN-PLA-6, QN-CAR-6, QN-INS-6 | La relación objetivo → RAP del receptor la registra y confirma el responsable académico del plan receptor sobre la revisión adoptada; al adoptar una nueva revisión se proponen las relaciones que siguen iguales y nada cambia solo. El receptor no lee borradores de cartas ni de insumos del departamento. | Negocio | Sí |
+| Q-41 | Incorporación masiva de asignaturas (V-10) | QN-PLA-7 | Fuera del MVP (Posterior); formato CSV UTF-8 con validación previa y reversión total cuando entre. | Negocio | Sí |
+| Q-42 | Retiro y cancelación de una solicitud antes de la admisión (V-18) | QN-SOL-1, QN-SOL-2, QN-SOL-3, QN-SOL-4, QN-SOL-5 | Retirar (solo en enviada, con motivo, vuelve a borrador, nueva fecha de recepción al reenviar) y cancelar (cierre definitivo con motivo). Decisión de admisibilidad por asignatura en solicitudes agrupadas; la excepción manual cubre solo los criterios que enumera y el aviso a Recepción CREA sale al enviar. | Negocio | Sí |
+| Q-43 | Codificación | QN-PRO-1, QN-PRO-2, QN-PLA-8, QN-PLA-9 | Código manual de unidad numérico de tres dígitos y único; al agotar 99 consecutivos el gestor curricular registra el nuevo código y mientras tanto se bloquea la creación; sin excepciones a la no duplicación de código en un plan mientras P-06 siga abierta. | Negocio | No |
+| Q-44 | SNIES y catálogos | QN-PRO-3, QN-PRO-4, QN-EVA-1, QN-EVA-2 | Corregir un SNIES en uso solo el gestor curricular con motivo; un elemento de catálogo sin verificar no se puede elegir; una estrategia retirada del catálogo genera advertencia en la revisión de trabajo. | Negocio | No |
+| Q-45 | Evidencia para aprobar RAP y correspondencias RAI-RAP | QN-PRO-5 | Basta citar el documento curricular de referencia (D-023), sin acta en PDF adicional. Ver alerta normativa A4. | Negocio | No |
+| Q-46 | Alcance: categorías Moodle (V-11) y vencimiento del registro calificado (V-14) | QN-PRO-6, QN-PRO-7 | Vinculación con categorías fuera del MVP; alerta de vencimiento del registro calificado como «Podría», con antelación configurable (alerta normativa A5). | Negocio | No |
+| Q-47 | Detalles de cartas | QN-CAR-1, QN-CAR-3, QN-CAR-4, QN-CAR-5, QN-CAR-7, QN-CAR-8 | Ver propuestas en `historias/car.md`: tipo de cada validación, quién abre una nueva revisión, origen de la alerta de actualización, referencias al duplicar, advertencia por clasificación dudosa, metadatos del acta (número y fecha opcionales; tamaño según el límite de carga del sitio). | Negocio | No |
+| Q-48 | Insumos ante versiones de la carta | QN-INS-2, QN-INS-4, QN-INS-5, QN-INS-7 | Una entrega en curso sobre la versión anterior no se remite ni se aprueba; la correspondencia tras corrección formal se confirma antes de remitir; el asistente migra por identidad de temática final y deja lo migrado en desarrollo; una sola entrega en curso por alcance, iniciada por el responsable académico. | Negocio | No |
+| Q-49 | Detalles de insumos | QN-INS-1, QN-INS-8, QN-INS-9, QN-EQU-4 | Alcance parcial por temáticas finales (P-09); justificación obligatoria cuando falta ejemplificación; comentarios del revisor disciplinar visibles para colaboradores y responsable; revisor con fechas obligatorias. | Negocio | No |
+| Q-50 | Suplencia y vacancia | QN-EQU-2, QN-EQU-3, QN-EQU-6, QN-APR-2 | Durante la suplencia el principal tampoco asigna ni amplía colaboradores; el gestor curricular puede terminarla antes con motivo; en vacancia la decanatura o su delegado amplía asignaciones; «en cola» = pendiente sin vencimiento, nada se aprueba solo. | Negocio | No |
+| Q-51 | Aprobación agrupada y autoaprobación | QN-APR-3, QN-APR-4 | La aprobación agrupada exige acusar cada advertencia de cada registro y admite una sola acta en PDF para varias cartas aprobadas en la misma sesión del comité; la autoaprobación en insumos y solicitudes se marca como tal y queda visible. | Negocio | No |
+| Q-52 | Seguimiento simulado en el MVP | QN-GEN-5, QN-SEG-1, QN-SEG-3, QN-SEG-4, QN-SEG-5, QN-PLA-12 | Proveedor de estados simulado sustituible detrás de una interfaz; cuenta como virtualizada la asignatura cuyo proyecto simulado llega a «entrega» (en una común, solo si el plan es contexto de uso del proyecto); indicadores del maestro §02 como «Podría». | Técnica | No |
+| Q-53 | Privacidad: qué es un borrador no entregado (D-038) | QN-GEN-4 | Solo se borran datos personales nunca compartidos (preferencias, notificaciones, comentarios privados); revisiones de trabajo y entregas en borrador se conservan como trabajo institucional. | Técnica | No |
+| Q-54 | Programa de formación no formal (D-042) | — | (a) Subtipos admitidos: educación continua, diplomados, cursos de extensión y, si aplica, programas de educación para el trabajo y el desarrollo humano. (b) Puede tener plan de estudios propio; la regla de 48 h por crédito aplica solo si usa créditos, si no se registran horas totales. (c) La carta usa RAI por referencia y no RAP. (d) La vigencia de la carta exige acta del órgano que aprueba la oferta (D-016). (e) Solicitudes de virtualización con el mismo flujo, sin criterios de SNIES, modalidad ni RAP. | Negocio | Sí |
+
 ---
 
 ## Referencias a preguntas ya abiertas en `decisiones.md` (no duplicadas)
