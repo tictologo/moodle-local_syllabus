@@ -34,7 +34,7 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 
 | Día | Sesión | Qué queda funcionando | Historias | Modelo y esfuerzo | Apoyo externo | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: segunda revisión de seguridad | Pendiente |
+| 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: segunda revisión de seguridad | En curso: lista, a la espera de la fusión del PR #26 |
 | 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios | Pendiente |
 | 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Pendiente |
 | 2 · 1 dic | S4 · Inicio y programas | Entrada según el ámbito; lista y ficha de la unidad; referentes, RAP y correspondencias RAI-RAP | PRO-09 a 12; GEN-11 | Sonnet, medio | Antigravity: recorrido por roles | Pendiente |
@@ -48,6 +48,8 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 | 6 · 5 dic | S12 · Recepción CREA y Virtualización | Admitir o devolver; entrega a Virtualización por API pública y eventos (contrato 1.2.0); lectura por ámbito; historial | SOL-09 a 12; GEN-08, 09; EQU-13; EVA-07 | Sonnet, alto | Codex: contrato | Pendiente |
 | 7 · 6 dic | S13 · Seguimiento simulado | Estados rotulados «Simulado» o «No disponible», comunes en lectura, comparación de revisiones, observaciones, bloqueo por novedad | SEG-01 a 07, 10, 11; PLA-14 | Sonnet, medio | Antigravity: recorrido completo | Pendiente |
 | 7 · 6 dic | S14 · Cierre del MVP | Recorrido Behat de punta a punta; privacidad completa; revisión de seguridad y rendimiento; verificación 5.3; versión 0.9 candidata | GEN-05, 10 y prueba integral | Opus, alto | Codex y Antigravity: revisión final | Pendiente |
+
+Nota: S1 se adelantó y se trabajó el 28 nov. Pasa a «Hecha» solo cuando Alejandro apruebe y se fusione el PR #26.
 
 Estados posibles: Pendiente · En curso · Hecha · Aplazada.
 
@@ -104,6 +106,7 @@ Lo más reciente primero.
 
 | Fecha | Qué se hizo | Qué quedó pendiente |
 | --- | --- | --- |
+| 28 nov 2026 | **S1 · Cimientos de seguridad, lista para fusión (PR #26, sin fusionar).** Funciona el permiso efectivo en servidor, el historial inmutable, la zona horaria de Bogotá y el generador de datos ficticios. La batería completa pasó en el commit bdd0942: 4.5 (PHP 8.1 con PostgreSQL y PHP 8.3 con MariaDB) y 5.3 (PHP 8.3 con PostgreSQL y PHP 8.4 con MariaDB), con 79 pruebas PHPUnit y 7 escenarios Behat. Prueba de cierre: `test_closing_expired_collaborator_is_denied_and_recorded` (tests/local/access/permission_service_test.php) muestra que un colaborador con la asignación vencida no puede editar y el intento queda en el historial (CA-EQU-08.1, CA-GEN-01.4). Criterios con prueba: 30 de 835; del alcance de S1 (47 criterios) quedan 17 sin prueba: GEN-01.9 y .10; GEN-02.1, .2, .3, .5 y .6; GEN-03.1, .4 y .5; GEN-04.1, .2 y .4; GEN-07.3 y .6; EQU-08.3 y .4. | Fusión del PR #26 por Alejandro. Pasan a otras sesiones: acciones de consulta (ver planes, solicitudes, asignaturas, cartas) antes de S4 y S5; decisión de Alejandro sobre si el rol de gestor de Moodle (arquetipo manager) debe traer por defecto la capacidad de administrar catálogos (el §4 de capabilities dice «—»); rendimiento de la verificación de permisos (2 a 4 consultas por verificación; verificar varias a la vez o guardar el resultado por petición, en S6); segunda revisión de seguridad por Codex (aún no hecha); decidir en qué sesión se cubren los 17 criterios restantes. |
 | 28 nov 2026 | Alejandro aprobó el plan de 14 sesiones, la hoja de ruta y el agente `seguimiento` (PR #25) | Empezar S1 · Cimientos de seguridad |
 | 28 nov 2026 | Esqueleto 0.1.0 fusionado, en verde en 4.5 y 5.3 (PR #24) | — |
 | 28 nov 2026 | Diseño técnico (D-046), maquetas de 10 bloques y decisiones D-001 a D-069 aprobados | — |
@@ -112,9 +115,9 @@ Lo más reciente primero.
 
 | Bloque | Criterios | Con prueba |
 | --- | --- | --- |
-| GEN | 71 | 0 |
+| GEN | 71 | 19 |
 | PRO | 86 | 0 |
-| EQU | 68 | 0 |
+| EQU | 68 | 11 |
 | PLA | 107 | 0 |
 | CAR | 122 | 0 |
 | EVA | 38 | 0 |
@@ -122,4 +125,4 @@ Lo más reciente primero.
 | APR | 63 | 0 |
 | SOL | 102 | 0 |
 | SEG | 71 | 0 |
-| **Total** | **835** | **0** |
+| **Total** | **835** | **30** |
