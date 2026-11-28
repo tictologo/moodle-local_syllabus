@@ -37,7 +37,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de datos (relación de procedencia), permisos entre unidades, reportes de cobertura.
 - **Criterio de cierre:** D-xxx con definición, propietario y aprobador de la variante; RN-PLA-25 pasa a vigente o ajustada.
 
-### Q-05 · Electivas, prerrequisitos y correquisitos
+### Q-05 · Electivas, prerrequisitos y correquisitos — **Cerrada por D-019**
 - **Actor:** responsable académico de programa.
 - **Pregunta:** la participación solo registra carácter obligatorio o electivo. ¿Se necesitan grupos de electivas (una plaza con varias opciones)? ¿Prerrequisitos y correquisitos quedan fuera de alcance?
 - **Propuesta recomendada:** en el MVP, carácter electivo más un campo opcional de "grupo de electivas" sin lógica de elección; prerrequisitos y correquisitos fuera de alcance (pertenecen al sistema académico, RN-GEN-10).
