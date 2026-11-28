@@ -249,7 +249,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** máquina de estados de carta y entrega.
 - **Criterio de cierre:** D-xxx; RN-APR-14 pasa a vigente.
 
-### Q-26 · Lectura del diseñador instruccional (pendiente de D-002)
+### Q-26 · Lectura del diseñador instruccional (pendiente de D-002) — **Cerrada por D-035**
 - **Actor:** Recepción CREA; DI.
 - **Pregunta:** ¿el DI tiene la misma lectura transversal de borradores que Recepción CREA o solo el paquete académico de sus proyectos?
 - **Propuesta recomendada:** solo el paquete académico de sus proyectos (RN-EQU-11); la lectura transversal es de la capacidad de Recepción CREA.
@@ -257,7 +257,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** capabilities y la RN nueva de D-002 (vacío V-01).
 - **Criterio de cierre:** D-xxx que complete D-002.
 
-### Q-27 · Zona horaria y recordatorios por defecto
+### Q-27 · Zona horaria y recordatorios por defecto — **Cerrada por D-036**
 - **Actor:** administrador técnico; gestor curricular.
 - **Pregunta:** ¿se confirma la zona horaria institucional America/Bogota y los recordatorios por defecto a 7 y 1 días?
 - **Propuesta recomendada:** sí, ambos configurables.
