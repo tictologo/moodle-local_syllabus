@@ -75,4 +75,27 @@ final class setting_numberlist_test extends \advanced_testcase {
         }
         $this->assertSame('7,1', get_config('local_syllabus', 'reminderdays'));
     }
+
+    /**
+     * A curriculum manager or an academic lead without moodle/site:config cannot reach the settings.
+     *
+     * Criterios: CA-GEN-07.4
+     */
+    public function test_settings_need_site_configuration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $manager = $generator->create_user();
+        $generator->role_assign((int) $DB->get_field('role', 'id', ['shortname' => 'manager']), $manager->id);
+        $lead = $generator->create_user();
+
+        foreach ([$manager, $lead] as $user) {
+            $this->setUser($user);
+            $this->assertFalse(has_capability('moodle/site:config', \core\context\system::instance()));
+            $this->assertNull(admin_get_root(true, true)->locate('local_syllabus'));
+        }
+
+        $this->setAdminUser();
+        $this->assertNotNull(admin_get_root(true, true)->locate('local_syllabus'));
+    }
 }

@@ -27,16 +27,3 @@ Feature: Syllabus settings
       | value |
       | 7,-1  |
       | 0     |
-
-  @hu_gen_07
-  Scenario: CA-GEN-07.4 A curriculum manager without the site configuration capability cannot change the settings
-    Given the following "users" exist:
-      | username | firstname | lastname | email                       |
-      | sofia    | Sofía     | Ríos     | pilot_sofia@example.com     |
-    And the following "role assigns" exist:
-      | user  | role    | contextlevel | reference |
-      | sofia | manager | System       |           |
-    When I log in as "sofia"
-    And I visit "/admin/settings.php?section=local_syllabus"
-    Then I should not see "Assignment reminders (days)"
-    And I should not see "Time zone"
