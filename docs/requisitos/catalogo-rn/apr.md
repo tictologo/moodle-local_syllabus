@@ -10,7 +10,7 @@ Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **respons
 | --- | --- | --- | --- |
 | RN-APR-01 | vigente | La aprobación es una función transversal a todos los componentes de Syllabus. | RN-GEN-15. |
 | RN-APR-02 | vigente | Toda información preparada por un colaborador que requiera aprobación la aprueba el responsable académico de la unidad propietaria. | "Oficialización" → aprobación. |
-| RN-APR-03 | vigente | El responsable académico puede aprobar lo que él mismo elaboró, con confirmación explícita. | Vacío de control: no hay segunda revisión; ver Q-23 (respaldo institucional). |
+| RN-APR-03 | vigente | El responsable académico puede aprobar lo que él mismo elaboró, con confirmación explícita. | Vacío de control: no hay segunda revisión. D-016 lo mitiga en cartas: la vigencia exige el acta del comité curricular. |
 | RN-APR-04 | vigente | Guardar, finalizar o revisar un registro no equivale a aprobarlo. | Absorbe RN-GEN-06. |
 | RN-APR-05 | fusionada con RN-EQU-22 | Integrada en RN-EQU-22. | Duplicado: la comprobación de permisos en cada operación incluye el momento exacto de la aprobación. |
 | RN-APR-06 | fusionada con RN-EQU-12 | Integrada en RN-EQU-12. | Duplicado: la administración técnica no otorga autoridad académica. |

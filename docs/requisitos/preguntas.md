@@ -225,7 +225,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de asignación, servicio de permiso efectivo y pruebas de frontera de fecha.
 - **Criterio de cierre:** D-xxx; RN-EQU-16 pasa a vigente o ajustada.
 
-### Q-23 · Respaldo institucional de la aprobación — **CRÍTICA Puerta 1** (refina P-02)
+### Q-23 · Respaldo institucional de la aprobación — **CRÍTICA Puerta 1** (refina P-02) — **Cerrada por D-016**
 - **Actor:** Alejandro; instancias curriculares de la Universidad.
 - **Pregunta:** ¿la aprobación de una carta (en especial un cambio sustantivo) o de un plan en Syllabus debe registrar el órgano o acto institucional que la respalda (comité curricular, consejo de facultad)? ¿Quién, según los estatutos, es la autoridad formal de cada unidad?
 - **Propuesta recomendada:** la aprobación en Syllabus la hace solo el responsable académico (RN-GEN-05); para cambios sustantivos se registra un campo opcional "acto u órgano de respaldo". Syllabus no sustituye órganos curriculares (Ley 30/1992, art. 28, autonomía; por verificar en los estatutos internos).

@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 57 RN · vigente 55 · ajustada 0 · fusionada 1 · descartada 0 · por decidir 1.
+**Conteo:** 57 RN · vigente 54 · ajustada 1 · fusionada 1 · descartada 0 · por decidir 1.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Fuente: `docs/fuentes/rn/car.md` (57 RN). Prevalece `docs/requisitos/decisiones.
 | RN-CAR-33 | vigente | Solo hay una revisión de trabajo por carta propietaria (corrección formal o cambio sustantivo, en borrador o pendiente). | — |
 | RN-CAR-34 | vigente | Toda revisión registra motivo y clasificación (corrección formal o cambio sustantivo), confirmados por el responsable académico. | CA-11. |
 | RN-CAR-35 | vigente | Una revisión de trabajo no afecta la vigencia de la revisión aprobada. | — |
-| RN-CAR-36 | vigente | Solo el responsable académico de la unidad propietaria aprueba una revisión y la establece como vigente en Syllabus. | Coherente con D-001 para asignaturas comunes. |
+| RN-CAR-36 | ajustada por D-016 | Solo el responsable académico de la unidad propietaria aprueba una revisión y la establece como vigente en Syllabus; una carta nueva o una nueva versión curricular solo queda vigente si se adjunta el acta del comité curricular que la aprobó. | Coherente con D-001 para asignaturas comunes. D-016: el acta es requisito de vigencia. |
 | RN-CAR-37 | vigente | Al aprobar una revisión, la anterior pasa a histórica; una corrección formal conserva la letra de la versión curricular y cambia la revisión. | Solapa con RN-CAR-38/51 y RN-APR-22 (se conservan: distinto foco). |
 | RN-CAR-38 | vigente | Las revisiones vigentes e históricas son inmutables. La corrección formal genera una nueva revisión; el cambio sustantivo genera nueva versión curricular con revisión inicial. | ADR-11. |
 | RN-CAR-39 | vigente | Cada versión curricular y revisión conserva autores, fechas, motivos, clasificación, diferencias y decisiones de aprobación. | — |

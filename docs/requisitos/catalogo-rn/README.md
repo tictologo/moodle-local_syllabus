@@ -23,18 +23,18 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | GEN · Principios generales | [gen.md](gen.md) | 15 | 11 | 2 | 2 | 0 | 0 |
 | PRO · Programas y departamentos | [pro.md](pro.md) | 19 | 19 | 0 | 0 | 0 | 0 |
 | PLA · Planes de estudio | [pla.md](pla.md) | 27 | 20 | 4 | 2 | 0 | 1 |
-| CAR · Cartas descriptivas | [car.md](car.md) | 57 | 55 | 0 | 1 | 0 | 1 |
+| CAR · Cartas descriptivas | [car.md](car.md) | 57 | 54 | 1 | 1 | 0 | 1 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
 | INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 1 | 2 | 0 | 2 |
 | SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 22 | 4 | 3 | 0 | 1 |
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 16 | 5 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 1 | 1 | 0 | 1 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 0 | 4 | 0 | 2 |
-| **Total** | | **283** | **238** | **17** | **20** | **0** | **8** |
+| **Total** | | **283** | **237** | **18** | **20** | **0** | **8** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 17 + 20 + 0 + 8 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 237 + 18 + 20 + 0 + 8 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (17)
+### RN ajustadas (18)
 
 | Decisión | RN |
 | --- | --- |
@@ -45,6 +45,7 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 17 +
 | D-008 (verificación 4.5 + 5.3) | RN-GEN-01 |
 | D-010 y D-011 (el código identifica la asignatura; sin variantes) | RN-PLA-10, RN-PLA-25 |
 | D-013 y D-014 (insumos ante cambio de carta) | RN-INS-39 |
+| D-016 (acta del comité curricular como requisito de vigencia) | RN-CAR-36 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
