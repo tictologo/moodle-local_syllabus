@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Planes y asignaturas</title>
+<!--
+  MAQUETA · Bloque 3: Planes de estudio y asignaturas (HU-PLA-01 a 16)
+  Los formularios son moodleform en el plugin; aquí se aproximan para validar campos, orden y reglas.
+  Datos FICTICIOS. Guía de diseño v0.4. Sin data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .sy-cab { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: 0 max(1rem, 4vw); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; min-height: 3rem; }
+  .sy-cab .ctx { font-weight: 600; margin-right: auto; padding: .6rem 0; }
+  .sy-cab a.it { display: flex; align-items: center; gap: .45rem; padding: .7rem 0; color: var(--sy-texto); }
+  .sy-cab a.it i { color: var(--sy-texto-2); }
+  .cnt { font-size: .75rem; font-weight: 600; background: var(--sy-agua); color: var(--sy-petroleo); border-radius: 999px; padding: 0 .45rem; }
+  .lectura { max-width: 960px; }
+  .fila { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem 1.5rem; padding: .75rem 0; align-items: start; }
+  .fila + .fila { border-top: 1px solid var(--sy-borde-suave); }
+  .fila > label, .fila > .lbl { font-weight: 500; padding-top: .4rem; }
+  .fila .ayuda { font-size: .8125rem; color: var(--sy-texto-2); margin-top: .25rem; }
+  .req { color: #B3261E; font-size: .6rem; vertical-align: super; margin-left: .2rem; }
+  .err { color: #B3261E; font-size: .875rem; margin-top: .25rem; }
+  @media (max-width: 767.98px) { .fila { grid-template-columns: 1fr; } .fila > label, .fila > .lbl { padding-top: 0; } }
+  .sy-etiqueta.sy-mod { background: var(--sy-agua); border-color: transparent; color: var(--sy-petroleo); }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tabla-wrap { overflow-x: auto; }
+  .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+  .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .nivel-fila td { background: var(--sy-gris-bg); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .menu-pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 15rem; background: #fff; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: .35rem; margin-top: .25rem; text-align: left; }
+  .menu-pop a { display: flex; gap: .6rem; padding: .5rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); }
+  .menu-pop a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .menu-pop[hidden] { display: none !important; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 38rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height: 90vh; overflow: auto; }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  .ok-i { color: var(--sy-teal); } .no-i { color: #B3261E; }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#planes" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch"><ul class="cv-nav"><li><a href="#">Área personal</a></li><li><a href="#planes" class="active">Syllabus</a></li><li><a href="#">Calendario</a></li></ul></nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a><span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a><a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" id="ini" aria-hidden="true">LG</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta · bloque 3</b>
+    <label class="d-flex align-items-center gap-2">Entrar como
+      <select id="rol" class="form-select form-select-sm w-auto">
+        <option value="r101">Responsable académico de 101</option>
+        <option value="r104">Responsable académico de 104 (departamento)</option>
+        <option value="gestor">Gestor curricular</option>
+        <option value="super">Supervisor académico de 101</option>
+      </select></label>
+    <a href="#planes" data-r="planes">Planes de estudio</a>
+    <a href="#plan-2026" data-r="plan-2026">Plan 2026 (vigente)</a>
+    <a href="#plan-2027" data-r="plan-2027">Plan 2027 (borrador)</a>
+    <a href="#asignatura-nueva" data-r="asignatura-nueva">Nueva asignatura</a>
+    <a href="#agregar" data-r="agregar">Agregar al plan</a>
+    <a href="#carga" data-r="carga">Carga masiva</a>
+    <a href="#comunes" data-r="comunes">Asignaturas comunes (104)</a>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios</span>
+  </div>
+
+  <div id="cab" class="sy-cab"></div>
+  <main id="sy-contenido" class="cv-page"></main>
+</div>
+
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header><div class="cuerpo" id="m-cuerpo"></div>
+    <footer><button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button></footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var rol = function () { return $('#rol').value; };
+  var edita = function () { return rol() === 'r101'; };      // responsable del programa
+  var edita104 = function () { return rol() === 'r104'; };   // responsable del departamento
+
+  /* ---------- utilidades ---------- */
+  function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3400); }
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) { $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton; $('#m-ok').disabled = false; $('#m-ok').hidden = !boton; accion = fn; $('#modal').hidden = false; if (boton) { $('#m-ok').focus(); } }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; if (f && f() === false) { return; } cierra(); });
+  function opts(arr, sel) { return arr.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function campo(id, etq, ctl, o) { o = o || {}; return '<div class="fila"><label for="' + id + '">' + etq + (o.req ? '<i class="fa-solid fa-asterisk req" aria-label="obligatorio"></i>' : '') + '</label><div>' + ctl + (o.ayuda ? '<div class="ayuda">' + o.ayuda + '</div>' : '') + '<div class="err" id="e-' + id + '" hidden></div></div></div>'; }
+  function txt(id, v, ph, tipo) { return '<input id="' + id + '" class="form-control" ' + (tipo ? 'type="' + tipo + '" ' : '') + 'value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return false; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
+  function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
+  function titulo(eyebrow, t, acciones) { return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="sy-eyebrow mb-1">' + eyebrow + '</div><h1 class="sy-titulo">' + t + '</h1></div><div class="d-flex flex-wrap gap-2">' + (acciones || '') + '</div></div>'; }
+  function aviso(txt2, cls, ic) { return '<div class="sy-aviso ' + (cls || '') + ' mb-3"><i class="fa-regular ' + (ic || 'fa-circle-dot') + '"></i><div>' + txt2 + '</div></div>'; }
+  function guardar(txtB, volver) { return '<div class="d-flex flex-wrap gap-2 justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><a class="btn btn-outline-secondary" href="' + (volver || '#plan-2026') + '">Cancelar</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>' + txtB + '</button></div>'; }
+  function est(cls, ic, t) { return '<span class="sy-estado ' + cls + '"><i class="fa-regular ' + ic + '"></i>' + t + '</span>'; }
+  var E = {
+    borrador: est('', 'fa-pen-to-square', 'Borrador'), pend: est('sy-atencion', 'fa-hourglass-half', 'Pendiente'), aprob: est('sy-avance', 'fa-circle-check', 'Aprobado'), vig: est('sy-avance', 'fa-circle-check', 'Vigente'),
+    trans: est('sy-atencion', 'fa-clock', 'En transición'), hist: est('sy-inactivo', 'fa-clock', 'Histórico'), verif: est('sy-avance', 'fa-circle-check', 'Verificada'), obs: est('sy-atencion', 'fa-hourglass-half', 'Con observaciones'), sinv: est('sy-inactivo', 'fa-clock', 'Sin verificar'),
+    nd: '<span class="sy-estado sy-externo"><i class="fa-regular fa-eye-slash"></i>No disponible</span>'
+  };
+  function cabecera(ctx) {
+    var r = rol(), h = '<span class="ctx">' + ctx + '</span>';
+    h += '<a class="it" href="#" data-b="4"><i class="fa-regular fa-address-book"></i>Equipo académico</a>';
+    if (r === 'r101' || r === 'r104') { h += '<a class="it" href="#" data-b="6"><i class="fa-regular fa-square-check"></i>Aprobaciones <span class="cnt">' + (r === 'r104' ? 2 : 3) + '</span></a>'; }
+    $('#cab').innerHTML = h;
+    $$('#cab a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); toast('Se maqueta en el bloque ' + a.dataset.b + '.'); }); });
+  }
+  function sinPermiso(m) { return aviso(m, '', 'fa-eye'); }
+
+  /* ---------- datos ficticios ---------- */
+  var PLANES = [
+    { id: '2027', cod: 'P2027', nom: 'Plan de estudios 2027', estr: 'Semestres (10)', cl: 'borrador', apr: 'borrador', ver: 'sinv', n: 3 },
+    { id: '2026', cod: 'P2026', nom: 'Plan de estudios 2026', estr: 'Semestres (10)', cl: 'vig', apr: 'aprob', ver: 'verif', n: 9 },
+    { id: '2019', cod: 'P2019', nom: 'Plan de estudios 2019', estr: 'Semestres (10)', cl: 'trans', apr: 'aprob', ver: 'obs', n: 38 },
+    { id: '2012', cod: 'P2012', nom: 'Plan de estudios 2012', estr: 'Semestres (9)', cl: 'hist', apr: 'aprob', ver: 'verif', n: 41 }
+  ];
+  var ASIG = [
+    // nivel, cod, nombre, créditos, carácter, común?, revisión adoptada, carta, insumos, virtualización, nueva revisión
+    [1, '10101', 'Fundamentos de administración', 3, 'Obligatoria', false, '10101A r1', 'vig', 'apr', 'Entregado'],
+    [1, '10102', 'Contabilidad general', 3, 'Obligatoria', false, '10102A r2', 'vig', 'apr', 'En producción'],
+    [1, '10401', 'Matemáticas básicas', 3, 'Obligatoria', true, '10401B r3', 'vig', 'apr', 'Solicitada', '10401B r4'],
+    [2, '10103', 'Microeconomía', 3, 'Obligatoria', false, '10103A r1', 'vig', 'cur', 'Sin solicitud'],
+    [2, '10402', 'Estadística descriptiva', 3, 'Obligatoria', true, '10402A r1', 'vig', 'sin', 'Sin solicitud'],
+    [3, '10104', 'Gestión del talento humano', 3, 'Obligatoria', false, '10104A r1', 'bor', 'sin', 'No disponible'],
+    [4, '10106', 'Gestión de proyectos', 3, 'Obligatoria', false, '10106B r2', 'vig', 'cur', 'Sin solicitud'],
+    [4, '10107', 'Emprendimiento e innovación', 2, 'Electiva', false, 'Sin revisión adoptada', 'sin', 'sin', 'Sin solicitud'],
+    [4, '10105', 'Finanzas corporativas', 3, 'Obligatoria', false, '10105A r1', 'vig', 'apr', 'Sin solicitud']
+  ];
+  var PREP = { vig: est('sy-avance', 'fa-file-lines', 'Carta vigente'), bor: est('', 'fa-pen-to-square', 'Carta en borrador'), sin: est('sy-inactivo', 'fa-file-lines', 'Sin carta') };
+  var INS = { apr: est('sy-avance', 'fa-clipboard', 'Insumos aprobados'), cur: est('sy-atencion', 'fa-clipboard', 'Insumos en curso'), sin: est('sy-inactivo', 'fa-clipboard', 'Sin insumos') };
+  function virt(v) { return v === 'No disponible' ? E.nd : v === 'Sin solicitud' ? est('sy-inactivo', 'fa-paper-plane', 'Sin solicitud') : v === 'Solicitada' ? est('sy-atencion', 'fa-paper-plane', 'Solicitada') : est('sy-avance', 'fa-paper-plane', v); }
+  var adoptada = false, corregida = false, solOk = false;
+
+  /* ---------- A. lista de planes ---------- */
+  function planes() {
+    cabecera('Syllabus · 101 Administración de Empresas');
+    var ok = edita();
+    var h = migas([['Syllabus', '#planes'], ['Planes de estudio']]) + titulo('101 · Administración de Empresas', 'Planes de estudio', ok ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-nuevo"><i class="fa-regular fa-square-plus me-1"></i>Nuevo plan</button>' : '');
+    if (!ok) { h += sinPermiso(rol() === 'gestor' ? 'Como gestor curricular usted consulta los planes y verifica su correspondencia con el acto oficial.' : 'Como supervisor académico usted consulta los planes sin acciones de edición.'); }
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Plan</th><th>Estructura</th><th>Clasificación</th><th>Aprobación</th><th>Verificación</th><th>Asignaturas</th></tr></thead><tbody>' +
+      PLANES.map(function (p) { return '<tr style="cursor:pointer" tabindex="0" data-p="' + p.id + '"><td><b class="sy-version">' + p.cod + '</b> · ' + p.nom + '</td><td>' + p.estr + '</td><td>' + E[p.cl] + '</td><td>' + E[p.apr] + '</td><td>' + E[p.ver] + '</td><td>' + p.n + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    $('#sy-contenido').innerHTML = h;
+    $$('tr[data-p]').forEach(function (tr) { var go = function () { location.hash = 'plan-' + (tr.dataset.p === '2026' || tr.dataset.p === '2027' ? tr.dataset.p : '2026'); if (tr.dataset.p !== '2026' && tr.dataset.p !== '2027') { toast('La maqueta detalla solo el plan 2026 y el 2027.'); } }; tr.addEventListener('click', go); tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') { go(); } }); });
+    var b = $('#b-nuevo');
+    if (b) { b.addEventListener('click', function () { modal('Nuevo plan de estudios',
+      campo('p-cod', 'Código', txt('p-cod', '', 'Ej.: P2028'), { req: 1, ayuda: 'Único dentro del programa.' }) + campo('p-nom', 'Denominación', txt('p-nom'), { req: 1 }) +
+      campo('p-acto', 'Acto o documento de respaldo', txt('p-acto', '', 'Ej.: Acuerdo del Consejo Académico (ficticio)'), { req: 1 }) +
+      campo('p-estr', 'Estructura', '<select id="p-estr" class="form-select"><option value="">Elegir…</option>' + opts(['Semestres (10)', 'Semestres (9)', 'Niveles (8)', 'Periodos de 4 meses']) + '</select>', { req: 1, ayuda: 'Catálogo institucional de estructuras.' }),
+      'Crear plan', function () { var m = (falla('p-cod', $('#p-cod').value.trim() ? ($('#p-cod').value.trim() === 'P2026' ? 'Ese código ya existe en el programa.' : '') : 'Obligatorio.') ? 1 : 0) + (falla('p-nom', $('#p-nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('p-acto', $('#p-acto').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('p-estr', $('#p-estr').value ? '' : 'Obligatorio.') ? 1 : 0); if (m) { return false; } toast('Plan creado en borrador.'); }); }); }
+  }
+
+  /* ---------- B. ficha del plan ---------- */
+  var tabPlan = 'malla', filtroVirt = false;
+  function plan(id) {
+    var p = PLANES.filter(function (x) { return x.id === id; })[0], borr = id === '2027', r = rol();
+    cabecera('Syllabus · 101 Administración de Empresas');
+    var menu = edita() ? '<div class="position-relative"><button type="button" class="btn btn-outline-secondary" id="b-mas" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones"><i class="fa-solid fa-ellipsis"></i></button><div class="menu-pop" id="menu" hidden><a href="#" data-a="clasificar"><i class="fa-regular fa-clock"></i>Cambiar clasificación</a><a href="#carga"><i class="fa-regular fa-square-plus"></i>Carga masiva</a></div></div>' : '';
+    var acc = '';
+    if (edita() && !borr) { acc += '<a class="btn btn-primary sy-btn-principal" href="#agregar"><i class="fa-regular fa-square-plus me-1"></i>Agregar asignatura</a>'; }
+    if (edita() && borr) { acc += '<a class="btn btn-outline-secondary" href="#agregar">Agregar asignatura</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-aprobar"><i class="fa-regular fa-square-check me-1"></i>Aprobar plan</button>'; }
+    if (r === 'gestor' && !borr) { acc += '<button type="button" class="btn btn-primary sy-btn-principal" id="b-verif"><i class="fa-regular fa-square-check me-1"></i>Verificar correspondencia</button>'; }
+    var h = migas([['Syllabus', '#planes'], ['Planes de estudio', '#planes'], [p.cod]]) +
+      '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><h2 class="d-flex flex-wrap align-items-center gap-2"><span class="badges" style="font-size:1rem"><span class="sy-etiqueta"><i class="fa-regular fa-map me-1"></i>Plan de estudios</span></span><span><span class="sy-version">' + p.cod + '</span> · ' + p.nom + '</span></h2><div class="sy-ficha-datos"><span><i class="fa-regular fa-bookmark"></i>101 Administración de Empresas</span><span><i class="fa-regular fa-map"></i>' + p.estr + '</span><span><i class="fa-regular fa-file-lines"></i>Acuerdo 2026-07 (ficticio)</span></div></div><div class="d-flex flex-wrap gap-2 align-items-center">' + E[p.cl] + E[p.apr] + E[p.ver] + acc + menu + '</div></div>';
+    if (borr) { h += aviso('<b>Plan en borrador.</b> Para aprobarlo debe adjuntar el PDF del acta o acto y todas las asignaturas propias deben cumplir las 48 horas por crédito.', 'sy-atencion', 'fa-hourglass-half'); }
+    var T = [['malla', 'Malla', 'fa-map'], ['asig', 'Asignaturas', 'fa-folder'], ['apr', 'Aprobación y verificación', 'fa-square-check'], ['sol', 'Solicitudes al departamento', 'fa-paper-plane']];
+    h += '<ul class="sy-tabs mb-4" role="tablist">' + T.map(function (t) { return '<li><a href="#" data-t="' + t[0] + '" class="' + (tabPlan === t[0] ? 'active' : '') + '" role="tab"><i class="fa-regular ' + t[2] + '"></i>' + t[1] + '</a></li>'; }).join('') + '</ul><div id="pestana"></div>';
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); tabPlan = a.dataset.t; plan(id); }); });
+    var b = $('#b-mas'); if (b) { b.addEventListener('click', function () { var m = $('#menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); }); $$('#menu a[data-a]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); $('#menu').hidden = true; clasificar(p); }); }); }
+    var ap = $('#b-aprobar'); if (ap) { ap.addEventListener('click', function () { aprobarPlan(p); }); }
+    var vf = $('#b-verif'); if (vf) { vf.addEventListener('click', function () { verificar(p); }); }
+    ({ malla: function () { malla(id, borr); }, asig: function () { asignaturas(id, borr); }, apr: function () { aprobacion(p, borr); }, sol: solicitudes })[tabPlan]();
+  }
+  function filas(borr) { return borr ? [[1, '10101', 'Fundamentos de administración', 3, 'Obligatoria', false, '10101A r1', 'vig', 'apr', 'Sin solicitud'], [1, '10401', 'Matemáticas básicas', 3, 'Obligatoria', true, '10401B r3', 'vig', 'apr', 'Sin solicitud'], [2, '10107', 'Emprendimiento e innovación', 2, 'Electiva', false, 'Sin revisión adoptada', 'sin', 'sin', 'Sin solicitud']] : ASIG; }
+  function malla(id, borr) {
+    var rows = filas(borr);
+    var unicas = rows.length, cartas = rows.filter(function (r) { return r[7] === 'vig'; }).length, entregas = rows.filter(function (r) { return r[8] === 'apr'; }).length, virtd = rows.filter(function (r) { return r[9] === 'Entregado' || r[9] === 'En producción'; }).length;
+    var h = '<div class="sy-card p-4 mb-3"><div class="row g-3"><div class="col-6 col-md-3"><div class="cifra">' + unicas + '<small>Asignaturas únicas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + cartas + '<small>Cartas vigentes</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + entregas + '<small>Entregas aprobadas</small></div></div><div class="col-6 col-md-3"><div class="cifra">' + virtd + '<small>Asignaturas virtualizadas</small></div></div></div><div class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>Preparación curricular y virtualización se muestran por separado. Los estados de virtualización son simulados en el MVP; si no hay respuesta, dicen «no disponible», nunca «sin virtualizar».</div></div>';
+    h += '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><span class="sy-meta">Niveles 1 a 4 de 10 (la maqueta no muestra el resto).</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="f-virt"' + (filtroVirt ? ' checked' : '') + '><label class="form-check-label" for="f-virt">Solo virtualizadas</label></div></div>';
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Asignatura</th><th>Revisión adoptada</th><th>Preparación</th><th>Virtualización</th><th></th></tr></thead><tbody>';
+    var nivel = 0, n = 0;
+    rows.forEach(function (r) {
+      var v = r[9] === 'Entregado' || r[9] === 'En producción';
+      if (filtroVirt && !v) { return; }
+      n++;
+      if (r[0] !== nivel) { nivel = r[0]; h += '<tr class="nivel-fila"><td colspan="5">Nivel ' + nivel + '</td></tr>'; }
+      var nueva = r[10] && !adoptada;
+      h += '<tr><td><b class="sy-version">' + r[1] + '</b> · ' + r[2] + '<div class="badges mt-1"><span class="sy-etiqueta">' + r[3] + ' créditos</span><span class="sy-etiqueta">' + r[4] + '</span>' + (r[5] ? '<span class="sy-etiqueta sy-mod">Común · 104</span>' : '') + '</div></td><td><span class="sy-version">' + (r[10] && adoptada ? r[10] : r[6]) + '</span>' + (nueva ? '<div class="mt-1">' + est('sy-atencion', 'fa-bell', 'Revisión nueva ' + r[10]) + '</div>' : '') + '</td><td><div class="d-flex flex-column gap-1 align-items-start">' + PREP[r[7]] + INS[r[8]] + '</div></td><td>' + virt(r[9]) + '</td><td class="text-end text-nowrap">' + acciones(r, nueva, borr) + '</td></tr>';
+    });
+    h += '</tbody></table></div>' + (n ? '' : '<div class="sy-vacio"><span class="sy-icono lg"><i class="fa-regular fa-paper-plane"></i></span><h3>Ninguna asignatura virtualizada</h3><p class="mb-0">Quite el filtro para ver toda la malla.</p></div>') + '</div>';
+    $('#pestana').innerHTML = h;
+    $('#f-virt').addEventListener('change', function () { filtroVirt = this.checked; malla(id, borr); });
+    $$('.b-nueva').forEach(function (b) { b.addEventListener('click', function () { adoptarRevision(id, borr); }); });
+    $$('.b-req').forEach(function (b) { b.addEventListener('click', function () { requisitos(b.dataset.c); }); });
+    $$('.b-contrib').forEach(function (b) { b.addEventListener('click', function () { location.hash = 'contribucion'; }); });
+    $$('.b-ret').forEach(function (b) { b.addEventListener('click', function () { modal('Retirar ' + b.dataset.c + ' del plan', '<p>Se retira la participación, no la asignatura. ' + (b.dataset.c === '10104' ? '<b>10106 Gestión de proyectos</b> la tiene como prerrequisito: retire primero esa relación.' : 'La asignatura y sus cartas se conservan.') + '</p>', b.dataset.c === '10104' ? '' : 'Retirar', function () { toast('Participación retirada.'); }); }); });
+  }
+  function acciones(r, nueva, borr) {
+    if (!edita()) { return nueva && rol() === 'super' ? '' : ''; }
+    if (borr) { return '<button type="button" class="btn btn-outline-secondary btn-sm b-ret" data-c="' + r[1] + '">Retirar</button>'; }
+    return (nueva ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm b-nueva">Revisar y adoptar</button> ' : '') + '<button type="button" class="btn btn-outline-secondary btn-sm b-req" data-c="' + r[1] + '">Requisitos</button> ' + (r[5] ? '<button type="button" class="btn btn-outline-secondary btn-sm b-contrib">Contribución RAP</button> ' : '') + '<button type="button" class="btn btn-outline-secondary btn-sm b-ret" data-c="' + r[1] + '">Retirar</button>';
+  }
+  function asignaturas(id, borr) {
+    var rows = filas(borr);
+    $('#pestana').innerHTML = '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código</th><th>Asignatura</th><th>Créditos</th><th>Dedicación</th><th>Propietaria</th></tr></thead><tbody>' + rows.map(function (r) { var mal = r[1] === '10107' && !corregida && borr; return '<tr><td><b class="sy-version">' + r[1] + '</b></td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + (mal ? est('sy-atencion', 'fa-hourglass-half', '132 h de 96 h: inconsistente') : (r[3] * 48) + ' h') + '</td><td>' + (r[5] ? 'Depto. 104' : 'Programa 101') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      '<p class="sy-meta mt-3"><i class="fa-regular fa-calculator"></i>Regla: créditos × 48 = horas de acompañamiento + horas de trabajo independiente. No existe la opción «no aplica» (D-021).</p>';
+  }
+  function aprobacion(p, borr) {
+    $('#pestana').innerHTML = '<div class="row g-3"><div class="col-lg-6"><section class="sy-card p-4 h-100"><h3 class="h5 fw-semibold mb-3">Aprobación académica</h3>' + (borr ? '<p>Sin aprobar. Se aprueba con el PDF del acta del comité curricular o del acto que respalda el plan.</p>' : '<dl class="mb-0"><dt class="fw-normal sy-meta">Aprobó</dt><dd>Laura Gómez, responsable académico</dd><dt class="fw-normal sy-meta">Fecha</dt><dd>12 ene 2026</dd><dt class="fw-normal sy-meta">Acta</dt><dd><a href="#" class="b-acta"><i class="fa-regular fa-file-lines me-1"></i>Acta del comité curricular (PDF, ficticia)</a></dd></dl>') + '</section></div>' +
+      '<div class="col-lg-6"><section class="sy-card p-4 h-100"><h3 class="h5 fw-semibold mb-1">Verificación institucional</h3><span class="sy-meta d-block mb-3">La hace el gestor curricular contra el acto oficial. Es independiente de la aprobación y habilita las solicitudes que la exigen.</span>' + E[p.ver] + (p.ver === 'obs' ? '<p class="mt-3 mb-0">Observación: el número de créditos del nivel 3 no coincide con el acto (ficticio).</p>' : '') + '</section></div>' +
+      '<div class="col-12"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3"><i class="fa-regular fa-clock me-2 text-secondary"></i>Historial</h3><div class="tabla-wrap"><table class="table table-sm sy-tabla mb-0"><thead><tr><th>Hecho</th><th>Quién</th><th>Fecha</th></tr></thead><tbody>' + (borr ? '<tr><td>Plan creado en borrador</td><td>Laura Gómez</td><td>27 nov 2026</td></tr>' : '<tr><td>Verificado por el gestor curricular</td><td>Gestor curricular</td><td>20 ene 2026</td></tr><tr><td>Aprobado y clasificado como vigente, con acta</td><td>Laura Gómez</td><td>12 ene 2026</td></tr><tr><td>Plan creado en borrador</td><td>Laura Gómez</td><td>10 dic 2025</td></tr>') + '</tbody></table></div></section></div></div>';
+    $$('.b-acta').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); toast('Descarga del acta (maqueta).'); }); });
+  }
+  function clasificar(p) {
+    modal('Cambiar la clasificación de ' + p.cod, '<p class="mb-2">Clasificación actual: <b>' + (p.cl === 'vig' ? 'vigente' : p.cl) + '</b>.</p><div class="form-check"><input class="form-check-input" type="radio" name="cl" id="cl1"><label class="form-check-label" for="cl1">En transición</label></div><div class="form-check"><input class="form-check-input" type="radio" name="cl" id="cl2" disabled><label class="form-check-label sy-meta" for="cl2">Histórico <span>· primero debe pasar por transición</span></label></div>' +
+      '<div class="mt-3"><label class="form-label" for="m-mot">Motivo <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-mot" class="form-control" rows="2"></textarea><div class="err" id="m-err" hidden>El motivo es obligatorio.</div></div>' +
+      '<div class="sy-aviso mt-3"><i class="fa-regular fa-circle-dot"></i><div><b>Qué cambia.</b> Vigente: todas las operaciones. En transición: no admite participaciones nuevas. Histórico: solo lectura (D-020). No se vuelve de histórico a vigente (supuesto QN-PLA-1).</div></div>', 'Cambiar clasificación', function () { if (!$('#cl1').checked) { toast('Elija la nueva clasificación.'); return false; } if (!$('#m-mot').value.trim()) { $('#m-err').hidden = false; return false; } toast('Clasificación cambiada; quedó en el historial.'); });
+  }
+  function aprobarPlan(p) {
+    var cuerpo = function () {
+      return '<p>Va a aprobar <b>' + p.cod + '</b>. Se valida la dedicación de las asignaturas propias.</p><ul class="list-unstyled mb-3"><li><i class="fa-regular fa-circle-check ok-i me-2"></i>10101 Fundamentos de administración · 144 h</li><li>' + (corregida ? '<i class="fa-regular fa-circle-check ok-i me-2"></i>10107 Emprendimiento e innovación · 96 h' : '<i class="fa-regular fa-circle-left no-i me-2"></i><b>10107 Emprendimiento e innovación</b>: créditos 2 × 48 = 96 h, pero la suma declarada es 132 h') + '</li><li class="sy-meta"><i class="fa-regular fa-eye me-2"></i>10401 es común del departamento 104: su dedicación la valida el departamento.</li></ul>' + (corregida ? '' : '<button type="button" class="btn btn-outline-secondary btn-sm mb-3" id="m-corr">Corregir dedicación de 10107 (simulado)</button>') +
+        '<label class="form-label" for="m-acta">Acta del comité curricular o acto (PDF) <i class="fa-solid fa-asterisk req"></i></label><input id="m-acta" type="file" class="form-control" accept="application/pdf,.pdf"><div class="err" id="m-err" hidden></div>';
+    };
+    var abre = function () { modal('Aprobar ' + p.cod, cuerpo(), 'Aprobar plan', function () { if (!corregida) { $('#m-err').hidden = false; $('#m-err').textContent = 'Hay una asignatura con dedicación inconsistente: no se puede aprobar.'; return false; } if (!$('#m-acta').files.length) { $('#m-err').hidden = false; $('#m-err').textContent = 'Falta el PDF del acta o acto.'; return false; } toast('Plan aprobado y clasificado como vigente.'); }); var c = $('#m-corr'); if (c) { c.addEventListener('click', function () { corregida = true; abre(); }); } };
+    abre();
+  }
+  function verificar(p) {
+    modal('Verificar la correspondencia de ' + p.cod, '<p>Compare el plan con el acto registrado y marque el resultado.</p><div class="form-check"><input class="form-check-input" type="radio" name="v" id="v1" checked><label class="form-check-label" for="v1">Verificada</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="v" id="v2"><label class="form-check-label" for="v2">Con observaciones</label></div><label class="form-label" for="m-ob">Observaciones</label><textarea id="m-ob" class="form-control" rows="2"></textarea><div class="err" id="m-err" hidden>Con observaciones, el texto es obligatorio.</div>', 'Registrar verificación', function () { if ($('#v2').checked && !$('#m-ob').value.trim()) { $('#m-err').hidden = false; return false; } toast('Verificación registrada en el historial.'); });
+  }
+  function requisitos(cod) {
+    var lista = ASIG.filter(function (r) { return r[1] !== cod; });
+    modal('Requisitos de ' + cod, '<p class="sy-meta">Solo asignaturas con participación en este plan. Se registran por excepción.</p><label class="form-label" for="m-q">Buscar asignatura</label><input id="m-q" class="form-control mb-2" placeholder="Código o nombre"><div id="m-lista" class="list-group mb-3" style="max-height:12rem;overflow:auto"></div><div class="d-flex gap-3"><div class="form-check"><input class="form-check-input" type="radio" name="tr" id="t1" checked><label class="form-check-label" for="t1">Prerrequisito</label></div><div class="form-check"><input class="form-check-input" type="radio" name="tr" id="t2"><label class="form-check-label" for="t2">Correquisito</label></div></div><div class="err" id="m-err" hidden></div>', 'Guardar requisito', function () { var s = $('#m-lista .active'); if (!s) { $('#m-err').hidden = false; $('#m-err').textContent = 'Elija una asignatura.'; return false; } if (cod === '10101' && s.dataset.c === '10106') { $('#m-err').hidden = false; $('#m-err').textContent = 'Esto crea un ciclo de prerrequisitos (10106 ya exige 10101). No se guarda.'; return false; } toast('Requisito guardado.'); });
+    var pinta = function () { var q = $('#m-q').value.toLowerCase(); $('#m-lista').innerHTML = lista.filter(function (r) { return !q || (r[1] + ' ' + r[2]).toLowerCase().indexOf(q) >= 0; }).map(function (r) { return '<button type="button" class="list-group-item list-group-item-action" data-c="' + r[1] + '"><b class="sy-version">' + r[1] + '</b> · ' + r[2] + '</button>'; }).join(''); $$('#m-lista button').forEach(function (b) { b.addEventListener('click', function () { $$('#m-lista button').forEach(function (x) { x.classList.remove('active'); }); b.classList.add('active'); }); }); };
+    $('#m-q').addEventListener('input', pinta); pinta();
+  }
+  function adoptarRevision(id, borr) {
+    modal('Adoptar 10401B r4', '<p>El departamento 104 aprobó la <b>10401B r4</b> (corrección formal). Su plan conserva la <b>r3</b> hasta que usted la adopte; las solicitudes y proyectos ya fijados no cambian.</p><div class="tabla-wrap"><table class="table table-sm sy-tabla mb-3"><thead><tr><th>Cambio</th><th>Efecto en su plan</th></tr></thead><tbody><tr><td>Objetivo O2 reformulado</td><td>Su contribución a RAP pasa a <b>revisión</b> (supuesto QN-PLA-6)</td></tr><tr><td>Bibliografía actualizada</td><td>Sin efecto</td></tr></tbody></table></div><a href="#" id="m-comp" class="d-block mb-2">Comparar r3 con r4 en la carta</a>', 'Adoptar r4', function () { adoptada = true; toast('Adoptó 10401B r4. Revise la contribución a RAP del objetivo O2.'); setTimeout(function () { plan(id); }, 0); });
+    $('#m-comp').addEventListener('click', function (e) { e.preventDefault(); toast('Comparación de revisiones: bloque 5 (Cartas).'); });
+  }
+  function solicitudes() {
+    var ok = edita();
+    $('#pestana').innerHTML = (ok ? '<div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary sy-btn-principal" id="b-sol"><i class="fa-regular fa-paper-plane me-1"></i>Solicitar asignatura al departamento</button></div>' : sinPermiso('Solo el responsable académico del programa envía solicitudes al departamento.')) +
+      '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Solicitud</th><th>Departamento</th><th>Procede de</th><th>Estado</th></tr></thead><tbody><tr><td><b>Matemáticas financieras</b> · 3 créditos · 144 h<div class="sy-meta">Enviada 3 nov 2026</div></td><td>104 Ciencias Básicas</td><td>10401 Matemáticas básicas</td><td>' + est('sy-avance', 'fa-circle-check', 'Atendida: 10403') + '</td></tr>' + (solOk ? '<tr><td><b>Estadística aplicada</b> · 3 créditos<div class="sy-meta">Enviada hoy</div></td><td>104 Ciencias Básicas</td><td>—</td><td>' + est('sy-atencion', 'fa-paper-plane', 'Enviada') + '</td></tr>' : '') + '</tbody></table></div></div>';
+    var b = $('#b-sol'); if (b) { b.addEventListener('click', function () { modal('Solicitar una asignatura al departamento', '<div class="mb-3"><label class="form-label" for="s-nom">Asignatura deseada <i class="fa-solid fa-asterisk req"></i></label><input id="s-nom" class="form-control" placeholder="Nombre"></div><div class="row g-2 mb-3"><div class="col-4"><label class="form-label" for="s-cr">Créditos</label><input id="s-cr" type="number" class="form-control" value="3"></div><div class="col-4"><label class="form-label" for="s-ha">Acompañamiento (h)</label><input id="s-ha" type="number" class="form-control" value="48"></div><div class="col-4"><label class="form-label" for="s-hi">Independiente (h)</label><input id="s-hi" type="number" class="form-control" value="96"></div></div><div class="mb-3"><label class="form-label" for="s-mot">Motivo y propósitos <i class="fa-solid fa-asterisk req"></i></label><textarea id="s-mot" class="form-control" rows="3"></textarea></div><div><label class="form-label" for="s-pro">Procede de (opcional)</label><select id="s-pro" class="form-select"><option>Ninguna</option><option>10401 Matemáticas básicas</option><option>10402 Estadística descriptiva</option></select></div><div class="err" id="m-err" hidden>Complete el nombre y el motivo.</div>', 'Enviar solicitud', function () { if (!$('#s-nom').value.trim() || !$('#s-mot').value.trim()) { $('#m-err').hidden = false; return false; } solOk = true; toast('Solicitud enviada. El responsable del departamento 104 recibió la notificación.'); setTimeout(function () { plan('2026'); }, 0); }); }); }
+  }
+
+  /* ---------- C. nueva asignatura ---------- */
+  function nuevaAsignatura() {
+    var propia = edita() || edita104();
+    cabecera(edita104() ? 'Syllabus · 104 Ciencias Básicas' : 'Syllabus · 101 Administración de Empresas');
+    var h = migas([['Syllabus', '#planes'], [edita104() ? 'Asignaturas comunes' : 'Planes de estudio', edita104() ? '#comunes' : '#planes'], ['Nueva asignatura']]) + titulo(edita104() ? 'Departamento 104' : 'Programa 101', 'Nueva asignatura');
+    if (!propia) { $('#sy-contenido').innerHTML = h + sinPermiso('Solo el responsable académico de la unidad propietaria crea asignaturas.'); return; }
+    h += '<form class="sy-card p-4 lectura" id="f" novalidate>' + campo('a-nom', 'Nombre', txt('a-nom'), { req: 1 }) +
+      campo('a-cr', 'Créditos', txt('a-cr', '3', '', 'number'), { req: 1 }) +
+      campo('a-ha', 'Horas de acompañamiento docente', txt('a-ha', '48', '', 'number'), { req: 1 }) + campo('a-hi', 'Horas de trabajo independiente', txt('a-hi', '96', '', 'number'), { req: 1 }) +
+      '<div class="fila"><span class="lbl">Dedicación</span><div id="ded"></div></div>' +
+      campo('a-tipo', 'Tipo de curso', '<select id="a-tipo" class="form-select"><option value="">Elegir…</option>' + opts(['Teórico', 'Práctico', 'Teórico-práctico', 'Seminario']) + '</select>', { req: 1, ayuda: 'Catálogo de tipos de curso. Nivel y carácter obligatorio o electivo se definen al incluirla en un plan.' }) +
+      campo('a-cod', 'Código', '<b class="sy-version">' + (edita104() ? '10404' : '10108') + '</b> <span class="sy-meta">· consecutivo de dos dígitos de la unidad, asignado al guardar</span>') + guardar('Crear asignatura', edita104() ? '#comunes' : '#plan-2026') + '</form>';
+    $('#sy-contenido').innerHTML = h;
+    function ded() {
+      var c = +$('#a-cr').value || 0, a = +$('#a-ha').value || 0, i = +$('#a-hi').value || 0, ok = c * 48 === a + i;
+      $('#ded').innerHTML = '<div class="sy-aviso ' + (ok ? 'sy-avance' : 'sy-atencion') + '"><i class="fa-regular ' + (ok ? 'fa-circle-check' : 'fa-hourglass-half') + '"></i><div>' + c + ' créditos × 48 = <b>' + (c * 48) + ' h</b>. Suma declarada: <b>' + (a + i) + ' h</b>. ' + (ok ? 'Coincide.' : 'No coincide: se guarda como borrador, pero no se puede confirmar ni aprobar.') + '</div></div>';
+    }
+    ['#a-cr', '#a-ha', '#a-hi'].forEach(function (s) { $(s).addEventListener('input', ded); }); ded();
+    $('#b-guardar').addEventListener('click', function () { var m = (falla('a-nom', $('#a-nom').value.trim() ? '' : 'Obligatorio.') ? 1 : 0) + (falla('a-tipo', $('#a-tipo').value ? '' : 'Obligatorio: toda asignatura tiene tipo de curso.') ? 1 : 0); if (m) { return; } var c = +$('#a-cr').value, s = +$('#a-ha').value + +$('#a-hi').value; toast(c * 48 === s ? 'Asignatura creada con el código ' + (edita104() ? '10404' : '10108') + '.' : 'Asignatura guardada en borrador con la dedicación inconsistente.'); });
+  }
+
+  /* ---------- D. agregar al plan ---------- */
+  function agregar() {
+    cabecera('Syllabus · 101 Administración de Empresas');
+    var h = migas([['Syllabus', '#planes'], ['Planes de estudio', '#planes'], ['P2026', '#plan-2026'], ['Agregar asignatura']]) + titulo('Plan P2026', 'Agregar una asignatura al plan');
+    if (!edita()) { $('#sy-contenido').innerHTML = h + sinPermiso('Solo el responsable académico del programa registra participaciones.'); return; }
+    var C = [['10403', 'Matemáticas financieras', 'Depto. 104', 'Común'], ['10404', 'Estadística aplicada', 'Depto. 104', 'Común'], ['10108', 'Ética profesional', 'Programa 101', 'Propia'], ['10109', 'Derecho empresarial', 'Programa 101', 'Propia']];
+    h += aviso('Una asignatura de otro departamento se incorpora <b>por referencia</b>: usted usa su código y su revisión vigente, pero no edita su identidad, carta, insumos ni solicitud de virtualización.') +
+      '<form class="sy-card p-4 lectura" id="f" novalidate>' +
+      campo('q', 'Asignatura', '<input id="q" class="form-control mb-2" placeholder="Buscar por código o nombre en asignaturas propias y comunes"><div id="res" class="list-group" style="max-height:14rem;overflow:auto"></div><div class="err" id="e-res" hidden></div>', { req: 1, ayuda: 'No se ofrecen asignaturas archivadas ni las que ya están en este plan.' }) +
+      campo('niv', 'Nivel', '<select id="niv" class="form-select"><option value="">Elegir…</option>' + opts(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map(function (n) { return n; })) + '</select>', { req: 1, ayuda: 'Según la estructura del plan (semestres, 1 a 10).' }) +
+      campo('car', 'Carácter', '<div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="car" id="car1" checked><label class="form-check-label" for="car1">Obligatoria</label></div><div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="car" id="car2"><label class="form-check-label" for="car2">Electiva</label></div>', { req: 1 }) +
+      '<div class="fila"><span class="lbl">Revisión adoptada</span><div id="rev" class="sy-meta">Elija una asignatura.</div></div>' +
+      guardar('Agregar al plan') + '</form>';
+    $('#sy-contenido').innerHTML = h;
+    var sel = null;
+    function pinta() { var q = $('#q').value.toLowerCase(); $('#res').innerHTML = C.filter(function (r) { return !q || (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0; }).map(function (r) { return '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between gap-2' + (sel === r[0] ? ' active' : '') + '" data-c="' + r[0] + '"><span><b class="sy-version">' + r[0] + '</b> · ' + r[1] + '</span><span class="badges"><span class="sy-etiqueta">' + r[2] + '</span></span></button>'; }).join('') || '<div class="p-3 sy-meta">Sin resultados.</div>'; $$('#res button').forEach(function (b) { b.addEventListener('click', function () { sel = b.dataset.c; pinta(); $('#rev').innerHTML = sel === '10109' ? 'La asignatura aún no tiene carta vigente: queda <b>sin revisión adoptada</b>.' : 'Adopta la carta vigente <b class="sy-version">' + sel + 'A r1</b>.'; }); }); }
+    $('#q').addEventListener('input', pinta); pinta();
+    $('#b-guardar').addEventListener('click', function () { var m = (falla('res', sel ? '' : 'Elija una asignatura.') ? 1 : 0) + (falla('niv', $('#niv').value ? '' : 'Obligatorio.') ? 1 : 0); if (m) { return; } toast('Asignatura incorporada al plan.'); location.hash = 'plan-2026'; });
+  }
+
+  /* ---------- E. contribución a RAP ---------- */
+  function contribucion() {
+    cabecera('Syllabus · 101 Administración de Empresas');
+    var O = [['O1', 'Esencial', 'Aplicar', 'Resolver problemas con funciones y ecuaciones lineales y cuadráticas.', [1, 0, 0]], ['O2', 'Esencial', adoptada ? 'Comprender' : 'Comprender', 'Interpretar gráficas y relaciones entre variables' + (adoptada ? ' en contextos económicos.' : '.'), [0, 1, 0]], ['O3', 'Transversal', 'Aplicar', 'Comunicar procedimientos matemáticos con claridad.', [0, 0, 1]]];
+    var h = migas([['Syllabus', '#planes'], ['Planes de estudio', '#planes'], ['P2026', '#plan-2026'], ['Contribución a RAP']]) + titulo('10401 · Matemáticas básicas · plan P2026', 'Contribución a los RAP del programa');
+    h += aviso('Los objetivos son de la revisión que su plan adoptó (<b class="sy-version">' + (adoptada ? '10401B r4' : '10401B r3') + '</b>) y se ven en solo lectura: la carta es del departamento 104. Usted solo relaciona cada objetivo con los RAP aprobados de su programa.');
+    if (adoptada) { h += aviso('<b>O2 cambió en la revisión adoptada.</b> Su contribución quedó en revisión: confírmela de nuevo.', 'sy-atencion', 'fa-hourglass-half'); }
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mx mb-0"><thead><tr><th>Objetivo</th><th>RAP1<br><span class="sy-meta" style="font-weight:400;text-transform:none">Gestión organizacional</span></th><th>RAP2<br><span class="sy-meta" style="font-weight:400;text-transform:none">Información financiera</span></th><th>RAP3<br><span class="sy-meta" style="font-weight:400;text-transform:none">Liderazgo (borrador)</span></th></tr></thead><tbody>' +
+      O.map(function (o) { return '<tr><td><b>' + o[0] + '</b> <span class="sy-etiqueta">' + o[1] + '</span> <span class="sy-etiqueta sy-mod">' + o[2] + '</span><div class="sy-meta" style="text-align:left">' + o[3] + '</div></td>' + o[4].map(function (c, j) { return '<td>' + (j === 2 ? '<input class="form-check-input" type="checkbox" disabled aria-label="RAP3 no seleccionable">' : '<input class="form-check-input" type="checkbox"' + (c ? ' checked' : '') + (edita() ? '' : ' disabled') + ' aria-label="' + o[0] + ' con RAP' + (j + 1) + '">') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>' +
+      '<p class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>RAP3 está en borrador y no se puede seleccionar. La matriz de articulación del plan se deriva de estas relaciones.</p>' + (edita() ? '<div class="d-flex justify-content-end mt-3 gap-2"><a class="btn btn-outline-secondary" href="#plan-2026">Volver al plan</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>Confirmar contribución</button></div>' : '');
+    $('#sy-contenido').innerHTML = h;
+    var g = $('#b-guardar'); if (g) { g.addEventListener('click', function () { toast('Contribución confirmada.'); }); }
+  }
+
+  /* ---------- F. carga masiva ---------- */
+  function carga() {
+    cabecera('Syllabus · 101 Administración de Empresas');
+    var h = migas([['Syllabus', '#planes'], ['Planes de estudio', '#planes'], ['P2026', '#plan-2026'], ['Carga masiva']]) + titulo('Plan P2026', 'Incorporar asignaturas de forma masiva');
+    if (!edita()) { $('#sy-contenido').innerHTML = h + sinPermiso('Solo el responsable académico del programa carga asignaturas.'); return; }
+    h += '<div class="sy-card p-4 lectura mb-3"><ol class="mb-3"><li>Descargue la plantilla CSV (UTF-8).</li><li>Súbala. Verá una vista previa fila a fila, sin escribir nada.</li><li>Sin errores, confirme: se guarda todo en una sola transacción, en borrador.</li></ol><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-secondary" id="b-pl"><i class="fa-regular fa-file-lines me-1"></i>Descargar plantilla</button><input type="file" class="form-control w-auto" id="arch" accept=".csv" aria-label="Archivo CSV"><button type="button" class="btn btn-primary sy-btn-principal" id="b-prev">Ver vista previa</button></div></div><div id="prev"></div>';
+    $('#sy-contenido').innerHTML = h;
+    $('#b-pl').addEventListener('click', function () { toast('Descarga de la plantilla (maqueta).'); });
+    $('#b-prev').addEventListener('click', function () {
+      var R = [['1', '10108', 'Ética profesional', '1', 'Obligatoria', '', 'ok'], ['2', '10109', 'Derecho empresarial', '2', 'Obligatoria', '', 'ok'], ['3', '10499', 'Cálculo diferencial', '1', 'Obligatoria', 'La asignatura común 10499 no existe.', 'err'], ['4', '10403', 'Matemáticas financieras', '12', 'Obligatoria', 'El nivel 12 está fuera de la estructura (1 a 10).', 'err'], ['5', '10106', 'Gestión de proyectos', '4', 'Obligatoria', 'Ya participa en el plan.', 'err']];
+      $('#prev').innerHTML = '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-circle-left"></i><div><b>3 filas con error.</b> No se puede confirmar. Corrija el archivo y vuelva a subirlo.</div></div><div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Fila</th><th>Código</th><th>Asignatura</th><th>Nivel</th><th>Carácter</th><th>Resultado</th></tr></thead><tbody>' + R.map(function (r) { return '<tr><td>' + r[0] + '</td><td><b class="sy-version">' + r[1] + '</b></td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td><td>' + (r[6] === 'ok' ? est('sy-avance', 'fa-circle-check', 'Válida') : est('sy-atencion', 'fa-circle-left', r[5])) + '</td></tr>'; }).join('') + '</tbody></table></div></div><div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary sy-btn-principal" disabled>Confirmar carga</button></div>';
+    });
+  }
+
+  /* ---------- G. departamento: asignaturas comunes ---------- */
+  function comunes() {
+    cabecera('Syllabus · 104 Ciencias Básicas');
+    var ok = edita104();
+    var h = migas([['Syllabus', '#comunes'], ['Asignaturas comunes']]) + titulo('104 · Ciencias Básicas', 'Asignaturas comunes', ok ? '<a class="btn btn-primary sy-btn-principal" href="#asignatura-nueva"><i class="fa-regular fa-square-plus me-1"></i>Nueva asignatura</a>' : '');
+    if (!ok) { h += sinPermiso('Solo el responsable académico del departamento gestiona sus asignaturas y solicitudes.'); }
+    h += '<ul class="sy-tabs mb-3"><li><a href="#" class="active" id="t-a"><i class="fa-regular fa-folder"></i>Asignaturas</a></li><li><a href="#" id="t-s"><i class="fa-regular fa-paper-plane"></i>Solicitudes recibidas <span class="cnt ms-1">2</span></a></li></ul><div id="cont"></div>';
+    $('#sy-contenido').innerHTML = h;
+    var A = [['10401', 'Matemáticas básicas', 3, 'Teórico', '10401B r4', 3], ['10402', 'Estadística descriptiva', 3, 'Teórico-práctico', '10402A r1', 2], ['10403', 'Matemáticas financieras', 3, 'Teórico', '10403A r1', 1], ['10404', 'Estadística aplicada', 3, 'Teórico', 'Sin carta', 0]];
+    function lista() {
+      $('#t-a').classList.add('active'); $('#t-s').classList.remove('active');
+      $('#cont').innerHTML = '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Asignatura</th><th>Tipo de curso</th><th>Carta vigente</th><th>Planes que la usan</th><th></th></tr></thead><tbody>' + A.map(function (a) { return '<tr><td><b class="sy-version">' + a[0] + '</b> · ' + a[1] + '<div class="sy-meta">' + a[2] + ' créditos · 144 h</div></td><td>' + a[3] + '</td><td>' + (a[4] === 'Sin carta' ? est('sy-inactivo', 'fa-file-lines', 'Sin carta') : '<span class="sy-version">' + a[4] + '</span>') + '</td><td>' + a[5] + '</td><td class="text-end">' + (ok ? '<button type="button" class="btn btn-outline-secondary btn-sm b-arc" data-c="' + a[0] + '" data-t="' + a[5] + '" data-k="' + (a[4] === 'Sin carta' ? 0 : 1) + '">Archivar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      $$('.b-arc').forEach(function (b) { b.addEventListener('click', function () { var hist = b.dataset.k === '1'; modal('Archivar ' + b.dataset.c, hist ? '<p>La asignatura tiene cartas aprobadas, entregas o proyectos: no se elimina, se archiva. Deja de ofrecerse en planes nuevos y conserva su historia.</p>' + (+b.dataset.t > 0 ? '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-hourglass-half"></i><div>Participa en ' + b.dataset.t + ' plan(es) vigente(s). Los programas deben retirarla antes de archivarla (supuesto QN-PLA-13).</div></div>' : '') + '<label class="form-label" for="m-mot">Motivo <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-mot" class="form-control" rows="2"></textarea><div class="err" id="m-err" hidden>El motivo es obligatorio.</div>' : '<p>No tiene cartas, entregas ni proyectos y está en borrador: se puede eliminar.</p>', hist ? 'Archivar' : 'Eliminar', function () { if (hist && (+b.dataset.t > 0)) { toast('Primero deben retirarla los planes que la usan.'); return false; } if (hist && !$('#m-mot').value.trim()) { $('#m-err').hidden = false; return false; } toast(hist ? 'Asignatura archivada.' : 'Asignatura eliminada.'); }); }); });
+    }
+    function sol() {
+      $('#t-s').classList.add('active'); $('#t-a').classList.remove('active');
+      $('#cont').innerHTML = '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Solicitud</th><th>Programa solicitante</th><th>Procede de</th><th>Estado</th><th></th></tr></thead><tbody><tr><td><b>Estadística aplicada</b> · 3 créditos · 48 + 96 h<div class="sy-meta">Para ofrecerla a Administración de Empresas</div></td><td>101 Administración de Empresas</td><td>—</td><td>' + est('sy-atencion', 'fa-paper-plane', 'Enviada') + '</td><td class="text-end text-nowrap">' + (ok ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm b-at">Atender</button> <button type="button" class="btn btn-outline-secondary btn-sm b-rz">Rechazar</button>' : '') + '</td></tr><tr><td><b>Matemáticas financieras</b> · 3 créditos<div class="sy-meta">Atendida el 10 nov 2026</div></td><td>101 Administración de Empresas</td><td>10401</td><td>' + est('sy-avance', 'fa-circle-check', 'Atendida: 10403') + '</td><td></td></tr></tbody></table></div></div>';
+      $$('.b-at').forEach(function (b) { b.addEventListener('click', function () { modal('Atender la solicitud', '<p>Se crea una asignatura nueva en el departamento, con vínculo «procede de» opcional. El programa recibe la respuesta y puede incorporarla.</p><a href="#asignatura-nueva" class="btn btn-outline-secondary btn-sm">Ir a crear la asignatura</a>', '', null); }); });
+      $$('.b-rz').forEach(function (b) { b.addEventListener('click', function () { modal('Rechazar la solicitud', '<label class="form-label" for="m-mot">Motivo <i class="fa-solid fa-asterisk req"></i></label><textarea id="m-mot" class="form-control" rows="3"></textarea><div class="err" id="m-err" hidden>Un rechazo exige motivo.</div>', 'Rechazar', function () { if (!$('#m-mot').value.trim()) { $('#m-err').hidden = false; return false; } toast('Solicitud rechazada; el programa fue notificado.'); }); }); });
+    }
+    $('#t-a').addEventListener('click', function (e) { e.preventDefault(); lista(); });
+    $('#t-s').addEventListener('click', function (e) { e.preventDefault(); sol(); });
+    lista();
+  }
+
+  /* ---------- ruta ---------- */
+  function ruta() {
+    var h = (location.hash || '').slice(1) || (rol() === 'r104' ? 'comunes' : 'planes');
+    $('#ini').textContent = { r101: 'LG', r104: 'AR', gestor: 'GC', super: 'SA' }[rol()];
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
+    if (h === 'plan-2026') { return plan('2026'); }
+    if (h === 'plan-2027') { return plan('2027'); }
+    if (h === 'asignatura-nueva') { return nuevaAsignatura(); }
+    if (h === 'agregar') { return agregar(); }
+    if (h === 'contribucion') { return contribucion(); }
+    if (h === 'carga') { return carga(); }
+    if (h === 'comunes') { return comunes(); }
+    return planes();
+  }
+  $('#rol').addEventListener('change', function () { tabPlan = 'malla'; location.hash = rol() === 'r104' ? 'comunes' : 'planes'; ruta(); });
+  window.addEventListener('hashchange', function () { tabPlan = 'malla'; ruta(); });
+  ruta();
+})();
+</script>
+</body>
+</html>
