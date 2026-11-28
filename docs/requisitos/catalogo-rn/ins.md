@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/ins.md` (49 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 49 RN · vigente 44 · ajustada 0 · fusionada 2 · descartada 0 · por decidir 3.
+**Conteo:** 49 RN · vigente 44 · ajustada 1 · fusionada 2 · descartada 0 · por decidir 2.
 
 Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fuente se normalizan a **colaborador de insumos**; "versión de entrega" se normaliza a **nueva entrega** (la letra de versión curricular es exclusiva de la carta).
 
@@ -46,7 +46,7 @@ Vocabulario: "experto", "asesor", "secretario" y "profesor de insumos" de la fue
 | RN-INS-36 | fusionada con RN-APR-10 | Integrada en RN-APR-10. | Duplicado: protección de registros pendientes de aprobación es regla transversal. |
 | RN-INS-37 | vigente | Una entrega aprobada es de solo lectura y conserva todos sus contenidos y archivos. | — |
 | RN-INS-38 | vigente | Actualizar una entrega aprobada requiere una nueva entrega. | "Nueva versión de entrega" → nueva entrega (glosario reserva "versión curricular" para la carta). |
-| RN-INS-39 | por decidir Q-14 (Q-13 cerrada por D-013) | Al cambiar la carta se conservan los insumos anteriores y se reutilizan selectivamente por claves temáticas estables, revisando correspondencia, relaciones, fuentes y alcance antes de aprobar. | D-013: los avances quedan en la carta anterior y se migran las temáticas que coincidan (historia técnica pendiente). Falta Q-14 (entregas sobre revisión no vigente). |
+| RN-INS-39 | ajustada por D-013, D-014 | Al cambiar la carta se conservan los insumos anteriores y se reutilizan selectivamente por claves temáticas estables, revisando correspondencia, relaciones, fuentes y alcance antes de aprobar. | D-013: los avances quedan en la carta anterior y se migran las temáticas que coincidan (historia técnica pendiente). D-014: las entregas nuevas solo se inician sobre la revisión vigente. |
 | RN-INS-40 | vigente | La aprobación de insumos no sustituye la validación pedagógica y didáctica de CREA. | Coherente con RN-APR-24. |
 | RN-INS-41 | vigente | El colaborador de insumos declara las fuentes efectivamente usadas por temática, distintas de las previstas en la carta; las fuentes no pertinentes se señalan al responsable académico para revisar la carta. | — |
 | RN-INS-42 | vigente | Cada recurso declara su condición de uso: propio, abierto, acceso institucional, uso autorizado, solo consulta o pendiente de verificar; la etiqueta no sustituye comprobar licencia o autorización. | Q-17. |

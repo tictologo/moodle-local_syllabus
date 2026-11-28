@@ -25,16 +25,16 @@ Reglas de lectura: una RN vigente puede tener en la observación una referencia 
 | PLA · Planes de estudio | [pla.md](pla.md) | 27 | 20 | 4 | 2 | 0 | 1 |
 | CAR · Cartas descriptivas | [car.md](car.md) | 57 | 55 | 0 | 1 | 0 | 1 |
 | EVA · Evaluación curricular | [eva.md](eva.md) | 10 | 7 | 0 | 3 | 0 | 0 |
-| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 0 | 2 | 0 | 3 |
+| INS · Insumos académicos | [ins.md](ins.md) | 49 | 44 | 1 | 2 | 0 | 2 |
 | SOL · Solicitudes de virtualización | [sol.md](sol.md) | 30 | 22 | 4 | 3 | 0 | 1 |
 | SEG · Seguimiento | [seg.md](seg.md) | 23 | 16 | 5 | 2 | 0 | 0 |
 | EQU · Equipo académico y permisos | [equ.md](equ.md) | 28 | 25 | 1 | 1 | 0 | 1 |
 | APR · Aprobaciones | [apr.md](apr.md) | 25 | 19 | 0 | 4 | 0 | 2 |
-| **Total** | | **283** | **238** | **16** | **20** | **0** | **9** |
+| **Total** | | **283** | **238** | **17** | **20** | **0** | **8** |
 
-Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 16 + 20 + 0 + 9 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
+Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 17 + 20 + 0 + 8 = 283. Cada RN aparece una sola vez. Tras la fusión quedan **263 RN canónicas**.
 
-### RN ajustadas (16)
+### RN ajustadas (17)
 
 | Decisión | RN |
 | --- | --- |
@@ -44,16 +44,16 @@ Comprobación: 15 + 19 + 27 + 57 + 10 + 49 + 30 + 23 + 28 + 25 = 283; 238 + 16 +
 | D-004 (Virtualización en paralelo; integración por API y eventos) | RN-GEN-12 |
 | D-008 (verificación 4.5 + 5.3) | RN-GEN-01 |
 | D-010 y D-011 (el código identifica la asignatura; sin variantes) | RN-PLA-10, RN-PLA-25 |
+| D-013 y D-014 (insumos ante cambio de carta) | RN-INS-39 |
 
 D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo normativo, batería de pruebas) y no cambian el texto de ninguna RN. D-006 está en estado Propuesta; el nombre Syllabus se usa con esa reserva.
 
-### RN por decidir (9)
+### RN por decidir (8)
 
 | RN | Pregunta |
 | --- | --- |
 | RN-PLA-19, RN-CAR-51 | Q-04 (codificación) |
 | RN-INS-04 | Q-10 (temáticas y tipo de revisión) |
-| RN-INS-39 | Q-14 (entregas sobre revisión no vigente; Q-13 cerrada por D-013) |
 | RN-INS-45 | Q-15 / P-14 (efecto de los criterios críticos) |
 | RN-SOL-27 | P-10 (desempates y retiro en la cola) |
 | RN-EQU-16, RN-APR-07 | P-02 / Q-22, Q-24 (suplencia y vacancia) |

@@ -139,7 +139,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** máquina de estados de la entrega, reutilización y validación de solicitudes.
 - **Criterio de cierre:** D-xxx con los dos casos; RN-INS-39 pasa a vigente o ajustada.
 
-### Q-14 · Entregas sobre una revisión no vigente — **CRÍTICA Puerta 1** (refina P-05)
+### Q-14 · Entregas sobre una revisión no vigente — **CRÍTICA Puerta 1** (refina P-05) — **Cerrada por D-014**
 - **Actor:** responsable académico propietario; responsable académico del plan receptor.
 - **Pregunta:** RN-INS-01 exige carta vigente para iniciar insumos, pero un plan receptor o un proyecto pueden usar otra revisión autorizada (RN-CAR-32, RN-SOL-02). ¿Se pueden iniciar entregas sobre una revisión histórica? ¿Puede una solicitud fijar una revisión no vigente?
 - **Propuesta recomendada:** las entregas nuevas solo se inician sobre la revisión vigente. Una solicitud puede fijar una revisión no vigente solo si ya tiene entrega aprobada sobre esa revisión y el responsable académico propietario lo confirma con motivo; en otro caso el contexto debe adoptar la vigente.
