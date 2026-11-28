@@ -55,11 +55,11 @@
   --bs-body-font-family: var(--sy-fuente);
   --bs-link-color: var(--sy-teal); --bs-link-color-rgb: 0, 120, 152;
   --bs-link-hover-color: var(--sy-petroleo); --bs-link-hover-color-rgb: 0, 68, 88;
-  --bs-primary: var(--sy-teal); --bs-primary-rgb: 0, 120, 152;
+  --bs-primary: #5470B0; --bs-primary-rgb: 84, 112, 176;  /* $primary real del tema */
 }
 .cv-app a { text-decoration: none; }
 .cv-app a:hover { text-decoration: underline; }
-.cv-app .btn-primary { --bs-btn-bg: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal-hover); --bs-btn-hover-border-color: var(--sy-teal-hover); --bs-btn-active-bg: var(--sy-petroleo); --bs-btn-active-border-color: var(--sy-petroleo); --bs-btn-disabled-bg: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); --bs-btn-focus-shadow-rgb: 0, 120, 152; }
+.cv-app .btn-primary { --bs-btn-bg: #5470B0; --bs-btn-border-color: #5470B0; --bs-btn-hover-bg: #47609A; --bs-btn-hover-border-color: #47609A; --bs-btn-active-bg: #3E5588; --bs-btn-active-border-color: #3E5588; --bs-btn-disabled-bg: #5470B0; --bs-btn-disabled-border-color: #5470B0; --bs-btn-focus-shadow-rgb: 84, 112, 176; }  /* botón primario del tema (azul) */
 .cv-app .btn-outline-primary { --bs-btn-color: var(--sy-teal); --bs-btn-border-color: var(--sy-teal); --bs-btn-hover-bg: var(--sy-teal); --bs-btn-hover-border-color: var(--sy-teal); --bs-btn-active-bg: var(--sy-teal); --bs-btn-disabled-color: var(--sy-teal); --bs-btn-disabled-border-color: var(--sy-teal); }
 .cv-app .btn-secondary { --bs-btn-color: var(--sy-texto); --bs-btn-bg: #E9EAEC; --bs-btn-border-color: #DADCE0; --bs-btn-hover-color: var(--sy-texto); --bs-btn-hover-bg: #DEE0E3; --bs-btn-hover-border-color: #CDD0D4; --bs-btn-active-color: var(--sy-texto); --bs-btn-active-bg: #D3D6DA; }
 .cv-app .btn:hover { text-decoration: none; }
@@ -115,6 +115,15 @@
 
 /* Iconos: siempre de silueta (Font Awesome regular) y en gris; el color solo marca estado o actividad */
 .sy-ico { color: var(--sy-texto-2); }
+
+/* Botón principal del plugin (D-041): teal solo dentro de Syllabus, con clase propia.
+   No toca el $primary del tema. Colores explícitos para que funcione igual con Bootstrap 4.6 (Moodle 4.5) y 5.3.
+   Uso: class="btn btn-primary sy-btn-principal" */
+.btn.sy-btn-principal { color: #fff; background-color: var(--sy-teal); border-color: var(--sy-teal); }
+.btn.sy-btn-principal:hover { color: #fff; background-color: var(--sy-teal-hover); border-color: var(--sy-teal-hover); }
+.btn.sy-btn-principal:active, .btn.sy-btn-principal.active { color: #fff; background-color: var(--sy-petroleo); border-color: var(--sy-petroleo); }
+.btn.sy-btn-principal:focus-visible { box-shadow: 0 0 0 .25rem rgba(0, 120, 152, .3); }
+.btn.sy-btn-principal:disabled, .btn.sy-btn-principal.disabled { color: #fff; background-color: var(--sy-teal); border-color: var(--sy-teal); opacity: .55; }
 
 /* Encabezado de página */
 .sy-titulo { color: var(--sy-petroleo); font-weight: 600; font-size: 1.875rem; letter-spacing: -.01em; text-wrap: balance; margin: 0; }
