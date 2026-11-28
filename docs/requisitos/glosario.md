@@ -15,6 +15,7 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 
 | Término canónico | Definición | Sinónimos en las fuentes |
 | --- | --- | --- |
+| Decanatura | Instancia superior de una unidad. Asume o delega la responsabilidad cuando la unidad no tiene responsable académico (D-017) y recibe las alertas de aprobaciones con advertencias (D-025). | decano, decana |
 | Gestor curricular | Administra unidades, responsables y supervisores a nivel institucional. Sin aprobación académica por defecto. | gestora curricular |
 | Responsable académico | Única autoridad de aprobación y envío dentro de su unidad propietaria, por asignación explícita. | director, directora del programa, director autorizado |
 | Supervisor académico | Lectura completa de su unidad, sin acciones. | supervisora |
