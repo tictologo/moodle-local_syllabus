@@ -163,6 +163,7 @@
         <option value="r101">Responsable académico de 101 (Laura Gómez)</option>
       </select></label>
     <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-conc" class="form-check-input mt-0"> Simular edición concurrente</label>
+    <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-sin" class="form-check-input mt-0"> Sin colaborador asignado</label>
     <a href="#insumos" data-r="insumos">Entregas</a>
     <a href="#entrega" data-r="entrega">Entrega</a>
     <a href="#valorar" data-r="valorar">Valorar</a>
@@ -253,7 +254,7 @@
     if (q === 'r101') { return { ver: false, why: 'La asignatura 10401 es común y sus insumos los gestiona el departamento 104. El programa consulta solo su estado y porcentaje.' }; }
     if (q === 'colabv') { return { ver: false, why: 'Su asignación como colaborador venció: acceso denegado. Sus aportes subsisten (RN-INS).' }; }
     if (q === 'revisor' && e && e.id !== 'E-3') { return { ver: false, why: 'Su asignación como revisor disciplinar es sobre la entrega E-3; no tiene acceso a esta.' }; }
-    return { ver: true, edita: q === 'colab' && e && e.est === 'borrador', resp: q === 'r104', coment: q === 'revisor' };
+    return { ver: true, edita: e && e.est === 'borrador' && (q === 'colab' || (q === 'r104' && $('#sim-sin').checked)), resp: q === 'r104', coment: q === 'revisor' };
   }
   function cabecera(ctx) {
     $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span><a class="it" href="#insumos"><i class="fa-regular fa-clipboard"></i>Insumos</a>';
@@ -331,7 +332,7 @@
     if (a.edita) {
       h += '<div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary sy-btn-principal" id="b-remitir"><i class="fa-regular fa-paper-plane me-1"></i>Remitir a revisión</button></div>';
     } else if (rol() === 'colab' && e.est !== 'borrador') { h += sinPermiso('La entrega está ' + (e.est === 'pendiente' ? 'pendiente de revisión' : 'aprobada') + ' y es de solo lectura.'); }
-    else if (rol() === 'r104') { h += sinPermiso('El responsable académico lee la entrega y la valora desde Aprobaciones; la elaboración es del colaborador asignado.'); }
+    else if (rol() === 'r104') { h += sinPermiso('Hay un colaborador asignado: la elaboración es suya y usted lee y valora. Si la unidad no tiene colaborador asignado, el responsable también edita (active «Sin colaborador asignado» arriba).'); }
     else if (rol() === 'revisor') { h += sinPermiso('Como revisor disciplinar usted lee y comenta; no edita, no valora ni decide.'); }
     if (e.tem.indexOf(selT) < 0) { selT = e.tem[0]; }
     h += '<div class="row g-3"><div class="col-lg-4" style="min-width:0"><div class="sy-card p-3"><h2 class="h6 fw-semibold mb-2">Contenido de la entrega</h2>' + toc(e) + '</div>' +
@@ -340,6 +341,10 @@
     $$('#tem-nav a').forEach(function (x) { x.addEventListener('click', function (ev) { ev.preventDefault(); selT = x.dataset.k; entrega(); }); });
     panel(e, a);
     if ($('#b-remitir')) { $('#b-remitir').addEventListener('click', function () { remitir(e); }); }
+  }
+  function plano(id, v, rows) {
+    var a = acceso(ent(selE));
+    return a.edita ? '<textarea id="' + id + '" class="form-control" rows="' + rows + '">' + esc(txt(v)) + '</textarea>' : '<div class="campo-ro">' + (txt(v) ? esc(txt(v)) : '<span class="sy-meta">Sin contenido</span>') + '</div>';
   }
   function txt(v) { return String(v || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim(); }
   function rich(id, v, rows) {
@@ -357,15 +362,17 @@
     var k = selT, d = e.d[k], ed = a.edita, ta = function (id, v, rows) { return ed ? rich(id, v, rows || 3) : '<div class="campo-ro">' + (txt(v) ? v : '<span class="sy-meta">Sin contenido</span>') + '</div>'; };
     var c = CARTA[k] || [HISTORICO_R3[k] || '', '—', '—'];
     var h = '<div class="sy-card p-4 mb-3"><h2 class="h5 fw-semibold mb-1">' + k + ' · ' + nombreT(e, k) + '</h2><p class="sy-meta">Carta aplicable (' + e.rev + ', solo lectura): fuente prevista «' + c[1] + '» · ' + c[2] + '.</p>' +
-      '<h3 class="h6 fw-semibold mt-3">Desarrollo temático</h3><div class="mb-3"><label class="etq" for="t-pq">Pregunta orientadora <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + ta('t-pq', d.pq, 2) + '</div><div class="mb-3"><label class="etq" for="t-dd">Desarrollo disciplinar <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + ta('t-dd', d.dd, 5) + '</div>' +
-      '<h3 class="h6 fw-semibold mt-3">Contexto y aplicación</h3><div class="mb-3"><label class="etq" for="t-ctx">Contextualización (recomendada)</label>' + ta('t-ctx', d.ctx, 2) + '</div><div class="row g-3"><div class="col-md-6"><label class="etq" for="t-ej">Ejemplificación</label>' + ta('t-ej', d.ej, 2) + '</div><div class="col-md-6"><label class="etq" for="t-ap">Aplicación</label>' + ta('t-ap', d.ap, 2) + '</div></div><div class="mt-3"><label class="etq" for="t-jus">Justificación de la ausencia (si no hay ejemplificación ni aplicación)</label>' + ta('t-jus', d.jus, 2) + '</div>' +
+      '<h3 class="h6 fw-semibold mt-3">Desarrollo temático</h3><div class="mb-3"><label class="etq" for="t-pq">Pregunta orientadora <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + plano('t-pq', d.pq, 2) + '<div class="sy-meta">Una o dos preguntas que guían el estudio de la temática. Texto simple.</div></div><div class="mb-3"><label class="etq" for="t-dd">Desarrollo disciplinar <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + ta('t-dd', d.dd, 14) + '</div>' +
+      '<h3 class="h6 fw-semibold mt-3">Contexto y aplicación</h3><div class="mb-3"><label class="etq" for="t-ctx">Contextualización (recomendada)</label>' + ta('t-ctx', d.ctx, 3) + '</div><div class="mb-3"><label class="etq" for="t-ej">Ejemplificación</label>' + ta('t-ej', d.ej, 4) + '</div><div class="mb-3"><label class="etq" for="t-ap">Aplicación</label>' + ta('t-ap', d.ap, 4) + '</div><div class="sy-meta mb-2">Se exige al menos una ejemplificación o una aplicación. No hay extensión mínima.</div><div id="w-jus" class="mb-2"' + ((ed && !txt(d.ej) && !txt(d.ap)) || (!ed && txt(d.jus)) ? '' : ' hidden') + '><label class="etq" for="t-jus">Justificación académica de la ausencia <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label>' + plano('t-jus', d.jus, 3) + '<div class="sy-meta">Explique por qué esta temática no admite ejemplo ni aplicación. El responsable la valora en «Intencionalidad pedagógica».</div></div>' +
       (ed ? '<div class="d-flex flex-wrap gap-2 justify-content-end mt-3"><button type="button" class="btn btn-outline-secondary" id="b-gt"><i class="fa-regular fa-floppy-disk me-1"></i>Guardar avance</button><button type="button" class="btn btn-primary sy-btn-principal" id="b-des"><i class="fa-regular fa-circle-check me-1"></i>Marcar desarrollada</button></div><div class="sy-meta text-end mt-1">Editar una temática desarrollada la devuelve a «en desarrollo».</div>' : '') + '</div>';
     var rs = e.rec.filter(function (r) { return r.tem.indexOf(k) >= 0; });
     h += '<div class="sy-card p-4 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><h3 class="h6 fw-semibold mb-0">Recursos y fuentes usadas</h3>' + (ed ? '<button type="button" class="btn btn-outline-secondary btn-sm" id="b-rec"><i class="fa-regular fa-square-plus me-1"></i>Agregar recurso</button>' : '') + '</div>' + (rs.length ? rs.map(function (r) { return '<div class="tema"><span class="num"><i class="fa-regular fa-file-lines"></i></span><div><h4>' + r.n + '</h4><span class="sy-meta">' + r.tipo + ' · ' + r.fte + ' · ' + r.ori + ' · Condición de uso: ' + (r.ver ? est('sy-atencion', 'fa-hourglass-half', 'Pendiente de verificar') : r.uso) + '</span></div><span></span></div>'; }).join('') : '<div class="sy-meta">Sin recursos asociados a esta temática. La fuente prevista por la carta es «' + c[1] + '»; si no es pertinente, señálelo.</div>') + '<div id="f-rec" hidden class="mt-3"></div></div>';
     var cs = e.com.filter(function (x) { return x[2] === k || x[2] === ''; });
     h += '<div class="sy-card p-4"><h3 class="h6 fw-semibold mb-2">Comentarios del revisor disciplinar</h3>' + (cs.length ? cs.map(function (x) { return '<div class="mb-2"><b>' + x[0] + '</b> · ' + (x[2] || 'General') + '<div class="sy-meta">' + esc(x[1]) + '</div></div>'; }).join('') : '<div class="sy-meta">Sin comentarios en esta temática.</div>') + (a.coment ? '<div class="mt-3"><label class="etq" for="t-com">Nuevo comentario</label><textarea id="t-com" class="form-control" rows="2"></textarea><div class="d-flex justify-content-end mt-2"><button type="button" class="btn btn-primary sy-btn-principal" id="b-com">Comentar</button></div></div>' : '') + '</div>';
     $('#panel').innerHTML = h;
-    var lee = function () { d.pq = $('#t-pq').innerHTML; d.dd = $('#t-dd').innerHTML; d.ctx = $('#t-ctx').innerHTML; d.ej = $('#t-ej').innerHTML; d.ap = $('#t-ap').innerHTML; d.jus = $('#t-jus').innerHTML; };
+    var lee = function () { d.pq = $('#t-pq').value; d.dd = $('#t-dd').innerHTML; d.ctx = $('#t-ctx').innerHTML; d.ej = $('#t-ej').innerHTML; d.ap = $('#t-ap').innerHTML; d.jus = $('#t-jus').value; };
+    var tj = function () { var w = $('#w-jus'); if (w) { w.hidden = !!(txt($('#t-ej').innerHTML) || txt($('#t-ap').innerHTML)); } };
+    ['#t-ej', '#t-ap'].forEach(function (q) { if ($(q) && ed) { $(q).addEventListener('input', tj); } });
     $$('.ed-b').forEach(function (b) { b.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); b.addEventListener('click', function () { var c = b.dataset.cmd; if (c.indexOf('x-') === 0) { toast('El selector de Moodle resuelve esta inserción (enlace, imagen, tabla o fórmula).'); } else { document.execCommand(c); } }); });
     var conflicto = function () { if ($('#sim-conc').checked) { modal('Conflicto de edición', '<p>Otra sesión guardó esta temática mientras usted la editaba. Se rechaza el guardado obsoleto para no perder el trabajo de la otra persona.</p><p class="mb-0">Recargue para ver la versión actual.</p>', 'Recargar', function () { $('#sim-conc').checked = false; entrega(); }); return true; } return false; };
     if ($('#b-gt')) {
@@ -396,7 +403,7 @@
     var f = e.tem.filter(function (k) { return e.d[k].est !== 'des'; });
     if (f.length) { modal('No se puede remitir', '<p>Faltan temáticas por desarrollar:</p><ul class="mb-0">' + f.map(function (k) { return '<li>' + k + ' ' + nombreT(e, k) + '</li>'; }).join('') + '</ul>', '', null); return; }
     modal('Remitir ' + e.id + ' a revisión', '<p>La entrega pasa a pendiente, se protege contra edición y aparece en la bandeja de Aprobaciones del responsable académico del departamento 104.</p>', 'Remitir', function () {
-      e.est = 'pendiente'; e.ev.unshift([ahora(), 'Remitida por ' + actor() + '.']); toast(e.id + ' quedó pendiente de revisión.'); entrega();
+      e.est = 'pendiente'; if (!e.autor) { e.autor = actor(); } e.ev.unshift([ahora(), 'Remitida por ' + actor() + '.']); toast(e.id + ' quedó pendiente de revisión.'); entrega();
     });
   }
 
@@ -407,8 +414,9 @@
     var h = migas([['Syllabus', '#insumos'], ['Insumos académicos', '#insumos'], ['Valorar ' + e.id]]) + titulo('10401 · Matemáticas básicas', 'Valorar la entrega ' + e.id);
     if (q !== 'r104') { $('#sy-contenido').innerHTML = h + sinPermiso(q === 'r101' || q === 'colabv' ? acceso(e).why : 'Solo el responsable académico de la unidad valora con la rúbrica y decide.'); return; }
     if (e.est !== 'pendiente') { $('#sy-contenido').innerHTML = h + aviso('La entrega ' + e.id + ' está ' + e.est + ': solo se valora una entrega pendiente. Elija otra desde <a href="#insumos">Insumos académicos</a>.', '', 'fa-circle-check'); return; }
-    var pend = e.rec.some(function (r) { return r.ver; });
+    var pend = e.rec.some(function (r) { return r.ver; }), propio = e.autor === actor();
     h += '<div class="sy-meta mb-3">' + proy(e) + ' · ' + desarrolladas(e) + ' de ' + e.tem.length + ' temáticas desarrolladas · remitida por ' + e.autor + '</div>';
+    if (propio) { h += aviso('<b>Usted elaboró esta entrega.</b> Para aprobarla debe reconocerlo de forma explícita: <div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="v-auto"><label class="form-check-label" for="v-auto">Reconozco que soy autor de esta entrega y la valoro con la rúbrica.</label></div>', 'sy-atencion', 'fa-hourglass-half'); }
     if (pend) { h += aviso('<b>Advertencia:</b> hay recursos «pendiente de verificar». Puede aprobar, pero la condición de uso queda visible en el paquete.', 'sy-atencion', 'fa-hourglass-half'); }
     if (e.com.length) { h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold mb-2">Comentarios del revisor disciplinar</h2>' + e.com.map(function (x) { return '<div><b>' + x[0] + '</b> · ' + (x[2] || 'General') + ' — <span class="sy-meta">' + esc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
     h += '<div class="sy-card p-4 mb-3"><h2 class="h6 fw-semibold mb-3">Rúbrica de suficiencia</h2>' + CRIT.map(function (c) {
@@ -417,13 +425,14 @@
     $('#sy-contenido').innerHTML = h;
     var estado = function () {
       var todo = CRIT.every(function (c) { return rub[c[0]] === 'Suficiente'; }), sin = CRIT.some(function (c) { return !rub[c[0]]; });
-      $('#b-aprobar').disabled = !todo;
+      $('#b-aprobar').disabled = !todo || (propio && !$('#v-auto').checked);
       $('#v-ayuda').textContent = sin ? 'Valore los cinco criterios.' : todo ? 'Los cinco criterios son suficientes: puede aprobar.' : 'Algún criterio no es suficiente: «Aprobar» no está disponible; proceda a devolver.';
       var crit = CRIT.some(function (c) { return c[2] && rub[c[0]] && rub[c[0]] !== 'Suficiente'; });
       $('#v-dev').innerHTML = !todo && !sin ? '<div class="sy-card p-4 mb-3"><h2 class="h6 fw-semibold mb-2">Para devolver</h2><label class="etq" for="v-causa">Causa principal</label><select id="v-causa" class="form-select mb-3">' + CAUSAS.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>' + (crit ? '<span class="etq">Temáticas afectadas (obligatorio: hay un criterio crítico sin suficiencia)</span>' + e.tem.map(function (k) { return '<div class="form-check"><input class="form-check-input v-af" type="checkbox" id="af' + k + '" value="' + k + '"' + (afect[k] ? ' checked' : '') + '><label class="form-check-label" for="af' + k + '">' + k + ' ' + nombreT(e, k) + '</label></div>'; }).join('') : '') + '</div>' : '';
       $$('.v-af').forEach(function (x) { x.addEventListener('change', function () { afect[x.value] = x.checked; }); });
     };
     $$('.rb').forEach(function (r) { r.addEventListener('change', function () { rub[r.dataset.c] = r.value; estado(); }); });
+    if ($('#v-auto')) { $('#v-auto').addEventListener('change', estado); }
     estado();
     $('#b-aprobar').addEventListener('click', function () {
       modal('Aprobar ' + e.id, '<p>La entrega queda aprobada y de solo lectura con los cinco criterios en Suficiente.</p>', 'Aprobar', function () {

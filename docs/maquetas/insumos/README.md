@@ -11,4 +11,4 @@ Pantallas:
 - `#valorar`: rúbrica de cinco criterios; aprobar solo con todo Suficiente; devolver con causa principal y temáticas afectadas si falla un criterio crítico.
 - `#migrar`: asistente que compara temáticas entre revisiones (coinciden, afectadas, nuevas, eliminadas) y crea una entrega nueva en borrador sin tocar la aprobada.
 
-Supuestos del responsable: en la maqueta el responsable lee y valora; la elaboración es del colaborador. Pendiente de confirmar con Alejandro.
+Regla confirmada por Alejandro (28 nov 2026): el responsable también edita los insumos cuando la unidad no tiene colaborador asignado (casilla «Sin colaborador asignado»); si elabora y valora, reconoce su autoría de forma explícita al aprobar.
