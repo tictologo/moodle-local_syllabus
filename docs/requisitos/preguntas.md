@@ -181,7 +181,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** modelo de solicitud y paquete académico; cierra el pendiente de D-001.
 - **Criterio de cierre:** D-xxx que complete D-001.
 
-### Q-18 · Contexto de uso distinto de la modalidad autorizada (ALERTA NORMATIVA)
+### Q-18 · Contexto de uso distinto de la modalidad autorizada (ALERTA NORMATIVA) — **Cerrada por D-030** (normativa por verificar)
 - **Actor:** responsable académico; Recepción CREA; gestor curricular.
 - **Pregunta:** si un programa solo tiene modalidad presencial autorizada y la solicitud indica contexto de uso virtual o híbrido, ¿el sistema bloquea, advierte o solo registra?
 - **Propuesta recomendada:** advertencia visible con justificación obligatoria y registro en el paquete; sin bloqueo hasta verificar los decretos 1330/2019 y 0529/2024.
