@@ -27,7 +27,9 @@ jobs:
         run: |
           if [ -f version.php ]; then echo "plugin=true" >> "$GITHUB_OUTPUT"; else echo "plugin=false" >> "$GITHUB_OUTPUT"; fi
 
-  test:
+  # Las cuatro combinaciones de la matriz. La protección de main exige el check `test`,
+  # que es el job resumen del final: queda en verde solo si toda la matriz pasó.
+  battery:
     needs: detect
     if: needs.detect.outputs.plugin == 'true'
     runs-on: ubuntu-24.04
@@ -145,3 +147,23 @@ jobs:
       - name: Mark cancelled jobs as failed.
         if: ${{ cancelled() }}
         run: exit 1
+
+  # Check único que exige la protección de main. Una matriz publica un check por combinación
+  # («battery (MOODLE_405_STABLE, 8.1, pgsql)»…), así que este job las resume: falla si alguna
+  # combinación falla o se cancela, y solo acepta la omisión cuando aún no existe version.php.
+  test:
+    needs: [detect, battery]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Resultado de la matriz
+        env:
+          PLUGIN: ${{ needs.detect.outputs.plugin }}
+          DETECT: ${{ needs.detect.result }}
+          BATTERY: ${{ needs.battery.result }}
+        run: |
+          echo "detect=$DETECT plugin=$PLUGIN battery=$BATTERY"
+          if [ "$DETECT" != "success" ]; then exit 1; fi
+          if [ "$BATTERY" = "success" ]; then exit 0; fi
+          if [ "$BATTERY" = "skipped" ] && [ "$PLUGIN" = "false" ]; then exit 0; fi
+          exit 1

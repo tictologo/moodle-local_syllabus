@@ -39,7 +39,7 @@ Mientras el repositorio no tenga `version.php`, el job `detect` omite la baterí
 Configurar en GitHub, *Settings → Branches → Branch protection rules* para `main` (lo hace el dueño del repositorio):
 
 - Exigir pull request antes de fusionar.
-- Exigir que pasen los checks de estado: las cuatro combinaciones del job `test` de "Moodle Plugin CI".
+- Exigir que pasen los checks de estado `detect` y `test` de "Moodle Plugin CI". `test` es un job resumen: queda en verde solo si las cuatro combinaciones del job `battery` pasan (o si la batería se omitió porque aún no hay `version.php`).
 - Exigir que la rama esté al día con `main` antes de fusionar.
 
 ## Ciclo de desarrollo
