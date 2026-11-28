@@ -16,7 +16,7 @@ Las maquetas por módulo empiezan después de la Puerta 1 (1 de diciembre), con 
 
 ### Cambios de la v0.5 (D-068)
 
-- Excepción de color: los **botones de icono de las acciones de fila** usan pasteles. Requisitos y Revisar (con ojo) en azul, RAP en lila, Retirar y Eliminar en rojo. Tokens en la sección 2 y clases `.sy-acc-*` en `estilos.css`. Solo para acciones de fila: siempre icono con nombre accesible, nunca solo color; el primario sigue teal y el naranja sigue siendo solo indicador.
+- Excepción de color: los **botones de icono de las acciones de fila** usan pasteles. Requisitos y Revisar (con ojo) en azul, RAP en lila, Retirar y Eliminar en rojo. Tokens en la sección 2 y clases `.sy-acc-*` en `estilos.css`. Solo para acciones de fila: siempre icono con nombre accesible, nunca solo color; el primario sigue teal y el naranja sigue siendo solo indicador. La barra de avance de requisitos de la solicitud (CA-SOL-01.9) es naranja mientras faltan requisitos y teal al completarse, con texto.
 
 ### Cambios de la v0.4 (D-041)
 
@@ -149,6 +149,7 @@ La versión gratuita de Font Awesome no trae en silueta iconos como birrete, dia
 | Anuncios del periodo | Título con subrayado naranja corto, lista con siluetas | — | `local_syllabus/notice_list` |
 | Confirmación | Modal blanco; botón primario con el nombre de la acción | `core/modal_save_cancel` o `core_form/modalform` | — |
 | Rúbrica de suficiencia | Tabla; tres puntos por criterio; críticos con etiqueta de contorno | `.table` | `local_syllabus/sufficiency_rubric` |
+| Avance de requisitos de la solicitud | Barra fina: naranja mientras faltan requisitos (atención), teal al cumplirlos todos; siempre con texto «4 de 6» | `.progress` | `local_syllabus/progress_requirements` |
 | Avance de temáticas | Barra fina: teal (desarrollada), agua (en desarrollo), vacío (pendiente) | `.progress` | `local_syllabus/progress_topics` |
 | Estado vacío | Silueta teal grande, texto, acción deshabilitada si no aplica | — | `local_syllabus/empty_state` |
 
