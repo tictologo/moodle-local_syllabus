@@ -200,7 +200,8 @@ Identidad de una asignatura (código de 5 dígitos, D-010). Separada de su parti
 | name | char(255) | no | — | Nombre. |
 | coursetypeid | int(10) | no | — | Tipo de curso (RN-PLA-28). → `local_syllabus_catalog_item` |
 | credits | int(3) | sí | — | Créditos; nulo solo en educación continua sin créditos. |
-| hoursdirect | int(5) | no | 0 | Horas de acompañamiento docente. |
+| modalityid | int(10) | no | 0 | Modalidad en que se dicta la asignatura (catálogo); si es virtual, la carta debe desglosar el acompañamiento directo en sincrónico y asincrónico. 0 sin definir. → `local_syllabus_catalog_item` |
+| hoursdirect | int(5) | no | 0 | Horas de acompañamiento directo: tiempo del profesor con los estudiantes, ligado al tiempo dedicado a la asignatura en su vínculo contractual. |
 | hoursindep | int(5) | no | 0 | Horas de trabajo independiente. |
 | totalhours | int(5) | sí | — | Horas totales cuando no hay créditos (Q-54 b). |
 | originsubjectid | int(10) | no | 0 | Asignatura de procedencia, solo referencia (D-011, Q-39). → `local_syllabus_subject` |
@@ -224,7 +225,7 @@ Solicitud de un programa a un departamento por una asignatura nueva. Q-39 (HU-PL
 | depunitid | int(10) | no | — | Departamento que atiende. → `local_syllabus_unit` |
 | reason | text | no | — | Motivo. |
 | credits | int(3) | sí | — | Créditos deseados. |
-| hoursdirect | int(5) | sí | — | Horas de acompañamiento deseadas. |
+| hoursdirect | int(5) | sí | — | Horas de acompañamiento directo deseadas. |
 | hoursindep | int(5) | sí | — | Horas independientes deseadas. |
 | purposes | text | sí | — | Propósitos deseados. |
 | originsubjectid | int(10) | no | 0 | Asignatura de procedencia opcional. → `local_syllabus_subject` |
@@ -375,6 +376,8 @@ Revisión de una carta: versión curricular (letra) y revisión (número). ADR-0
 | justification | text | sí | — | Apartado de justificación. |
 | methodology | text | sí | — | Metodología. |
 | specialconditions | text | sí | — | Condiciones especiales. |
+| hourssync | int(5) | sí | — | Horas de acompañamiento directo sincrónico; obligatorio si la asignatura es virtual. Con hoursasync debe sumar subject.hoursdirect; no altera créditos ni horas autorizados. |
+| hoursasync | int(5) | sí | — | Horas de acompañamiento directo asincrónico; obligatorio si la asignatura es virtual. |
 | evalhorizon | text | sí | — | Horizonte metodológico de evaluación (HU-EVA-01). |
 | baserevid | int(10) | no | 0 | Revisión de la que se copió. → `local_syllabus_syllabus_rev` |
 | contenthash | char(64) | sí | — | Huella al remitir. |

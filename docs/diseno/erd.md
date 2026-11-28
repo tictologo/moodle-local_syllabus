@@ -98,6 +98,7 @@ erDiagram
         char name
         int coursetypeid FK
         int credits
+        int modalityid FK
         int hoursdirect
         int hoursindep
         int totalhours
@@ -167,6 +168,7 @@ erDiagram
     }
     subject }o--|| unit : "unitid"
     subject }o--|| catalog_item : "coursetypeid"
+    subject }o--|| catalog_item : "modalityid"
     subject }o--|| subject : "originsubjectid"
     subject_request }o--|| unit : "requnitid"
     subject_request }o--|| unit : "depunitid"
@@ -209,6 +211,8 @@ erDiagram
         text justification
         text methodology
         text specialconditions
+        int hourssync
+        int hoursasync
         text evalhorizon
         int baserevid FK
         char contenthash
