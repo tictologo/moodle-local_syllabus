@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de diseño Syllabus</title>
+<!-- Vista previa de la guía. Texto normativo: README.md de esta carpeta. Datos de ejemplo FICTICIOS. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="estilos.css">
+<style>
+  /* Solo para la página de la guía (no pasa al plugin) */
+  .gd { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .gd-indice { position: sticky; top: 5.5rem; font-size: .9375rem; }
+  .gd-indice a { display: block; padding: .3rem .75rem; color: var(--sy-texto-2); text-decoration: none; border-left: 2px solid var(--sy-borde); }
+  .gd-indice a:hover { color: var(--sy-teal); border-left-color: var(--sy-teal); }
+  .gd-seccion { padding-top: 1rem; margin-bottom: 3.5rem; scroll-margin-top: 5rem; }
+  .gd-seccion > h2 { font-size: 1.5rem; font-weight: 600; color: var(--sy-petroleo); margin-bottom: .35rem; }
+  .gd-seccion > .gd-lead { color: var(--sy-texto-2); max-width: 46rem; margin-bottom: 1.5rem; }
+  .gd-sub { font-size: 1.125rem; font-weight: 600; margin: 2rem 0 .75rem; }
+  .gd-moodle { font-size: .875rem; color: var(--sy-texto-2); border-top: 1px dashed var(--sy-borde); margin-top: 1rem; padding-top: .6rem; }
+  .gd-moodle b { color: var(--sy-teal); font-weight: 600; }
+  .gd-moodle code, .gd-code { font-family: "Roboto Mono", ui-monospace, monospace; font-size: .8125rem; color: var(--sy-petroleo); }
+  .gd-supuesto { display: inline-block; font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-ocre); background: var(--sy-ocre-bg); border-radius: var(--sy-radio-xs); padding: .1rem .4rem; vertical-align: middle; }
+  .gd-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+  .gd-sw { border-radius: var(--sy-radio); overflow: hidden; border: 1px solid var(--sy-borde-suave); background: var(--sy-superficie); }
+  .gd-sw .m { height: 4.5rem; display: flex; align-items: flex-end; padding: .5rem .75rem; font-weight: 600; }
+  .gd-sw .d { padding: .6rem .75rem; font-size: .8125rem; color: var(--sy-texto-2); line-height: 1.35; }
+  .gd-sw .d b { display: block; color: var(--sy-texto); font-size: .9375rem; }
+  .gd-sw code { font-family: "Roboto Mono", monospace; font-size: .75rem; }
+  .gd-tipo-fila { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: baseline; padding: .9rem 0; border-bottom: 1px solid var(--sy-borde-suave); }
+  .gd-tipo-fila .gd-code { color: var(--sy-texto-2); }
+  .gd-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .75rem; }
+  .gd-icono { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: var(--sy-radio); background: var(--sy-superficie); border: 1px solid var(--sy-borde-suave); min-width: 0; }
+  .gd-icono div { min-width: 0; }
+  .gd-icono b { display: block; font-weight: 600; font-size: .9375rem; }
+  .gd-icono code { font-family: "Roboto Mono", monospace; font-size: .6875rem; color: var(--sy-texto-2); word-break: break-all; }
+  .gd-espacio { display: flex; align-items: center; gap: 1rem; font-size: .875rem; }
+  .gd-espacio span.b { height: .75rem; background: var(--sy-teal); opacity: .75; border-radius: 2px; }
+  .gd-plano { border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); overflow: hidden; background: var(--sy-fondo); font-size: .8125rem; color: var(--sy-texto-2); }
+  .gd-plano > div { border-bottom: 1px dashed #CFCEC8; padding: .55rem .9rem; display: flex; justify-content: space-between; gap: 1rem; }
+  .gd-plano > div:last-child { border-bottom: 0; }
+  .gd-plano .h { background: var(--sy-superficie); color: var(--sy-texto); font-weight: 600; }
+  .gd-plano .c { min-height: 7rem; align-items: center; justify-content: center; background: repeating-linear-gradient(45deg, transparent 0 10px, rgba(0,120,152,.04) 10px 20px); }
+  .gd-modal { max-width: 32rem; border-radius: var(--sy-radio); box-shadow: 0 10px 30px rgba(20, 52, 68, .15); }
+  .gd-hero { padding: 1.5rem 0 2.5rem; }
+  .gd-hero p { font-size: 1.125rem; color: var(--sy-texto-2); max-width: 44rem; }
+  .gd-principios { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+  .gd-principios > div { padding: 1.25rem; }
+  .gd-principios h3 { font-size: 1.0625rem; font-weight: 600; margin: .75rem 0 .25rem; }
+  .gd-principios p { font-size: .9375rem; color: var(--sy-texto-2); margin: 0; }
+  @media (max-width: 991.98px) { .gd { grid-template-columns: minmax(0, 1fr); } .gd-indice { display: none; } }
+  @media (max-width: 575.98px) { .gd-tipo-fila { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .sy-ficha { padding: 1.25rem; } .sy-ficha h2 { font-size: 1.3rem; } }
+</style>
+</head>
+<body>
+<div class="cv-app">
+
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch">
+      <ul class="cv-nav">
+        <li><a href="#">Área personal</a></li>
+        <li><a href="#">Calendario</a></li>
+        <li><a href="#" class="active">Syllabus</a></li>
+        <li><a href="#">Administrar sitio <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a></li>
+      </ul>
+    </nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a>
+      <span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a>
+      <a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" aria-hidden="true">UF</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+      <span class="cv-sep" aria-hidden="true"></span>
+      <label class="cv-edicion" for="cv-modo-edicion"><span>Modo de edición</span>
+        <span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="cv-modo-edicion"></span>
+      </label>
+    </div>
+  </header>
+
+  <main class="cv-page">
+    <div class="gd">
+      <nav class="gd-indice" aria-label="Índice de la guía">
+        <a href="#principios">Principios</a>
+        <a href="#color">Color</a>
+        <a href="#tipografia">Tipografía</a>
+        <a href="#iconografia">Iconografía</a>
+        <a href="#espacio">Espaciado y distribución</a>
+        <a href="#encabezado">Encabezado, ficha y pestañas</a>
+        <a href="#tarjetas">Tarjetas</a>
+        <a href="#tabla">Barra de herramientas y tabla</a>
+        <a href="#estados">Estados de flujo</a>
+        <a href="#formulario">Formularios</a>
+        <a href="#avisos">Avisos y confirmaciones</a>
+        <a href="#rubrica">Rúbrica y avance</a>
+        <a href="#supuestos">Supuestos</a>
+      </nav>
+
+      <div style="min-width:0">
+        <div class="gd-hero">
+          <div class="sy-eyebrow mb-2">Guía de diseño · v0.1 · borrador para revisión</div>
+          <h1 class="sy-titulo" style="font-size:2.25rem">Syllabus dentro del campus virtual</h1>
+          <p class="mt-3 mb-0">Cómo se ven y se ordenan las pantallas del plugin para que parezcan parte natural del campus: el mismo header, el mismo fondo cálido, Roboto Condensed y los componentes de Moodle, con un solo acento por pantalla. Los datos de los ejemplos son ficticios.</p>
+          <p class="mt-3 mb-0" style="font-size:1rem"><a href="plantilla-base.html" class="btn btn-outline-primary btn-sm"><i class="fa-regular fa-window-maximize me-1" aria-hidden="true"></i>Abrir la plantilla base para maquetas</a></p>
+        </div>
+
+        <!-- PRINCIPIOS -->
+        <section id="principios" class="gd-seccion">
+          <h2>Principios</h2>
+          <div class="gd-principios">
+            <div class="sy-card"><div class="sy-icono-circulo sm sy-t-agua"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i></div><h3>Moodle primero</h3><p>Si existe un componente core (formulario, tabla, modal, notificación), se usa ese. El plugin solo agrega tintes y estados.</p></div>
+            <div class="sy-card"><div class="sy-icono-circulo sm sy-t-ocre"><i class="fa-regular fa-square" aria-hidden="true"></i></div><h3>Blanco y aire</h3><p>Tarjetas blancas sobre fondo cálido, bordes casi invisibles, un solo botón primario por pantalla.</p></div>
+            <div class="sy-card"><div class="sy-icono-circulo sm sy-t-verde"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div><h3>Estado siempre visible</h3><p>Todo registro con flujo muestra su estado con icono y texto, nunca solo con color.</p></div>
+            <div class="sy-card"><div class="sy-icono-circulo sm sy-t-lavanda"><i class="fa-solid fa-font" aria-hidden="true"></i></div><h3>Jerarquía tipográfica</h3><p>El orden lo dan el tamaño y el peso de Roboto Condensed; el color se reserva para significado.</p></div>
+          </div>
+        </section>
+
+        <!-- COLOR -->
+        <section id="color" class="gd-seccion">
+          <h2>Color</h2>
+          <p class="gd-lead">Valores muestreados de las capturas del área personal y del curso. <span class="gd-supuesto">Supuesto</span> No tenemos el manual de marca; se confirman con CREA o Comunicaciones antes de la Puerta 3.</p>
+
+          <h3 class="gd-sub">Marca y estructura</h3>
+          <div class="gd-swatches">
+            <div class="gd-sw"><div class="m" style="background:var(--sy-teal);color:#fff">Teal campus</div><div class="d"><b><code>#007898</code></b>Logo, enlaces de navegación, foco. 5,1:1 sobre blanco.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-petroleo);color:#fff">Petróleo</div><div class="d"><b><code>#004458</code></b>Títulos de página. 10:1 sobre el fondo.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-naranja);color:var(--sy-noche)">Naranja</div><div class="d"><b><code>#F39200</code></b>Solo subrayado activo y detalles. Nunca texto (2,35:1).</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-azul-accion);color:#fff">Azul acción</div><div class="d"><b><code>#5470B0</code></b>Botón primario. <span class="gd-supuesto">Supuesto</span> es el <code>$primary</code> del tema.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-noche);color:var(--sy-amarillo)">Noche</div><div class="d"><b><code>#143444</code></b>Banda de la ficha de entidad, con badge amarillo <code>#FCDC78</code>.</div></div>
+          </div>
+
+          <h3 class="gd-sub">Neutros</h3>
+          <div class="gd-swatches">
+            <div class="gd-sw"><div class="m" style="background:var(--sy-fondo)">Fondo</div><div class="d"><b><code>#F8F8F6</code></b>Fondo de página del tema.</div></div>
+            <div class="gd-sw"><div class="m" style="background:#fff">Superficie</div><div class="d"><b><code>#FFFFFF</code></b>Tarjetas, tablas, formularios.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-borde)">Borde</div><div class="d"><b><code>#E6E5E0</code></b>Separadores y contornos.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-texto);color:#fff">Texto</div><div class="d"><b><code>#333333</code></b>Texto principal.</div></div>
+            <div class="gd-sw"><div class="m" style="background:var(--sy-texto-2);color:#fff">Texto 2</div><div class="d"><b><code>#6B6B66</code></b>Descripciones y metadatos. 5,4:1.</div></div>
+          </div>
+
+          <h3 class="gd-sub">Familias de tinte</h3>
+          <p class="text-body-secondary" style="max-width:46rem">Vienen de los círculos del área personal y de las franjas de los recursos del curso. Cada familia tiene un fondo claro y una tinta que cumple AA sobre ese fondo. Se usan para identificar módulos y para los estados de flujo.</p>
+          <div class="gd-swatches">
+            <div class="gd-sw sy-t-ocre"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Ocre</div><div class="d"><b><code>#FCF0C8 / #8A5A00</code></b>Pendiente, novedades.</div></div>
+            <div class="gd-sw sy-t-lavanda"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-regular fa-calendar me-2"></i>Lavanda</div><div class="d"><b><code>#EEEEF8 / #4F4F9A</code></b>Solicitudes, envíos.</div></div>
+            <div class="gd-sw sy-t-agua"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-regular fa-file-lines me-2"></i>Agua</div><div class="d"><b><code>#E7F3F3 / #1F6F73</code></b>Cartas, documentos, CREA.</div></div>
+            <div class="gd-sw sy-t-coral"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-solid fa-bullhorn me-2"></i>Coral</div><div class="d"><b><code>#FBE7E2 / #A8402B</code></b>Devoluciones, avisos. Vivo <code>#D85840</code> solo en iconos.</div></div>
+            <div class="gd-sw sy-t-verde"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-solid fa-graduation-cap me-2"></i>Verde</div><div class="d"><b><code>#E3F1EC / #1D6B5C</code></b>Vigente, aprobado, completo.</div></div>
+            <div class="gd-sw sy-t-gris"><div class="m" style="background:var(--t-bg);color:var(--t-fg)"><i class="fa-solid fa-pen me-2"></i>Gris</div><div class="d"><b><code>#EFEFEC / #5C5C58</code></b>Borrador, inactivo.</div></div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> los colores semánticos (<code>primary</code>, <code>success</code>, <code>warning</code>, <code>danger</code>) los pone el tema y el plugin no los redefine. Los tintes viven en el <code>styles.css</code> del plugin como variables bajo <code>.path-local-syllabus</code>.</p>
+        </section>
+
+        <!-- TIPOGRAFÍA -->
+        <section id="tipografia" class="gd-seccion">
+          <h2>Tipografía</h2>
+          <p class="gd-lead">Roboto Condensed en toda la interfaz, en pesos 400, 500, 600 y 700. Escala corta de siete pasos; los números que se comparan en columnas van con cifras tabulares.</p>
+          <div class="sy-card px-4 py-2">
+            <div class="gd-tipo-fila"><span class="gd-code">30 / 600 · petróleo</span><span class="sy-titulo">Cartas descriptivas de Administración de Empresas</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">24 / 600</span><span style="font-size:1.5rem;font-weight:600">Plan de estudios 2024</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">20 / 600</span><span style="font-size:1.25rem;font-weight:600">Matemáticas básicas · 10103A</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">18 / 400 · nav</span><span style="font-size:1.125rem">Área personal · Calendario · Syllabus</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">16 / 400 · cuerpo</span><span>La carta descriptiva organiza los doce apartados de la asignatura y queda vigente cuando el responsable académico la aprueba.</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">13 / 600 · etiqueta</span><span class="sy-eyebrow">Departamento de Ciencias Básicas</span></div>
+            <div class="gd-tipo-fila"><span class="gd-code">13 / 400 · meta</span><span class="sy-meta"><i class="fa-regular fa-calendar"></i>Actualizada el 13 de agosto de 2026 · 3 temáticas finales</span></div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> la fuente la carga el tema del campus. <span class="gd-supuesto">Supuesto</span> el tema ya declara Roboto Condensed como <code>$font-family-sans-serif</code>; el plugin no la vuelve a cargar. Si no fuera así, se resuelve en el tema, no en el plugin.</p>
+        </section>
+
+        <!-- ICONOGRAFÍA -->
+        <section id="iconografia" class="gd-seccion">
+          <h2>Iconografía</h2>
+          <p class="gd-lead">Font Awesome 6 Free, el set que ya trae Moodle. Línea (<em>regular</em>) en la barra y en metadatos; sólido (<em>solid</em>) dentro de círculos, franjas y estados. Un concepto, un icono, siempre el mismo.</p>
+          <div class="gd-iconos">
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-verde"><i class="fa-solid fa-graduation-cap"></i></span><div><b>Programa</b><code>i/programa · fa-graduation-cap</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-verde"><i class="fa-solid fa-building-columns"></i></span><div><b>Departamento</b><code>i/departamento · fa-building-columns</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-agua"><i class="fa-solid fa-sitemap"></i></span><div><b>Plan de estudios</b><code>i/plan · fa-sitemap</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-agua"><i class="fa-solid fa-book"></i></span><div><b>Asignatura</b><code>i/asignatura · fa-book</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-agua"><i class="fa-solid fa-file-lines"></i></span><div><b>Carta descriptiva</b><code>i/carta · fa-file-lines</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-lavanda"><i class="fa-solid fa-bullseye"></i></span><div><b>RAP / alineación</b><code>i/alineacion · fa-bullseye</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-ocre"><i class="fa-solid fa-layer-group"></i></span><div><b>Insumos</b><code>i/insumos · fa-layer-group</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-ocre"><i class="fa-solid fa-users"></i></span><div><b>Equipo académico</b><code>i/equipo · fa-users</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-verde"><i class="fa-solid fa-stamp"></i></span><div><b>Aprobación</b><code>i/aprobacion · fa-stamp</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-lavanda"><i class="fa-solid fa-paper-plane"></i></span><div><b>Solicitud a CREA</b><code>i/solicitud · fa-paper-plane</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-gris"><i class="fa-solid fa-code-branch"></i></span><div><b>Versión curricular</b><code>i/version · fa-code-branch</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-gris"><i class="fa-solid fa-clock-rotate-left"></i></span><div><b>Historial</b><code>i/historial · fa-clock-rotate-left</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-coral"><i class="fa-solid fa-rotate-left"></i></span><div><b>Devolver</b><code>i/devolver · fa-rotate-left</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-gris"><i class="fa-solid fa-lock"></i></span><div><b>Bloqueado / fijado</b><code>i/fijado · fa-lock</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-gris"><i class="fa-regular fa-calendar"></i></span><div><b>Vigencia</b><code>i/vigencia · fa-calendar</code></div></div>
+            <div class="gd-icono"><span class="sy-icono-circulo sm sy-t-gris"><i class="fa-solid fa-ellipsis-vertical"></i></span><div><b>Más acciones</b><code>core · i/moremenu</code></div></div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> se registran en <code>local_syllabus_get_fontawesome_icon_map()</code> de <code>lib.php</code> (<code>'local_syllabus:i/carta' =&gt; 'fa-file-lines'</code>) y se pintan con <code>{{#pix}} i/carta, local_syllabus, {{#str}}...{{/str}} {{/pix}}</code>. Acciones comunes (editar, borrar, descargar, buscar) usan los iconos core. Iconos decorativos con <code>aria-hidden</code>; los que son la única etiqueta llevan texto accesible.</p>
+        </section>
+
+        <!-- ESPACIO -->
+        <section id="espacio" class="gd-seccion">
+          <h2>Espaciado y distribución</h2>
+          <p class="gd-lead">Escala de Bootstrap con base de 4 px. Las capturas usan 24 a 32 px dentro de las tarjetas y 16 a 20 px entre ellas.</p>
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="sy-card p-4 d-grid gap-2">
+                <div class="gd-espacio"><span class="gd-code" style="width:5.5rem">1 · 4 px</span><span class="b" style="width:4px"></span><span class="sy-meta">icono y texto en badges</span></div>
+                <div class="gd-espacio"><span class="gd-code" style="width:5.5rem">2 · 8 px</span><span class="b" style="width:8px"></span><span class="sy-meta">entre botones</span></div>
+                <div class="gd-espacio"><span class="gd-code" style="width:5.5rem">3 · 16 px</span><span class="b" style="width:16px"></span><span class="sy-meta">entre tarjetas, celdas</span></div>
+                <div class="gd-espacio"><span class="gd-code" style="width:5.5rem">4 · 24 px</span><span class="b" style="width:24px"></span><span class="sy-meta">relleno de tarjeta</span></div>
+                <div class="gd-espacio"><span class="gd-code" style="width:5.5rem">5 · 48 px</span><span class="b" style="width:48px"></span><span class="sy-meta">entre secciones</span></div>
+                <hr class="my-2">
+                <div class="sy-meta">Radios: tarjetas 8 px · botones y campos 6 px · badges 4 px.<br>Sombra única muy suave; ninguna tarjeta flota más que otra.</div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="gd-plano" aria-label="Esquema de una pantalla">
+                <div class="h"><span>Header del campus</span><span>68 px · tema</span></div>
+                <div><span>Migas de pan</span><span>breadcrumb core</span></div>
+                <div><span>Eyebrow + título + acciones</span><span>encabezado de página</span></div>
+                <div><span>Ficha de entidad (opcional)</span><span>asignatura, carta, solicitud</span></div>
+                <div><span>Pestañas del módulo</span><span>navegación terciaria</span></div>
+                <div class="c"><span>Contenido en tarjeta blanca</span></div>
+              </div>
+              <p class="sy-meta mt-2 mb-0">Tablas y tableros usan todo el ancho de la región principal. Formularios y lectura de cartas se limitan a unos 960 px para mantener líneas legibles.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENCABEZADO -->
+        <section id="encabezado" class="gd-seccion">
+          <h2>Encabezado, ficha y pestañas</h2>
+          <p class="gd-lead">Toda pantalla abre igual: migas, etiqueta de contexto, título y a la derecha las acciones. Cuando la pantalla trata de un solo registro, una ficha oscura lo identifica, tomada de la banda del curso.</p>
+
+          <nav aria-label="Migas de pan"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="#">Syllabus</a></li><li class="breadcrumb-item"><a href="#">Ciencias Básicas</a></li><li class="breadcrumb-item active" aria-current="page">Matemáticas básicas</li></ol></nav>
+          <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+            <div><div class="sy-eyebrow mb-1">Carta descriptiva</div><h3 class="sy-titulo">Matemáticas básicas</h3></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary"><i class="fa-solid fa-clock-rotate-left me-1" aria-hidden="true"></i>Historial</button>
+              <button type="button" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>Remitir para aprobación</button>
+              <div class="dropdown"><button type="button" class="btn btn-light border" aria-label="Más acciones"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></div>
+            </div>
+          </div>
+
+          <div class="sy-ficha mb-0">
+            <div class="d-flex flex-wrap gap-2 mb-3"><span class="sy-tipo">Asignatura común</span><span class="sy-tipo-alt">Departamento de Ciencias Básicas</span></div>
+            <h2>10103A · Matemáticas básicas</h2>
+            <div class="sy-ficha-meta mt-2 d-flex flex-wrap gap-3">
+              <span><i class="fa-solid fa-code-branch me-1" aria-hidden="true"></i>Versión A · revisión 2 de trabajo</span>
+              <span><i class="fa-regular fa-user me-1" aria-hidden="true"></i>Responsable académico: Laura Restrepo (ficticio)</span>
+              <span><i class="fa-solid fa-sitemap me-1" aria-hidden="true"></i>Adoptada en 3 planes</span>
+            </div>
+          </div>
+          <ul class="sy-tabs mt-4" role="tablist">
+            <li><a href="#" class="active" role="tab" aria-selected="true"><i class="fa-solid fa-circle-info" style="color:var(--sy-teal)" aria-hidden="true"></i>Identificación</a></li>
+            <li><a href="#" role="tab"><i class="fa-solid fa-bullseye" style="color:var(--sy-lavanda)" aria-hidden="true"></i>Alineación</a></li>
+            <li><a href="#" role="tab"><i class="fa-solid fa-list-check" style="color:var(--sy-verde)" aria-hidden="true"></i>Evaluación</a></li>
+            <li><a href="#" role="tab"><i class="fa-solid fa-layer-group" style="color:var(--sy-ocre)" aria-hidden="true"></i>Insumos</a></li>
+            <li><a href="#" class="disabled" role="tab" aria-disabled="true"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Solicitud</a></li>
+          </ul>
+          <div class="sy-card p-4" style="border-top-left-radius:0">
+            <p class="mb-0">Cada pestaña es un apartado del registro. La pestaña activa lleva el borde superior naranja del curso; la que no está disponible por estado o permiso se ve atenuada y no responde.</p>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> título con <code>$PAGE-&gt;set_heading()</code> y migas con la navegación de página; acciones secundarias en <code>core/action_menu</code>. Pestañas con <code>tabtree</code> / <code>core/tabtree</code> o navegación terciaria (<code>\core\output\select_menu</code> en pantallas angostas). La ficha es una plantilla Mustache del plugin con clases Bootstrap.</p>
+        </section>
+
+        <!-- TARJETAS -->
+        <section id="tarjetas" class="gd-seccion">
+          <h2>Tarjetas</h2>
+          <p class="gd-lead">Dos tipos, ambos tomados del campus. Las de acceso llevan a un módulo, como en el área personal. Las de recurso listan objetos con metadatos, como el material de estudio del curso.</p>
+          <h3 class="gd-sub">Acceso a módulo · inicio de Syllabus</h3>
+          <div class="row g-3">
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso sy-t-agua position-relative"><div class="sy-icono-circulo"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></div><h3>Cartas descriptivas</h3><p>Elabore, revise y consulte las cartas de sus asignaturas.</p><span class="sy-acceso-cifra">4 en borrador</span><a href="#" class="stretched-link">Abrir</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso sy-t-verde position-relative"><div class="sy-icono-circulo"><i class="fa-solid fa-stamp" aria-hidden="true"></i></div><h3>Aprobaciones</h3><p>Cartas y entregas que esperan su decisión como responsable académico.</p><span class="sy-acceso-cifra">2 pendientes</span><a href="#" class="stretched-link">Revisar</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso sy-t-ocre position-relative"><div class="sy-icono-circulo"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></div><h3>Insumos</h3><p>Temáticas, desarrollos y recursos de cada entrega.</p><span class="sy-acceso-cifra">12 temáticas en desarrollo</span><a href="#" class="stretched-link">Abrir</a></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="sy-card sy-acceso sy-t-lavanda position-relative"><div class="sy-icono-circulo"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></div><h3>Solicitudes a CREA</h3><p>Prepare y siga sus solicitudes de virtualización.</p><span class="sy-acceso-cifra">1 enviada</span><a href="#" class="stretched-link">Ver más</a></div></div>
+          </div>
+
+          <h3 class="gd-sub">Recurso · insumos de una entrega</h3>
+          <div class="row g-3">
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso sy-t-coral"><div class="sy-franja"><i class="fa-solid fa-book" aria-hidden="true"></i></div><div class="sy-cuerpo"><h4 class="text-truncate">Álgebra elemental (texto guía)</h4><span class="sy-sub">Temática 1.2 · capítulos 3 al 5</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-copyright"></i>Uso autorizado</span></span></div></div></div>
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso sy-t-agua"><div class="sy-franja"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></div><div class="sy-cuerpo"><h4 class="text-truncate">Ejercicios resueltos de funciones</h4><span class="sy-sub">Temática 2.1 · aplicación</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>13 ago 2026</span><span><i class="fa-regular fa-hard-drive"></i>70,4 KB</span></span></div></div></div>
+            <div class="col-lg-6 col-xxl-4"><div class="sy-card sy-recurso sy-t-lavanda"><div class="sy-franja"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></div><div class="sy-cuerpo"><h4 class="text-truncate">Introducción a los límites</h4><span class="sy-sub">Temática 3.1 · ejemplo en video</span><span class="sy-meta"><span><i class="fa-regular fa-calendar"></i>19 ago 2026</span><span><i class="fa-solid fa-link"></i>URL externa</span></span></div></div></div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> estructura de <code>.card</code> de Bootstrap en una plantilla Mustache del plugin (<code>local_syllabus/card_access</code>, <code>local_syllabus/card_resource</code>); el tinte se elige por clase (<code>sy-t-agua</code>…), no por color en línea. Archivos con File API y <code>moodle_url::make_pluginfile_url</code>.</p>
+        </section>
+
+        <!-- TABLA -->
+        <section id="tabla" class="gd-seccion">
+          <h2>Barra de herramientas y tabla</h2>
+          <p class="gd-lead">Búsqueda a la izquierda, filtros al centro y acciones a la derecha, con la principal al final. Las tablas son el formato por defecto para listas de trabajo con estados.</p>
+          <div class="sy-card p-3 p-md-4">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md"><div class="input-group"><span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span><input id="gd-buscar" type="search" class="form-control border-start-0" placeholder="Buscar por código o nombre de asignatura" aria-label="Buscar"></div></div>
+              <div class="col-sm-6 col-md-3"><select id="gd-filtro" class="form-select" aria-label="Filtrar por estado"><option>Todos los estados</option><option>Borrador</option><option>Pendiente</option><option>Vigente</option></select></div>
+              <div class="col-sm-6 col-md-auto d-flex gap-2"><button type="button" class="btn btn-outline-secondary"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Importar</button><button type="button" class="btn btn-primary"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Nueva carta</button></div>
+            </div>
+            <div class="table-responsive">
+              <table class="table sy-tabla mb-0">
+                <thead><tr><th scope="col">Código</th><th scope="col">Asignatura</th><th scope="col">Unidad propietaria</th><th scope="col">Estado</th><th scope="col">Actualizada</th><th scope="col" class="text-end"><span class="visually-hidden">Acciones</span></th></tr></thead>
+                <tbody>
+                  <tr><td><span class="sy-version">10103A<small>r2</small></span></td><td><a href="#">Matemáticas básicas</a></td><td>Ciencias Básicas</td><td><span class="sy-estado sy-pendiente"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pendiente</span></td><td class="sy-meta">27 nov 2026</td><td class="text-end"><button type="button" class="btn btn-sm btn-link text-body-secondary" aria-label="Acciones de 10103A"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td></tr>
+                  <tr><td><span class="sy-version">20105B<small>r1</small></span></td><td><a href="#">Fundamentos de administración</a></td><td>Administración de Empresas</td><td><span class="sy-estado sy-vigente"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Vigente</span></td><td class="sy-meta">2 oct 2026</td><td class="text-end"><button type="button" class="btn btn-sm btn-link text-body-secondary" aria-label="Acciones de 20105B"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td></tr>
+                  <tr><td><span class="sy-version">20211A<small>r3</small></span></td><td><a href="#">Contabilidad general</a></td><td>Administración de Empresas</td><td><span class="sy-estado sy-devuelta"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Devuelta</span></td><td class="sy-meta">25 nov 2026</td><td class="text-end"><button type="button" class="btn btn-sm btn-link text-body-secondary" aria-label="Acciones de 20211A"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td></tr>
+                  <tr><td><span class="sy-version">10104A<small>r1</small></span></td><td><a href="#">Estadística descriptiva</a></td><td>Ciencias Básicas</td><td><span class="sy-estado sy-borrador"><i class="fa-solid fa-pen" aria-hidden="true"></i>Borrador</span></td><td class="sy-meta">20 nov 2026</td><td class="text-end"><button type="button" class="btn btn-sm btn-link text-body-secondary" aria-label="Acciones de 10104A"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"><span class="sy-meta">4 de 38 cartas · datos ficticios</span>
+              <nav aria-label="Paginación"><ul class="pagination pagination-sm mb-0"><li class="page-item disabled"><span class="page-link">Anterior</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item"><a class="page-link" href="#">2</a></li><li class="page-item"><a class="page-link" href="#">Siguiente</a></li></ul></nav>
+            </div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> listas con Report Builder (<code>\core_reportbuilder\system_report</code>), que ya da búsqueda, filtros, orden, paginación y descarga; para casos simples, <code>flexible_table</code> o <code>html_table</code> con la clase <code>generaltable</code>. Acciones por fila en <code>core/action_menu</code>. La paginación es <code>core/paging_bar</code>.</p>
+        </section>
+
+        <!-- ESTADOS -->
+        <section id="estados" class="gd-seccion">
+          <h2>Estados de flujo</h2>
+          <p class="gd-lead">Un estado, un color, un icono y una palabra del glosario. El mismo badge aparece en tablas, fichas y tarjetas. Los estados de producción pertenecen a Virtualización; si no responde, se muestra «No disponible».</p>
+          <div class="sy-card p-4">
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <span class="sy-estado sy-borrador"><i class="fa-solid fa-pen" aria-hidden="true"></i>Borrador</span>
+              <span class="sy-estado sy-pendiente"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pendiente</span>
+              <span class="sy-estado sy-devuelta"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Devuelta</span>
+              <span class="sy-estado sy-vigente"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Vigente</span>
+              <span class="sy-estado sy-vigente"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Aprobada</span>
+              <span class="sy-estado sy-enviada"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Enviada</span>
+              <span class="sy-estado sy-aceptada"><i class="fa-solid fa-inbox" aria-hidden="true"></i>Aceptada por CREA</span>
+              <span class="sy-estado sy-historica"><i class="fa-solid fa-box-archive" aria-hidden="true"></i>Histórica</span>
+              <span class="sy-estado sy-nodisponible"><i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i>No disponible</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm sy-tabla mb-4">
+                <thead><tr><th>Objeto</th><th>Recorrido de estados (contratos v13)</th></tr></thead>
+                <tbody>
+                  <tr><td>Carta</td><td>Borrador → Pendiente → Vigente; devolver regresa a Borrador; la anterior pasa a Histórica.</td></tr>
+                  <tr><td>Entrega</td><td>Borrador → Pendiente → Aprobada; devolver regresa a Borrador.</td></tr>
+                  <tr><td>Solicitud</td><td>Borrador → Enviada → Aceptada o Devuelta.</td></tr>
+                  <tr><td>Proyecto</td><td>Estado externo de Virtualización (solo lectura).</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 class="gd-sub mt-0">Línea de flujo de una carta</h3>
+            <ol class="sy-flujo" aria-label="Avance de la carta 10103A">
+              <li class="hecho"><span class="sy-punto"><i class="fa-solid fa-check" aria-hidden="true"></i></span>Borrador<br><span class="sy-meta">Colaborador de cartas</span></li>
+              <li class="actual" aria-current="step"><span class="sy-punto"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>Pendiente<br><span class="sy-meta">Responsable académico</span></li>
+              <li><span class="sy-punto">3</span>Vigente<br><span class="sy-meta">Disponible para adopción</span></li>
+            </ol>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> plantilla <code>local_syllabus/status_badge</code> que recibe el estado del servidor (nunca se infiere en el navegador) y devuelve clase, icono y cadena de <code>lang/es</code>. En Bootstrap equivale a <code>.badge</code>; usamos tintes propios para que el estado no cambie si el tema cambia sus colores.</p>
+        </section>
+
+        <!-- FORMULARIO -->
+        <section id="formulario" class="gd-seccion">
+          <h2>Formularios</h2>
+          <p class="gd-lead">Todos los formularios son de Moodle: etiqueta a la izquierda en escritorio, arriba en móvil; obligatorio con icono; ayuda con el botón de interrogación; errores debajo del campo.</p>
+          <div class="sy-card p-4" style="max-width:60rem">
+            <form id="gd-form" onsubmit="return false">
+              <div class="row mb-3"><label for="gd-nombre" class="col-md-3 col-form-label">Nombre de la asignatura <i class="fa-solid fa-circle-exclamation text-danger small" title="Obligatorio" aria-label="Obligatorio"></i></label><div class="col-md-9"><input id="gd-nombre" class="form-control" value="Matemáticas básicas"></div></div>
+              <div class="row mb-3"><label for="gd-unidad" class="col-md-3 col-form-label">Unidad propietaria <i class="fa-solid fa-circle-exclamation text-danger small" title="Obligatorio" aria-label="Obligatorio"></i></label><div class="col-md-9"><select id="gd-unidad" class="form-select"><option>Departamento de Ciencias Básicas</option><option>Administración de Empresas</option></select></div></div>
+              <div class="row mb-3"><label for="gd-creditos" class="col-md-3 col-form-label">Créditos académicos <button type="button" class="btn btn-link p-0 align-baseline text-info" aria-label="Ayuda sobre créditos"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><div class="col-md-9"><input id="gd-creditos" type="number" class="form-control is-invalid" style="max-width:8rem" value="0"><div class="invalid-feedback">Indique un número entero de créditos mayor que cero.</div></div></div>
+              <div class="row mb-3"><label class="col-md-3 col-form-label" for="gd-tipo-cambio">Tipo de cambio</label><div class="col-md-9 pt-md-2">
+                <div class="form-check"><input class="form-check-input" type="radio" name="gd-cambio" id="gd-tipo-cambio" checked><label class="form-check-label" for="gd-tipo-cambio">Corrección formal <span class="sy-meta">· conserva la letra y sube la revisión</span></label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="gd-cambio" id="gd-tipo-cambio-2"><label class="form-check-label" for="gd-tipo-cambio-2">Cambio sustantivo <span class="sy-meta">· crea una nueva versión curricular</span></label></div>
+              </div></div>
+              <div class="row"><div class="col-md-9 offset-md-3 d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary">Guardar cambios</button><button type="button" class="btn btn-secondary">Cancelar</button></div></div>
+            </form>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> <code>moodleform</code> (formslib) con <code>addRule</code> y <code>addHelpButton</code>; en ventanas emergentes, <code>core_form/modalform</code>. El orden de botones lo pone <code>add_action_buttons()</code>. No se maquetan formularios a mano.</p>
+        </section>
+
+        <!-- AVISOS -->
+        <section id="avisos" class="gd-seccion">
+          <h2>Avisos y confirmaciones</h2>
+          <p class="gd-lead">Avisos breves en la parte superior del contenido; anuncios con icono en círculo, como en el área personal; las decisiones que no se deshacen piden confirmación.</p>
+          <div class="row g-4">
+            <div class="col-xl-6 d-grid gap-2 align-content-start">
+              <div class="alert alert-success d-flex gap-2 mb-0" role="status"><i class="fa-solid fa-circle-check mt-1" aria-hidden="true"></i><div>La carta 10103A quedó vigente. Los planes que la adoptaron se notificaron.</div></div>
+              <div class="alert alert-info d-flex gap-2 mb-0" role="status"><i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i><div>Esta carta es de un departamento. Su programa la usa por adopción.</div></div>
+              <div class="alert alert-warning d-flex gap-2 mb-0" role="alert"><i class="fa-solid fa-triangle-exclamation mt-1" aria-hidden="true"></i><div>Su asignación como colaborador de cartas vence el 5 de diciembre.</div></div>
+              <div class="alert alert-danger d-flex gap-2 mb-0" role="alert"><i class="fa-solid fa-circle-xmark mt-1" aria-hidden="true"></i><div>No se puede remitir: la estrategia 2 no cubre ningún objetivo.</div></div>
+            </div>
+            <div class="col-xl-6">
+              <div class="sy-card p-4">
+                <div class="d-flex align-items-center gap-3 mb-2"><span class="sy-icono-circulo sm sy-t-coral"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><h3 class="m-0 sy-subrayado" style="font-size:1.375rem;font-weight:600">Avisos del periodo</h3></div>
+                <div class="sy-anuncio"><span class="sy-icono-circulo sm sy-t-coral flex-shrink-0"><i class="fa-regular fa-calendar" aria-hidden="true"></i></span><div><h4>Ventana de aprobación de cartas</h4><p>Las cartas del primer semestre se aprueban entre el <b style="color:var(--sy-coral)">1 y el 12 de diciembre</b>.</p></div></div>
+                <div class="sy-anuncio"><span class="sy-icono-circulo sm sy-t-coral flex-shrink-0"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i></span><div><h4>Solicitudes a CREA</h4><p>Solo se admiten solicitudes con entrega integral aprobada.</p></div></div>
+              </div>
+            </div>
+          </div>
+          <h3 class="gd-sub">Confirmación de una decisión</h3>
+          <div class="modal-content bg-white gd-modal border-0">
+            <div class="modal-header"><h4 class="modal-title" style="font-size:1.25rem;font-weight:600">Devolver la carta 10103A</h4><button type="button" class="btn-close" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><p>La carta regresa a borrador y el colaborador de cartas recibe sus observaciones.</p><label for="gd-motivo" class="form-label">Observaciones <span class="text-danger">*</span></label><textarea id="gd-motivo" class="form-control" rows="3">Ajustar la estrategia 2 para que cubra al menos un objetivo.</textarea></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary">Cancelar</button><button type="button" class="btn btn-danger"><i class="fa-solid fa-rotate-left me-1" aria-hidden="true"></i>Devolver</button></div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> <code>\core\notification</code> o <code>redirect()</code> con mensaje para avisos; <code>core/notification</code> (JS) para avisos sin recarga; <code>core/modal_save_cancel</code> o <code>core_form/modalform</code> para confirmar. El texto del botón dice la acción («Devolver», «Aprobar»), nunca «Aceptar».</p>
+        </section>
+
+        <!-- RÚBRICA -->
+        <section id="rubrica" class="gd-seccion">
+          <h2>Rúbrica y avance</h2>
+          <p class="gd-lead">Componentes propios del dominio. La rúbrica de suficiencia no promedia: cada uno de los cinco criterios muestra su nivel, los dos críticos se marcan y la entrega solo se aprueba con los cinco en Suficiente (RN-INS-44, RN-INS-45). El avance muestra siempre su denominador y no equivale a calidad (RN-INS-33, RN-INS-43).</p>
+          <div class="row g-4">
+            <div class="col-xl-7">
+              <div class="sy-card p-0 overflow-hidden">
+                <div class="sy-meta px-3 pt-3 pb-2">Entrega integral de 10103A r2 · resultado: <b class="text-body">no aprobable</b></div>
+                <div class="table-responsive"><table class="table sy-tabla mb-0">
+                  <thead><tr><th>Criterio</th><th>Valoración</th></tr></thead>
+                  <tbody>
+                    <tr><td>Cobertura y suficiencia disciplinar <span class="badge rounded-pill text-bg-light border ms-1">Crítico</span></td><td><span class="sy-nivel n3" aria-hidden="true"><span></span><span></span><span></span></span> <span class="ms-2">Suficiente</span></td></tr>
+                    <tr><td>Rigor y pertinencia disciplinar <span class="badge rounded-pill text-bg-light border ms-1">Crítico</span></td><td><span class="sy-nivel n2" aria-hidden="true"><span></span><span></span><span></span></span> <span class="ms-2">Parcial</span></td></tr>
+                    <tr><td>Coherencia curricular</td><td><span class="sy-nivel n3" aria-hidden="true"><span></span><span></span><span></span></span> <span class="ms-2">Suficiente</span></td></tr>
+                    <tr><td>Intencionalidad pedagógica</td><td><span class="sy-nivel n3" aria-hidden="true"><span></span><span></span><span></span></span> <span class="ms-2">Suficiente</span></td></tr>
+                    <tr><td>Fundamentación y recursos</td><td><span class="sy-nivel n1" aria-hidden="true"><span></span><span></span><span></span></span> <span class="ms-2">Insuficiente</span></td></tr>
+                  </tbody>
+                </table></div>
+              </div>
+            </div>
+            <div class="col-xl-5">
+              <div class="sy-card p-4">
+                <div class="d-flex justify-content-between align-items-baseline mb-2"><b>Avance de temáticas finales</b><span class="sy-meta" style="font-variant-numeric:tabular-nums">7 de 12 desarrolladas</span></div>
+                <div class="progress-stacked mb-3" style="height:.6rem">
+                  <div class="progress" role="progressbar" aria-label="Desarrolladas" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100" style="width:58%"><div class="progress-bar" style="background:var(--sy-verde)"></div></div>
+                  <div class="progress" role="progressbar" aria-label="En desarrollo" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100" style="width:25%"><div class="progress-bar" style="background:#E0B44C"></div></div>
+                </div>
+                <div class="d-flex flex-wrap gap-3 sy-meta"><span><i class="fa-solid fa-square" style="color:var(--sy-verde)"></i>Desarrollada 7</span><span><i class="fa-solid fa-square" style="color:#E0B44C"></i>En desarrollo 3</span><span><i class="fa-solid fa-square" style="color:var(--sy-borde)"></i>Pendiente 2</span></div>
+              </div>
+              <div class="sy-card sy-vacio mt-3 py-4">
+                <div class="sy-icono-circulo sm sy-t-lavanda"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></div>
+                <h3>Aún no hay solicitudes</h3>
+                <p>Cuando la entrega integral esté aprobada podrá solicitar la virtualización a CREA.</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" disabled>Nueva solicitud</button>
+              </div>
+            </div>
+          </div>
+          <p class="gd-moodle"><b>En Moodle:</b> la rúbrica y el avance son plantillas Mustache del plugin con <code>.table</code> y <code>.progress</code>. El estado vacío explica qué falta y qué hacer, y deja la acción visible pero deshabilitada cuando el permiso o el estado no la permiten.</p>
+        </section>
+
+        <!-- SUPUESTOS -->
+        <section id="supuestos" class="gd-seccion">
+          <h2>Supuestos por confirmar</h2>
+          <div class="sy-card p-4">
+            <ol class="mb-0 d-grid gap-2">
+              <li><span class="gd-supuesto">S1</span> Los colores salen de capturas, no del manual de marca. Hay que confirmarlos con CREA o Comunicaciones.</li>
+              <li><span class="gd-supuesto">S2</span> El azul del botón primario (<code>#5470B0</code>) es el <code>$primary</code> del tema del campus.</li>
+              <li><span class="gd-supuesto">S3</span> El tema ya carga Roboto Condensed para todo el sitio; el plugin no la carga por su cuenta.</li>
+              <li><span class="gd-supuesto">S4</span> El plugin vive en el contexto del sistema, con entrada propia en la navegación principal («Syllabus»), por <code>local_syllabus_extend_navigation</code> o un ítem de menú personalizado. Pendiente de decidir.</li>
+              <li><span class="gd-supuesto">S5</span> Moodle 4.5 trae Bootstrap 4.6 con un puente de compatibilidad para la sintaxis de Bootstrap 5; Moodle 5.x trae Bootstrap 5.3. Las maquetas usan Bootstrap 5.3 y la lista de clases seguras se verifica en el Moodle 4.5 local.</li>
+              <li><span class="gd-supuesto">S6</span> La pantalla de 1.890 px de las capturas es la referencia de escritorio. El tema es adaptable y estas pantallas también.</li>
+              <li><span class="gd-supuesto">S7</span> Las pestañas con icono de color del curso vienen del formato de curso del campus, no del core. Aquí se reproducen con una plantilla del plugin.</li>
+            </ol>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

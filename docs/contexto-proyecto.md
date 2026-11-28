@@ -32,5 +32,9 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-008). Resumen:
 - Asignaturas de áreas comunes: cartas, insumos y solicitud de virtualización las gestiona el departamento propietario.
 - CREA ve en lectura borradores y avance de todas las unidades.
 
+## Diseño de interfaces
+- Guía de diseño v0.1 (borrador, pendiente de aprobación): `docs/diseno/guia-diseno/`. Roboto Condensed, paleta muestreada del campus (supuestos S1–S7 por confirmar), Font Awesome 6 vía `{{#pix}}`, componentes core de Moodle primero.
+- Toda maqueta por módulo copia `docs/diseno/guia-diseno/plantilla-base.html` (header del campus) y solo cambia `<main id="sy-contenido">`. Las maquetas empiezan después de la Puerta 1.
+
 ## Inconsistencias conocidas del prototipo v13
 Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de la carta; asignaturas duplicadas (Matemáticas básicas 10103 y 10401) en lugar de compartidas por referencia; departamento modelado como plan (CAT-104). No reproducirlas.

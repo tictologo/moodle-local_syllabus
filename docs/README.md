@@ -19,4 +19,4 @@
 
 - `fuentes/` · línea base v13 (no se edita).
 - `requisitos/` · glosario, decisiones, catálogo depurado, historias, matriz.
-- `diseno/` · fase 3.
+- `diseno/` · fase 3. Ya contiene la guía de diseño de interfaces y la plantilla base de maquetas (`diseno/guia-diseno/`).
