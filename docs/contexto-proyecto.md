@@ -2,7 +2,7 @@
 
 Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude Code, Codex, Antigravity). Claude mantiene además una memoria interna propia; lo que importa para el trabajo se refleja aquí. Si un dato de este archivo contradice `docs/requisitos/decisiones.md`, prevalece el registro de decisiones.
 
-Última sincronización: 2026-11-27.
+Última sincronización: 2026-11-27 (inventario RN).
 
 ## Producto
 - **Syllabus** (`local_syllabus`), plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA.
@@ -14,6 +14,8 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 - Etapa 1: ingeniería de requisitos, 30 nov – 11 dic 2026. **No se programa el plugin hasta la Puerta 3** (requisitos y diseño aprobados).
 - Fases: Descubrimiento (30 nov–1 dic) → Requisitos (2–4 dic) → Maquetas y diseño (7–9 dic) → Validación y esqueleto (10–11 dic). Detalle en `docs/README.md`.
 - Informe inicial con lectura de claridad, consistencia, vacíos y estrategia: Claude Doc compartido por Alejandro (contiene la lista de pendientes de información institucional).
+
+- Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN, 20 fusiones, 11 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). En revisión de Alejandro.
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.
