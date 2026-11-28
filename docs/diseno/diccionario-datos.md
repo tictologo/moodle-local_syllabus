@@ -646,6 +646,7 @@ Asignatura dentro de una solicitud, con revisión y entrega fijadas. Agrupadas: 
 | id | int(10) | no | secuencia | Clave primaria. |
 | requestid | int(10) | no | — | Solicitud. → `local_syllabus_request` |
 | subjectid | int(10) | no | — | Asignatura de la misma unidad. → `local_syllabus_subject` |
+| code | char(12) | no | — | Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único. |
 | syllabusrevid | int(10) | no | — | Revisión fijada. → `local_syllabus_syllabus_rev` |
 | deliveryid | int(10) | no | 0 | Entrega aprobada fijada; 0 si el tipo no la exige. → `local_syllabus_delivery` |
 | scope | text | sí | — | Alcance y componentes afectados. |
@@ -659,7 +660,7 @@ Asignatura dentro de una solicitud, con revisión y entrega fijadas. Agrupadas: 
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
 
-Únicos: (requestid, subjectid).
+Únicos: (requestid, subjectid); (code).
 
 ### local_syllabus_request_context
 

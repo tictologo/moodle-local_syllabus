@@ -690,6 +690,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="requestid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Solicitud."/>
         <FIELD NAME="subjectid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignatura de la misma unidad."/>
+        <FIELD NAME="code" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único."/>
         <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión fijada."/>
         <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega aprobada fijada; 0 si el tipo no la exige."/>
         <FIELD NAME="scope" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Alcance y componentes afectados."/>
@@ -713,6 +714,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="requestid-subjectid" UNIQUE="true" FIELDS="requestid, subjectid"/>
+        <INDEX NAME="code" UNIQUE="true" FIELDS="code"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_request_context" COMMENT="Plan receptor registrado como contexto de uso.">

@@ -240,13 +240,17 @@
     { id: 'S-6', tipo: 'Virtualización integral', asigs: ['10401'], u: '104', est: 'borrador', agr: false, d: D({ desc: 'Virtualizar Matemáticas básicas para todos los programas que la incorporan.', alcance: 'Asignatura completa.', comps: 'Contenidos, actividades y evaluación', dur: '12 semanas' }), ctx: [{ plan: '101 · P2026', mod: 'Virtual', just: 'Los estudiantes de primer semestre lo piden en horarios flexibles.' }, { plan: '105 · P2024', mod: 'Virtual', just: '' }], exc: null, env: null, dev: '', proy: null, hist: [['23 mar 2027', 'Borrador creado por Andrés Ruiz.']] }
   ];
   function codigo(asigs, lista) {
-    var base = asigs.map(function (c) { return VIGR[c].split(' ')[0]; }).join('+');
-    var n = lista.filter(function (x) { return x.base === base; }).length;
-    return { base: base, cod: n ? base + '-' + (n + 1) : base };
+    var items = asigs.map(function (c) {
+      var base = VIGR[c].split(' ')[0];
+      var n = lista.reduce(function (t, x) { return t + x.items.filter(function (k) { return k.split('-')[0] === base; }).length; }, 0);
+      return n ? base + '-' + (n + 1) : base;
+    });
+    return { items: items, cod: items.join('+') };
   }
+  function rot(s) { return s.items.join(' · '); }
   (function () {
     var hechas = [];
-    SOL.forEach(function (x) { var k = codigo(x.asigs, hechas); x.base = k.base; x.id = k.cod; hechas.push(x); });
+    SOL.forEach(function (x) { var k = codigo(x.asigs, hechas); x.items = k.items; x.id = k.cod; hechas.push(x); });
     SOL.forEach(function (x) { if (x.proy) { x.proy = x.id; } });
   }());
   var sel = SOL[0].id, tab = 'datos';
@@ -306,7 +310,7 @@
     if (!v.length) { h += '<div class="sy-vacio"><i class="fa-regular fa-paper-plane"></i><h2>No hay solicitudes</h2></div>'; }
     else {
       h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código de proyecto</th><th>Asignatura</th><th>Tipo de intervención</th><th>Estado</th><th style="width:150px">Requisitos</th><th>Enviada</th><th class="text-end" style="width:110px">Acciones</th></tr></thead><tbody>' + v.map(function (s) {
-        return '<tr><td><b>' + s.id + '</b>' + (s.agr ? '<div class="sy-meta">Agrupada</div>' : '') + '</td><td>' + nombres(s) + '<div class="sy-meta">Unidad ' + s.u + '</div></td><td>' + s.tipo + '</td><td>' + estS(s.est) + (s.exc ? '<div class="mt-1"><span class="sy-etiqueta">Con excepción</span></div>' : '') + '</td><td>' + prog(s) + '</td><td>' + (s.env || '<span class="sy-meta">—</span>') + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-abrir" href="#solicitud" data-id="' + s.id + '" title="Abrir la solicitud" aria-label="Abrir ' + s.id + '"><i class="fa-regular fa-eye"></i></a></td></tr>';
+        return '<tr><td><b>' + s.items.join('<br>') + '</b>' + (s.agr ? '<div class="sy-meta">Agrupada · cada asignatura con su código</div>' : '') + '</td><td>' + nombres(s) + '<div class="sy-meta">Unidad ' + s.u + '</div></td><td>' + s.tipo + '</td><td>' + estS(s.est) + (s.exc ? '<div class="mt-1"><span class="sy-etiqueta">Con excepción</span></div>' : '') + '</td><td>' + prog(s) + '</td><td>' + (s.env || '<span class="sy-meta">—</span>') + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-abrir" href="#solicitud" data-id="' + s.id + '" title="Abrir la solicitud" aria-label="Abrir ' + s.id + '"><i class="fa-regular fa-eye"></i></a></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     }
     $('#sy-contenido').innerHTML = h;
@@ -324,8 +328,8 @@
       var u = q === 'r104' ? '104' : '101', fuera = cods.filter(function (c) { return ASIG[c][1] !== u; })[0];
       if (fuera) { return er(agr ? 'La asignatura ' + fuera + ' es de la unidad ' + ASIG[fuera][1] + ': una solicitud agrupada solo reúne asignaturas de su unidad propietaria.' : 'La asignatura ' + fuera + ' pertenece a la unidad ' + ASIG[fuera][1] + '. Solo su responsable académico la solicita; usted, como programa receptor, no.'); }
       var kk = codigo(cods, SOL), id = kk.cod;
-      SOL.unshift({ id: id, base: kk.base, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
-      sel = id; tab = 'datos'; toast('Borrador ' + id + ' creado con los datos precargados. Si faltan datos se guarda igual y la lista de chequeo los marca.'); location.hash = '#solicitud';
+      SOL.unshift({ id: id, items: kk.items, tipo: $('#n-tipo').value, asigs: cods, u: u, est: 'borrador', agr: agr, d: D({}), ctx: [], exc: null, env: null, dev: '', proy: null, hist: [[ahora(), 'Borrador creado por ' + actor() + '.']] });
+      sel = id; tab = 'datos'; toast('Borrador ' + kk.items.join(' · ') + ' creado con los datos precargados. Si faltan datos se guarda igual y la lista de chequeo los marca.'); location.hash = '#solicitud';
     });
   }
 
@@ -333,7 +337,7 @@
   function solicitud() {
     var s = sol(sel), a = acc(s), q = rol();
     cabecera('Syllabus · Solicitudes a CREA');
-    var h = migas([['Syllabus', '#solicitudes'], ['Solicitudes a CREA', '#solicitudes'], [s.id]]) + titulo(s.tipo + (s.agr ? ' · agrupada' : ''), s.id + ' · ' + nombres(s), estS(s.est));
+    var h = migas([['Syllabus', '#solicitudes'], ['Solicitudes a CREA', '#solicitudes'], [rot(s)]]) + titulo(s.tipo + (s.agr ? ' · agrupada' : ''), rot(s) + ' · ' + nombres(s), estS(s.est));
     if (!a.ver) { $('#sy-contenido').innerHTML = h + sinPermiso(q === 'di' ? 'Este paquete no es de un proyecto que usted tenga asignado: el servidor deniega la lectura, incluso por enlace directo.' : 'Esta solicitud es de la unidad ' + s.u + ' y no tiene permiso sobre ella.'); return; }
     if (s.est === 'devuelta') { h += aviso('<b>Devuelta por Recepción CREA:</b> ' + esc(s.dev) + ' Corrija y vuelva a enviar: la fecha de recepción completa será la del nuevo envío.', 'sy-atencion', 'fa-circle-left'); }
     if (s.exc) { h += aviso('<b>Excepción manual</b> concedida por ' + s.exc.quien + ': ' + esc(s.exc.motivo) + ' Se ve en el paquete y se avisa a Recepción CREA.', 'sy-atencion', 'fa-hourglass-half'); }
@@ -395,17 +399,17 @@
   /* ---------- acciones ---------- */
   function enviar(s) {
     var c = chk(s), sim = $('#sim-chg').checked;
-    modal('Enviar ' + s.id + ' a CREA', '<p>El servidor reevalúa su permiso y la lista de chequeo completa. Si todo cumple, fija revisión, contextos, referentes, alcance e insumos, genera el paquete y avisa a Recepción CREA.</p>' + (sim ? '<div class="sy-aviso sy-atencion mb-0"><i class="fa-regular fa-hourglass-half"></i><div>Simulación: un requisito cambió entre la carga de la pantalla y el envío.</div></div>' : ''), 'Enviar', function () {
+    modal('Enviar ' + rot(s) + ' a CREA', '<p>El servidor reevalúa su permiso y la lista de chequeo completa. Si todo cumple, fija revisión, contextos, referentes, alcance e insumos, genera el paquete y avisa a Recepción CREA.</p>' + (sim ? '<div class="sy-aviso sy-atencion mb-0"><i class="fa-regular fa-hourglass-half"></i><div>Simulación: un requisito cambió entre la carga de la pantalla y el envío.</div></div>' : ''), 'Enviar', function () {
       var fallas = c.filter(function (x) { return !x.ok; }).map(function (x) { return x.t; });
       if (sim && !s.exc) { fallas.push('El plan 101 · P2026 dejó de estar vigente mientras usted completaba la solicitud'); }
       if (fallas.length && !s.exc) { setTimeout(function () { modal('No se pudo enviar', '<p>El servidor rechazó el envío. Criterios que no se cumplen:</p><ul class="mb-0">' + fallas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>', '', null); }, 0); $('#sim-chg').checked = false; return; }
       s.est = 'enviada'; s.env = ahora(); s.hist.unshift([s.env, 'Enviada por ' + actor() + '. Paquete generado y fijado' + (s.exc ? ' con marca de excepción.' : '.')]); s.dev = '';
-      toast(s.id + ' enviada. Recepción CREA recibió el aviso' + (s.exc ? ' con el motivo de la excepción.' : '.')); solicitud();
+      toast(rot(s) + ' enviada. Recepción CREA recibió el aviso' + (s.exc ? ' con el motivo de la excepción.' : '.')); solicitud();
     });
   }
   function excepcion(s, c) {
     var inc = c.filter(function (x) { return !x.ok; });
-    modal('Conceder excepción a ' + s.id, '<p>Criterios incumplidos:</p>' + (inc.length ? '<ul>' + inc.map(function (x) { return '<li>' + x.t + '</li>'; }).join('') + '</ul>' : '<p class="sy-meta">La solicitud cumple todos los criterios: no necesita excepción.</p>') + '<label class="etq" for="x-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="x-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="x-err" hidden>El motivo es obligatorio.</div><div class="sy-meta mt-2">La excepción no es una decisión académica: el responsable sigue enviando, el paquete la marca y Recepción CREA recibe el aviso con el motivo.</div>', 'Conceder', function () {
+    modal('Conceder excepción a ' + rot(s), '<p>Criterios incumplidos:</p>' + (inc.length ? '<ul>' + inc.map(function (x) { return '<li>' + x.t + '</li>'; }).join('') + '</ul>' : '<p class="sy-meta">La solicitud cumple todos los criterios: no necesita excepción.</p>') + '<label class="etq" for="x-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="x-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="x-err" hidden>El motivo es obligatorio.</div><div class="sy-meta mt-2">La excepción no es una decisión académica: el responsable sigue enviando, el paquete la marca y Recepción CREA recibe el aviso con el motivo.</div>', 'Conceder', function () {
       var m = $('#x-mot').value.trim(); if (!m) { $('#x-err').hidden = false; return false; }
       s.exc = { motivo: m, quien: actor() }; s.hist.unshift([ahora(), 'Excepción manual concedida por ' + actor() + ': ' + m]); toast('Excepción registrada. El responsable académico ya puede enviar.'); solicitud();
     });
@@ -414,14 +418,14 @@
     var inc = $$('.vcrea').filter(function (x) { return !x.checked; });
     if (tab !== 'paquete') { tab = 'paquete'; solicitud(); toast('Revise y marque la verificación en la pestaña Paquete antes de admitir.'); return; }
     if (inc.length) { toast('Complete la verificación de suficiencia, alcance y viabilidad antes de admitir.'); return; }
-    modal('Admitir ' + s.id, '<p>Se registra como fecha de recepción completa el instante del envío que se admite (<b>' + s.env + '</b>), se emite el evento de solicitud admitida y se entrega a Virtualización, que ordena su cola por llegada.</p><p class="sy-meta mb-0">En el MVP la entrega la recibe el proveedor simulado.</p>', 'Admitir', function () {
-      s.est = 'admitida'; s.rec = s.env; s.hist.unshift([ahora(), 'Admitida por ' + actor() + '. Recepción completa: ' + s.env + '. Entregada a Virtualización (simulado).']); toast(s.id + ' admitida y entregada a Virtualización; el responsable recibe el aviso.'); solicitud();
+    modal('Admitir ' + rot(s), '<p>Se registra como fecha de recepción completa el instante del envío que se admite (<b>' + s.env + '</b>), se emite el evento de solicitud admitida y se entrega a Virtualización, que ordena su cola por llegada.</p><p class="sy-meta mb-0">En el MVP la entrega la recibe el proveedor simulado.</p>', 'Admitir', function () {
+      s.est = 'admitida'; s.rec = s.env; s.hist.unshift([ahora(), 'Admitida por ' + actor() + '. Recepción completa: ' + s.env + '. Entregada a Virtualización (simulado).']); toast(rot(s) + ' admitida y entregada a Virtualización; el responsable recibe el aviso.'); solicitud();
     });
   }
   function devolver(s) {
-    modal('Devolver ' + s.id, '<label class="etq" for="d-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="d-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="d-err" hidden>La devolución exige un motivo.</div><div class="sy-meta mt-2">Si el responsable reenvía, la fecha de recepción completa será la del nuevo envío.</div>', 'Devolver', function () {
+    modal('Devolver ' + rot(s), '<label class="etq" for="d-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem"></i></label><textarea id="d-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="d-err" hidden>La devolución exige un motivo.</div><div class="sy-meta mt-2">Si el responsable reenvía, la fecha de recepción completa será la del nuevo envío.</div>', 'Devolver', function () {
       var m = $('#d-mot').value.trim(); if (!m) { $('#d-err').hidden = false; return false; }
-      s.est = 'devuelta'; s.dev = m; s.hist.unshift([ahora(), 'Devuelta por ' + actor() + ': ' + m]); toast(s.id + ' devuelta con motivo; el responsable recibe el aviso.'); solicitud();
+      s.est = 'devuelta'; s.dev = m; s.hist.unshift([ahora(), 'Devuelta por ' + actor() + ': ' + m]); toast(rot(s) + ' devuelta con motivo; el responsable recibe el aviso.'); solicitud();
     });
   }
 

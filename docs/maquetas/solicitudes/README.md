@@ -4,7 +4,7 @@ Prototipo HTML (`prototipo.html`) con datos ficticios. Cubre HU-SOL-01 a 12.
 
 Qué muestra:
 
-- Código de la solicitud = código del proyecto en CREA: código de la asignatura más la letra de su versión curricular (10401B). Si ya hay otra solicitud de esa versión, se agrega un consecutivo (10401B-2); en las agrupadas se unen con «+». Propuesta pendiente de confirmar con CREA.
+- Código de proyecto en CREA por ítem (D-062): código de la asignatura más la letra de su versión curricular (10401B), con consecutivo si repite (10401B-2, Q-59, pendiente de confirmar). La solicitud agrupada no tiene código único: cada asignatura conserva el suyo. Campo `request_item.code`.
 - Columna «Requisitos» con barra de progreso de la lista de chequeo (naranja mientras falten, teal al cumplir todo).
 - Lista de solicitudes de la unidad, con «Nueva solicitud» y «Solicitud agrupada» (solo asignaturas de la misma unidad).
 - Seis tipos de intervención, cada uno con su lista de chequeo calculada «en el servidor»: carta vigente, descripción y alcance, componentes y duración, contexto de uso con plan verificado, entrega integral aprobada, reutilización confirmada o justificación de no nuevos insumos.
