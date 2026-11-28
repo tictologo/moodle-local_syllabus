@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Equipo académico</title>
+<!--
+  MAQUETA · Bloque 4: Equipo académico, asignaciones y suplencias (HU-EQU-01 a 14)
+  Los formularios son moodleform en el plugin; aquí se aproximan para validar campos, orden y reglas.
+  Datos FICTICIOS. Guía de diseño v0.4. Sin data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .sy-cab { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: 0 max(1rem, 4vw); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; min-height: 3rem; }
+  .sy-cab .ctx { font-weight: 600; margin-right: auto; padding: .6rem 0; }
+  .sy-cab a.it { display: flex; align-items: center; gap: .45rem; padding: .7rem 0; color: var(--sy-texto); }
+  .sy-cab a.it i { color: var(--sy-texto-2); }
+  .cnt { font-size: .75rem; font-weight: 600; background: var(--sy-agua); color: var(--sy-petroleo); border-radius: 999px; padding: 0 .45rem; }
+  .lectura { max-width: 960px; }
+  .fila { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem 1.5rem; padding: .75rem 0; align-items: start; }
+  .fila + .fila { border-top: 1px solid var(--sy-borde-suave); }
+  .fila > label, .fila > .lbl { font-weight: 500; padding-top: .4rem; }
+  .fila .ayuda { font-size: .8125rem; color: var(--sy-texto-2); margin-top: .25rem; }
+  .req { color: #B3261E; font-size: .6rem; vertical-align: super; margin-left: .2rem; }
+  .err { color: #B3261E; font-size: .875rem; margin-top: .25rem; }
+  @media (max-width: 767.98px) { .fila { grid-template-columns: 1fr; } .fila > label, .fila > .lbl { padding-top: 0; } }
+  .sy-etiqueta.sy-mod { background: var(--sy-agua); border-color: transparent; color: var(--sy-petroleo); }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tabla-wrap { overflow-x: auto; }
+  .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+  .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .nivel-cab { background: #E9ECEF; border-bottom: 1px solid #D5DADF; padding: .6rem .9rem; font-size: .8rem; color: #5B6670; }
+  .nivel-cab b { font-size: 1.05rem; color: #2E353B; text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .btn-ico { border: 1px solid transparent !important; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-rap:hover { background: #E0D5F0 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i { padding: .25rem; border-radius: 6px; }
+  .nivel-bloque { overflow: hidden; }
+  .nivel-fila td { background: var(--sy-agua, #E7F3F3) !important; border-left: 4px solid var(--sy-teal, #007898); padding: .55rem .75rem !important; font-size: .8rem !important; letter-spacing: .04em; color: var(--sy-texto-2) !important; text-transform: none !important; font-weight: 400 !important; }
+  .nivel-fila b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .sui { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); white-space: nowrap; }
+  .tabla-malla td, .tabla-malla th { white-space: nowrap; vertical-align: middle; padding: .5rem .45rem; font-size: .88rem; }
+  .tabla-malla .sy-estado, .tabla-malla .sy-etiqueta { font-size: .78rem; }
+  .tabla-malla td.nom { white-space: normal; min-width: 14rem; }
+  .btn-ico { padding: .25rem .5rem; }
+  .nivel-fila-old td { background: var(--sy-gris-bg); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .menu-pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 15rem; background: #fff; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: .35rem; margin-top: .25rem; text-align: left; }
+  .menu-pop a { display: flex; gap: .6rem; padding: .5rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); }
+  .menu-pop a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .menu-pop[hidden] { display: none !important; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 38rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height: 90vh; overflow: auto; }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  .ok-i { color: var(--sy-teal); } .no-i { color: #B3261E; }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+  .leyenda-acc b { font-weight: 600; }
+  .ico-amp { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-amp:hover { background: #CFE0F4 !important; }
+  .tabla-eq td, .tabla-eq th { white-space: nowrap; vertical-align: middle; padding: .55rem .6rem; font-size: .9rem; }
+  .tabla-eq td.nom { white-space: normal; }
+  .persona { display: flex; align-items: center; gap: .6rem; }
+  .foto-p { width: 2rem; height: 2rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .persona .av { width: 2rem; height: 2rem; border-radius: 50%; background: #E9ECEF; color: #5B6670; display: grid; place-items: center; font-size: .75rem; font-weight: 600; flex: none; }
+  .chip-f { padding: .2rem .7rem; border: 1px solid var(--sy-borde); border-radius: 999px; background: #fff; font-size: .85rem; color: var(--sy-texto); cursor: pointer; }
+  .chip-f.on { border-color: var(--sy-teal); color: var(--sy-teal); background: var(--sy-agua); font-weight: 600; }
+  .hist li { padding: .6rem 0; border-bottom: 1px solid var(--sy-borde-suave); list-style: none; }
+  .hist { padding: 0; margin: 0; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#equipo" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch"><ul class="cv-nav"><li><a href="#">Área personal</a></li><li><a href="#equipo" class="active">Syllabus</a></li><li><a href="#">Calendario</a></li></ul></nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a><span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a><a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" id="ini" aria-hidden="true">LG</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta · bloque 4</b>
+    <label class="d-flex align-items-center gap-2">Entrar como
+      <select id="rol" class="form-select form-select-sm w-auto">
+        <option value="r101">Responsable académico de 101</option>
+        <option value="r104">Responsable académico de 104</option>
+        <option value="gestor">Gestor curricular</option>
+        <option value="super">Supervisor académico de 101</option>
+        <option value="colab">Colaborador (Carlos Peña)</option>
+        <option value="crea">Recepción CREA</option>
+      </select></label>
+    <a href="#equipo" data-r="equipo">Equipo académico</a>
+    <a href="#mi-trabajo" data-r="mi-trabajo">Mi trabajo</a>
+    <a href="#crea" data-r="crea">Vista transversal CREA</a>
+    <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-vac" class="form-check-input mt-0"> Simular unidad sin responsable</label>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios · hoy: 24 mar 2027</span>
+  </div>
+
+  <div id="cab" class="sy-cab"></div>
+  <main id="sy-contenido" class="cv-page"></main>
+</div>
+
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header><div class="cuerpo" id="m-cuerpo"></div>
+    <footer><button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button></footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var rol = function () { return $('#rol').value; };
+  var edita = function () { return rol() === 'r101'; };      // responsable del programa
+  var edita104 = function () { return rol() === 'r104'; };   // responsable del departamento
+
+  /* ---------- utilidades ---------- */
+  function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3400); }
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) { $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton; $('#m-ok').disabled = false; $('#m-ok').hidden = !boton; accion = fn; $('#modal').hidden = false; if (boton) { $('#m-ok').focus(); } }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; if (f && f() === false) { return; } cierra(); });
+  function opts(arr, sel) { return arr.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function campo(id, etq, ctl, o) { o = o || {}; return '<div class="fila"><label for="' + id + '">' + etq + (o.req ? '<i class="fa-solid fa-asterisk req" aria-label="obligatorio"></i>' : '') + '</label><div>' + ctl + (o.ayuda ? '<div class="ayuda">' + o.ayuda + '</div>' : '') + '<div class="err" id="e-' + id + '" hidden></div></div></div>'; }
+  function txt(id, v, ph, tipo) { return '<input id="' + id + '" class="form-control" ' + (tipo ? 'type="' + tipo + '" ' : '') + 'value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return false; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
+  function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
+  function titulo(eyebrow, t, acciones) { return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="sy-eyebrow mb-1">' + eyebrow + '</div><h1 class="sy-titulo">' + t + '</h1></div><div class="d-flex flex-wrap gap-2">' + (acciones || '') + '</div></div>'; }
+  function aviso(txt2, cls, ic) { return '<div class="sy-aviso ' + (cls || '') + ' mb-3"><i class="fa-regular ' + (ic || 'fa-circle-dot') + '"></i><div>' + txt2 + '</div></div>'; }
+  function guardar(txtB, volver) { return '<div class="d-flex flex-wrap gap-2 justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><a class="btn btn-outline-secondary" href="' + (volver || '#plan-2026') + '">Cancelar</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>' + txtB + '</button></div>'; }
+  function est(cls, ic, t) { return '<span class="sy-estado ' + cls + '"><i class="fa-regular ' + ic + '"></i>' + t + '</span>'; }
+  var E = {
+    borrador: est('', 'fa-pen-to-square', 'Borrador'), pend: est('sy-atencion', 'fa-hourglass-half', 'Pendiente'), aprob: est('sy-avance', 'fa-circle-check', 'Aprobado'), vig: est('sy-avance', 'fa-circle-check', 'Vigente'),
+    trans: est('sy-atencion', 'fa-clock', 'En transición'), hist: est('sy-inactivo', 'fa-clock', 'Histórico'), verif: est('sy-avance', 'fa-circle-check', 'Verificada'), obs: est('sy-atencion', 'fa-hourglass-half', 'Con observaciones'), sinv: est('sy-inactivo', 'fa-clock', 'Sin verificar'),
+    prog: est('sy-atencion', 'fa-clock', 'Programada'), act: est('sy-avance', 'fa-circle-check', 'Activa'), venc: est('sy-inactivo', 'fa-clock', 'Vencida'), ret: est('sy-inactivo', 'fa-circle-xmark', 'Retirada'),
+    nd: '<span class="sy-estado sy-externo"><i class="fa-regular fa-eye-slash"></i>No disponible</span>'
+  };
+  var HOY = '2027-03-24';
+  var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function fmt(d) { if (!d) { return '<span class="sy-meta">Sin fecha final</span>'; } var p = d.split('-'); return +p[2] + ' ' + MES[+p[1] - 1] + ' ' + p[0]; }
+  function fmtT(d) { return fmt(d).replace(/<[^>]+>/g, ''); }
+  function dias(d) { return Math.round((new Date(d) - new Date(HOY)) / 86400000); }
+
+  /* ---------- roles ---------- */
+  var ROLES = { r101: ['LG', 'Laura Gómez', '101'], r104: ['AR', 'Andrés Ruiz', '104'], gestor: ['SR', 'Sofía Ríos', ''], super: ['MD', 'Marta Díaz', '101'], colab: ['CP', 'Carlos Peña', ''], crea: ['RC', 'Recepción CREA', ''] };
+  var rol = function () { return $('#rol').value; };
+  var esResp = function () { return rol() === 'r101' || rol() === 'r104'; };
+  var esGestor = function () { return rol() === 'gestor'; };
+  var UNIDADES = { '101': 'Administración de Empresas', '104': 'Ciencias Básicas' };
+  var unidadGestor = '101';
+  function unidad() { return rol() === 'r104' ? '104' : rol() === 'gestor' ? unidadGestor : '101'; }
+  function etqUnidad(u) { return u + ' · ' + UNIDADES[u]; }
+
+  /* ---------- cabecera por rol (HU-EQU-12) ---------- */
+  function cabecera(ctx) {
+    var r = rol(), h = '<span class="ctx">' + ctx + '</span>';
+    if (esResp() || esGestor()) { h += '<a class="it" href="#equipo"><i class="fa-regular fa-address-book"></i>Equipo académico</a>'; }
+    if (esResp()) { h += '<a class="it" href="#" data-b="6"><i class="fa-regular fa-square-check"></i>Aprobaciones <span class="cnt">' + (r === 'r104' ? 2 : 3) + '</span></a>'; }
+    if (r === 'super') { h += '<a class="it" href="#" data-b="3"><i class="fa-regular fa-map"></i>Planes</a><a class="it" href="#" data-b="5"><i class="fa-regular fa-file-lines"></i>Cartas</a><a class="it" href="#" data-b="9"><i class="fa-regular fa-chart-bar"></i>Seguimiento</a>'; }
+    if (r === 'colab') { h += '<a class="it" href="#" data-b="7"><i class="fa-regular fa-clipboard"></i>Insumos</a><a class="it" href="#" data-b="5"><i class="fa-regular fa-file-lines"></i>Cartas (consulta)</a>'; }
+    if (r === 'crea') { h += '<a class="it" href="#crea"><i class="fa-regular fa-eye"></i>Vista transversal</a>'; }
+    $('#cab').innerHTML = h;
+    $$('#cab a[data-b]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); toast('Se maqueta en el bloque ' + a.dataset.b + '.'); }); });
+  }
+  function sinPermiso(m) { return aviso(m, '', 'fa-eye'); }
+
+  /* ---------- datos ficticios ---------- */
+  var PERSONAS = ['Laura Gómez', 'Andrés Ruiz', 'Marta Díaz', 'Carlos Peña', 'Valentina Mora', 'Diego Salas', 'Paula Ríos', 'Sofía Ríos'];
+  var ASIGN = { '101': [['10101', 'Fundamentos de administración'], ['10102', 'Contabilidad general'], ['10103', 'Microeconomía'], ['10106', 'Gestión de proyectos'], ['10105', 'Finanzas corporativas']], '104': [['10401', 'Matemáticas básicas'], ['10402', 'Estadística descriptiva'], ['10403', 'Matemáticas financieras']] };
+  // id, unidad, persona, rol, cod asignatura, componente, inicio, fin, retirada
+  var AS = [
+    { id: 1, u: '101', p: 'Laura Gómez', r: 'Responsable académico', a: '', c: '', i: '2027-01-15', f: '' },
+    { id: 2, u: '101', p: 'Marta Díaz', r: 'Supervisor académico', a: '', c: '', i: '2026-09-01', f: '' },
+    { id: 3, u: '101', p: 'Carlos Peña', r: 'Colaborador', a: '10106', c: 'Cartas', i: '2027-02-01', f: '2027-06-30' },
+    { id: 4, u: '101', p: 'Valentina Mora', r: 'Colaborador', a: '10106', c: 'Insumos', i: '2027-04-01', f: '2027-05-31' },
+    { id: 5, u: '101', p: 'Diego Salas', r: 'Colaborador', a: '10101', c: 'Cartas', i: '2026-11-01', f: '2027-02-28' },
+    { id: 6, u: '101', p: 'Paula Ríos', r: 'Colaborador', a: '10102', c: 'Cartas e insumos', i: '2027-02-01', f: '2027-04-30', ret: 'Cambió de proyecto' },
+    { id: 7, u: '104', p: 'Andrés Ruiz', r: 'Responsable académico', a: '', c: '', i: '2026-08-01', f: '' },
+    { id: 8, u: '104', p: 'Marta Díaz', r: 'Supervisor académico', a: '', c: '', i: '2026-09-01', f: '' },
+    { id: 9, u: '104', p: 'Carlos Peña', r: 'Colaborador', a: '10401', c: 'Cartas e insumos', i: '2027-02-01', f: '2027-03-31' }
+  ];
+  var HIST = { '101': [['12 ene 2027', 'Sofía Ríos', 'Asignó a Laura Gómez como responsable académico (desde 15 ene 2027).'], ['28 ene 2027', 'Laura Gómez', 'Asignó a Carlos Peña: cartas de 10106, 1 feb a 30 jun 2027.'], ['15 mar 2027', 'Laura Gómez', 'Retiró a Paula Ríos de 10102. Motivo: cambió de proyecto.']], '104': [['20 ene 2027', 'Andrés Ruiz', 'Asignó a Carlos Peña: cartas e insumos de 10401, 1 feb a 31 mar 2027.']] };
+  var SUPL = { '101': null, '104': null };
+  var HISTSUP = { '101': [['Andrés Ruiz', '1 feb 2027', '15 feb 2027', 'Terminada']], '104': [] };
+  var tab = 'int', filtro = 'todas';
+  var vacante = false;
+  function estado(a) { if (a.ret) { return 'ret'; } if (a.i > HOY) { return 'prog'; } if (a.f && a.f < HOY) { return 'venc'; } return 'act'; }
+  function ini(p) { return p.split(' ').map(function (x) { return x[0]; }).join(''); }
+  var TONOS = ['#D9C7B8', '#C8B3A0', '#E3D2C0', '#BFA48D', '#D4BBA3'], FONDOS = ['#DCE7EA', '#E6E3EE', '#E7EDDD', '#EDE2DA', '#E3E8F0'];
+  function foto(n) { var h = 0; for (var i = 0; i < n.length; i++) { h = (h * 31 + n.charCodeAt(i)) % 997; } var t = TONOS[h % 5], f = FONDOS[(h >> 2) % 5]; var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="' + f + '"/><circle cx="20" cy="16" r="7" fill="' + t + '"/><path d="M6 40c1-9 7-14 14-14s13 5 14 14z" fill="' + t + '"/></svg>'; return '<img class="foto-p" alt="" src="data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '">'; }
+  function persona(p) { return '<span class="persona">' + foto(p) + '<span>' + p + '</span></span>'; }
+  function nombreAsig(u, c) { var x = ASIGN[u].filter(function (y) { return y[0] === c; })[0]; return x ? '<b class="sy-version">' + c + '</b> · ' + x[1] : '<span class="sy-meta">Toda la unidad</span>'; }
+  function addHist(u, quien, txt2) { HIST[u].unshift([fmtT(HOY), quien, txt2]); }
+  function actor() { return ROLES[rol()][1]; }
+
+  /* ---------- A. Equipo académico ---------- */
+  function equipo() {
+    var r = rol(), u = unidad();
+    cabecera('Syllabus · ' + etqUnidad(u));
+    var h = migas([['Syllabus', '#equipo'], ['Equipo académico']]);
+    if (!(esResp() || esGestor())) {
+      $('#sy-contenido').innerHTML = h + titulo(etqUnidad(u), 'Equipo académico') + sinPermiso(r === 'super' ? 'Como supervisor académico usted consulta planes, cartas, insumos y seguimiento de su unidad sin acciones de edición. La gestión del equipo no está a su alcance.' : r === 'colab' ? 'Como colaborador usted ve solo los módulos que su asignación autoriza. El equipo académico lo gestiona el responsable de la unidad.' : 'Recepción CREA consulta en solo lectura desde la vista transversal. No gestiona equipos.') +
+        '<a class="btn btn-outline-secondary" href="#' + (r === 'colab' ? 'mi-trabajo' : r === 'crea' ? 'crea' : 'equipo') + '">' + (r === 'colab' ? 'Ir a mi trabajo' : r === 'crea' ? 'Ir a la vista transversal' : 'Volver') + '</a>';
+      if (r === 'super') { $('#sy-contenido').innerHTML = h + titulo(etqUnidad(u), 'Seguimiento de la unidad') + sinPermiso('Como supervisor académico usted ve los módulos de su unidad sin el botón «Equipo académico» ni acciones de edición.') + (vacante ? alertaVacancia(u) : '') + equipoLectura(u); }
+      return;
+    }
+    var acc = '';
+    if (esResp()) { acc = '<button type="button" class="btn btn-primary sy-btn-principal" id="b-asignar"><i class="fa-regular fa-square-plus me-1"></i>Asignar colaboradores</button>'; }
+    if (esGestor()) { acc = '<label class="d-flex align-items-center gap-2 me-2">Unidad<select id="sel-u" class="form-select form-select-sm w-auto"><option value="101"' + (u === '101' ? ' selected' : '') + '>101 · Administración de Empresas</option><option value="104"' + (u === '104' ? ' selected' : '') + '>104 · Ciencias Básicas</option></select></label>'; }
+    h += titulo(etqUnidad(u), 'Equipo académico', acc);
+    if (vacante) { h += alertaVacancia(u); }
+    var T = [['int', 'Integrantes', 'fa-address-book'], ['res', 'Responsable y suplencia', 'fa-user'], ['his', 'Historial', 'fa-clock']];
+    h += '<ul class="sy-tabs mb-4" role="tablist">' + T.map(function (t) { return '<li><a href="#" data-t="' + t[0] + '" class="' + (tab === t[0] ? 'active' : '') + '" role="tab"><i class="fa-regular ' + t[2] + '"></i>' + t[1] + '</a></li>'; }).join('') + '</ul><div id="pestana"></div>';
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); tab = a.dataset.t; equipo(); }); });
+    var su = $('#sel-u'); if (su) { su.addEventListener('change', function () { unidadGestor = su.value; equipo(); }); }
+    var b1 = $('#b-asignar'); if (b1) { b1.addEventListener('click', asignarColab); }
+
+    ({ int: integrantes, res: responsable, his: historial })[tab](u);
+  }
+  function alertaVacancia(u) { return '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-hourglass-half"></i><div><b>Unidad sin responsable académico.</b> Los colaboradores con asignación vigente siguen trabajando hasta su fecha final. Las aprobaciones y los envíos quedan en cola hasta que el gestor curricular registre a la decanatura o a su delegado.</div></div>'; }
+  function filas(u) { return AS.filter(function (a) { return a.u === u; }); }
+  function equipoLectura(u) { return '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla tabla-eq mb-0"><thead><tr><th>Persona</th><th>Rol</th><th>Asignatura</th><th>Componente</th><th>Vigencia</th></tr></thead><tbody>' + filas(u).filter(function (a) { return estado(a) === 'act'; }).map(function (a) { return '<tr><td>' + persona(a.p) + '</td><td>' + a.r + '</td><td class="nom">' + nombreAsig(u, a.a) + '</td><td>' + (a.c || '—') + '</td><td>' + fmt(a.i) + ' → ' + fmt(a.f) + '</td></tr>'; }).join('') + '</tbody></table></div></div>'; }
+
+  function integrantes(u) {
+    var gestor = esGestor();
+    var F = [['todas', 'Todas'], ['act', 'Activas'], ['prog', 'Programadas'], ['venc', 'Vencidas'], ['ret', 'Retiradas']];
+    var rows = filas(u).filter(function (a) { return filtro === 'todas' || estado(a) === filtro; });
+    var h = '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div class="d-flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">' + F.map(function (f) { return '<button type="button" class="chip-f' + (filtro === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+      (gestor ? '' : '<div class="leyenda-acc"><b>Acciones:</b><span><i class="fa-regular fa-calendar-plus ico-amp"></i>Ampliar plazo</span><span><i class="fa-regular fa-trash-can ico-ret"></i>Retirar</span></div>') + '</div>';
+    if (gestor) { h += aviso('Como gestor curricular usted asigna el responsable, los supervisores y las suplencias. Los colaboradores los asigna el responsable académico de la unidad.', '', 'fa-address-book'); }
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla tabla-eq mb-0"><thead><tr><th>Persona</th><th>Rol</th><th>Asignatura</th><th>Componente</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (a) {
+        var e = estado(a), colab = a.r === 'Colaborador', puede = colab ? esResp() : gestor;
+        var accs = '';
+        if (puede && e !== 'ret') { accs = '<button type="button" class="btn btn-sm btn-ico ico-amp b-amp" data-i="' + a.id + '" title="Ampliar plazo" aria-label="Ampliar plazo de ' + a.p + '"><i class="fa-regular fa-calendar-plus"></i></button> <button type="button" class="btn btn-sm btn-ico ico-ret b-ret" data-i="' + a.id + '" title="Retirar" aria-label="Retirar a ' + a.p + '"><i class="fa-regular fa-trash-can"></i></button>'; }
+        else if (!puede) { accs = '<span class="sy-meta" title="' + (colab ? 'Los colaboradores los gestiona el responsable de la unidad' : 'El responsable y los supervisores los asigna el gestor curricular') + '"><i class="fa-regular fa-eye"></i></span>'; }
+        else if (e === 'ret') { accs = '<span class="sy-meta" title="Una asignación retirada no se amplía: cree una nueva">Cree una nueva para reactivar</span>'; }
+        return '<tr><td>' + persona(a.p) + '</td><td>' + a.r + '</td><td class="nom">' + nombreAsig(u, a.a) + '</td><td>' + (a.c || '—') + '</td><td>' + fmt(a.i) + '</td><td>' + fmt(a.f) + '</td><td>' + E[e] + (a.ret ? '<div class="sy-meta">' + a.ret + '</div>' : '') + '</td><td class="text-end text-nowrap">' + accs + '</td></tr>';
+      }).join('') : '<tr><td colspan="8"><div class="sy-vacio" style="padding:1.5rem"><h3>Sin asignaciones con ese estado</h3></div></td></tr>') +
+      '</tbody></table></div></div><p class="sy-meta mt-3"><i class="fa-regular fa-clock"></i>El estado se calcula con la fecha y hora de Bogotá en cada operación, no con el cron: una asignación vencida deja de dar acceso en el instante en que termina. Sus aportes y su historial siguen visibles.</p>';
+    $('#pestana').innerHTML = h;
+    $$('.chip-f').forEach(function (b) { b.addEventListener('click', function () { filtro = b.dataset.f; equipo(); }); });
+    $$('.b-amp').forEach(function (b) { b.addEventListener('click', function () { ampliar(+b.dataset.i); }); });
+    $$('.b-ret').forEach(function (b) { b.addEventListener('click', function () { retirar(+b.dataset.i); }); });
+  }
+
+  /* modales de colaboradores */
+  function selPersona(id, excluir) { return '<select id="' + id + '" class="form-select"><option value="">Buscar un usuario activo de Moodle…</option>' + opts(PERSONAS.filter(function (p) { return p !== excluir; })) + '</select>'; }
+  function radiosComp() { return '<div class="d-flex flex-wrap gap-3"><div class="form-check"><input class="form-check-input" type="radio" name="comp" id="cmp1" checked><label class="form-check-label" for="cmp1">Cartas</label></div><div class="form-check"><input class="form-check-input" type="radio" name="comp" id="cmp2"><label class="form-check-label" for="cmp2">Insumos</label></div><div class="form-check"><input class="form-check-input" type="radio" name="comp" id="cmp3"><label class="form-check-label" for="cmp3">Ambos</label></div></div>'; }
+  function compSel() { return $('#cmp3').checked ? 'Cartas e insumos' : $('#cmp2').checked ? 'Insumos' : 'Cartas'; }
+  function asignarColab() {
+    var u = unidad();
+    var lst = ASIGN[u].map(function (x, i) { return '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma' + i + '" value="' + x[0] + '"><label class="form-check-label" for="ma' + i + '">' + x[0] + ' · ' + x[1] + '</label></div>'; }).join('') + (u === '101' ? '<div class="form-check"><input class="form-check-input mm-a" type="checkbox" id="ma9" value="10401"><label class="form-check-label" for="ma9">10401 · Matemáticas básicas <span class="sy-etiqueta sy-mod">Común · 104</span></label></div>' : '');
+    modal('Asignar colaborador',
+      '<p class="sy-meta">Se asigna un colaborador a la vez, a una o varias asignaturas. Se crea una asignación por asignatura y componente.</p>' +
+      campo('c-per', 'Colaborador', '<select id="c-per" class="form-select"><option value="">Buscar un usuario de Moodle…</option>' + opts(PERSONAS) + '</select>', { req: 1, ayuda: 'En el plugin es el selector de usuarios de Moodle. Solo usuarios activos. Ser colaborador no da permiso de aprobar ni de asignar.' }) +
+      campo('mm-a', 'Asignaturas', '<div class="mb-2"><a href="#" id="sel-todas">Seleccionar todas</a> · <a href="#" id="sel-ninguna">Ninguna</a></div>' + lst, { req: 1, ayuda: 'Solo asignaturas propias de la unidad.' }) +
+      campo('c-comp', 'Componente', radiosComp(), { req: 1 }) +
+      campo('c-ini', 'Desde', txt('c-ini', '2027-04-01', '', 'date'), { req: 1 }) + campo('c-fin', 'Hasta', txt('c-fin', '2027-06-30', '', 'date'), { req: 1 }) + '<div class="err" id="e-lote" hidden></div>',
+      'Asignar', function () {
+        var per = $('#c-per').value, as = $$('.mm-a').filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        var e = $('#e-lote'), m = falla('c-per', per ? (per === actor() ? 'No puede asignarse a sí mismo.' : '') : 'Obligatorio.');
+        if (m) { return false; }
+        if (!as.length) { e.hidden = false; e.textContent = 'Elija al menos una asignatura.'; return false; }
+        var mal = as.filter(function (c) { return !ASIGN[u].filter(function (x) { return x[0] === c; }).length; });
+        if (mal.length) { e.hidden = false; e.textContent = 'Fila inválida: ' + mal[0] + ' pertenece al departamento 104; solo su responsable asigna colaboradores. No se creó ninguna de las ' + as.length + ' asignaciones.'; return false; }
+        if (!$('#c-fin').value) { e.hidden = false; e.textContent = 'La fecha final es obligatoria para colaboradores.'; return false; }
+        var cmp = compSel();
+        as.forEach(function (c) { AS.push({ id: AS.length + 1, u: u, p: per, r: 'Colaborador', a: c, c: cmp, i: $('#c-ini').value, f: $('#c-fin').value }); });
+        addHist(u, actor(), 'Asignó a ' + per + ' como colaborador en ' + as.length + (as.length === 1 ? ' asignatura' : ' asignaturas') + ' (' + cmp.toLowerCase() + ').');
+        toast(as.length + (as.length === 1 ? ' asignación creada' : ' asignaciones creadas') + ' para ' + per + '. Recibe un aviso.'); setTimeout(equipo, 0);
+      });
+    var t = $('#sel-todas'), n0 = $('#sel-ninguna');
+    if (t) { t.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = x.value !== '10401'; }); }); n0.addEventListener('click', function (ev) { ev.preventDefault(); $$('.mm-a').forEach(function (x) { x.checked = false; }); }); }
+  }
+  function ampliar(id) {
+    var a = AS.filter(function (x) { return x.id === id; })[0];
+    modal('Ampliar el plazo de ' + a.p, '<p>Vigencia actual: ' + fmtT(a.i) + ' → ' + (a.f ? fmtT(a.f) : 'sin fecha final') + '.</p>' + campo('a-fin', 'Nueva fecha final', txt('a-fin', '', '', 'date'), { req: 1, ayuda: 'El historial conserva la fecha anterior, la nueva, quién y cuándo.' }) + '<div id="blq-mot" hidden>' + campo('a-mot', 'Motivo del acortamiento', '<textarea id="a-mot" class="form-control" rows="2"></textarea>', { req: 1 }) + '</div>', 'Guardar', function () {
+      var f = $('#a-fin').value, corto = f && a.f && f < a.f;
+      $('#blq-mot').hidden = !corto;
+      var m = (falla('a-fin', f ? '' : 'Obligatoria.') ? 1 : 0) + (corto && falla('a-mot', $('#a-mot').value.trim() ? '' : 'Acortar exige motivo.') ? 1 : 0);
+      if (m) { return false; }
+      var ant = a.f; a.f = f; addHist(a.u, actor(), (corto ? 'Acortó' : 'Amplió') + ' la asignación de ' + a.p + ': ' + (ant ? fmtT(ant) : 'sin fecha') + ' → ' + fmtT(f) + '.');
+      toast('Plazo actualizado. Los recordatorios se recalculan con la nueva fecha.'); setTimeout(equipo, 0);
+    });
+  }
+  function retirar(id) {
+    var a = AS.filter(function (x) { return x.id === id; })[0];
+    modal('Retirar a ' + a.p, '<p>La persona pierde el acceso al instante. Sus aportes y esta asignación quedan en el historial.</p>' + campo('r-mot', 'Motivo', '<textarea id="r-mot" class="form-control" rows="2"></textarea>', { req: 1 }), 'Retirar', function () {
+      if (falla('r-mot', $('#r-mot').value.trim() ? '' : 'Obligatorio.')) { return false; }
+      a.ret = $('#r-mot').value.trim(); addHist(a.u, actor(), 'Retiró a ' + a.p + '. Motivo: ' + a.ret + '.'); toast('Asignación retirada.'); setTimeout(equipo, 0);
+    });
+  }
+
+  /* ---------- Responsable y suplencia ---------- */
+  function responsable(u) {
+    var g = esGestor(), p = filas(u).filter(function (a) { return a.r === 'Responsable académico' && estado(a) === 'act'; })[0];
+    var sup = SUPL[u], sups = filas(u).filter(function (a) { return a.r === 'Supervisor académico' && estado(a) === 'act'; });
+    var h = '<div class="row g-3"><div class="col-lg-6"><section class="sy-card p-4 h-100"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h3 class="h5 fw-semibold mb-0">Responsable académico</h3>' + (g ? (vacante ? '<button type="button" class="btn btn-primary sy-btn-principal btn-sm" id="b-deca"><i class="fa-regular fa-square-plus me-1"></i>Registrar decanatura o delegado</button>' : '<button type="button" class="btn btn-outline-secondary btn-sm" id="b-reemp">Reemplazar</button>') : '') + '</div>';
+    if (vacante) { h += '<div class="sy-vacio" style="padding:1rem"><h3>Sin responsable académico</h3><p class="mb-0">La asignación anterior terminó. La unidad opera en modo vacancia.</p></div>'; }
+    else { h += persona(p.p) + '<div class="sy-meta mt-2">Desde ' + fmtT(p.i) + ' · sin fecha final</div>' + (sup ? '' : '<div class="mt-2">' + E.act + '</div>'); }
+    h += '</section></div><div class="col-lg-6"><section class="sy-card p-4 h-100"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h3 class="h5 fw-semibold mb-0">Suplencia temporal</h3>' + (g && !vacante && !sup ? '<button type="button" class="btn btn-outline-secondary btn-sm" id="b-sup"><i class="fa-regular fa-calendar-plus me-1"></i>Registrar suplencia</button>' : '') + (g && sup ? '<button type="button" class="btn btn-sm ico-ret" id="b-sup-fin">Terminar suplencia</button>' : '') + '</div>';
+    if (sup) { h += persona(sup.p) + '<div class="sy-meta mt-2">' + fmtT(sup.i) + ' → ' + fmtT(sup.f) + '</div><div class="mt-2">' + est('sy-atencion', 'fa-clock', 'Suplente en funciones') + '</div><p class="sy-meta mt-3 mb-0">Mientras dure, solo el suplente aprueba, envía y asigna colaboradores; ' + (p ? p.p : 'el principal') + ' conserva la lectura. Las decisiones quedan «en calidad de suplente». La autoridad vuelve sola al terminar.</p>'; }
+    else { h += '<p class="mb-2">No hay una suplencia vigente.</p><p class="sy-meta mb-0">La fecha inicial y la final son obligatorias. Al terminar, la autoridad vuelve al principal sin ninguna acción.</p>'; }
+    if (HISTSUP[u].length) { h += '<hr><div class="sy-meta">Suplencias anteriores</div>' + HISTSUP[u].map(function (x) { return '<div class="mt-1">' + x[0] + ' · ' + x[1] + ' → ' + x[2] + ' ' + est('sy-inactivo', 'fa-clock', x[3]) + '</div>'; }).join(''); }
+    h += '</section></div><div class="col-12"><section class="sy-card p-4"><div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h3 class="h5 fw-semibold mb-0">Supervisores académicos</h3>' + (g ? '<button type="button" class="btn btn-outline-secondary btn-sm" id="b-supv"><i class="fa-regular fa-square-plus me-1"></i>Asignar supervisor</button>' : '') + '</div>' +
+      (sups.length ? sups.map(function (a) { return '<div class="mb-2 d-flex flex-wrap gap-3 align-items-center">' + persona(a.p) + '<span class="sy-meta">Desde ' + fmtT(a.i) + ' · lectura completa, sin edición</span></div>'; }).join('') : '<p class="mb-0 sy-meta">Sin supervisores asignados.</p>') + '</section></div></div>';
+    $('#pestana').innerHTML = h;
+    var b;
+    if ((b = $('#b-reemp'))) { b.addEventListener('click', function () { modal('Reemplazar al responsable académico', '<p>Se cierra la asignación de ' + p.p + ' y se abre la nueva en la misma operación: nunca hay dos principales a la vez.</p>' + campo('x-per', 'Nuevo responsable', selPersona('x-per', p.p), { req: 1 }) + campo('x-ini', 'Desde', txt('x-ini', '2027-04-01', '', 'date'), { req: 1 }) + campo('x-fin', 'Hasta', txt('x-fin', '', '', 'date'), { ayuda: 'Opcional.' }), 'Reemplazar', function () { if (falla('x-per', $('#x-per').value ? '' : 'Obligatorio.')) { return false; } p.f = $('#x-ini').value; AS.push({ id: AS.length + 1, u: u, p: $('#x-per').value, r: 'Responsable académico', a: '', c: '', i: $('#x-ini').value, f: $('#x-fin').value }); addHist(u, actor(), 'Reemplazó a ' + p.p + ' por ' + $('#x-per').value + ' como responsable académico.'); toast('Responsable reemplazado.'); setTimeout(equipo, 0); }); }); }
+    if ((b = $('#b-sup'))) { b.addEventListener('click', function () { modal('Registrar suplencia de ' + p.p, campo('s-per', 'Suplente', selPersona('s-per', p.p), { req: 1 }) + campo('s-ini', 'Desde', txt('s-ini', '2027-04-05', '', 'date'), { req: 1 }) + campo('s-fin', 'Hasta', txt('s-fin', '', '', 'date'), { req: 1, ayuda: 'Obligatoria.' }), 'Registrar', function () { var f = $('#s-fin').value, i = $('#s-ini').value; var m = (falla('s-per', $('#s-per').value ? '' : 'Obligatorio.') ? 1 : 0) + (falla('s-fin', f ? (f < i ? 'La fecha final no puede ser anterior a la inicial.' : '') : 'Obligatoria: una suplencia siempre termina.') ? 1 : 0); if (m) { return false; } SUPL[u] = { p: $('#s-per').value, i: i, f: f }; addHist(u, actor(), 'Registró la suplencia de ' + $('#s-per').value + ': ' + fmtT(i) + ' → ' + fmtT(f) + '.'); toast('Suplencia registrada.'); setTimeout(equipo, 0); }); }); }
+    if ((b = $('#b-sup-fin'))) { b.addEventListener('click', function () { modal('Terminar la suplencia', '<p>La autoridad vuelve a ' + (p ? p.p : 'el principal') + ' en este instante.</p>' + campo('t-mot', 'Motivo', '<textarea id="t-mot" class="form-control" rows="2"></textarea>', { req: 1 }), 'Terminar suplencia', function () { if (falla('t-mot', $('#t-mot').value.trim() ? '' : 'Obligatorio.')) { return false; } HISTSUP[u].unshift([sup.p, fmtT(sup.i), fmtT(HOY), 'Terminada']); SUPL[u] = null; addHist(u, actor(), 'Terminó antes de tiempo la suplencia. Motivo: ' + $('#t-mot').value.trim() + '.'); toast('Suplencia terminada.'); setTimeout(equipo, 0); }); }); }
+    if ((b = $('#b-supv'))) { b.addEventListener('click', function () { modal('Asignar supervisor académico', campo('v-per', 'Usuario', selPersona('v-per'), { req: 1 }) + campo('v-ini', 'Desde', txt('v-ini', '2027-04-01', '', 'date'), { req: 1 }) + campo('v-fin', 'Hasta', txt('v-fin', '', '', 'date'), { ayuda: 'Opcional: sin fecha final, queda vigente.' }), 'Asignar', function () { var m = falla('v-per', $('#v-per').value ? '' : 'Obligatorio.'); if (m) { return false; } AS.push({ id: AS.length + 1, u: u, p: $('#v-per').value, r: 'Supervisor académico', a: '', c: '', i: $('#v-ini').value, f: $('#v-fin').value }); addHist(u, actor(), 'Asignó a ' + $('#v-per').value + ' como supervisor académico.'); toast('Supervisor asignado.'); setTimeout(equipo, 0); }); }); }
+    if ((b = $('#b-deca'))) { b.addEventListener('click', function () { modal('Registrar la decanatura o su delegado', '<p>Se registra como responsable académico o como suplente. La decanatura actúa solo mediante esta asignación.</p>' + campo('d-per', 'Persona', '<select id="d-per" class="form-select"><option value="">Elegir…</option>' + opts(['Decana de la facultad (ficticia)', 'Delegado de la decanatura (ficticio)']) + '</select>', { req: 1 }) + campo('d-rol', 'Como', '<select id="d-rol" class="form-select">' + opts(['Responsable académico', 'Suplente']) + '</select>', { req: 1 }) + campo('d-ini', 'Desde', txt('d-ini', '2027-04-01', '', 'date'), { req: 1 }) + campo('d-fin', 'Hasta', txt('d-fin', '', '', 'date'), { ayuda: 'Obligatoria si es suplente.' }), 'Registrar', function () { var sp = $('#d-rol').value === 'Suplente'; var m = (falla('d-per', $('#d-per').value ? '' : 'Obligatorio.') ? 1 : 0) + (falla('d-fin', sp && !$('#d-fin').value ? 'Un suplente necesita fecha final.' : '') ? 1 : 0); if (m) { return false; } AS.push({ id: AS.length + 1, u: u, p: $('#d-per').value, r: 'Responsable académico', a: '', c: '', i: $('#d-ini').value, f: $('#d-fin').value }); vacante = false; $('#sim-vac').checked = false; addHist(u, actor(), 'Registró a ' + $('#d-per').value + ' como ' + $('#d-rol').value.toLowerCase() + '. La alerta de vacancia se cierra y la cola queda disponible.'); toast('Registrado. Los envíos en cola pasan a su bandeja.'); setTimeout(equipo, 0); }); }); }
+  }
+
+  /* ---------- Historial ---------- */
+  function historial(u) {
+    $('#pestana').innerHTML = '<div class="sy-card p-4"><ul class="hist">' + HIST[u].map(function (x) { return '<li><div class="sy-meta">' + x[0] + ' · ' + x[1] + '</div>' + x[2] + '</li>'; }).join('') + '</ul></div>';
+  }
+
+  /* ---------- B. Mi trabajo (colaborador) ---------- */
+  function miTrabajo() {
+    cabecera('Syllabus · Mis asignaciones');
+    var h = migas([['Syllabus', '#mi-trabajo'], ['Mi trabajo']]);
+    if (rol() !== 'colab') { $('#sy-contenido').innerHTML = h + titulo('Syllabus', 'Mi trabajo') + sinPermiso('Esta vista es del colaborador. Cámbiese a «Colaborador (Carlos Peña)» para verla.'); return; }
+    var mias = [
+      { u: '104', a: '10401', c: 'Cartas e insumos', i: '2027-02-01', f: '2027-03-31', n: 'Matemáticas básicas' },
+      { u: '101', a: '10106', c: 'Cartas', i: '2027-02-01', f: '2027-06-30', n: 'Gestión de proyectos' },
+      { u: '101', a: '10103', c: 'Insumos', i: '2026-11-01', f: '2027-02-28', n: 'Microeconomía' }
+    ];
+    h += titulo('Syllabus', 'Mi trabajo');
+    h += aviso('<b>Su asignación de 10401 vence en ' + dias('2027-03-31') + ' días</b> (31 mar 2027). Pida al responsable del departamento 104 que la amplíe si necesita seguir. El acceso termina igual si no se amplía.', 'sy-atencion', 'fa-bell');
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla tabla-eq mb-0"><thead><tr><th>Asignatura</th><th>Unidad</th><th>Componente</th><th>Vigencia</th><th>Estado</th><th></th></tr></thead><tbody>' + mias.map(function (a) {
+      var e = estado(a), act = e === 'act';
+      return '<tr><td class="nom"><b class="sy-version">' + a.a + '</b> · ' + a.n + '</td><td>' + a.u + '</td><td>' + a.c + '</td><td>' + fmt(a.i) + ' → ' + fmt(a.f) + '</td><td>' + E[e] + '</td><td class="text-end text-nowrap">' +
+        (act ? (/Cartas/.test(a.c) ? '<button type="button" class="btn btn-outline-secondary btn-sm b-ab">Abrir carta</button> ' : '') + (/nsumos/.test(a.c) ? '<button type="button" class="btn btn-outline-secondary btn-sm b-ab">Abrir insumos</button>' : '') : '<span class="sy-meta">Sin acceso · sus aportes siguen visibles</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>' +
+      '<section class="sy-card p-4 mt-3"><h3 class="h5 fw-semibold mb-2">Qué ve en la navegación</h3><p class="mb-0">Solo Insumos y la consulta de Cartas de las asignaturas que tiene asignadas. No ve Equipo académico, Programas ni Seguimiento, y no puede aprobar lo que elabora ni asignarse a sí mismo. Esa restricción también la aplica el servidor en cada operación.</p></section>' +
+      '<section class="sy-card p-4 mt-3"><h3 class="h5 fw-semibold mb-3">Avisos recibidos</h3><ul class="hist"><li><div class="sy-meta">17 mar 2027 · hace 7 días</div>Recordatorio: su asignación de 10401 vence el 31 mar 2027.</li><li><div class="sy-meta">24 mar 2027 · hoy</div>Recordatorio: su asignación de 10401 vence en 7 días.</li></ul><div class="sy-meta"><i class="fa-regular fa-bell"></i> El aviso no sustituye el vencimiento: el acceso termina en la fecha final. Los días de aviso (7 y 1 por defecto) los configura el administrador técnico.</div></section>';
+    $('#sy-contenido').innerHTML = h;
+    $$('.b-ab').forEach(function (b) { b.addEventListener('click', function () { toast('Se abre en los bloques 5 y 7.'); }); });
+  }
+
+  /* ---------- C. Vista transversal de Recepción CREA ---------- */
+  function crea() {
+    cabecera('Syllabus · Vista transversal');
+    var h = migas([['Syllabus', '#crea'], ['Vista transversal']]);
+    if (rol() !== 'crea') { $('#sy-contenido').innerHTML = h + titulo('Syllabus', 'Vista transversal') + sinPermiso('Esta vista es de Recepción CREA. Cámbiese a ese rol para verla.'); return; }
+    var U = [['101', 'Administración de Empresas', 'Programa', 3, 4, 3, 62], ['102', 'Contaduría Pública', 'Programa', 1, 2, 1, 40], ['104', 'Ciencias Básicas', 'Departamento', 0, 3, 2, 75], ['106', 'Formación continua · Gestión de proyectos', 'Educación continua', 1, 1, 0, 25]];
+    h += titulo('Recepción CREA', 'Vista transversal de unidades');
+    h += aviso('Lectura de solo consulta de los borradores y del avance de todas las unidades, para anticipar la carga de virtualización. No permite editar, comentar, aprobar, devolver ni asignar. Cada consulta queda en el registro.', '', 'fa-eye');
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla tabla-eq mb-0"><thead><tr><th>Unidad</th><th>Tipo</th><th class="text-end">Planes en borrador</th><th class="text-end">Cartas en borrador</th><th class="text-end">Insumos en borrador</th><th>Avance</th><th></th></tr></thead><tbody>' + U.map(function (x) {
+      return '<tr><td class="nom"><b class="sy-version">' + x[0] + '</b> · ' + x[1] + '</td><td>' + x[2] + '</td><td class="text-end">' + x[3] + '</td><td class="text-end">' + x[4] + '</td><td class="text-end">' + x[5] + '</td><td style="min-width:9rem"><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:.5rem" role="progressbar" aria-label="Avance" aria-valuenow="' + x[6] + '" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:' + x[6] + '%;background:var(--sy-teal)"></div></div><span class="sy-meta">' + x[6] + ' %</span></div></td><td class="text-end"><button type="button" class="btn btn-sm btn-ico ico-amp b-leer" title="Leer borradores" aria-label="Leer borradores de ' + x[0] + '"><i class="fa-regular fa-eye"></i></button></td></tr>';
+    }).join('') + '</tbody></table></div></div><p class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>El diseñador instruccional no usa esta vista: ve solo el paquete académico de los proyectos que Virtualización le asigna (D-035).</p>';
+    $('#sy-contenido').innerHTML = h;
+    $$('.b-leer').forEach(function (b) { b.addEventListener('click', function () { toast('Se abre en solo lectura (borradores de planes, cartas e insumos).'); }); });
+  }
+
+  /* ---------- ruta ---------- */
+  function ruta() {
+    var h = (location.hash || '').slice(1) || (rol() === 'colab' ? 'mi-trabajo' : rol() === 'crea' ? 'crea' : 'equipo');
+    $('#ini').textContent = ROLES[rol()][0];
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
+    if (h === 'mi-trabajo') { return miTrabajo(); }
+    if (h === 'crea') { return crea(); }
+    return equipo();
+  }
+  $('#rol').addEventListener('change', function () { tab = 'int'; filtro = 'todas'; location.hash = rol() === 'colab' ? 'mi-trabajo' : rol() === 'crea' ? 'crea' : 'equipo'; ruta(); });
+  $('#sim-vac').addEventListener('change', function () { vacante = this.checked; ruta(); });
+  window.addEventListener('hashchange', function () { ruta(); });
+  ruta();
+
+})();
+</script>
+</body>
+</html>
