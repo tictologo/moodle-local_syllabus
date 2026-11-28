@@ -87,6 +87,7 @@
       <select id="rol" class="form-select form-select-sm w-auto">
         <option value="gestor">Gestor curricular</option>
         <option value="resp">Responsable académico de 101</option>
+        <option value="admin">Administrador técnico</option>
       </select></label>
     <a href="#nuevo-programa" data-r="nuevo-programa">Nuevo programa</a>
     <a href="#nuevo-departamento" data-r="nuevo-departamento">Nuevo departamento</a>
@@ -115,6 +116,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var gestor = function () { return $('#rol').value === 'gestor'; };
+  var admin = function () { return $('#rol').value === 'admin'; };
 
   var SEDES = ['Medellín', 'Manizales', 'Apartadó', 'Montería', 'Bogotá'];
   var MODS = ['Presencial', 'A distancia', 'Virtual', 'Dual', 'Híbrida'];
@@ -141,7 +143,7 @@
   function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
 
   function cabecera(ctx) {
-    $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span>' + (gestor() ? '<a class="it" href="#catalogos"><i class="fa-regular fa-clipboard"></i>Catálogos institucionales</a>' : '') + '<a class="it" href="#" id="c-eq"><i class="fa-regular fa-address-book"></i>Equipo académico</a>';
+    $('#cab').innerHTML = '<span class="ctx">' + ctx + '</span>' + (gestor() || admin() ? '<a class="it" href="#catalogos"><i class="fa-regular fa-clipboard"></i>Catálogos institucionales</a>' : '') + '<a class="it" href="#" id="c-eq"><i class="fa-regular fa-address-book"></i>Equipo académico</a>';
     $('#c-eq').addEventListener('click', function (e) { e.preventDefault(); toast('Se maqueta en el bloque 4 (Equipo académico).'); });
   }
   function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
@@ -307,7 +309,10 @@
   var catTab = 'sedes';
   var CAT = {
     sedes: { t: 'Sedes', extra: 'Tipo de sede', filas: [['MDE', 'Medellín', 'Sede central', 1], ['MZL', 'Manizales', 'Centro regional', 1], ['APT', 'Apartadó', 'Centro regional', 1], ['MTR', 'Montería', 'Centro regional', 1], ['BOG', 'Bogotá', 'Centro regional', 2]] },
-    modalidades: { t: 'Modalidades', extra: '', filas: [['PRE', 'Presencial', '', 1], ['DIS', 'A distancia', '', 1], ['VIR', 'Virtual', '', 1], ['DUA', 'Dual', '', 0], ['HIB', 'Híbrida', '', 0]] },
+    rai: { t: 'RAI institucionales', extra: 'Revisión', filas: [['RAI-01', 'Pensamiento crítico (ficticio)', 'r2', 1], ['RAI-02', 'Razonamiento cuantitativo (ficticio)', 'r1', 1], ['RAI-03', 'Responsabilidad social (ficticio)', 'r1', 1], ['RAI-04', 'Comunicación efectiva (ficticio)', 'r1', 0]] },
+    estrategias: { t: 'Estrategias de evaluación', extra: '', filas: [['EST-01', 'Proyecto integrador', '', 1], ['EST-02', 'Estudio de caso', '', 1], ['EST-03', 'Prueba escrita', '', 1], ['EST-04', 'Portafolio', '', 0]] },
+    tipologias: { t: 'Tipos de curso', extra: '', filas: [['TCU-01', 'Teórico', '', 1], ['TCU-02', 'Práctico', '', 1], ['TCU-03', 'Teórico-práctico', '', 1], ['TCU-04', 'Seminario', '', 0]] },
+    modalidades: { t: 'Modalidades', extra: '', filas: [['PRE', 'Presencial', '', 1], ['DIS', 'A distancia', '', 1], ['VIR', 'Virtual', '', 1], ['DUA', 'Dual', '', 0], ['HIB', 'Híbrida', '', 0, 'sin']] },
     tipos: { t: 'Tipos de programa', extra: 'Nivel', filas: [['TEC', 'Técnica profesional', 'Pregrado', 1], ['TNL', 'Tecnológica', 'Pregrado', 1], ['PRO', 'Profesional universitaria', 'Pregrado', 1], ['ESP', 'Especialización', 'Posgrado', 1], ['MAE', 'Maestría', 'Posgrado', 0]] },
     unidades: { t: 'Unidades académicas', extra: '', filas: [['FCA', 'Facultad de Ciencias Administrativas (ficticia)', '', 1], ['FCB', 'Facultad de Ciencias Básicas e Ingeniería (ficticia)', '', 1], ['FED', 'Facultad de Educación (ficticia)', '', 0]] },
     continua: { t: 'Categorías de educación continua', extra: '', filas: [['DIP', 'Diplomado', '', 1], ['CCO', 'Curso corto', '', 1], ['SEM', 'Seminario', '', 0], ['TAL', 'Taller', '', 0]] }
@@ -316,12 +321,13 @@
   function catalogos() {
     cabecera('Syllabus · Catálogos institucionales');
     var c = CAT[catTab];
-    var h = migas([['Syllabus', '#unidad-101'], ['Catálogos institucionales']]) + titulo('Administración', 'Catálogos institucionales', gestor() ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-cargar"><i class="fa-regular fa-square-plus me-1"></i>Cargar catálogo</button>' : '');
-    if (!gestor()) { h += sinPermiso('Solo el gestor curricular administra los catálogos.'); }
+    var h = migas([['Syllabus', '#unidad-101'], ['Catálogos institucionales']]) + titulo('Administración', 'Catálogos institucionales', admin() ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-cargar"><i class="fa-regular fa-square-plus me-1"></i>Cargar catálogo</button>' : '');
+    h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-address-book"></i><div>' + (admin() ? 'Como administrador técnico usted carga y archiva elementos. La verificación del respaldo la hace el gestor curricular.' : gestor() ? 'Como gestor curricular usted verifica cada elemento contra su documento de origen. La carga y el archivado los hace el administrador técnico.' : 'Los catálogos los administran el administrador técnico y el gestor curricular.') + '</div></div>';
     h += '<ul class="sy-tabs mb-3">' + Object.keys(CAT).map(function (k) { return '<li><a href="#" data-c="' + k + '" class="' + (k === catTab ? 'active' : '') + '"><i class="fa-regular fa-clipboard"></i>' + CAT[k].t + '</a></li>'; }).join('') + '</ul>';
     h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-circle-dot"></i><div>Un elemento sin verificar no se puede elegir en formularios. Los elementos archivados conservan sus referencias históricas.</div></div>';
-    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código</th><th>Nombre</th>' + (c.extra ? '<th>' + c.extra + '</th>' : '') + '<th>Respaldo institucional</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody>' +
-      c.filas.map(function (f, i) { return '<tr><td><b class="sy-version">' + f[0] + '</b></td><td>' + f[1] + '</td>' + (c.extra ? '<td>' + (catTab === 'sedes' ? '<span class="sy-etiqueta">' + f[2] + '</span>' : f[2]) + '</td>' : '') + '<td>' + VER[f[3]] + '</td><td>Activo</td><td class="text-end text-nowrap">' + (gestor() ? '<button type="button" class="btn btn-outline-secondary btn-sm b-ver" data-n="' + esc(f[1]) + '">Verificar</button> <button type="button" class="btn btn-outline-secondary btn-sm b-arc" data-n="' + esc(f[1]) + '">Archivar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Código</th><th>Nombre</th>' + (c.extra ? '<th>' + c.extra + '</th>' : '') + '<th>Documento de origen</th><th>Respaldo institucional</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody>' +
+      c.filas.map(function (f, i) { return '<tr><td><b class="sy-version">' + f[0] + '</b></td><td>' + f[1] + '</td>' + (c.extra ? '<td>' + (catTab === 'sedes' ? '<span class="sy-etiqueta">' + f[2] + '</span>' : f[2]) + '</td>' : '') + '<td>' + (f[4] === 'sin' ? '<span class="sy-meta">Sin documento</span>' : '<span class="sy-meta">Acuerdo 2026-14 (ficticio)</span>') + '</td><td>' + VER[f[3]] + '</td><td>Activo</td><td class="text-end text-nowrap">' + (gestor() ? '<button type="button" class="btn btn-outline-secondary btn-sm b-ver" data-n="' + esc(f[1]) + '"' + (f[4] === 'sin' ? ' disabled title="Sin documento de origen no se puede verificar"' : '') + '>Verificar</button>' : '') + (admin() ? ' <button type="button" class="btn btn-outline-secondary btn-sm b-arc" data-n="' + esc(f[1]) + '">Archivar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    if (catTab === 'rai') { h += '<p class="sy-meta mt-3"><i class="fa-regular fa-circle-dot"></i>Un RAI ya usado no se reescribe: el administrador técnico crea una nueva revisión (r2, r3…) y las cartas conservan la que usaron. Las correspondencias RAI-RAP se registran en cada programa.</p>'; }
     if (catTab === 'sedes') { h += '<p class="sy-meta mt-3"><i class="fa-regular fa-compass"></i>El tipo de sede es un campo del catálogo. Los departamentos no llevan sede: se administran desde la sede central.</p>'; }
     $('#sy-contenido').innerHTML = h;
     $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); catTab = a.dataset.c; catalogos(); }); });
@@ -333,7 +339,7 @@
   /* ---------- ruta ---------- */
   function ruta() {
     var h = (location.hash || '#unidad-101').slice(1);
-    $('#ini').textContent = gestor() ? 'GC' : 'LG';
+    $('#ini').textContent = gestor() ? 'GC' : admin() ? 'AT' : 'LG';
     $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
     if (h === 'nuevo-programa') { return gestor() ? formPrograma(false) : denegado(); }
     if (h === 'nuevo-departamento') { return gestor() ? formDepto() : denegado(); }
