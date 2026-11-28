@@ -247,7 +247,7 @@ tables=[
  ('population',T,None,False,None,'Población.',None),
  ('duration',C,100,False,None,'Duración.',None),
  ('requirements',T,None,False,None,'Requerimientos particulares.',None),
- ('desireddate',I,10,True,'0','Fecha deseada de oferta.',None),
+ ('desireddate',I,10,True,'0','Fecha de entrega requerida: cuándo el programa necesita recibir el curso terminado; no es el compromiso de entrega de CREA.',None),
  ('timesent',I,10,True,'0','Último envío.',None),
  ('timereceived',I,10,True,'0','Recepción completa; solo la escribe la admisión (D-031).',None),
  ('exceptionby',I,10,True,'0','Administrador técnico que concedió la excepción (D-029).','user'),
@@ -257,6 +257,7 @@ tables=[
 ('Solicitudes','request_item','Asignatura dentro de una solicitud, con revisión y entrega fijadas.','Agrupadas: cada asignatura conserva lo suyo (HU-SOL-05).',[
  ('requestid',I,10,True,None,'Solicitud.','request'),
  ('subjectid',I,10,True,None,'Asignatura de la misma unidad.','subject'),
+ ('code',C,12,True,None,'Código de proyecto en CREA (D-062): código de la asignatura + letra de la versión curricular (10401B) + consecutivo si repite (10401B-2, Q-59). La solicitud agrupada no tiene código único.',None),
  ('syllabusrevid',I,10,True,None,'Revisión fijada.','syllabus_rev'),
  ('deliveryid',I,10,True,'0','Entrega aprobada fijada; 0 si el tipo no la exige.','delivery'),
  ('scope',T,None,False,None,'Alcance y componentes afectados.',None),
@@ -265,7 +266,7 @@ tables=[
  ('noncurrentreason',T,None,False,None,'Motivo para fijar una revisión no vigente (D-014).',None),
  ('checklist',T,None,False,None,'JSON de la lista de chequeo al enviar.',None),
  ('admissibility',C,10,True,'pending','pending, admitted, returned (Q-42).',None),
- ('admissreason',T,None,False,None,'Motivo de la devolución.',None)]+STD,[('requestid','subjectid')],[]),
+ ('admissreason',T,None,False,None,'Motivo de la devolución.',None)]+STD,[('requestid','subjectid'),('code',)],[]),
 ('Solicitudes','request_context','Plan receptor registrado como contexto de uso.','D-012, D-030.',[
  ('requestitemid',I,10,True,None,'Ítem de la solicitud.','request_item'),
  ('participationid',I,10,True,None,'Participación en el plan.','participation'),

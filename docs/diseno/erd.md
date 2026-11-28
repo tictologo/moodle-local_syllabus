@@ -395,6 +395,7 @@ erDiagram
     request_item {
         int requestid FK
         int subjectid FK
+        char code
         int syllabusrevid FK
         int deliveryid FK
         text scope
