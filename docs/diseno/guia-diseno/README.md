@@ -1,6 +1,6 @@
 # Guía de diseño de interfaces · Syllabus
 
-**Versión:** 0.4 · aprobada por Alejandro (27 nov 2026)
+**Versión:** 0.5 · aprobada por Alejandro (28 nov 2026)
 **Fecha:** 2026-11-27
 **Alcance:** interfaces de `local_syllabus` dentro del campus virtual (Moodle 4.5 base, verificado en 5.3).
 **Fuente:** tres capturas del campus compartidas por Alejandro (área personal, curso y página en blanco). Los datos de los ejemplos son **ficticios**.
@@ -13,6 +13,10 @@
 | `estilos.css` | Tokens y clases. Bloque `.cv-*` = emulación del tema (solo maquetas). Bloque `.sy-*` = semilla del `styles.css` del plugin. |
 
 Las maquetas por módulo empiezan después de la Puerta 1 (1 de diciembre), con reglas e historias depuradas. Cada maqueta copia `plantilla-base.html` a `docs/maquetas/<modulo>/<pantalla>.html` y solo cambia el contenido de `<main id="sy-contenido">`.
+
+### Cambios de la v0.5 (D-068)
+
+- Excepción de color: los **botones de icono de las acciones de fila** usan pasteles. Requisitos y Revisar (con ojo) en azul, RAP en lila, Retirar y Eliminar en rojo. Tokens en la sección 2 y clases `.sy-acc-*` en `estilos.css`. Solo para acciones de fila: siempre icono con nombre accesible, nunca solo color; el primario sigue teal y el naranja sigue siendo solo indicador.
 
 ### Cambios de la v0.4 (D-041)
 
@@ -52,6 +56,16 @@ Cuatro colores, todos presentes en el header. Cada uno trae su escala para que n
 | **Naranja** | `--sy-naranja #F39200` · `--sy-naranja-icono #C77700` | El «virtual» del logo y el subrayado del menú. Solo indicador: pestaña activa, «requiere atención». Nunca texto ni fondo (2,35:1 sobre blanco). La variante oscura existe para que el icono llegue a 3:1 (WCAG 1.4.11). |
 
 **Proporción aproximada:** blanco casi toda la pantalla, grafito en texto e iconos, teal en pocas piezas, naranja puntual.
+
+### Acciones de fila (excepción D-068)
+
+| Acción | Fondo | Símbolo | Hover | Contraste |
+| --- | --- | --- | --- | --- |
+| Requisitos · Revisar (ojo) | `--sy-acc-azul-bg #E3EDF9` | `--sy-acc-azul #2B5C94` | `#CFE0F4` | 5,8:1 |
+| RAP | `--sy-acc-lila-bg #EDE6F6` | `--sy-acc-lila #5B3F8C` | `#E0D5F0` | 6,8:1 |
+| Retirar · Eliminar | `--sy-acc-rojo-bg #FBE4E4` | `--sy-acc-rojo #A33232` | `#F6CFCF` | 5,7:1 |
+
+No hay leyenda de convenciones: el icono y su nombre accesible bastan (D-059). Las acciones destructivas (Retirar, Eliminar) piden confirmación.
 
 **Lo que se deja fuera:** la banda oscura del curso, el amarillo de sus badges, los tintes por módulo y los iconos sólidos de color.
 
