@@ -77,6 +77,7 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Entrega | Conjunto de insumos de un alcance (integral o parcial) ligado a una revisión exacta de carta. | entrega académica |
 | Rúbrica de suficiencia | Valoración Suficiente/Parcial/Insuficiente en 5 criterios, 2 críticos, sin promedio. | — |
 | Entrega requerida | Fecha en que el programa necesita recibir el curso terminado para su trámite académico. No es la oferta a estudiantes ni la entrega comprometida por CREA; no reserva turno ni prioridad (D-064). | fecha deseada de oferta |
+| Etapa de seguimiento | Posición de una asignatura en el proceso de virtualización que muestra Seguimiento: preparación, recibida, en cola, en proceso o entregado (D-066). La calcula Syllabus; el bloqueo es una marca, no una etapa. | estado del proyecto (el estado es el que informa Virtualización) |
 | Solicitud | Requerimiento formal a CREA de un tipo de intervención. | solicitud de virtualización, requerimiento |
 | Admisibilidad | Verificación de CREA de que la solicitud está completa y es viable. | — |
 | Cola | Orden FIFO de solicitudes admitidas por fecha de recepción completa. | — |

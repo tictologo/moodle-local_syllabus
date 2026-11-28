@@ -13,10 +13,10 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | [EVA](historias/eva.md) | 7 | 38 | 10 |
 | [INS](historias/ins.md) | 15 | 107 | 50 |
 | [SOL](historias/sol.md) | 12 | 101 | 31 |
-| [SEG](historias/seg.md) | 13 | 70 | 25 |
+| [SEG](historias/seg.md) | 13 | 71 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
 | [APR](historias/apr.md) | 12 | 63 | 26 |
-| **Total** | **133** | **828** | **294** |
+| **Total** | **133** | **829** | **294** |
 
 ## Índice de historias
 
@@ -412,7 +412,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-SEG-01 | vigente | HU-SEG-01, HU-SEG-04, HU-SEG-09 | CA-SEG-01.1, CA-SEG-04.1, CA-SEG-09.1 |
 | RN-SEG-02 | fusionada con RN-SOL-17 | → RN-SOL-17 (HU-SOL-10) | → CA-SOL-10.5, CA-SOL-10.6 |
 | RN-SEG-03 | vigente | HU-SEG-01, HU-SEG-10 | CA-SEG-01.4, CA-SEG-10.1 |
-| RN-SEG-04 | ajustada por D-003 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-02.1, CA-SEG-02.3 |
+| RN-SEG-04 | ajustada por D-003, D-066 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-01.9, CA-SEG-02.1, CA-SEG-02.3 |
 | RN-SEG-05 | fusionada con RN-SEG-04 | → RN-SEG-04 | → RN-SEG-04 |
 | RN-SEG-06 | vigente | HU-SEG-01, HU-SEG-02 | CA-SEG-01.3, CA-SEG-02.1 |
 | RN-SEG-07 | vigente | HU-SEG-01, HU-SEG-05 | CA-SEG-01.3, CA-SEG-05.1 |

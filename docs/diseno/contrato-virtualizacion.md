@@ -120,6 +120,8 @@ Sigue **booleano** (D-052): recibe `userid` y `requestitemid` y responde verdade
 | `package::adopt` | Capability de sistema `local/syllabus:adoptpackage`, sin arquetipo por defecto, `doanything = false`, sobre el `userid` que Virtualización informa como actor. Corresponde al líder de Mediaciones Virtuales o al gestor de proyectos expresamente autorizado; Virtualización verifica además la autorización del actor sobre el proyecto. Syllabus verifica que la revisión esté aprobada y pertenezca a la misma asignatura, registra quién, cuándo y por qué, y emite `package_version_created`. |
 | `request::get_admitted` | Mecanismo explícito y verificable: usuario de servicio con la capability `local/syllabus:readadmitted` u otro mecanismo de contexto de tarea de autorización equivalente. **Se concreta en el esqueleto de la fase 4** y se documenta aquí antes de liberar. |
 
+> Nota (D-066): las etapas de seguimiento (preparación, recibida, en cola, en proceso, entregado) las calcula Syllabus a partir del estado de la solicitud y del `state` que informa Virtualización; no forman parte del contrato ni cambian la versión.
+
 ## 6. MVP: proveedor simulado
 
 - Activado con el ajuste `simulatedtracking`. Implementa `project_status_requested` dentro de Syllabus con datos de `local_syllabus_sim_state` y responde siempre `origin = simulated`, con `novelties` (lista, D-053).

@@ -36,20 +36,21 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 **Precondiciones:** el usuario tiene asignación vigente de responsable académico o de supervisor académico de la unidad.
 
-**Flujo principal:** 1. El usuario abre Seguimiento. 2. Syllabus lista las asignaturas autorizadas de la unidad. 3. Para cada una muestra la etapa de Syllabus (preparación, recepción, cola, inicio real) y, si hay proyecto, los datos que informa el proveedor de estados.
+**Flujo principal:** 1. El usuario abre Seguimiento. 2. Syllabus lista las asignaturas autorizadas de la unidad. 3. Para cada una muestra la etapa de seguimiento (preparación, recibida, en cola, en proceso, entregado; D-066) y, si hay proyecto, los datos que informa el proveedor de estados.
 
 **Excepciones:** E1 Asignatura sin solicitud ni proyecto: aparece igualmente, «sin proyecto». E2 Proveedor no disponible: HU-SEG-03.
 
 **Criterios de aceptación**
 
 - **CA-SEG-01.1** · Dado el responsable académico de 104 con 10401 (proyecto simulado) y 10402 (sin solicitud) *(ficticio)*, cuando abre Seguimiento, entonces ve ambas asignaturas: 10401 con sus datos de proyecto y 10402 rotulada «sin proyecto» (RN-SEG-01).
-- **CA-SEG-01.2** · Dada una asignatura en cada etapa (solicitud en borrador, enviada, admitida sin inicio y con proyecto iniciado), cuando se consulta Seguimiento, entonces se rotulan «preparación», «recepción», «cola» e «inicio» respectivamente, y el control de producción no se replica en Syllabus (RN-SEG-04).
+- **CA-SEG-01.2** · Dada una asignatura en cada etapa (sin solicitud o solicitud en borrador o devuelta; enviada; admitida en espera; proyecto con trabajo iniciado; proyecto entregado), cuando se consulta Seguimiento, entonces se rotulan «preparación», «recibida», «en cola», «en proceso» y «entregado» respectivamente, y el control de producción no se replica en Syllabus (RN-SEG-04, D-066).
 - **CA-SEG-01.3** · Dado el proyecto de 10401, cuando se abre su ficha, entonces muestra responsables, fechas de recepción, admisión, inicio y entrega comprometida, fase, estado, posición o estado de cola, paquete académico, contexto, versión curricular y revisión de carta e insumos, y la justificación cuando no hubo nuevos insumos; los datos no informados se muestran «no disponible» (RN-SEG-06, RN-SEG-07, RN-SEG-19).
 - **CA-SEG-01.4** · Dada 10401 con un proyecto anterior finalizado y uno vigente, cuando se abre la ficha, entonces se listan ambos proyectos con su paquete y fechas (RN-SEG-03).
 - **CA-SEG-01.5** · (negativo de ámbito) Dado el supervisor académico de 104, cuando consulta Seguimiento, entonces no aparece ninguna asignatura, solicitud ni posición de cola de otras unidades, y abrir por URL directa el proyecto de 10106 (101) se deniega (RN-SEG-19).
 - **CA-SEG-01.6** · (negativo de permisos) Dado un colaborador de insumos con asignación vigente sobre 10401, cuando intenta abrir Seguimiento o la ficha del proyecto por interfaz, URL o servicio, entonces se deniega (RN-SEG-10).
 - **CA-SEG-01.7** · Dado un supervisor académico cuya asignación termina el 2026-12-10 *(ficticio)*, cuando consulta el 2026-12-10 a las 23:59:59 America/Bogota, entonces accede; y el 2026-12-11 a las 00:00:00, se deniega (D-036).
 - **CA-SEG-01.8** · Dada una solicitud cuya entrega comprometida por CREA es el 2026-12-10 y cuya entrega requerida es el 2026-12-15, cuando se consulta la lista, entonces muestra una bandera verde con texto accesible; si la comprometida fuera el 2026-12-20, muestra un reloj naranja y la entrega requerida al pasar el cursor; ninguno altera la cola ni la prioridad (D-031, D-065).
+- **CA-SEG-01.9** · Dado un proyecto simulado con una novedad bloqueante en «en proceso», cuando se consulta, entonces la etapa sigue siendo «en proceso» con la marca de bloqueo; y dado un proyecto simulado «entregado», entonces se rotula como simulado y no aparece aceptación final ni apertura del curso (RN-SEG-04, D-003, D-066).
 
 **Pruebas:** PHPUnit `tracking_service_test` · Behat `@local_syllabus @seg` (lista por unidad, denegaciones)
 
@@ -472,7 +473,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SEG-01 | vigente | HU-SEG-01, HU-SEG-04, HU-SEG-09 | CA-SEG-01.1, CA-SEG-04.1, CA-SEG-09.1 |
 | RN-SEG-02 | fusionada con RN-SOL-17 | → RN-SOL-17 (HU-SOL-10) | → CA-SOL-10.5, CA-SOL-10.6 |
 | RN-SEG-03 | vigente | HU-SEG-01, HU-SEG-10 | CA-SEG-01.4, CA-SEG-10.1 |
-| RN-SEG-04 | ajustada por D-003 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-02.1, CA-SEG-02.3 |
+| RN-SEG-04 | ajustada por D-003, D-066 | HU-SEG-01, HU-SEG-02 | CA-SEG-01.2, CA-SEG-01.9, CA-SEG-02.1, CA-SEG-02.3 |
 | RN-SEG-05 | fusionada con RN-SEG-04 | → RN-SEG-04 | → RN-SEG-04 |
 | RN-SEG-06 | vigente | HU-SEG-01, HU-SEG-02 | CA-SEG-01.3, CA-SEG-02.1 |
 | RN-SEG-07 | vigente | HU-SEG-01, HU-SEG-05 | CA-SEG-01.3, CA-SEG-05.1 |
