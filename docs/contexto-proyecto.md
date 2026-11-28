@@ -57,4 +57,4 @@ Ver `docs/requisitos/decisiones.md` (D-001 a D-047). Resumen:
 
 ## Inconsistencias conocidas del prototipo v13
 Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de la carta; asignaturas duplicadas (Matemáticas básicas 10103 y 10401) en lugar de compartidas por referencia; departamento modelado como plan (CAT-104). No reproducirlas.
-- **D-059 (28 nov 2026, QN-APR-3):** la aprobación agrupada solo incluye registros sin advertencias ni acta; el resto se decide uno por uno (RN-APR-26, CA-APR-08.5 a 08.7); bandeja con «Revisar»/«Retirar» con icono, color y leyenda (CA-APR-01.5). Totales: 812 CA, 292 RN.
+- **D-059 (28 nov 2026, QN-APR-3):** la aprobación agrupada solo incluye registros sin advertencias ni acta; el resto se decide uno por uno (RN-APR-26, CA-APR-08.5 a 08.7); bandeja con «Revisar»/«Retirar» con icono, color y nombre accesible, sin leyenda (CA-APR-01.5). Totales: 812 CA, 292 RN.

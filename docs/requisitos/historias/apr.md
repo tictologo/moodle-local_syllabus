@@ -45,7 +45,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-APR-01.2** · Dado una carta pendiente de 10401 (propietaria 104), cuando Laura Gómez abre su bandeja, entonces no aparece; aparece en la de Andrés Ruiz (RN-APR-02).
 - **CA-APR-01.3** · Dado una suplencia activa de Andrés Ruiz en 101, cuando abre la bandeja, entonces ve los pendientes de 101 identificados "en calidad de suplente", y Laura Gómez ve su bandeja sin acciones de decisión (D-015).
 - **CA-APR-01.4** · (negativo de permisos) Dado un supervisor académico o un colaborador, cuando solicita la bandeja por URL o servicio, entonces se deniega.
-- **CA-APR-01.5** · Dado la bandeja con registros pendientes, cuando se muestra, entonces «Revisar» y «Retirar» aparecen con icono y texto, el color sigue la guía de diseño, y una leyenda de convenciones en la parte superior explica iconos y colores; ninguna acción se distingue solo por color (D-059).
+- **CA-APR-01.5** · Dado la bandeja con registros pendientes, cuando se muestra, entonces «Revisar» y «Retirar» aparecen como iconos con color según la guía de diseño y un nombre accesible (tooltip y aria-label); no hay leyenda de convenciones en la parte superior y ninguna acción se distingue solo por color (D-059).
 
 **Pruebas:** PHPUnit `local_syllabus\approval\inbox` · Behat `@local_syllabus @apr`
 
