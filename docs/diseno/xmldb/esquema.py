@@ -39,7 +39,7 @@ tables=[
  ('lastsubjectseq',I,2,True,'0','Último consecutivo de asignatura usado (máx. 99).',None),
  ('snies',C,20,False,None,'Solo programa. Único entre programas, validado en servicio (D-022).',None),
  ('programtypeid',I,10,True,'0','Solo programa: tipo de programa académico (D-037).','catalog_item'),
- ('adminplaceid',I,10,True,'0','Solo programa: sede administrativa.','catalog_item'),
+ ('adminplaceid',I,10,True,'0','Solo programa y educación continua: sede (Medellín, sede central, o un centro regional). Catálogo place con cinco elementos; 0 en departamento, que se administra desde la sede central (RN-PRO-08).','catalog_item'),
  ('graduateprofile',T,None,False,None,'Solo programa: perfil de egreso.',None),
  ('purpose',T,None,False,None,'Solo programa: propósito formativo.',None),
  ('curriculardoc',C,255,False,None,'Solo programa: documento curricular de referencia.',None),

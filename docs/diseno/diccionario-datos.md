@@ -136,7 +136,7 @@ Unidad: programa académico, departamento o programa de educación continua (D-0
 | lastsubjectseq | int(2) | no | 0 | Último consecutivo de asignatura usado (máx. 99). |
 | snies | char(20) | sí | — | Solo programa. Único entre programas, validado en servicio (D-022). |
 | programtypeid | int(10) | no | 0 | Solo programa: tipo de programa académico (D-037). → `local_syllabus_catalog_item` |
-| adminplaceid | int(10) | no | 0 | Solo programa: sede administrativa. → `local_syllabus_catalog_item` |
+| adminplaceid | int(10) | no | 0 | Solo programa y educación continua: sede (Medellín, sede central, o un centro regional). Catálogo place con cinco elementos; 0 en departamento, que se administra desde la sede central (RN-PRO-08). → `local_syllabus_catalog_item` |
 | graduateprofile | text | sí | — | Solo programa: perfil de egreso. |
 | purpose | text | sí | — | Solo programa: propósito formativo. |
 | curriculardoc | char(255) | sí | — | Solo programa: documento curricular de referencia. |

@@ -96,7 +96,7 @@
         <FIELD NAME="lastsubjectseq" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último consecutivo de asignatura usado (máx. 99)."/>
         <FIELD NAME="snies" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa. Único entre programas, validado en servicio (D-022)."/>
         <FIELD NAME="programtypeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo programa: tipo de programa académico (D-037)."/>
-        <FIELD NAME="adminplaceid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo programa: sede administrativa."/>
+        <FIELD NAME="adminplaceid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo programa y educación continua: sede (Medellín, sede central, o un centro regional). Catálogo place con cinco elementos; 0 en departamento, que se administra desde la sede central (RN-PRO-08)."/>
         <FIELD NAME="graduateprofile" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: perfil de egreso."/>
         <FIELD NAME="purpose" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: propósito formativo."/>
         <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: documento curricular de referencia."/>
