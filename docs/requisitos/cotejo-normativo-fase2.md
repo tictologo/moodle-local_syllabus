@@ -13,7 +13,7 @@ Fuente: [Decreto 0529 de 2024, MEN](https://www.mineducacion.gov.co/1780/article
 
 **No verificado todavía:** el texto vigente del Decreto 1330 de 2019 sobre crédito académico, resultados de aprendizaje y modificaciones del registro calificado. Las páginas consultadas no lo contenían; queda pendiente consultarlo en SUIN-Juriscol o en el Gestor Normativo de Función Pública antes de la Puerta 3. Como antecedente, el Decreto 0808 de 2002 (arts. 5 y 7) fijaba 48 horas por crédito y una proporción de referencia ajustable por la institución.
 
-## Alertas abiertas
+## Alertas (propuestas aprobadas por D-043; normas por verificar)
 
 | ID | Norma (por verificar salvo lo indicado) | Punto | Historias | Decisión que se pide |
 | --- | --- | --- | --- | --- |

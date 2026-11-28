@@ -412,6 +412,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 ## Preguntas nuevas
 
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
+
 ### QN-SEG-1 · Fuente de los estados simulados y contrato de estados con Virtualización (V-03, P-11)
 - **Actor:** administrador técnico; Recepción CREA; equipo de Virtualización.
 - **Pregunta:** En el MVP, ¿quién alimenta los estados simulados de los proyectos? ¿Qué contiene el contrato de estados que luego implementará Virtualización?

@@ -146,7 +146,7 @@ Datos de ejemplo *(ficticio)* usados en todo el archivo: programa Administració
 - **CA-CAR-04.6** · Dado la carta de 10401 *(ficticio)* del departamento 104, cuando se valida, entonces no se exige ningún RAP de programa; consultada desde el plan de Administración de Empresas, la contribución receptora se muestra en solo lectura, sin controles de edición en la carta.
 - **CA-CAR-04.7** · Dado una revisión aprobada que referencia el RAP «RAP-3 *(ficticio)*» en su revisión 1, cuando el programa aprueba una revisión 2 de ese RAP, entonces la revisión de carta aprobada sigue mostrando RAP-3 revisión 1.
 - **CA-CAR-04.8** · (negativo de permisos) Dado el responsable académico de la unidad 101, cuando intenta guardar relaciones objetivo → RAP en la carta de 10401 *(ficticio)*, entonces el servidor deniega la operación.
-- **CA-CAR-04.9** · (D-042) Dada la carta de una asignatura de un departamento sin plan receptor o de un programa de formación no formal, cuando se diligencia el apartado de resultados de aprendizaje, entonces no se exige ni se ofrece RAP y la validación no falla ni advierte por su ausencia; los RAI siguen disponibles por referencia *(supuesto Q-54 para el programa no formal)*.
+- **CA-CAR-04.9** · (D-042) Dada la carta de una asignatura de un departamento sin plan receptor o de un programa de formación no formal, cuando se diligencia el apartado de resultados de aprendizaje, entonces no se exige ni se ofrece RAP y la validación no falla ni advierte por su ausencia; los RAI siguen disponibles por referencia *(D-043, programa no formal)*.
 
 **Pruebas:** PHPUnit `local_syllabus\carta\referentes_test` · Behat `@local_syllabus @car`
 
@@ -590,6 +590,8 @@ Matriz esperada sobre la carta de una asignatura:
 ---
 
 ## Preguntas nuevas
+
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
 
 - **QN-CAR-1 · Clasificación de las validaciones no fijadas por RN.** Actor: responsable académico. Pregunta: ¿qué tipo (bloqueante, advertencia, recomendación) tienen justificación, metodología, condiciones especiales, bibliografía u horizonte de evaluación ausentes, temática final sin objetivo, objetivo esencial sin temática y RAP seleccionado sin contribución? Propuesta: todas bloqueantes (las RN usan «toda carta», «cada») salvo RAP sin contribución, que sería advertencia porque RN-CAR-14 dice «cuando corresponda». RN: RN-CAR-09, 14, 19, 20, 22, 26, 44, 54; RN-EVA-01. Criterio de cierre: tabla aprobada en el registro de decisiones.
 - **QN-CAR-2 · Destinatario y consulta de la alerta de aprobación con advertencias.** Actor: decanatura; responsable académico. Pregunta: para una asignatura común del departamento, ¿quién es «el responsable académico del programa» de D-025 (el del departamento, el de cada plan receptor o ambos) y dónde se consulta la alerta (pendiente de D-025)? Propuesta: la decanatura de la unidad propietaria y el responsable académico de la unidad propietaria; para asignaturas comunes, además, los responsables académicos de los planes receptores que tengan adoptada la revisión anterior; consulta en Aprobaciones, filtro «Aprobadas con advertencias». RN: RN-CAR-46, RN-APR-15. Criterio de cierre: ampliación de D-025.

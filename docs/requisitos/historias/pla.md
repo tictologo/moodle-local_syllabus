@@ -51,7 +51,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 - **CA-PLA-01.4** · (negativo de ámbito) Dado el departamento de Ciencias Básicas (104) *(ficticio)*, cuando su responsable académico invoca el servicio de creación de plan para la unidad 104, entonces el servidor lo rechaza porque un departamento no tiene planes de estudio.
 - **CA-PLA-01.5** · (negativo de permisos) Dado un colaborador de cartas, un colaborador de insumos o un supervisor académico del programa 101, cuando invoca la creación de un plan por la interfaz, por AJAX o por servicio web, entonces recibe denegación de permiso y no se crea ningún registro.
 - **CA-PLA-01.6** · (revisión explícita) Dado el alcance del MVP, cuando se revisa la interfaz de Planes de estudio, entonces no existe ninguna opción de importar planes existentes desde el consolidado institucional (D-039).
-- **CA-PLA-01.7** · (D-042, *supuesto Q-54*) Dado un programa de formación no formal, cuando su responsable académico organiza sus cursos, entonces puede registrar un plan de estudios sin acto de registro calificado ni datos SNIES; la regla de 48 h por crédito (D-021) se aplica solo si el plan usa créditos.
+- **CA-PLA-01.7** · (D-042, D-043) Dado un programa de formación no formal, cuando su responsable académico organiza sus cursos, entonces puede registrar un plan de estudios sin acto de registro calificado ni datos SNIES; la regla de 48 h por crédito (D-021) se aplica solo si el plan usa créditos.
 
 **Pruebas:** PHPUnit `plan_service_test` (nombre tentativo) · Behat `@local_syllabus @pla`
 
@@ -531,6 +531,8 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 ---
 
 ## Preguntas nuevas
+
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
 
 **QN-PLA-1 · Transiciones de la clasificación del plan.** Actor: responsable académico; gestor curricular. Pregunta: ¿quién cambia un plan de vigente a en transición o histórico, con qué evidencia, y cómo se relaciona con el ciclo borrador → aprobado de contratos §01? Propuesta: al aprobarse, el plan queda vigente; el responsable académico lo pasa a en transición o histórico con motivo y referencia al acto institucional; solo en ese sentido, sin retroceso. Además, completar la tabla de D-020 para operaciones no listadas: en transición se admiten contribuciones RAP de participaciones existentes y requisitos no. Impacto: RN-PLA-04, HU-PLA-02. Cierre: tabla de transiciones aprobada.
 

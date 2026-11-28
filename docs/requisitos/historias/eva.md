@@ -231,6 +231,8 @@ Datos de ejemplo *(ficticio)*: Gestión de proyectos 10106 (Administración de E
 
 ## Preguntas nuevas
 
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
+
 - **QN-EVA-1 · Disponibilidad de estrategias antes de la verificación.** Actor: gestor curricular; administrador técnico. Pregunta: ¿una estrategia cargada por el administrador técnico se puede seleccionar en cartas antes de que el gestor curricular verifique su respaldo institucional (D-023)? Propuesta: no; solo las estrategias verificadas aparecen en el selector. RN: RN-EVA-02, RN-CAR-08; D-023. Criterio de cierre: ampliación de D-023 (aplica también a RAI y tipologías, coordinar con HU-PRO).
 - **QN-EVA-2 · Estrategia retirada en una revisión de trabajo.** Actor: responsable académico. Pregunta: si una revisión de trabajo (incluida la copiada de la vigente al abrir una nueva revisión) usa una estrategia que se retiró del catálogo, ¿qué ocurre? Propuesta: error bloqueante para remitir y aprobar, con guardado de borrador permitido; las revisiones aprobadas la conservan. RN: RN-EVA-02, RN-CAR-30, RN-CAR-44. Criterio de cierre: decisión registrada.
 

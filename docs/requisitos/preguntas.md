@@ -309,7 +309,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** HU-SOL de excepción manual; catálogo de notificaciones (V-07).
 - **Criterio de cierre:** decisión registrada (ampliación de D-029).
 
-## Fase 2 · Preguntas derivadas de las historias (28 nov 2026)
+## Fase 2 · Preguntas derivadas de las historias (28 nov 2026) — **Todas cerradas por D-043**
 
 Las historias dejaron 57 preguntas puntuales (QN-…), cada una con propuesta, impacto y criterio de cierre en la sección «Preguntas nuevas» de su archivo en `historias/`. Aquí se agrupan en 19 preguntas (Q-35 a Q-53); Q-54 se añadió después por D-042. **Prioridad Puerta 2** marca las que cambian historias o criterios de forma visible; el resto puede aceptarse con su propuesta en bloque. **Técnica** indica que la resuelve el diseño de la fase 3 con aprobación de Alejandro. QN-PLA-4 quedó cerrada por D-019 (ampliada por Q-33).
 

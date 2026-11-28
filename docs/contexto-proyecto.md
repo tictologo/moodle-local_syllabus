@@ -17,7 +17,7 @@ Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude
 
 - Inventario RN (fase 1) hecho: `docs/requisitos/catalogo-rn/` (283 RN: 231 vigentes, 32 ajustadas, 20 fusionadas, 0 por decidir) y `docs/requisitos/preguntas.md` (Q-01 a Q-31; críticas para Puerta 1: Q-01–03, Q-13–14, Q-22–24). Las 31 preguntas quedaron cerradas (D-010 a D-040), las 8 críticas de la Puerta 1 incluidas.
 
-- Historias de usuario (fase 2) en `docs/requisitos/historias/`: 133 historias y 786 criterios Dado/cuando/entonces, con matriz `docs/requisitos/matriz-trazabilidad.md` (283 RN cubiertas) y cotejo normativo `docs/requisitos/cotejo-normativo-fase2.md`. Preguntas derivadas agrupadas en Q-35 a Q-54 (`preguntas.md`), pendientes de Alejandro para la Puerta 2.
+- Historias de usuario (fase 2) en `docs/requisitos/historias/`: 133 historias y 786 criterios Dado/cuando/entonces, con matriz `docs/requisitos/matriz-trazabilidad.md` (283 RN cubiertas) y cotejo normativo `docs/requisitos/cotejo-normativo-fase2.md`. Preguntas derivadas agrupadas en Q-35 a Q-54 (`preguntas.md`). **Puerta 2 aprobada el 2026-11-28**: Alejandro revisó las historias y aprobó todas las propuestas de Q-35 a Q-54 y de las alertas A1 a A7 (D-043). Siguiente: fase 3, maquetas y diseño técnico.
 
 ## Reglas permanentes
 1. Cada liberación se verifica en Moodle 4.5 y 5.3; lo no compatible va a `docs/hoja-de-ruta-5.3.md`.

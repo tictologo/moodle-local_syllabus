@@ -414,6 +414,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 ## Preguntas nuevas
 
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
+
 ### QN-SOL-1 · Retiro o cancelación de una solicitud antes de la admisión (vacío V-18)
 - **Actor:** responsable académico; Recepción CREA.
 - **Pregunta:** ¿Puede el responsable académico retirar una solicitud enviada que Recepción CREA todavía no ha decidido, o cancelar una solicitud que ya no necesita?

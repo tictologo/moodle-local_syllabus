@@ -443,6 +443,8 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 ## Preguntas nuevas
 
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
+
 - **QN-EQU-1 · Texto de la RN nueva de lectura transversal de Recepción CREA (vacío V-01).** Actor: Recepción CREA; gestor curricular. Propuesta de texto: «**RN-EQU-29** · Quien tiene la capacidad de Recepción CREA consulta en solo lectura los borradores, las revisiones de trabajo y el avance de planes de estudio, cartas descriptivas e insumos de todas las unidades, incluidos sus archivos adjuntos. Esa lectura no permite editar, comentar, aprobar, devolver ni asignar, no se extiende al diseñador instruccional (D-035) y cada consulta queda en el registro de Moodle.» Impacto: RN-EQU-11, RN-SOL-14, HU-EQU-13. Criterio de cierre: Alejandro aprueba el texto y su ID en el catálogo depurado. Punto a confirmar: si incluye descarga de adjuntos (propuesta: sí, registrada).
 - **QN-EQU-2 · Facultades del principal durante la suplencia.** D-015 solo prohíbe aprobar y enviar. Propuesta: durante la suplencia el principal tampoco asigna, amplía ni retira colaboradores; esas acciones pasan al suplente, para evitar autoridad contradictoria (RN-EQU-16). Impacto: HU-EQU-04, HU-EQU-07, HU-EQU-09. Cierre: ampliación de D-015.
 - **QN-EQU-3 · Terminación anticipada de una suplencia.** Propuesta: el gestor curricular puede retirarla antes de la fecha final, con motivo obligatorio; la autoridad vuelve al principal en ese instante y se registra en el historial. Impacto: HU-EQU-07, HU-EQU-09. Cierre: ampliación de D-015.

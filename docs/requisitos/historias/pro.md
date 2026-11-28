@@ -489,7 +489,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 
 **Flujo principal:** 1. El gestor elige «Nuevo programa de formación no formal». 2. Diligencia nombre, unidad académica y descripción. 3. Al guardar se asigna el código de unidad y el responsable académico se asigna como en cualquier unidad (HU-EQU-01).
 
-**Excepciones:** E1 Se envían SNIES, registro calificado, tipo de programa académico o RAP para esta unidad: el servidor los rechaza. E2 Qué datos y reglas propios aplican (planes, créditos y 48 h, referentes de la carta, acta, solicitudes): pendiente de Q-54; mientras tanto se aplican las propuestas marcadas *supuesto Q-54*.
+**Excepciones:** E1 Se envían SNIES, registro calificado, tipo de programa académico o RAP para esta unidad: el servidor los rechaza. E2 Qué datos y reglas propios aplican (planes, créditos y 48 h, referentes de la carta, acta, solicitudes): pendiente de Q-54; mientras tanto se aplican las propuestas marcadas D-043.
 
 **Criterios de aceptación**
 
@@ -497,7 +497,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-16.2** · (negativo, datos) Dado ese programa, cuando una llamada al servicio intenta guardar un SNIES, una resolución de registro calificado o un RAP, entonces se rechaza con mensaje que indica que el dato aplica solo a programas académicos.
 - **CA-PRO-16.3** · Dado ese programa, cuando se lista junto a los programas académicos, entonces se identifica visiblemente como «formación no formal» y no muestra estado SNIES ni vigencia de registro calificado (evita presentarlo como programa con registro calificado, A7).
 - **CA-PRO-16.4** · Dado una carta de una asignatura de ese programa, cuando se valida para remitir o aprobar, entonces ninguna validación exige RAP ni cobertura estrategia → RAP (D-040), y la advertencia de modalidad de D-030 no se genera.
-- **CA-PRO-16.5** · *(supuesto Q-54)* Dado ese programa, cuando su responsable académico crea una solicitud de virtualización, entonces Syllabus la admite con el mismo flujo de lista de chequeo, sin criterios que dependan de SNIES, modalidad autorizada ni RAP.
+- **CA-PRO-16.5** · (D-043) Dado ese programa, cuando su responsable académico crea una solicitud de virtualización, entonces Syllabus la admite con el mismo flujo de lista de chequeo, sin criterios que dependan de SNIES, modalidad autorizada ni RAP.
 - **CA-PRO-16.6** · (negativo, permisos) Dados un responsable académico, un supervisor académico y el administrador técnico, cuando intentan crear un programa de formación no formal, entonces se deniega (RN-PRO-02).
 
 **Pruebas:** PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal`
@@ -505,6 +505,8 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 ---
 
 ## Preguntas nuevas
+
+> **Cerradas por D-043 (28 nov 2026):** Alejandro aprobó las propuestas recomendadas de esta sección (agrupadas en Q-35 a Q-54 de `../preguntas.md`); cada propuesta rige como regla.
 
 - **QN-PRO-1 · Formato del código manual de unidad (pendiente derivado de D-018).** Actor: gestor curricular. Propuesta recomendada: numérico de tres dígitos (100–999), único entre unidades activas, archivadas y retiradas; el automático salta los usados. Impacto: RN-PRO-03, RN-PLA-19 (el código de asignatura de 5 dígitos = unidad + consecutivo). Criterio de cierre: ampliación de D-018.
 - **QN-PRO-2 · Programa con más de un código de unidad (D-018, caso extremo).** Actor: gestor curricular. D-018 prevé un nuevo código de unidad "para ese programa" al agotar 10499. Propuesta recomendada: la unidad conserva un código principal y puede tener códigos de continuación, asignados por el gestor curricular, que solo sirven para generar códigos de asignatura; la unidad sigue siendo una (mismo SNIES, mismos planes y responsables). Impacto: RN-PRO-03, RN-PRO-04, RN-PLA-19; modelo de datos. Criterio de cierre: ampliación de D-018.
