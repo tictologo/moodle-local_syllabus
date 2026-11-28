@@ -104,6 +104,13 @@
   .diff-del { background: #FBE9E9; border-left: 3px solid #B3261E; }
   .diff-mod { background: #FFF4DF; border-left: 3px solid var(--sy-naranja); }
   .diff-fila { padding: .6rem .8rem; border-radius: 6px; margin-bottom: .5rem; }
+  .btn-ico { border: 1px solid transparent !important; padding: .25rem .5rem; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i.ico-req, .leyenda-acc i.ico-ret { padding: .25rem; border-radius: 6px; }
   .matriz td, .matriz th { text-align: center; }
   .matriz td:first-child, .matriz th:first-child { text-align: left; }
 </style>
@@ -265,7 +272,7 @@
     HIST.unshift({ u: r.u, ref: r.ref, res: res, actor: quien, cuando: ahora(), det: det, autor: r.autor });
   }
   function avisa(evento, dest, texto) { NOTI.unshift({ ev: evento, dest: dest, texto: texto, cuando: ahora() }); }
-  function resumenRes(x) { return x === 'Aprobada' || x === 'Aprobada con advertencias' ? est('sy-avance', 'fa-circle-check', x) : x === 'Devuelta' ? est('sy-atencion', 'fa-circle-left', x) : est('sy-inactivo', 'fa-rotate-left', x); }
+  function resumenRes(x) { return x === 'Aprobada' || x === 'Aprobada con advertencias' ? est('sy-avance', 'fa-circle-check', x) : x === 'Devuelta' ? est('sy-atencion', 'fa-circle-left', x) : est('sy-inactivo', 'fa-circle-xmark', x); }
 
   /* ---------- cabecera ---------- */
   function cabecera(ctx) {
@@ -302,12 +309,12 @@
     if (ultimoLote) {
       h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold mb-2">Resultado del lote</h2>' + ultimoLote.map(function (x) { return '<div class="d-flex gap-2 mb-1">' + (x.ok ? est('sy-avance', 'fa-circle-check', 'Aprobado') : x.ni ? est('sy-atencion', 'fa-hourglass-half', 'Sigue pendiente') : est('sy-inactivo', 'fa-circle-left', 'Rechazado')) + '<span><b>' + x.ref + '</b> · ' + x.asig + (x.ok ? '' : ' — ' + x.why) + '</span></div>'; }).join('') + '</div>';
     }
-    h += '<div class="sy-card p-3 mb-3"><div class="row g-3 align-items-end"><div class="col-md-4"><label class="etq" for="f-tipo">Tipo de registro</label><select id="f-tipo" class="form-select"><option value="">Todos</option>' + ['Carta', 'Participación en plan', 'Entrega de insumos'].map(function (t) { return '<option' + (t === fTipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div><div class="col-md-8 sy-meta">Orden: fecha de remisión, la más antigua primero. Aprobar varios solo admite registros sin advertencias ni acta; los demás se deciden uno por uno.</div></div></div>';
+    h += '<div class="sy-card p-3 mb-3"><div class="row g-3 align-items-end"><div class="col-md-4"><label class="etq" for="f-tipo">Tipo de registro</label><select id="f-tipo" class="form-select"><option value="">Todos</option>' + ['Carta', 'Participación en plan', 'Entrega de insumos'].map(function (t) { return '<option' + (t === fTipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div><div class="col-md-8"><div class="leyenda-acc mb-1"><b>Acciones:</b><span><i class="fa-regular fa-eye ico-req"></i>Revisar y decidir</span><span><i class="fa-regular fa-circle-xmark ico-ret"></i>Retirar de revisión</span></div><div class="leyenda-acc mb-1"><b>Marcas:</b><span>' + est('sy-atencion', 'fa-hourglass-half', 'Advertencias') + 'exigen acuse</span><span>' + est('sy-inactivo', 'fa-circle-left', 'Bloqueo') + 'no puede aprobarse</span><span><span class="sy-etiqueta">Acta PDF</span>obligatoria en cartas</span></div><div class="sy-meta">Orden: fecha de remisión, la más antigua primero. Aprobar varios solo admite registros sin advertencias ni acta; los demás se deciden uno por uno.</div></div></div></div></div>';
     if (!lista.length) { h += '<div class="sy-vacio"><i class="fa-regular fa-circle-check"></i><h2>No hay registros pendientes</h2><p>' + (esColab() ? 'Usted no tiene remisiones pendientes de decisión.' : 'Todo lo remitido ya fue decidido.') + '</p></div>'; }
     else {
       h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th style="width:36px"></th><th>Registro</th><th>Asignatura</th><th>Autor</th><th>Remitido</th><th>Revisión de contenido</th><th></th></tr></thead><tbody>' + lista.map(function (r) {
         var d = decide(r), p = retira(r);
-        return '<tr><td>' + (d.ok && !esColab() ? '<input class="form-check-input chk" type="checkbox" data-id="' + r.id + '" aria-label="Seleccionar ' + r.ref + '"' + (marcados[r.id] ? ' checked' : '') + '>' : '') + '</td><td><b>' + r.ref + '</b><div class="sy-meta">' + r.tipo + (r.u === '104' ? ' · unidad 104' : '') + '</div></td><td>' + r.asig + '</td><td>' + r.autor + '</td><td>' + r.rem + '</td><td>' + chips(r) + '</td><td class="text-end"><a class="btn btn-outline-secondary btn-sm b-rev" href="#decision" data-id="' + r.id + '">Revisar</a>' + (p.ok ? ' <button type="button" class="btn btn-outline-secondary btn-sm b-ret" data-id="' + r.id + '">Retirar</button>' : '') + '</td></tr>';
+        return '<tr><td>' + (d.ok && !esColab() ? '<input class="form-check-input chk" type="checkbox" data-id="' + r.id + '" aria-label="Seleccionar ' + r.ref + '"' + (marcados[r.id] ? ' checked' : '') + '>' : '') + '</td><td><b>' + r.ref + '</b><div class="sy-meta">' + r.tipo + (r.u === '104' ? ' · unidad 104' : '') + '</div></td><td>' + r.asig + '</td><td>' + r.autor + '</td><td>' + r.rem + '</td><td>' + chips(r) + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-rev" href="#decision" data-id="' + r.id + '" title="Revisar y decidir" aria-label="Revisar ' + r.ref + '"><i class="fa-regular fa-eye"></i></a>' + (p.ok ? ' <button type="button" class="btn btn-sm btn-ico ico-ret b-ret" data-id="' + r.id + '" title="Retirar de revisión" aria-label="Retirar ' + r.ref + ' de revisión"><i class="fa-regular fa-circle-xmark"></i></button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
     }
     if (esColab() && lista.length) { h += '<div class="sy-meta mt-2"><i class="fa-regular fa-circle-dot me-1"></i>' + (rol() === 'colabv' ? 'Su asignación venció: puede ver sus remisiones, pero el servidor deniega retirarlas.' : rol() === 'colab2' ? 'Solo puede retirar lo que usted remitió.' : 'Puede retirar lo que usted remitió mientras siga pendiente.') + '</div>'; }
@@ -390,7 +397,7 @@
     }
     if (d.ok && r.acta) { h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold">Acta del comité curricular (PDF)</h2><select id="acta" class="form-select"><option value="">— Subir acta —</option><option>Acta CC-2027-06.pdf</option></select><div class="text-danger small mt-1" id="e-acta" hidden>El acta es obligatoria para hacer vigente una carta (D-016).</div></div>'; }
     if (d.ok) { h += '<div class="sy-card p-3 mb-3"><label class="etq" for="obs">Observaciones (obligatorias para devolver)</label><textarea id="obs" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="e-obs" hidden>Escriba las observaciones para devolver.</div></div>'; }
-    h += '<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="#bandeja">Volver a la bandeja</a>' + (d.ok ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-apr"' + (r.blq ? ' disabled' : '') + '><i class="fa-regular fa-circle-check me-1"></i>' + (r.adv ? 'Aprobar con advertencias' : 'Aprobar') + '</button><button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button>' : '') + (p.ok ? '<button type="button" class="btn btn-outline-secondary" id="b-ret"><i class="fa-regular fa-rotate-left me-1"></i>Retirar de revisión</button>' : '') + '</div>';
+    h += '<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="#bandeja">Volver a la bandeja</a>' + (d.ok ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-apr"' + (r.blq ? ' disabled' : '') + '><i class="fa-regular fa-circle-check me-1"></i>' + (r.adv ? 'Aprobar con advertencias' : 'Aprobar') + '</button><button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button>' : '') + (p.ok ? '<button type="button" class="btn btn-outline-secondary" id="b-ret"><i class="fa-regular fa-circle-xmark me-1"></i>Retirar de revisión</button>' : '') + '</div>';
     if (!p.ok && !d.ok) { h += '<div class="sy-meta mt-3"><i class="fa-regular fa-eye me-1"></i>Retirar: ' + p.why + '</div>'; }
     $('#sy-contenido').innerHTML = h;
     var conflicto = function () {

@@ -10,4 +10,4 @@ Pantallas:
 - `#decision`: aprobar (con acuse de advertencias y acta PDF en cartas), devolver con observaciones y retirar con motivo; el conflicto por cambio de huella pide recargar.
 - `#historial`: decisiones de solo inserción (incluye lo decidido «en calidad de suplente») y avisos por evento con su destinatario.
 
-Regla propuesta, pendiente de confirmar (QN-APR-3): el lote solo aprueba registros sin advertencias ni acta; los demás se deciden uno por uno. Los bloqueados se excluyen y se informa.
+Regla aceptada por Alejandro (QN-APR-3, 28 nov 2026; falta registrarla en decisiones): el lote solo aprueba registros sin advertencias ni acta; los demás se deciden uno por uno. Los bloqueados se excluyen y se informa.
