@@ -182,6 +182,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-05.4** · Dado el envío de una solicitud agrupada, cuando se generan los paquetes, entonces se genera un paquete académico por asignatura, cada uno con sus identificadores y con referencia a la solicitud agrupada.
 - **CA-SOL-05.5** · Dada una solicitud individual, cuando se crea, entonces se admite igual que una agrupada de una sola asignatura (RN-SOL-09).
 - **CA-SOL-05.6** · Dada una solicitud agrupada de 10401 (versión B) y 10402 (versión A) al enviarse, entonces cada ítem recibe su propio código, 10401B y 10402A, y la solicitud agrupada no tiene un código único de proyecto (RN-SOL-31, D-032).
+- **CA-SOL-05.7** · (negativo de estado) Dada 10401 con una solicitud activa, cuando el responsable intenta incluirla en una solicitud agrupada, entonces se rechaza con remisión a la solicitud existente (RN-SOL-13, D-062).
 
 **Pruebas:** PHPUnit `request_group_test` · Behat `@local_syllabus @sol` (agrupar y rechazo entre unidades)
 
@@ -217,8 +218,10 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-SOL-06.8** · (negativo de estado) Dada una solicitud enviada o admitida, cuando cualquier usuario intenta modificar sus campos por la interfaz o por un servicio, entonces Syllabus rechaza la operación.
 - **CA-SOL-06.9** · (negativo de permisos) Dados un colaborador de insumos, un supervisor académico, un gestor curricular y un administrador técnico sin asignación de responsable académico de 104, cuando cada uno invoca el envío por interfaz, AJAX o servicio web, entonces se deniega a todos (RN-SOL-05).
 - **CA-SOL-06.10** · Dada 10401 con la revisión fijada 10401B r1, cuando se envía por primera vez, entonces el ítem recibe el código 10401B y lo conserva si se devuelve y se reenvía con la misma letra (RN-SOL-31).
-- **CA-SOL-06.11** · Dada una corrección formal que lleva la carta a 10401B r2, cuando se envía una nueva solicitud con esa revisión, entonces el código base sigue siendo 10401B, la revisión r2 consta en el paquete y se aplica el consecutivo de Q-59 si ya existía otra solicitud con 10401B.
+- **CA-SOL-06.11** · Dada una corrección formal que lleva la carta a 10401B r2, cuando se envía una nueva solicitud con esa revisión, entonces el código base sigue siendo 10401B, la revisión r2 consta en el paquete y, si ya existía otra solicitud cancelada con 10401B, la nueva lleva consecutivo (10401B-2) (D-062).
 - **CA-SOL-06.12** · (concurrencia) Dados dos envíos simultáneos para 10401B, cuando ambos se confirman, entonces los códigos son distintos y ninguno se repite (RN-SOL-31).
+- **CA-SOL-06.13** · (negativo de estado) Dada 10106 con una solicitud activa sobre 10106B, cuando el responsable pulsa «Nueva solicitud» para esa asignatura y versión, entonces se bloquea y se ofrece «Retomar» la existente (RN-SOL-13, D-062).
+- **CA-SOL-06.14** · Dada una solicitud 10106B cancelada con motivo, cuando el responsable abre una nueva sobre 10106B, entonces la anterior conserva su historial y la nueva se codifica 10106B-2; con la letra C el código es 10106C (RN-SOL-31).
 
 **Pruebas:** PHPUnit `request_submit_test` (reverificación, duplicado, concurrencia, suplencia en fronteras) · Behat `@local_syllabus @sol` (enviar y reenviar)
 
@@ -509,4 +512,4 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-SOL-28 | vigente | HU-SOL-10 | CA-SOL-10.7 |
 | RN-SOL-29 | vigente | HU-SOL-09 | CA-SOL-09.1, CA-SOL-09.8 |
 | RN-SOL-30 | vigente | HU-SOL-10 | CA-SOL-10.8 |
-| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-10.10 |
+| RN-SOL-31 | nueva por D-062 | HU-SOL-05, HU-SOL-06, HU-SOL-10 | CA-SOL-05.6, CA-SOL-06.10, CA-SOL-06.11, CA-SOL-06.12, CA-SOL-06.14, CA-SOL-10.10 |
