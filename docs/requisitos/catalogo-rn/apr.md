@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/apr.md` (25 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 25 RN · vigente 19 · ajustada 0 · fusionada 4 · descartada 0 · por decidir 2.
+**Conteo:** 25 RN · vigente 19 · ajustada 1 · fusionada 4 · descartada 0 · por decidir 1.
 
 Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **responsable académico**.
 
@@ -14,7 +14,7 @@ Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **respons
 | RN-APR-04 | vigente | Guardar, finalizar o revisar un registro no equivale a aprobarlo. | Absorbe RN-GEN-06. |
 | RN-APR-05 | fusionada con RN-EQU-22 | Integrada en RN-EQU-22. | Duplicado: la comprobación de permisos en cada operación incluye el momento exacto de la aprobación. |
 | RN-APR-06 | fusionada con RN-EQU-12 | Integrada en RN-EQU-12. | Duplicado: la administración técnica no otorga autoridad académica. |
-| RN-APR-07 | por decidir Q-24 (Q-22 cerrada por D-015) | Sin responsable académico vigente no hay nuevas aprobaciones ni envíos formales en esa unidad; el cambio o sustitución de responsable se refleja en las autorizaciones actuales y conserva las decisiones anteriores. | Absorbe RN-EQU-14. Falta definir suplencia y qué puede hacerse durante la vacancia (crítico para Puerta 1). |
+| RN-APR-07 | ajustada por D-015, D-017 | Sin responsable académico vigente no hay nuevas aprobaciones ni envíos formales en esa unidad: quedan en cola y el equipo académico ve una alerta, mientras los colaboradores siguen trabajando; el cambio o sustitución de responsable se refleja en las autorizaciones actuales y conserva las decisiones anteriores. | Absorbe RN-EQU-14. D-015 (suplencia) y D-017 (vacancia: asume el superior institucional o su delegado). |
 | RN-APR-08 | vigente | El responsable académico dispone de una bandeja centralizada de aprobaciones pendientes. | — |
 | RN-APR-09 | vigente | Cada aprobación corresponde al contenido exacto presentado para revisión. | ADR-20 (huella de contenido). |
 | RN-APR-10 | vigente | Los registros pendientes de aprobación (incluidas las entregas) quedan protegidos contra modificaciones. | Absorbe RN-INS-36. |

@@ -233,7 +233,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** formulario de aprobación, auditoría y la autoaprobación de RN-APR-03.
 - **Criterio de cierre:** D-xxx con la autoridad formal por tipo de unidad.
 
-### Q-24 · Vacancia del responsable académico — **CRÍTICA Puerta 1** (refina P-02)
+### Q-24 · Vacancia del responsable académico — **CRÍTICA Puerta 1** (refina P-02) — **Cerrada por D-017**
 - **Actor:** gestor curricular.
 - **Pregunta:** sin responsable académico vigente, ¿qué ocurre con colaboradores activos, plazos por vencer y registros pendientes?
 - **Propuesta recomendada:** las asignaciones de colaboradores siguen hasta su fecha final; nadie puede aprobar, devolver, enviar, ampliar plazos ni delegar; los pendientes quedan protegidos; el gestor curricular solo puede asignar un nuevo responsable o suplente. Se notifica al gestor la vacancia.
