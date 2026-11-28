@@ -247,7 +247,7 @@ tables=[
  ('population',T,None,False,None,'Población.',None),
  ('duration',C,100,False,None,'Duración.',None),
  ('requirements',T,None,False,None,'Requerimientos particulares.',None),
- ('desireddate',I,10,True,'0','Fecha deseada de oferta.',None),
+ ('desireddate',I,10,True,'0','Fecha de entrega requerida: cuándo el programa necesita recibir el curso terminado; no es el compromiso de entrega de CREA.',None),
  ('timesent',I,10,True,'0','Último envío.',None),
  ('timereceived',I,10,True,'0','Recepción completa; solo la escribe la admisión (D-031).',None),
  ('exceptionby',I,10,True,'0','Administrador técnico que concedió la excepción (D-029).','user'),

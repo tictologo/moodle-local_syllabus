@@ -664,7 +664,7 @@
         <FIELD NAME="population" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Población."/>
         <FIELD NAME="duration" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Duración."/>
         <FIELD NAME="requirements" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Requerimientos particulares."/>
-        <FIELD NAME="desireddate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha deseada de oferta."/>
+        <FIELD NAME="desireddate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de entrega requerida: cuándo el programa necesita recibir el curso terminado; no es el compromiso de entrega de CREA."/>
         <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último envío."/>
         <FIELD NAME="timereceived" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Recepción completa; solo la escribe la admisión (D-031)."/>
         <FIELD NAME="exceptionby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Administrador técnico que concedió la excepción (D-029)."/>

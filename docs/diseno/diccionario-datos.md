@@ -624,7 +624,7 @@ Solicitud de virtualización de una unidad propietaria, individual o agrupada. R
 | population | text | sí | — | Población. |
 | duration | char(100) | sí | — | Duración. |
 | requirements | text | sí | — | Requerimientos particulares. |
-| desireddate | int(10) | no | 0 | Fecha deseada de oferta. |
+| desireddate | int(10) | no | 0 | Fecha de entrega requerida: cuándo el programa necesita recibir el curso terminado; no es el compromiso de entrega de CREA. |
 | timesent | int(10) | no | 0 | Último envío. |
 | timereceived | int(10) | no | 0 | Recepción completa; solo la escribe la admisión (D-031). |
 | exceptionby | int(10) | no | 0 | Administrador técnico que concedió la excepción (D-029). → `user` |
