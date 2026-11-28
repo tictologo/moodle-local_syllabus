@@ -124,12 +124,12 @@
     colab: { ini: 'CP', nombre: 'colaborador de cartas', colab: true },
     nadie: { ini: 'NN', nombre: 'sin asignación', nadie: true }
   };
-  var rol = 'gestor', vista = 'tarjetas';
+  var rol = 'gestor', vista = 'tabla';
 
   function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3200); }
   function badgeTipo(u) { var t = TIPO[u.tipo]; return '<span class="sy-etiqueta"><i class="fa-regular ' + t[1] + ' me-1" aria-hidden="true"></i>' + t[0] + '</span>'; }
   function sedeTxt(u) { return u.sede ? u.sede : ''; }
-  function sedeTipo(u) { return u.sede ? (u.sede === 'Medellín' ? 'Sede central' : 'Centro regional') : 'No aplica'; }
+  function sedeTipo(u) { return u.sede && u.sede !== 'Medellín' ? 'Centro regional' : ''; }
   function badgesMod(u) { return (u.mods || []).map(function (m) { return '<span class="sy-etiqueta sy-mod">' + m + '</span>'; }).join(''); }
   function estadoRC(u) {
     if (u.arch) { return '<span class="sy-estado sy-inactivo"><i class="fa-regular fa-clock"></i>Archivada</span>'; }
@@ -173,7 +173,7 @@
       ids.forEach(function (k) {
         var u = U[k], t = TIPO[u.tipo];
         h += '<article class="tarjeta-u fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div><div><h3><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</h3><span class="sy-meta">' + (u.tipo === 'formal' ? u.nivel + ' · SNIES ' + u.snies.split(' ')[0] : u.tipo === 'continua' ? 'Categoría: ' + u.cat : 'Unidad académica') + '</span></div>' +
-          (u.sede ? '<div class="linea"><span>Sede</span><span>' + u.sede + ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span></span></div>' : '') +
+          (u.sede ? '<div class="linea"><span>Sede</span><span>' + u.sede + (sedeTipo(u) ? ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span>' : '') + '</span></div>' : '') +
           '<div class="linea"><span>Responsable</span><span>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Vacante</span>') + '</span></div>' +
           (u.tipo === 'formal' || u.arch ? '<div class="linea"><span>Registro calificado</span>' + estadoRC(u) + '</div>' : '') +
           '<div class="linea"><span>Contenido</span><span>' + u.n + '</span></div></article>';
@@ -184,7 +184,7 @@
     ids.forEach(function (k) {
       var u = U[k], t = TIPO[u.tipo];
       h += '<tr class="fila-u" tabindex="0" data-id="' + k + '" data-t="' + u.tipo + '" data-s="' + (u.sede || '') + '" data-a="' + (u.arch ? 'arch' : 'act') + '"><td><b class="sy-version">' + u.cod + '</b> · ' + esc(u.nom) + (u.tipo === 'formal' ? '<br><span class="sy-meta">SNIES ' + u.snies + '</span>' : u.tipo === 'continua' ? '<br><span class="sy-meta">Categoría: ' + u.cat + '</span>' : '') + '</td>' +
-        '<td><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div></td><td>' + (u.sede ? u.sede + '<br><span class="sy-meta">' + sedeTipo(u) + '</span>' : '<span class="sy-meta">No aplica</span>') + '</td>' +
+        '<td><div class="badges">' + badgeTipo(u) + badgesMod(u) + '</div></td><td>' + (u.sede ? u.sede + (sedeTipo(u) ? '<br><span class="sy-meta">' + sedeTipo(u) + '</span>' : '') : '<span class="sy-meta">No aplica</span>') + '</td>' +
         '<td>' + (u.resp ? esc(u.resp) : '<span class="sy-estado sy-atencion"><i class="fa-regular fa-hourglass-half"></i>Sin responsable vigente</span>') + '</td>' +
         '<td>' + estadoRC(u) + (u.rc && !u.arch ? '<br><span class="sy-meta">' + u.rc + '</span>' : '') + '</td><td>' + u.n + '</td></tr>';
     });
@@ -211,9 +211,9 @@
 
   function ficha(u, extra) {
     var t = TIPO[u.tipo], et = badgeTipo(u) + (u.nivel ? '<span class="sy-etiqueta">' + u.nivel + '</span>' : '') + (u.cat ? '<span class="sy-etiqueta">' + u.cat + '</span>' : '');
-    var d = (u.sede ? '<span><i class="fa-regular fa-compass"></i>' + u.sede + ' · ' + sedeTipo(u).toLowerCase() + '</span>' : '') + '<span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + esc(u.resp) : 'Sin responsable académico vigente') + '</span>';
+    var d = (u.sede ? '<span><i class="fa-regular fa-compass"></i>' + u.sede + (sedeTipo(u) ? ' · ' + sedeTipo(u).toLowerCase() : '') + '</span>' : '') + '<span><i class="fa-regular fa-user"></i>' + (u.resp ? 'Responsable: ' + esc(u.resp) : 'Sin responsable académico vigente') + '</span>';
     if (u.tipo === 'formal') { d += '<span><i class="fa-regular fa-clipboard"></i>SNIES ' + u.snies + '</span><span><i class="fa-regular fa-calendar"></i>' + u.rc + '</span>'; }
-    return '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><div class="d-flex flex-wrap gap-2">' + et + '</div><h2 class="d-flex flex-wrap align-items-center gap-2"><span><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</span><span class="badges" style="font-size:1rem">' + badgesMod(u) + '</span></h2><div class="sy-ficha-datos">' + d + '</div></div>' + (extra || '') + '</div>';
+    return '<div class="sy-card sy-ficha mb-3"><div class="sy-ficha-cuerpo"><h2 class="d-flex flex-wrap align-items-center gap-2"><span class="badges" style="font-size:1rem">' + et + '</span><span><span class="sy-version">' + u.cod + '</span> · ' + esc(u.nom) + '</span><span class="badges" style="font-size:1rem">' + badgesMod(u) + '</span></h2><div class="sy-ficha-datos">' + d + '</div></div>' + (extra || '') + '</div>';
   }
   function acceso(icono, titulo, cifra, ruta) {
     return '<div class="col-sm-6 col-xl-4"><div class="sy-card sy-acceso position-relative"><span class="sy-icono"><i class="fa-regular ' + icono + '"></i></span><h3>' + titulo + '</h3><span class="sy-cifra">' + cifra + '</span><a href="#" class="stretched-link" data-b="' + ruta + '">Abrir</a></div></div>';
@@ -268,7 +268,7 @@
     if (u.rcAlerta) { h += '<div class="sy-aviso sy-atencion mb-3"><i class="fa-regular fa-hourglass-half"></i><div><b>El registro calificado vence el 15 mar 2027.</b> Aviso enviado al gestor curricular y al responsable académico.</div></div>'; }
     if (u.tipo !== 'formal') { h += '<div class="sy-aviso mb-3"><i class="fa-regular fa-circle-dot"></i><div>' + (u.tipo === 'depto' ? 'Un departamento no tiene SNIES, registro calificado, RAP ni planes de estudio.' : 'Un programa de educación continua no tiene SNIES, registro calificado ni RAP; se clasifica por categoría.') + '</div></div>'; }
     h += '<div class="row g-3"><div class="col-lg-5"><section class="sy-card p-4"><h3 class="h5 fw-semibold mb-3">Datos de la unidad</h3><dl class="mb-0">' +
-      '<div class="dato"><dt>Código</dt><dd class="sy-version">' + u.cod + '</dd></div><div class="dato"><dt>Tipo</dt><dd>' + TIPO[u.tipo][0] + '</dd></div>' + (u.sede ? '<div class="dato"><dt>Sede</dt><dd>' + u.sede + ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span></dd></div>' : '<div class="dato"><dt>Sede</dt><dd><span class="sy-meta">No aplica: se administra desde la sede central</span></dd></div>') +
+      '<div class="dato"><dt>Código</dt><dd class="sy-version">' + u.cod + '</dd></div><div class="dato"><dt>Tipo</dt><dd>' + TIPO[u.tipo][0] + '</dd></div>' + (u.sede ? '<div class="dato"><dt>Sede</dt><dd>' + u.sede + (sedeTipo(u) ? ' <span class="sy-meta">· ' + sedeTipo(u).toLowerCase() + '</span>' : '') + '</dd></div>' : '<div class="dato"><dt>Sede</dt><dd><span class="sy-meta">No aplica: se administra desde la sede central</span></dd></div>') +
       (u.tipo === 'formal' ? '<div class="dato"><dt>Nivel</dt><dd>' + u.nivel + '</dd></div><div class="dato"><dt>SNIES</dt><dd>' + u.snies + '</dd></div><div class="dato"><dt>Modalidades</dt><dd>' + u.mods.join(', ') + '</dd></div><div class="dato"><dt>Lugares de desarrollo</dt><dd>' + u.lugares + '</dd></div><div class="dato"><dt>Registro calificado</dt><dd>' + u.rc + '</dd></div>' : '') +
       (u.tipo === 'continua' ? '<div class="dato"><dt>Categoría</dt><dd>' + u.cat + '</dd></div>' : '') +
       '<div class="dato"><dt>Estado</dt><dd>' + (u.arch ? 'Archivada' : 'Activa') + '</dd></div></dl></section></div>' +
