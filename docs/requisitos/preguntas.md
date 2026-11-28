@@ -163,7 +163,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** nuevo tipo de asignación y glosario.
 - **Criterio de cierre:** D-xxx y glosario actualizado.
 
-### Q-17 · Recursos con condición "pendiente de verificar"
+### Q-17 · Recursos con condición "pendiente de verificar" — **Cerrada por D-029**
 - **Actor:** responsable académico; Recepción CREA.
 - **Pregunta:** ¿se puede aprobar una entrega o enviar una solicitud con recursos marcados "pendiente de verificar"?
 - **Propuesta recomendada:** la aprobación muestra una advertencia; el envío de la solicitud se bloquea hasta resolver la condición o excluir el recurso.
