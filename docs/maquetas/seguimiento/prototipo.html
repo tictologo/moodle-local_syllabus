@@ -137,6 +137,20 @@
   .leyenda-acc i.ico-req, .leyenda-acc i.ico-ret { padding: .25rem; border-radius: 6px; }
   .matriz td, .matriz th { text-align: center; }
   .matriz td:first-child, .matriz th:first-child { text-align: left; }
+
+@media (max-width: 767.98px) {
+  .sy-tabla thead { display: none; }
+  .sy-tabla, .sy-tabla tbody, .sy-tabla tr, .sy-tabla td { display: block; }
+  .sy-tabla, .sy-tabla tbody, .sy-tabla tr { width: 100%; box-sizing: border-box; }
+  .sy-tabla tr { padding: .75rem 1rem; border-bottom: 1px solid var(--sy-borde-suave); }
+  .sy-tabla td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border: 0 !important; padding: .25rem 0 !important; text-align: right !important; }
+  .sy-tabla td::before { content: attr(data-l); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); text-align: left; flex: 0 0 38%; }
+  .sy-tabla td, .sy-tabla td .text-nowrap { white-space: normal !important; min-width: 0; }
+  .sy-tabla td > * { max-width: 62%; }
+  .sy-tabla td:empty { display: none; }
+  .sy-tabla td.text-end { justify-content: flex-end; }
+  .sy-tabla td.text-end::before { content: none; }
+}
 </style>
 </head>
 <body>
@@ -435,7 +449,14 @@
   $('#rol').addEventListener('change', ruta);
   $('#sim-prov').addEventListener('change', ruta);
   window.addEventListener('hashchange', ruta);
-  ruta();
+  
+new MutationObserver(function () {
+  $$('.sy-tabla').forEach(function (t) {
+    var th = $$('thead th', t).map(function (x) { return x.textContent; });
+    $$('tbody tr', t).forEach(function (r) { $$('td', r).forEach(function (d, i) { if (th[i] && !d.dataset.l) { d.dataset.l = th[i]; } }); });
+  });
+}).observe($('#sy-contenido'), { childList: true, subtree: true });
+ruta();
 
 })();
 </script>
