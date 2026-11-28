@@ -105,7 +105,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** reglas de reutilización de insumos por claves temáticas.
 - **Criterio de cierre:** texto aprobado; RN-INS-04 pasa a ajustada.
 
-### Q-11 · Acuse de advertencias al aprobar
+### Q-11 · Acuse de advertencias al aprobar — **Cerrada por D-025**
 - **Actor:** responsable académico.
 - **Pregunta:** ¿la aprobación con advertencias exige marcarlas explícitamente como revisadas?
 - **Propuesta recomendada:** sí; la decisión registra la lista de advertencias vigentes y el acuse.
