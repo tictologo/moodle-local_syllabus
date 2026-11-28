@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 27 RN · vigente 19 · ajustada 6 · fusionada 2 · descartada 0 · por decidir 0.
+**Conteo:** 27 RN · vigente 18 · ajustada 7 · fusionada 2 · descartada 0 · por decidir 0.
 
 | ID | Estado | Texto depurado | Motivo / observación |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Fuente: `docs/fuentes/rn/pla.md` (27 RN). Prevalece `docs/requisitos/decisiones.
 | RN-PLA-23 | vigente | Una nueva revisión del departamento avisa a los planes receptores; adoptarla exige confirmar su aplicabilidad y no cambia proyectos pasados. | Efecto sobre la solicitud única del departamento: Q-03. |
 | RN-PLA-24 | vigente | La matriz de articulación se deriva de las contribuciones registradas y permite consultar la cobertura por RAP y asignatura; no exige niveles Introduce/Desarrolla/Consolida sin política institucional. | — |
 | RN-PLA-25 | ajustada por D-011 | Si un plan receptor necesita una asignatura común con otros créditos, horas o propósitos, el programa lo solicita al departamento académico, que crea una asignatura nueva con carta y código propios; la referencia existente no se sobrescribe. | D-011 reemplaza la "variante autorizada" por una asignatura nueva gestionada por el departamento. |
-| RN-PLA-26 | vigente | La validación de dedicación compara créditos × 48 con la suma de horas de acompañamiento docente y de trabajo independiente, sin imponer proporción 2:1; una inconsistencia permite guardar borrador pero bloquea la aprobación aplicable. | Absorbe RN-PLA-08. Casos en que "no aplica": Q-07. CA-05. Ver alerta normativa (abajo). |
+| RN-PLA-26 | ajustada por D-021 | La validación de dedicación compara créditos × 48 con la suma de horas de acompañamiento docente y de trabajo independiente, sin imponer proporción 2:1; una inconsistencia permite guardar borrador pero bloquea la aprobación aplicable. | Absorbe RN-PLA-08. D-021: sin excepciones, se elimina el "cuando aplique". CA-05. Ver alerta normativa (abajo). |
 | RN-PLA-27 | vigente | El plan de estudios muestra el avance de cartas e insumos sin asignar prioridad ni reservar turno de virtualización. | Coherente con RN-GEN-14. |
 
 > ALERTA NORMATIVA (por verificar): **Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019** (crédito académico). El maestro recoge que un crédito equivale a 48 horas sin proporción universal; el artículo exacto y si la norma exige que la institución declare la proporción entre acompañamiento docente y trabajo independiente están **por verificar**. RN-PLA-08/26 dicen "cuando aplique" sin definir excepciones. **Decisión requerida (Q-07):** qué asignaturas quedan fuera de la validación de 48 horas (si alguna) y con qué soporte institucional.
