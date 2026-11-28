@@ -18,4 +18,4 @@ Qué muestra:
 
 Los estados de CREA son simulados en este MVP.
 
-La sede que se muestra en «Sede y modalidad» se deriva de la unidad propietaria (D-055, `unit.adminplaceid`); no es un atributo de la asignatura. Sedes: Medellín, Bogotá, Manizales, Apartadó y Montería. Modalidades: presencial, virtual, híbrida y a distancia.
+La sede que se muestra en «Sede» y «Modalidad» se deriva de la unidad propietaria (D-055, `unit.adminplaceid`); no es un atributo de la asignatura. Sedes: Medellín, Bogotá, Manizales, Apartadó y Montería. Modalidades: presencial, virtual, híbrida y a distancia.
