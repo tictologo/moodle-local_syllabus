@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Syllabus · Aprobaciones</title>
+<!--
+  MAQUETA · Bloque 6: Aprobaciones (HU-APR-01 a 12)
+  Los formularios son moodleform en el plugin; aquí se aproximan para validar campos, orden y reglas.
+  Datos FICTICIOS. Guía de diseño v0.4. Sin data-bs-* (D-045).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../diseno/guia-diseno/estilos.css">
+<!--INLINE-CSS-->
+<style>
+  body { margin: 0; background: #F8F8F6; color: #333; }
+  .mq-barra { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: .5rem max(1rem, 4vw); display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .875rem; color: var(--sy-texto-2); }
+  .mq-barra b { color: var(--sy-texto); }
+  .mq-barra a { padding: .15rem .6rem; border: 1px solid var(--sy-borde); border-radius: 999px; color: var(--sy-texto); }
+  .mq-barra a.on { border-color: var(--sy-teal); color: var(--sy-teal); font-weight: 600; background: var(--sy-agua); }
+  .sy-cab { background: #fff; border-bottom: 1px solid var(--sy-borde); padding: 0 max(1rem, 4vw); display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; min-height: 3rem; }
+  .sy-cab .ctx { font-weight: 600; margin-right: auto; padding: .6rem 0; }
+  .sy-cab a.it { display: flex; align-items: center; gap: .45rem; padding: .7rem 0; color: var(--sy-texto); }
+  .sy-cab a.it i { color: var(--sy-texto-2); }
+  .cnt { font-size: .75rem; font-weight: 600; background: var(--sy-agua); color: var(--sy-petroleo); border-radius: 999px; padding: 0 .45rem; }
+  .lectura { max-width: 960px; }
+  .fila { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem 1.5rem; padding: .75rem 0; align-items: start; }
+  .fila + .fila { border-top: 1px solid var(--sy-borde-suave); }
+  .fila > label, .fila > .lbl { font-weight: 500; padding-top: .4rem; }
+  .fila .ayuda { font-size: .8125rem; color: var(--sy-texto-2); margin-top: .25rem; }
+  .req { color: #B3261E; font-size: .6rem; vertical-align: super; margin-left: .2rem; }
+  .err { color: #B3261E; font-size: .875rem; margin-top: .25rem; }
+  @media (max-width: 767.98px) { .fila { grid-template-columns: 1fr; } .fila > label, .fila > .lbl { padding-top: 0; } }
+  .sy-etiqueta.sy-mod { background: var(--sy-agua); border-color: transparent; color: var(--sy-petroleo); }
+  .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tabla-wrap { overflow-x: auto; }
+  .cifra { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+  .cifra small { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); margin-top: .35rem; }
+  .nivel-cab { background: #E9ECEF; border-bottom: 1px solid #D5DADF; padding: .6rem .9rem; font-size: .8rem; color: #5B6670; }
+  .nivel-cab b { font-size: 1.05rem; color: #2E353B; text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .btn-ico { border: 1px solid transparent !important; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-rap { background: #EDE6F6 !important; color: #5B3F8C !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-rap:hover { background: #E0D5F0 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i { padding: .25rem; border-radius: 6px; }
+  .nivel-bloque { overflow: hidden; }
+  .nivel-fila td { background: var(--sy-agua, #E7F3F3) !important; border-left: 4px solid var(--sy-teal, #007898); padding: .55rem .75rem !important; font-size: .8rem !important; letter-spacing: .04em; color: var(--sy-texto-2) !important; text-transform: none !important; font-weight: 400 !important; }
+  .nivel-fila b { font-size: 1.05rem; color: var(--sy-petroleo, #004458); text-transform: uppercase; letter-spacing: .06em; margin-right: .75rem; }
+  .sui { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); white-space: nowrap; }
+  .tabla-malla td, .tabla-malla th { white-space: nowrap; vertical-align: middle; padding: .5rem .45rem; font-size: .88rem; }
+  .tabla-malla .sy-estado, .tabla-malla .sy-etiqueta { font-size: .78rem; }
+  .tabla-malla td.nom { white-space: normal; min-width: 14rem; }
+  .btn-ico { padding: .25rem .5rem; }
+  .nivel-fila-old td { background: var(--sy-gris-bg); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); }
+  .menu-pop { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 15rem; background: #fff; border: 1px solid var(--sy-borde); border-radius: var(--sy-radio); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: .35rem; margin-top: .25rem; text-align: left; }
+  .menu-pop a { display: flex; gap: .6rem; padding: .5rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); }
+  .menu-pop a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .menu-pop[hidden] { display: none !important; }
+  .mq-modal-fondo { position: fixed; inset: 0; background: rgba(51,51,51,.45); z-index: 1100; display: grid; place-items: center; padding: 1rem; }
+  .mq-modal-fondo[hidden] { display: none !important; }
+  .mq-modal { background: #fff; border-radius: var(--sy-radio); max-width: 38rem; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height: 90vh; overflow: auto; }
+  .mq-modal header, .mq-modal footer { padding: 1rem 1.5rem; }
+  .mq-modal header { border-bottom: 1px solid var(--sy-borde-suave); font-size: 1.25rem; font-weight: 600; }
+  .mq-modal .cuerpo { padding: 1.25rem 1.5rem; }
+  .mq-modal footer { border-top: 1px solid var(--sy-borde-suave); display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+  .toast-ok { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1200; }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  .ok-i { color: var(--sy-teal); } .no-i { color: #B3261E; }
+  :focus-visible { outline: 3px solid rgba(0,120,152,.45); outline-offset: 2px; }
+  .apt-nav { list-style: none; margin: 0; padding: 0; }
+  .apt-grupo { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-texto-2); padding: 1rem .75rem .35rem; }
+  .apt-grupo:first-child { padding-top: .25rem; }
+  .apt-nav a { display: flex; align-items: center; gap: .6rem; padding: .45rem .75rem; border-radius: var(--sy-radio-sm); color: var(--sy-texto); border-left: 3px solid transparent; }
+  .apt-nav a:hover { background: var(--sy-fondo); text-decoration: none; }
+  .apt-nav a.active { background: var(--sy-agua); border-left-color: var(--sy-naranja); font-weight: 600; }
+  .apt-nav .n { font-variant-numeric: tabular-nums; color: var(--sy-texto-2); width: 1.2rem; }
+  .apt-nav .ind { margin-left: auto; font-size: .8rem; color: var(--sy-texto-3); }
+  .apt-nav .ind.warn { color: var(--sy-naranja-icono); }
+  .apt-nav .ind.ok { color: var(--sy-teal); }
+  .tema { border-top: 1px solid var(--sy-borde-suave); padding: .75rem 0; display: grid; grid-template-columns: 2.25rem 1fr auto; gap: .25rem .5rem; align-items: start; }
+  .tema:first-of-type { border-top: 0; }
+  .tema.n2 { margin-left: 1.5rem; grid-template-columns: 2.5rem 1fr auto; }
+  .tema .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--sy-texto-2); }
+  .tema h4 { font-size: 1rem; font-weight: 600; margin: 0; }
+  .tema .sy-meta { margin-top: .2rem; }
+  .valid-item { display: flex; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--sy-borde-suave); font-size: .9375rem; }
+  .valid-item:first-of-type { border-top: 0; }
+  .valid-item i { margin-top: .25rem; color: var(--sy-texto-2); }
+  .valid-item.warn i { color: var(--sy-naranja-icono); }
+  .valid-item.ok i { color: var(--sy-teal); }
+  .campo-ro { background: var(--sy-gris-bg); border: 1px solid var(--sy-borde-suave); border-radius: var(--sy-radio-sm); padding: .5rem .75rem; }
+  .etq { font-size: .8125rem; font-weight: 600; color: var(--sy-texto-2); margin-bottom: .25rem; display: block; }
+  .rev-cab { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+  .diff-add { background: #E7F3EA; border-left: 3px solid #2E7D4F; }
+  .diff-del { background: #FBE9E9; border-left: 3px solid #B3261E; }
+  .diff-mod { background: #FFF4DF; border-left: 3px solid var(--sy-naranja); }
+  .diff-fila { padding: .6rem .8rem; border-radius: 6px; margin-bottom: .5rem; }
+  .btn-ico { border: 1px solid transparent !important; padding: .25rem .5rem; }
+  .ico-req { background: #E3EDF9 !important; color: #2B5C94 !important; }
+  .ico-ret { background: #FBE4E4 !important; color: #A33232 !important; }
+  .ico-req:hover { background: #CFE0F4 !important; } .ico-ret:hover { background: #F6CFCF !important; }
+  .leyenda-acc { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; font-size: .8rem; color: var(--sy-texto-2); }
+  .leyenda-acc span { display: inline-flex; align-items: center; gap: .35rem; }
+  .leyenda-acc i.ico-req, .leyenda-acc i.ico-ret { padding: .25rem; border-radius: 6px; }
+  .matriz td, .matriz th { text-align: center; }
+  .matriz td:first-child, .matriz th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<div class="cv-app">
+  <header class="cv-header" role="banner">
+    <a class="cv-logo" href="#carta" aria-label="Campus virtual, inicio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#007898" stroke-width="4.5"/><path d="M26.5 14.2a8.2 8.2 0 1 0 0 11.6" fill="none" stroke="#007898" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <span><span class="c1">Campus</span> <span class="c2">virtual</span></span>
+    </a>
+    <nav aria-label="Navegación principal" class="align-self-stretch"><ul class="cv-nav"><li><a href="#">Área personal</a></li><li><a href="#carta" class="active">Syllabus</a></li><li><a href="#">Calendario</a></li></ul></nav>
+    <div class="cv-tools">
+      <a href="#" aria-label="Buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></a><span class="cv-sep" aria-hidden="true"></span>
+      <a href="#" aria-label="Notificaciones"><i class="fa-regular fa-bell" aria-hidden="true"></i></a><a href="#" aria-label="Mensajes"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>
+      <a href="#" class="cv-avatar" aria-label="Menú de usuario"><span class="ini" id="ini" aria-hidden="true">LG</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <div class="mq-barra" role="navigation" aria-label="Pantallas de la maqueta">
+    <b>Maqueta · bloque 6</b>
+    <label class="d-flex align-items-center gap-2">Entrar como
+      <select id="rol" class="form-select form-select-sm w-auto">
+        <option value="r101">Responsable académico de 101 (Laura Gómez)</option>
+        <option value="supl">Suplente de 101 (Marta Díaz)</option>
+        <option value="r104">Responsable académico de 104 (Andrés Ruiz)</option>
+        <option value="colab">Colaborador autor (Carlos Peña)</option>
+        <option value="colab2">Otro colaborador (Sofía Ramírez)</option>
+        <option value="colabv">Colaborador con asignación vencida (Carlos Peña)</option>
+        <option value="gestor">Gestor curricular (Ana Mejía)</option>
+      </select></label>
+    <label class="d-flex align-items-center gap-2">Unidad 101
+      <select id="sit" class="form-select form-select-sm w-auto">
+        <option value="normal">Con responsable</option>
+        <option value="suplencia">Con suplencia activa</option>
+        <option value="vacancia">Sin responsable (vacancia)</option>
+      </select></label>
+    <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-conc" class="form-check-input mt-0"> Simular cambio concurrente</label>
+    <label class="d-flex align-items-center gap-1"><input type="checkbox" id="sim-otra" class="form-check-input mt-0"> Incluir registro de 104 en el lote</label>
+    <a href="#bandeja" data-r="bandeja">Bandeja</a>
+    <a href="#decision" data-r="decision">Decisión</a>
+    <a href="#historial" data-r="historial">Historial y avisos</a>
+    <span class="ms-auto"><i class="fa-regular fa-circle-dot me-1" aria-hidden="true"></i>Datos ficticios · 24 mar 2027</span>
+  </div>
+
+  <div id="cab" class="sy-cab"></div>
+  <main id="sy-contenido" class="cv-page"></main>
+</div>
+
+<div class="mq-modal-fondo" id="modal" hidden>
+  <div class="mq-modal" role="dialog" aria-modal="true" aria-labelledby="m-titulo">
+    <header id="m-titulo">Confirmar</header><div class="cuerpo" id="m-cuerpo"></div>
+    <footer><button type="button" class="btn btn-outline-secondary" id="m-cancelar">Cancelar</button><button type="button" class="btn btn-primary sy-btn-principal" id="m-ok">Confirmar</button></footer>
+  </div>
+</div>
+<div class="toast-ok" id="toast" hidden><div class="sy-aviso sy-avance bg-white shadow"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div id="toast-t"></div></div></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var rol = function () { return $('#rol').value; };
+  var edita = function () { return rol() === 'r101'; };      // responsable del programa
+  var edita104 = function () { return rol() === 'r104'; };   // responsable del departamento
+
+  /* ---------- utilidades ---------- */
+  function toast(t) { $('#toast-t').textContent = t; $('#toast').hidden = false; setTimeout(function () { $('#toast').hidden = true; }, 3400); }
+  var accion = null;
+  function modal(titulo, cuerpo, boton, fn) { $('#m-titulo').textContent = titulo; $('#m-cuerpo').innerHTML = cuerpo; $('#m-ok').textContent = boton; $('#m-ok').disabled = false; $('#m-ok').hidden = !boton; accion = fn; $('#modal').hidden = false; if (boton) { $('#m-ok').focus(); } }
+  function cierra() { $('#modal').hidden = true; accion = null; }
+  $('#m-cancelar').addEventListener('click', cierra);
+  $('#modal').addEventListener('keydown', function (e) { if (e.key === 'Escape') { cierra(); } });
+  $('#m-ok').addEventListener('click', function () { var f = accion; if (f && f() === false) { return; } cierra(); });
+  function opts(arr, sel) { return arr.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function campo(id, etq, ctl, o) { o = o || {}; return '<div class="fila"><label for="' + id + '">' + etq + (o.req ? '<i class="fa-solid fa-asterisk req" aria-label="obligatorio"></i>' : '') + '</label><div>' + ctl + (o.ayuda ? '<div class="ayuda">' + o.ayuda + '</div>' : '') + '<div class="err" id="e-' + id + '" hidden></div></div></div>'; }
+  function txt(id, v, ph, tipo) { return '<input id="' + id + '" class="form-control" ' + (tipo ? 'type="' + tipo + '" ' : '') + 'value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function falla(id, msg) { var e = $('#e-' + id), c = $('#' + id); if (!e) { return false; } e.hidden = !msg; e.textContent = msg || ''; if (c) { c.classList.toggle('is-invalid', !!msg); } return !!msg; }
+  function migas(items) { return '<nav aria-label="Migas de pan"><ol class="breadcrumb mb-2">' + items.map(function (m, i) { return i === items.length - 1 ? '<li class="breadcrumb-item active" aria-current="page">' + m[0] + '</li>' : '<li class="breadcrumb-item"><a href="' + m[1] + '">' + m[0] + '</a></li>'; }).join('') + '</ol></nav>'; }
+  function titulo(eyebrow, t, acciones) { return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="sy-eyebrow mb-1">' + eyebrow + '</div><h1 class="sy-titulo">' + t + '</h1></div><div class="d-flex flex-wrap gap-2">' + (acciones || '') + '</div></div>'; }
+  function aviso(txt2, cls, ic) { return '<div class="sy-aviso ' + (cls || '') + ' mb-3"><i class="fa-regular ' + (ic || 'fa-circle-dot') + '"></i><div>' + txt2 + '</div></div>'; }
+  function guardar(txtB, volver) { return '<div class="d-flex flex-wrap gap-2 justify-content-end pt-3 mt-2" style="border-top:1px solid var(--sy-borde-suave)"><a class="btn btn-outline-secondary" href="' + (volver || '#plan-2026') + '">Cancelar</a><button type="button" class="btn btn-primary sy-btn-principal" id="b-guardar"><i class="fa-regular fa-floppy-disk me-1"></i>' + txtB + '</button></div>'; }
+  function est(cls, ic, t) { return '<span class="sy-estado ' + cls + '"><i class="fa-regular ' + ic + '"></i>' + t + '</span>'; }
+  var E = {
+    borrador: est('', 'fa-pen-to-square', 'Borrador'), pend: est('sy-atencion', 'fa-hourglass-half', 'Pendiente'), aprob: est('sy-avance', 'fa-circle-check', 'Aprobado'), vig: est('sy-avance', 'fa-circle-check', 'Vigente'),
+    trans: est('sy-atencion', 'fa-clock', 'En transición'), hist: est('sy-inactivo', 'fa-clock', 'Histórico'), verif: est('sy-avance', 'fa-circle-check', 'Verificada'), obs: est('sy-atencion', 'fa-hourglass-half', 'Con observaciones'), sinv: est('sy-inactivo', 'fa-clock', 'Sin verificar'),
+    borr2: est('', 'fa-pen-to-square', 'Borrador'), nd: '<span class="sy-estado sy-externo"><i class="fa-regular fa-eye-slash"></i>No disponible</span>'
+  };
+  var rol = function () { return $('#rol').value; };
+  var sit = function () { return $('#sit').value; };
+  var ROLES = { r101: ['LG', 'Laura Gómez'], supl: ['MD', 'Marta Díaz'], r104: ['AR', 'Andrés Ruiz'], colab: ['CP', 'Carlos Peña'], colab2: ['SR', 'Sofía Ramírez'], colabv: ['CP', 'Carlos Peña'], gestor: ['AM', 'Ana Mejía'] };
+  function actor() { return ROLES[rol()][1]; }
+  var minuto = 10;
+  function ahora() { minuto += 1; return '24 mar 2027, 10:' + (minuto < 10 ? '0' : '') + minuto; }
+
+  /* ---------- datos ficticios ---------- */
+  var ADV = { R1: ['Temática 2.3 sin fuente', 'RAP2 sin contribución explícita'], R5: ['Una fuente sin permiso de uso confirmado'], R8: ['Objetivo O3 sin estrategia asociada'] };
+  var REG = [
+    { id: 'R1', tipo: 'Carta', ref: '10106B r2', asig: '10106 Gestión de proyectos', u: '101', autor: 'Carlos Peña', rem: '22 mar 2027', d: 22, adv: 2, acta: true, blq: '', est: 'pend', h: 'a41f' },
+    { id: 'R2', tipo: 'Participación en plan', ref: '10102 · adopta B r3', asig: '10102 Contabilidad general', u: '101', autor: 'Sofía Ramírez', rem: '20 mar 2027', d: 20, adv: 0, acta: false, blq: '', est: 'pend', h: 'c902' },
+    { id: 'R3', tipo: 'Participación en plan', ref: '10103 · adopta A r2', asig: '10103 Fundamentos de administración', u: '101', autor: 'Sofía Ramírez', rem: '21 mar 2027', d: 21, adv: 0, acta: false, blq: '', est: 'pend', h: '57de' },
+    { id: 'R4', tipo: 'Participación en plan', ref: '10401 · adopta B r4 (común)', asig: '10401 Matemáticas básicas', u: '101', autor: 'Sofía Ramírez', rem: '23 mar 2027', d: 23, adv: 0, acta: false, blq: '', est: 'pend', h: '0b6a' },
+    { id: 'R5', tipo: 'Entrega de insumos', ref: '10106 · entrega 2', asig: '10106 Gestión de proyectos', u: '101', autor: 'Carlos Peña', rem: '23 mar 2027', d: 23, adv: 1, acta: false, blq: '', est: 'pend', h: 'e318' },
+    { id: 'R6', tipo: 'Participación en plan', ref: '10125 · adopta C r1', asig: '10125 Gestión de riesgos', u: '101', autor: 'Sofía Ramírez', rem: '19 mar 2027', d: 19, adv: 0, acta: false, blq: 'La revisión que adopta dejó de estar vigente.', est: 'pend', h: '9d20' },
+    { id: 'R7', tipo: 'Carta', ref: '10401B r5', asig: '10401 Matemáticas básicas', u: '104', autor: 'Carlos Peña', rem: '22 mar 2027', d: 22, adv: 0, acta: true, blq: '', est: 'pend', h: '3c71' },
+    { id: 'R8', tipo: 'Carta', ref: '10405A r1', asig: '10405 Estadística aplicada', u: '104', autor: 'Carlos Peña', rem: '21 mar 2027', d: 21, adv: 1, acta: true, blq: '', est: 'pend', h: 'f84b' }
+  ];
+  var HIST = [
+    { u: '101', ref: '10106B r1', res: 'Aprobada', actor: 'Laura Gómez', cuando: '2 sep 2026', det: 'Cambio sustantivo · Acta CC-2026-17 (PDF)', autor: 'Carlos Peña' },
+    { u: '101', ref: '10103 · adopta A r1', res: 'Aprobada', actor: 'Marta Díaz (en calidad de suplente)', cuando: '2 dic 2026', det: 'Suplencia activa del 20 nov al 15 dic 2026', autor: 'Sofía Ramírez' },
+    { u: '101', ref: '10102 · adopta B r2', res: 'Devuelta', actor: 'Laura Gómez', cuando: '3 feb 2027', det: 'Observaciones: «Falta alinear el RAP1 con la evaluación».', autor: 'Sofía Ramírez' },
+    { u: '104', ref: '10401B r4', res: 'Aprobada', actor: 'Andrés Ruiz', cuando: '8 feb 2027', det: 'Corrección formal · Acta CC-2027-02 (PDF)', autor: 'Carlos Peña' },
+    { u: '101', ref: '10106B r2', res: 'Retirada', actor: 'Carlos Peña', cuando: '18 mar 2027', det: 'Motivo: «Falta un recurso».', autor: 'Carlos Peña' },
+    { u: '101', ref: '10106A r1', res: 'Aprobada', actor: 'Laura Gómez', cuando: '12 mar 2026', det: 'Carta nueva · Acta CC-2026-04 (PDF)', autor: 'Carlos Peña' }
+  ];
+  var NOTI = [];
+  var sel = 'R1', ultimoLote = null, tabH = 'dec', fTipo = '';
+
+  function reg(id) { return REG.filter(function (r) { return r.id === id; })[0]; }
+  function nombreRol() { return rol(); }
+  function esColab() { return /^colab/.test(rol()); }
+  function propio(r) { return r.autor === actor() && esColab(); }
+
+  /* ---------- permisos (el servidor los evalúa en cada operación) ---------- */
+  function decide(r) {
+    var q = rol(), s = sit();
+    if (q === 'gestor') { return { ok: false, why: 'El gestor curricular registra responsables y suplentes, pero no decide aprobaciones.' }; }
+    if (q !== 'r101' && q !== 'supl' && q !== 'r104') { return { ok: false, why: 'Solo el responsable académico de la unidad decide (el suplente, mientras su suplencia esté activa).' }; }
+    var u = q === 'r104' ? '104' : '101';
+    if (r.u !== u) { return { ok: false, why: 'El registro es de la unidad ' + r.u + ': el servidor deniega la decisión.' }; }
+    if (u === '101' && s === 'vacancia') { return { ok: false, why: 'Sin responsable académico vigente en 101: nada se aprueba ni se envía y el registro sigue en cola (D-017).' }; }
+    if (u === '101' && s === 'suplencia' && q === 'r101') { return { ok: false, why: 'Hay una suplencia activa: decide el suplente y la persona principal no puede aprobar (D-015).' }; }
+    if (u === '101' && s === 'normal' && q === 'supl') { return { ok: false, why: 'El suplente decide solo mientras su suplencia está activa.' }; }
+    return { ok: true, supl: q === 'supl' };
+  }
+  function retira(r) {
+    if (r.est !== 'pend') { return { ok: false, why: 'El registro ya no está pendiente. Una revisión aprobada no se retira: se modifica con una nueva revisión (RN-APR-14).' }; }
+    if (esColab()) {
+      if (r.autor !== actor()) { return { ok: false, why: 'Solo quien remitió el registro puede retirarlo (D-034).' }; }
+      if (rol() === 'colabv') { return { ok: false, why: 'Su asignación como colaborador venció: no puede retirar (RN-APR-14).' }; }
+      return { ok: true, como: 'autor' };
+    }
+    var d = decide(r);
+    return d.ok ? { ok: true, como: 'responsable' } : { ok: false, why: 'Solo el autor con asignación vigente o el responsable académico pueden retirar.' };
+  }
+  function visibles() {
+    var q = rol();
+    return REG.filter(function (r) {
+      if (r.est !== 'pend') { return false; }
+      if (esColab()) { return r.autor === actor(); }
+      if (q === 'r104') { return r.u === '104'; }
+      return r.u === '101';
+    }).sort(function (a, b) { return a.d - b.d; });
+  }
+
+  /* ---------- registro de decisiones y avisos ---------- */
+  function anota(r, res, det) {
+    var d = decide(r), quien = actor() + (rol() === 'supl' ? ' (en calidad de suplente)' : '');
+    HIST.unshift({ u: r.u, ref: r.ref, res: res, actor: quien, cuando: ahora(), det: det, autor: r.autor });
+  }
+  function avisa(evento, dest, texto) { NOTI.unshift({ ev: evento, dest: dest, texto: texto, cuando: ahora() }); }
+  function resumenRes(x) { return x === 'Aprobada' || x === 'Aprobada con advertencias' ? est('sy-avance', 'fa-circle-check', x) : x === 'Devuelta' ? est('sy-atencion', 'fa-circle-left', x) : est('sy-inactivo', 'fa-circle-xmark', x); }
+
+  /* ---------- cabecera ---------- */
+  function cabecera(ctx) {
+    var n = visibles().length, h = '<span class="ctx">' + ctx + '</span>';
+    h += '<a class="it" href="#bandeja"><i class="fa-regular fa-square-check"></i>Aprobaciones <span class="cnt">' + n + '</span></a>';
+    $('#cab').innerHTML = h;
+  }
+  function chips(r) {
+    var h = '';
+    if (r.blq) { h += est('sy-inactivo', 'fa-circle-left', 'Bloqueo') + ' '; }
+    if (r.adv) { h += est('sy-atencion', 'fa-hourglass-half', r.adv + (r.adv === 1 ? ' advertencia' : ' advertencias')) + ' '; }
+    if (r.acta) { h += '<span class="sy-etiqueta">Acta PDF</span>'; }
+    return h || '<span class="sy-meta">Sin advertencias</span>';
+  }
+  function sinPermiso(m) { return aviso(m, '', 'fa-eye'); }
+
+  /* ---------- bandeja ---------- */
+  var marcados = {};
+  function bandeja() {
+    var q = rol(), s = sit(), lista = visibles().filter(function (r) { return !fTipo || r.tipo === fTipo; });
+    var unidad = q === 'r104' ? 'Departamento 104 · Ciencias Básicas' : 'Programa 101 · Administración de Empresas';
+    cabecera(q === 'r104' ? 'Syllabus · 104 Ciencias Básicas' : 'Syllabus · 101 Administración de Empresas');
+    var h = migas([['Syllabus', '#bandeja'], ['Aprobaciones']]) + titulo(esColab() ? 'Mis remisiones' : unidad, esColab() ? 'Remisiones pendientes' : 'Aprobaciones pendientes', '<button type="button" class="btn btn-primary sy-btn-principal" id="b-lote" disabled><i class="fa-regular fa-square-check me-1"></i>Aprobar varios</button>');
+    var en101 = q !== 'r104' && !esColab();
+    if (en101 && s === 'vacancia') {
+      h += aviso('<b>La unidad 101 no tiene responsable académico vigente</b> desde el 20 mar 2027. Lo remitido queda pendiente en cola: nada se aprueba ni se envía hasta que el gestor curricular registre un responsable o suplente.', 'sy-atencion', 'fa-hourglass-half');
+      if (q === 'gestor') {
+        h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold">Registrar responsable de la unidad</h2><div class="row g-2 align-items-end"><div class="col-md-6"><label class="etq" for="g-quien">Persona</label><select id="g-quien" class="form-select"><option>Patricia Londoño · decana (ficticia)</option><option>Marta Díaz · suplente designada</option></select></div><div class="col-md-3"><label class="etq" for="g-desde">Desde</label><input id="g-desde" class="form-control" value="2027-03-24" readonly></div><div class="col-md-3"><button type="button" class="btn btn-primary sy-btn-principal w-100" id="b-reg">Registrar</button></div></div><div class="sy-meta mt-2">La nueva autoridad verá la cola completa ordenada por fecha de remisión y decidirá registro por registro (QN-APR-2).</div></div>';
+      }
+    } else if (en101 && s === 'suplencia') {
+      h += aviso('Suplencia activa en 101: <b>Marta Díaz</b> decide en calidad de suplente' + (q === 'r101' ? ' y usted, como responsable principal, no puede aprobar mientras dure.' : '.'), '', 'fa-user-clock');
+    }
+    if (q === 'gestor' && s !== 'vacancia') { h += sinPermiso('Como gestor curricular usted ve la cola de la unidad, pero no decide. Cambie la situación de 101 a «Sin responsable» para registrar uno.'); }
+    if (ultimoLote) {
+      h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold mb-2">Resultado del lote</h2>' + ultimoLote.map(function (x) { return '<div class="d-flex gap-2 mb-1">' + (x.ok ? est('sy-avance', 'fa-circle-check', 'Aprobado') : x.ni ? est('sy-atencion', 'fa-hourglass-half', 'Sigue pendiente') : est('sy-inactivo', 'fa-circle-left', 'Rechazado')) + '<span><b>' + x.ref + '</b> · ' + x.asig + (x.ok ? '' : ' — ' + x.why) + '</span></div>'; }).join('') + '</div>';
+    }
+    h += '<div class="sy-card p-3 mb-3"><div class="row g-3 align-items-end"><div class="col-md-4"><label class="etq" for="f-tipo">Tipo de registro</label><select id="f-tipo" class="form-select"><option value="">Todos</option>' + ['Carta', 'Participación en plan', 'Entrega de insumos'].map(function (t) { return '<option' + (t === fTipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div><div class="col-md-8 sy-meta">Orden: fecha de remisión, la más antigua primero. Aprobar varios solo admite registros sin advertencias ni acta; los demás se deciden uno por uno.</div></div></div>';
+    if (!lista.length) { h += '<div class="sy-vacio"><i class="fa-regular fa-circle-check"></i><h2>No hay registros pendientes</h2><p>' + (esColab() ? 'Usted no tiene remisiones pendientes de decisión.' : 'Todo lo remitido ya fue decidido.') + '</p></div>'; }
+    else {
+      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th style="width:36px"></th><th>Registro</th><th>Asignatura</th><th>Autor</th><th>Remitido</th><th>Revisión de contenido</th><th class="text-end" style="width:110px">Acciones</th></tr></thead><tbody>' + lista.map(function (r) {
+        var d = decide(r), p = retira(r);
+        return '<tr><td>' + (d.ok && !esColab() ? '<input class="form-check-input chk" type="checkbox" data-id="' + r.id + '" aria-label="Seleccionar ' + r.ref + '"' + (marcados[r.id] ? ' checked' : '') + '>' : '') + '</td><td><b>' + r.ref + '</b><div class="sy-meta">' + r.tipo + (r.u === '104' ? ' · unidad 104' : '') + '</div></td><td>' + r.asig + '</td><td>' + r.autor + '</td><td>' + r.rem + '</td><td>' + chips(r) + '</td><td class="text-end"><a class="btn btn-sm btn-ico ico-req b-rev" href="#decision" data-id="' + r.id + '" title="Revisar y decidir" aria-label="Revisar ' + r.ref + '"><i class="fa-regular fa-eye"></i></a>' + (p.ok ? ' <button type="button" class="btn btn-sm btn-ico ico-ret b-ret" data-id="' + r.id + '" title="Retirar de revisión" aria-label="Retirar ' + r.ref + ' de revisión"><i class="fa-regular fa-circle-xmark"></i></button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    }
+    if (esColab() && lista.length) { h += '<div class="sy-meta mt-2"><i class="fa-regular fa-circle-dot me-1"></i>' + (rol() === 'colabv' ? 'Su asignación venció: puede ver sus remisiones, pero el servidor deniega retirarlas.' : rol() === 'colab2' ? 'Solo puede retirar lo que usted remitió.' : 'Puede retirar lo que usted remitió mientras siga pendiente.') + '</div>'; }
+    $('#sy-contenido').innerHTML = h;
+    $('#f-tipo') && $('#f-tipo').addEventListener('change', function () { fTipo = this.value; bandeja(); });
+    $$('.b-rev').forEach(function (a) { a.addEventListener('click', function () { sel = a.dataset.id; }); });
+    $$('.b-ret').forEach(function (b) { b.addEventListener('click', function () { retirar(reg(b.dataset.id), bandeja); }); });
+    $$('.chk').forEach(function (c) { c.addEventListener('change', function () { marcados[c.dataset.id] = c.checked; actualizaLote(); }); });
+    if ($('#b-lote')) { $('#b-lote').addEventListener('click', lote); }
+    if ($('#b-reg')) { $('#b-reg').addEventListener('click', registrarResp); }
+    actualizaLote();
+  }
+  function ids() { return Object.keys(marcados).filter(function (k) { return marcados[k] && reg(k).est === 'pend'; }); }
+  function actualizaLote() { var b = $('#b-lote'); if (!b) { return; } var n = ids().length; b.disabled = n < 2; b.innerHTML = '<i class="fa-regular fa-square-check me-1"></i>Aprobar varios' + (n ? ' (' + n + ')' : ''); }
+
+  function registrarResp() {
+    var quien = $('#g-quien').value.split(' · ')[0], n = visibles().length;
+    modal('Registrar responsable de 101', '<p>Se registra a <b>' + quien + '</b> como responsable académico vigente de la unidad 101 desde hoy.</p><p class="mb-0">Los ' + n + ' registros pendientes <b>no</b> se aprueban ni se envían de forma automática: ' + quien + ' decide cada uno.</p>', 'Registrar', function () {
+      $('#sit').value = 'normal';
+      toast(quien + ' quedó como responsable de 101. Los ' + n + ' pendientes siguen en cola; nada se aprobó automáticamente.'); bandeja();
+    });
+  }
+
+  /* ---------- aprobar varios (HU-APR-08) ---------- */
+  function lote() {
+    var sel2 = ids().map(reg), otra = $('#sim-otra').checked ? [reg('R7')] : [], conc = $('#sim-conc').checked;
+    var filas = sel2.concat(otra).map(function (r, i, a) {
+      var d = decide(r), estadoF;
+      if (!d.ok) { estadoF = { k: 'den', t: 'Se deniega: ' + d.why }; }
+      else if (r.blq) { estadoF = { k: 'exc', t: 'Excluido: ' + r.blq }; }
+      else if (r.adv || r.acta) { estadoF = { k: 'ind', t: 'Se decide uno por uno: ' + (r.acta ? 'exige acta PDF' : 'tiene advertencias con acuse') }; }
+      else { estadoF = { k: 'ok', t: 'Se aprobará' }; }
+      return { r: r, e: estadoF };
+    });
+    var oks = filas.filter(function (f) { return f.e.k === 'ok'; });
+    var cuerpo = '<p>Revise cada registro antes de confirmar. <b>Solo se aprueban los que aparecen como «Se aprobará».</b> Se registra una decisión individual por registro, con una referencia común a esta operación.</p>' + filas.map(function (f) {
+      return '<div class="py-2" style="border-top:1px solid var(--sy-borde-suave)"><div class="d-flex flex-wrap justify-content-between gap-2"><div><b>' + f.r.ref + '</b> · ' + f.r.asig + '<div class="sy-meta">' + f.r.tipo + ' · ' + f.r.autor + ' · <a href="#decision" class="ver" data-id="' + f.r.id + '">Ver contenido</a></div></div><div>' + (f.e.k === 'ok' ? est('sy-avance', 'fa-circle-check', f.e.t) : '') + '</div></div><div class="mt-1">' + chips(f.r) + (f.e.k === 'ok' ? '' : ' <span class="sy-meta">' + f.e.t + '</span>') + '</div></div>';
+    }).join('') + (conc ? '<div class="sy-aviso sy-atencion mt-3 mb-0"><i class="fa-regular fa-hourglass-half"></i><div>Simulación activa: un registro cambiará de huella antes de confirmar.</div></div>' : '');
+    modal('Aprobar ' + oks.length + ' registros', cuerpo, oks.length ? 'Aprobar ' + oks.length : '', function () {
+      var res = [];
+      filas.forEach(function (f, i) {
+        var r = f.r;
+        if (f.e.k !== 'ok') { res.push({ ok: false, ni: f.e.k !== 'den' && f.e.k !== 'exc', ref: r.ref, asig: r.asig, why: f.e.t.replace(/^[^:]+: /, '') }); return; }
+        if (conc && f === oks[oks.length - 1]) { r.h = r.h.split('').reverse().join(''); res.push({ ok: false, ref: r.ref, asig: r.asig, why: 'cambió de huella entre la selección y la confirmación; se pide revisarlo de nuevo.' }); return; }
+        r.est = 'aprob'; anota(r, 'Aprobada', 'Aprobación agrupada · operación OP-0324-1 · huella ' + r.h);
+        avisa('Aprobado', r.autor, r.ref + ' fue aprobado por ' + actor() + '.');
+        res.push({ ok: true, ref: r.ref, asig: r.asig });
+      });
+      marcados = {}; ultimoLote = res; toast(res.filter(function (x) { return x.ok; }).length + ' de ' + res.length + ' registros aprobados.'); bandeja();
+    });
+    if (!oks.length) { $('#m-cuerpo').insertAdjacentHTML('beforeend', '<p class="sy-meta mt-2">Ningún registro puede aprobarse en lote; cierre y decídalos uno por uno.</p>'); }
+    $$('#m-cuerpo .ver').forEach(function (a) { a.addEventListener('click', function () { sel = a.dataset.id; cierra(); }); });
+  }
+
+  /* ---------- retirar (HU-APR-07) ---------- */
+  function retirar(r, volver) {
+    var p = retira(r);
+    if (!p.ok) { modal('No se puede retirar', '<p class="mb-0">' + p.why + '</p>', '', null); return; }
+    modal('Retirar ' + r.ref + ' de revisión', '<p>El registro vuelve a borrador y sale de la bandeja. ' + (p.como === 'responsable' ? 'El autor recibe el motivo.' : 'El responsable recibe el aviso.') + '</p><label class="etq" for="m-mot">Motivo <i class="fa-solid fa-asterisk text-danger" style="font-size:.55rem" aria-label="obligatorio"></i></label><textarea id="m-mot" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="m-err" hidden>El motivo es obligatorio.</div>', 'Retirar', function () {
+      var m = $('#m-mot').value.trim();
+      if (!m) { $('#m-err').hidden = false; $('#m-mot').classList.add('is-invalid'); return false; }
+      r.est = 'borrador'; anota(r, 'Retirada', 'Motivo: «' + m + '».');
+      if (p.como === 'responsable') { avisa('Retirado', r.autor, r.ref + ' fue retirado por ' + actor() + '. Motivo: ' + m); } else { avisa('Retirado', 'Responsable académico de ' + r.u, r.ref + ' fue retirado por su autor. Motivo: ' + m); }
+      toast(r.ref + ' volvió a borrador. El historial registra actor, fecha, motivo y revisión.'); volver();
+    });
+  }
+
+  /* ---------- decisión sobre un registro ---------- */
+  function decision() {
+    var r = reg(sel), q = rol();
+    cabecera(r.u === '104' ? 'Syllabus · 104 Ciencias Básicas' : 'Syllabus · 101 Administración de Empresas');
+    var h = migas([['Syllabus', '#bandeja'], ['Aprobaciones', '#bandeja'], [r.ref]]) + titulo(r.tipo, r.ref + ' · ' + r.asig, r.est === 'pend' ? est('sy-atencion', 'fa-hourglass-half', 'Pendiente') : r.est === 'aprob' ? E.aprob : r.est === 'devuelto' ? est('sy-atencion', 'fa-circle-left', 'Devuelto') : E.borrador);
+    h += '<div class="sy-card p-3 mb-3"><div class="row g-3"><div class="col-6 col-md-3"><span class="etq">Autor</span><div class="campo-ro">' + r.autor + '</div></div><div class="col-6 col-md-3"><span class="etq">Remitido</span><div class="campo-ro">' + r.rem + '</div></div><div class="col-6 col-md-3"><span class="etq">Huella del contenido</span><div class="campo-ro">' + r.h + '</div></div><div class="col-6 col-md-3"><span class="etq">Unidad</span><div class="campo-ro">' + r.u + '</div></div></div><div class="sy-meta mt-2"><i class="fa-regular fa-circle-dot me-1"></i>La decisión se aplica al contenido exacto que usted ve: si cambia la huella o la versión antes de confirmar, el servidor la rechaza.</div></div>';
+    if (r.est !== 'pend') { $('#sy-contenido').innerHTML = h + aviso('Este registro ya no está pendiente. Consulte el <a href="#historial">historial</a>.', '', 'fa-circle-check'); return; }
+    var d = decide(r), p = retira(r);
+    if (!d.ok) { h += sinPermiso(d.why); }
+    if (r.blq) { h += aviso('<b>Bloqueo:</b> ' + r.blq + ' No puede aprobarse.', 'sy-atencion', 'fa-circle-left'); }
+    if (d.ok && r.adv) {
+      h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold">Advertencias (' + r.adv + ')</h2><p class="sy-meta">Para aprobar con advertencias marque cada una. La aprobación genera una alerta para la decanatura y el responsable del programa (D-025).</p>' + ADV[r.id].map(function (a, i) { return '<div class="form-check mb-1"><input class="form-check-input acuse" type="checkbox" id="ac' + i + '"><label class="form-check-label" for="ac' + i + '">' + a + '</label></div>'; }).join('') + '</div>';
+    }
+    if (d.ok && r.acta) { h += '<div class="sy-card p-3 mb-3"><h2 class="h6 fw-semibold">Acta del comité curricular (PDF)</h2><select id="acta" class="form-select"><option value="">— Subir acta —</option><option>Acta CC-2027-06.pdf</option></select><div class="text-danger small mt-1" id="e-acta" hidden>El acta es obligatoria para hacer vigente una carta (D-016).</div></div>'; }
+    if (d.ok) { h += '<div class="sy-card p-3 mb-3"><label class="etq" for="obs">Observaciones (obligatorias para devolver)</label><textarea id="obs" class="form-control" rows="3"></textarea><div class="text-danger small mt-1" id="e-obs" hidden>Escriba las observaciones para devolver.</div></div>'; }
+    h += '<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="#bandeja">Volver a la bandeja</a>' + (d.ok ? '<button type="button" class="btn btn-primary sy-btn-principal" id="b-apr"' + (r.blq ? ' disabled' : '') + '><i class="fa-regular fa-circle-check me-1"></i>' + (r.adv ? 'Aprobar con advertencias' : 'Aprobar') + '</button><button type="button" class="btn btn-outline-secondary" id="b-dev"><i class="fa-regular fa-circle-left me-1"></i>Devolver</button>' : '') + (p.ok ? '<button type="button" class="btn btn-outline-secondary" id="b-ret"><i class="fa-regular fa-circle-xmark me-1"></i>Retirar de revisión</button>' : '') + '</div>';
+    if (!p.ok && !d.ok) { h += '<div class="sy-meta mt-3"><i class="fa-regular fa-eye me-1"></i>Retirar: ' + p.why + '</div>'; }
+    $('#sy-contenido').innerHTML = h;
+    var conflicto = function () {
+      modal('Conflicto: el registro cambió', '<p>Otra persona decidió o modificó este registro mientras usted lo revisaba (huella <b>' + r.h + '</b> → <b>' + r.h.split('').reverse().join('') + '</b>). No se aplicó ninguna decisión: exactamente una operación se acepta.</p><p class="mb-0">Recargue para ver el contenido y las advertencias actuales.</p>', 'Recargar', function () { r.h = r.h.split('').reverse().join(''); $('#sim-conc').checked = false; decision(); });
+    };
+    if ($('#b-apr')) {
+      $('#b-apr').addEventListener('click', function () {
+        var falta = [];
+        if (r.adv && $$('.acuse').some(function (x) { return !x.checked; })) { falta.push('Marque cada advertencia para aprobar con advertencias.'); }
+        if (r.acta && !$('#acta').value) { $('#e-acta').hidden = false; falta.push('Falta el acta.'); }
+        if (falta.length) { toast(falta[0]); return; }
+        modal('Aprobar ' + r.ref, '<p>Se aprueba el contenido con huella <b>' + r.h + '</b>' + (d.supl ? ', en calidad de suplente' : '') + '.</p>' + (r.adv ? '<p class="mb-0">Se genera una alerta a la decanatura y al responsable del programa.</p>' : ''), 'Aprobar', function () {
+          if ($('#sim-conc').checked) { setTimeout(conflicto, 0); return; }
+          r.est = 'aprob'; anota(r, r.adv ? 'Aprobada con advertencias' : 'Aprobada', (r.acta ? 'Acta CC-2027-06 (PDF) · ' : '') + 'huella ' + r.h + (r.adv ? ' · ' + r.adv + ' advertencias con acuse' : ''));
+          avisa(r.adv ? 'Aprobado con advertencias' : 'Aprobado', r.autor + (r.adv ? ' · decanatura · responsable del programa' : ''), r.ref + ' fue aprobado por ' + actor() + '.');
+          toast(r.ref + ' quedó aprobado.'); location.hash = '#bandeja'; if (location.hash === '#bandeja') { ruta(); }
+        });
+      });
+      $('#b-dev').addEventListener('click', function () {
+        var o = $('#obs').value.trim(); $('#e-obs').hidden = !!o; if (!o) { return; }
+        modal('Devolver ' + r.ref, '<p>El registro vuelve a borrador y el autor recibe sus observaciones.</p><blockquote class="sy-meta mb-0">' + esc(o) + '</blockquote>', 'Devolver', function () {
+          if ($('#sim-conc').checked) { setTimeout(conflicto, 0); return; }
+          r.est = 'devuelto'; anota(r, 'Devuelta', 'Observaciones: «' + o + '».'); avisa('Devuelto', r.autor, r.ref + ' fue devuelto por ' + actor() + ' con observaciones.');
+          toast(r.ref + ' fue devuelto al autor.'); location.hash = '#bandeja'; ruta();
+        });
+      });
+    }
+    if ($('#b-ret')) { $('#b-ret').addEventListener('click', function () { retirar(r, function () { location.hash = '#bandeja'; ruta(); }); }); }
+  }
+
+  /* ---------- historial y avisos (HU-APR-11 y 12) ---------- */
+  var EVENTOS = [
+    ['Remitido', 'Responsable académico de la unidad (o suplente activo)', 'local_syllabus\\event\\record_submitted'],
+    ['Aprobado', 'Autor de la remisión', 'local_syllabus\\event\\record_approved'],
+    ['Aprobado con advertencias', 'Autor · decanatura · responsable del programa (destinatarios concretos: QN-APR-1)', 'local_syllabus\\event\\record_approved_with_warnings'],
+    ['Devuelto', 'Autor, con las observaciones', 'local_syllabus\\event\\record_returned'],
+    ['Retirado', 'Autor si retira el responsable; responsable si retira el autor, con el motivo', 'local_syllabus\\event\\record_withdrawn']
+  ];
+  function historial() {
+    var q = rol();
+    cabecera('Syllabus · Historial de decisiones');
+    var h = migas([['Syllabus', '#bandeja'], ['Historial y avisos']]) + titulo('Trazabilidad', 'Historial y avisos');
+    h += '<ul class="sy-tabs mb-4" role="tablist"><li><a href="#" data-t="dec" class="' + (tabH === 'dec' ? 'active' : '') + '" role="tab"><i class="fa-regular fa-clock"></i>Decisiones</a></li><li><a href="#" data-t="not" class="' + (tabH === 'not' ? 'active' : '') + '" role="tab"><i class="fa-regular fa-bell"></i>Avisos</a></li></ul>';
+    if (tabH === 'dec') {
+      var filas = HIST.filter(function (x) { return esColab() ? x.autor === actor() : q === 'r104' ? x.u === '104' : x.u === '101'; });
+      h += aviso('Registro de solo inserción: ninguna pantalla edita ni borra una decisión. Al atender una solicitud de borrado de datos personales se conservan decisiones, acuses y actas con su autor; solo se borran preferencias y notificaciones (D-038).', '', 'fa-lock');
+      h += '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Cuándo</th><th>Registro</th><th>Resultado</th><th>Quién</th><th>Detalle</th></tr></thead><tbody>' + filas.map(function (x) { return '<tr><td>' + x.cuando + '</td><td><b>' + x.ref + '</b></td><td>' + resumenRes(x.res) + '</td><td>' + x.actor + '</td><td class="sy-meta">' + x.det + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    } else {
+      h += '<div class="sy-card mb-4"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Evento</th><th>Quién recibe el aviso</th><th>Evento de Moodle</th></tr></thead><tbody>' + EVENTOS.map(function (e) { return '<tr><td><b>' + e[0] + '</b></td><td>' + e[1] + '</td><td class="sy-meta"><code>' + e[2] + '</code></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      h += '<div class="sy-meta mb-3"><i class="fa-regular fa-circle-dot me-1"></i>Quien ya no tiene una asignación vigente no recibe avisos. Cada evento lleva el identificador del registro y de la revisión, para que Virtualización lo consuma.</div>';
+      h += '<h2 class="h5 fw-semibold mb-2">Avisos generados en esta sesión</h2>' + (NOTI.length ? '<div class="sy-card"><div class="tabla-wrap"><table class="table sy-tabla mb-0"><thead><tr><th>Cuándo</th><th>Evento</th><th>Para</th><th>Mensaje</th></tr></thead><tbody>' + NOTI.map(function (n) { return '<tr><td>' + n.cuando + '</td><td>' + n.ev + '</td><td>' + n.dest + '</td><td class="sy-meta">' + n.texto + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '<div class="sy-vacio"><i class="fa-regular fa-bell"></i><h2>Aún no hay avisos</h2><p>Apruebe, devuelva o retire un registro y verá aquí a quién se avisa.</p></div>');
+    }
+    $('#sy-contenido').innerHTML = h;
+    $$('.sy-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); tabH = a.dataset.t; historial(); }); });
+  }
+
+  /* ---------- ruta ---------- */
+  function ruta() {
+    var h = (location.hash || '').slice(1) || 'bandeja';
+    $('#ini').textContent = ROLES[rol()][0];
+    $$('.mq-barra a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === h); });
+    if (h === 'decision') { return decision(); }
+    if (h === 'historial') { return historial(); }
+    return bandeja();
+  }
+  $('#rol').addEventListener('change', function () { marcados = {}; ruta(); });
+  $('#sit').addEventListener('change', function () { marcados = {}; ruta(); });
+  window.addEventListener('hashchange', ruta);
+  ruta();
+
+})();
+</script>
+</body>
+</html>
