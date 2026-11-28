@@ -131,7 +131,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 
 ## Bloque INS · Insumos académicos
 
-### Q-13 · Entrega en curso ante una nueva revisión de carta — **CRÍTICA Puerta 1** (refina P-05)
+### Q-13 · Entrega en curso ante una nueva revisión de carta — **CRÍTICA Puerta 1** (refina P-05) — **Cerrada por D-013**
 - **Actor:** responsable académico propietario; colaborador de insumos.
 - **Pregunta:** si una entrega está en borrador o pendiente sobre 10106B r1 y se aprueba (a) 10106B r2 (corrección formal) o (b) 10106C r1 (cambio sustantivo), ¿qué ocurre con la entrega?
 - **Propuesta recomendada:** ningún cambio automático (RN-CAR-42). (a) La entrega sigue ligada a r1; al aprobarla, o después, el responsable académico confirma de forma trazable la correspondencia con r2 (RN-INS-02, RN-INS-48). (b) La entrega sigue ligada a B r1 y puede decidirse como base histórica, pero no sirve para una solicitud sobre C; para C se crea una nueva entrega con reutilización selectiva (RN-INS-47) que marca temáticas nuevas o afectadas. El colaborador recibe aviso.

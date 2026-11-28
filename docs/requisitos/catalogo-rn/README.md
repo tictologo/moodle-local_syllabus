@@ -53,7 +53,7 @@ D-005, D-007 y D-009 aplican de forma transversal (datos ficticios, cotejo norma
 | --- | --- |
 | RN-PLA-19, RN-CAR-51 | Q-04 (codificación) |
 | RN-INS-04 | Q-10 (temáticas y tipo de revisión) |
-| RN-INS-39 | P-05 / Q-13, Q-14 (insumos ante cambio de carta) |
+| RN-INS-39 | Q-14 (entregas sobre revisión no vigente; Q-13 cerrada por D-013) |
 | RN-INS-45 | Q-15 / P-14 (efecto de los criterios críticos) |
 | RN-SOL-27 | P-10 (desempates y retiro en la cola) |
 | RN-EQU-16, RN-APR-07 | P-02 / Q-22, Q-24 (suplencia y vacancia) |
