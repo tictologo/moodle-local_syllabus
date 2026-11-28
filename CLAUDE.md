@@ -53,3 +53,7 @@ Codex y Antigravity participan como revisores alternos y generadores (ver `docs/
 ## Ahorro de contexto
 
 Cargar solo los archivos del bloque en curso. Citar RN por ID en lugar de copiarlas. No leer los PDF de `originales/` salvo duda de transcripción.
+- Un hilo o sesión por tarea. Al cerrar un bloque, o hacia los 150 000 tokens de contexto, hacer traspaso con la skill `traspaso` y seguir en uno nuevo.
+- Modelo y esfuerzo: Sonnet con esfuerzo medio por defecto; Opus o esfuerzo alto solo para arquitectura, seguridad, normativa y revisión de PR. Cada agente declara los suyos.
+- RN, decisiones, glosario e historias se leen literales, por rangos. No depurar reglas a partir del resumen de un modelo auxiliar (p. ej. el plugin local input-router).
+- Navegador: leer el texto o la estructura de la página; capturar pantalla solo para verificar aspecto visual, a escala reducida.
