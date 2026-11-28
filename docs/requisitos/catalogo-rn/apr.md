@@ -2,7 +2,7 @@
 
 Fuente: `docs/fuentes/rn/apr.md` (25 RN). Prevalece `docs/requisitos/decisiones.md`. Estados y convenciones en `README.md`.
 
-**Conteo:** 25 RN · vigente 19 · ajustada 2 · fusionada 4 · descartada 0 · por decidir 0.
+**Conteo:** 26 RN · vigente 19 · ajustada 2 · fusionada 4 · nueva 1 · descartada 0 · por decidir 0.
 
 Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **responsable académico**.
 
@@ -33,3 +33,4 @@ Vocabulario: "director" (RN-APR-02, 03, 05, 08, 11, 17) se normaliza a **respons
 | RN-APR-23 | fusionada con RN-INS-45 | Integrada en RN-INS-45. | Duplicado: rúbrica completa, sin aprobación por promedio. |
 | RN-APR-24 | vigente | La aprobación académica de carta o insumos es distinta de la admisibilidad de Recepción CREA; la segunda no sustituye a la primera. | — |
 | RN-APR-25 | fusionada con RN-EQU-24 | Integrada en RN-EQU-24. | Duplicado: vencimiento de asignación durante la revisión. |
+| RN-APR-26 | nueva por D-059 | La aprobación agrupada solo incluye registros sin advertencias y sin acta exigida; un registro con advertencias (D-025) o que exige acta (D-016) se decide individualmente, con su acuse y su acta. | Cierra QN-APR-3. Complementa RN-APR-17. |

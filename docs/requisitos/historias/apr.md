@@ -45,6 +45,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-APR-01.2** · Dado una carta pendiente de 10401 (propietaria 104), cuando Laura Gómez abre su bandeja, entonces no aparece; aparece en la de Andrés Ruiz (RN-APR-02).
 - **CA-APR-01.3** · Dado una suplencia activa de Andrés Ruiz en 101, cuando abre la bandeja, entonces ve los pendientes de 101 identificados "en calidad de suplente", y Laura Gómez ve su bandeja sin acciones de decisión (D-015).
 - **CA-APR-01.4** · (negativo de permisos) Dado un supervisor académico o un colaborador, cuando solicita la bandeja por URL o servicio, entonces se deniega.
+- **CA-APR-01.5** · Dado la bandeja con registros pendientes, cuando se muestra, entonces «Revisar» y «Retirar» aparecen con icono y texto, el color sigue la guía de diseño, y una leyenda de convenciones en la parte superior explica iconos y colores; ninguna acción se distingue solo por color (D-059).
 
 **Pruebas:** PHPUnit `local_syllabus\approval\inbox` · Behat `@local_syllabus @apr`
 
@@ -241,15 +242,15 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | Historia | Como responsable académico, quiero aprobar varios registros en una sola operación viendo cada uno, para agilizar decisiones repetitivas sin perder la identificación de lo aprobado. |
 | Prioridad | Debería |
 | Tipo | Funcional |
-| RN | RN-APR-17, RN-APR-09, RN-APR-15 |
-| Decisiones | D-016, D-025 |
+| RN | RN-APR-17, RN-APR-26, RN-APR-09, RN-APR-15 |
+| Decisiones | D-016, D-025, D-059 |
 | Depende de | HU-APR-03, HU-APR-04, HU-APR-05 |
 
 **Precondiciones:** dos o más registros pendientes de la misma unidad.
 
 **Flujo principal:** 1. En la bandeja, el responsable selecciona varios registros. 2. El sistema muestra una lista con cada registro (tipo, asignatura, revisión, autor, advertencias, acta exigida) y enlace a su contenido. 3. El responsable confirma. 4. Se registra una decisión individual por registro, enlazada a la operación agrupada.
 
-**Excepciones:** E1 registro con bloqueo: se excluye y se informa. E2 registros con advertencias o que exigen acta: tratamiento en QN-APR-3.
+**Excepciones:** E1 registro con bloqueo: se excluye y se informa. E2 registro con advertencias o que exige acta: se excluye del lote y se decide uno por uno (D-059, RN-APR-26).
 
 **Criterios de aceptación**
 
@@ -257,6 +258,9 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 - **CA-APR-08.2** · Dado que la pantalla de confirmación no lista un registro seleccionado, cuando se confirma, entonces ese registro no se aprueba: solo se aprueban los registros enumerados y visibles (RN-APR-17).
 - **CA-APR-08.3** · Dado un lote donde un registro cambió de huella o fue retirado entre la selección y la confirmación, cuando se confirma, entonces ese registro se rechaza con motivo y los demás se aprueban; el resultado detalla cada uno (RN-APR-09).
 - **CA-APR-08.4** · (negativo de permisos) Dado un lote que incluye un registro de la unidad 104, cuando Laura Gómez confirma, entonces ese registro se deniega y no se aprueba.
+- **CA-APR-08.5** · Dado una selección que incluye una carta con advertencias y una participación sin ellas, cuando se confirma el lote, entonces la carta con advertencias se excluye y se informa que se decide individualmente, y la participación se aprueba (RN-APR-26).
+- **CA-APR-08.6** · Dado una carta que exige acta del comité curricular, cuando se intenta aprobar en lote, entonces se excluye del lote y su aprobación individual exige el acta en PDF (D-016, RN-APR-26).
+- **CA-APR-08.7** · Dado un lote con registros excluidos, cuando termina, entonces el resultado lista cada registro aprobado y cada excluido con su motivo, sin dejar ninguno en estado intermedio.
 
 **Pruebas:** PHPUnit `local_syllabus\approval\bulk_approval` · Behat `@local_syllabus @apr`
 
@@ -386,7 +390,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 - **QN-APR-1 · Dónde se consulta la alerta de aprobación con advertencias y quién la recibe (pendiente de D-025).** Actor: decanatura; responsable académico; gestor curricular. Propuesta: (a) notificación por Messaging API; (b) un apartado "Alertas de aprobación" en la vista de la unidad, con lista filtrable por fecha y componente, enlazada a la decisión; (c) la decanatura accede mediante una asignación de lectura de alertas por unidad que registra el gestor curricular (la decanatura no es hoy un rol con asignación en Syllabus); (d) "responsable académico del programa": el de la unidad propietaria y, si el registro es de una asignatura común de un departamento, también los responsables académicos de los programas cuyos planes la incorporan. Impacto: HU-APR-05, HU-APR-12, HU-EQU (nueva asignación de decanatura), V-07. Criterio de cierre: ampliación de D-025.
 - **QN-APR-2 · Qué significa "en cola" durante la vacancia (D-017).** Propuesta: los registros siguen en estado pendiente sin vencimiento y las solicitudes quedan en borrador listo para envío; al asignarse responsable, nada se aprueba ni se envía de forma automática y la nueva autoridad decide uno por uno (o en grupo, HU-APR-08). Impacto: HU-APR-09, HU-SOL de envío. Cierre: ampliación de D-017.
-- **QN-APR-3 · Aprobación agrupada con advertencias o con acta.** Propuesta: la aprobación agrupada admite registros con advertencias solo si se acusa cada advertencia de cada registro en la misma pantalla; si varias cartas fueron aprobadas en la misma sesión del comité curricular, una sola acta en PDF puede adjuntarse a todas y se registra en cada decisión. Impacto: HU-APR-08, D-016, D-025. Cierre: decisión registrada.
+- **QN-APR-3 · Aprobación agrupada con advertencias o con acta.** Cerrada por D-059: el lote solo incluye registros sin advertencias y sin acta; el resto se decide uno por uno.
 - **QN-APR-4 · Autoaprobación fuera de cartas y planes (RN-APR-03).** D-016 mitiga la falta de segunda revisión con el acta en cartas (y planes, D-016 ampliada por Q-32), pero no en entregas de insumos ni solicitudes. Propuesta: mantener la confirmación explícita, marcar la decisión como autoaprobación e incluirla en la vista del supervisor académico; sin segunda firma en el MVP. Impacto: HU-APR-03. Cierre: decisión registrada.
 - **QN-APR-5 · Vigencia de las advertencias acusadas.** Propuesta: los acuses se atan a la huella del registro; si el registro se devuelve, se retira o cambia, los acuses anteriores no valen para una nueva aprobación. Impacto: HU-APR-05, HU-APR-10. Cierre: ampliación de D-025.
 
@@ -400,7 +404,7 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 
 | RN | Estado catálogo | HU | CA |
 | --- | --- | --- | --- |
-| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1 |
+| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1, CA-APR-01.5 |
 | RN-APR-02 | vigente | HU-APR-01, HU-APR-03, HU-APR-04 | CA-APR-01.2, CA-APR-03.6, CA-APR-04.5 |
 | RN-APR-03 | vigente | HU-APR-03 | CA-APR-03.2 |
 | RN-APR-04 | vigente | HU-APR-02 | CA-APR-02.1 |
@@ -425,3 +429,4 @@ Datos de ejemplo *(ficticio)*: programa Administración de Empresas (unidad 101)
 | RN-APR-23 | fusionada con RN-INS-45 | → RN-INS-45 (HU-INS) | — |
 | RN-APR-24 | vigente | HU-APR-03 | CA-APR-03.5 |
 | RN-APR-25 | fusionada con RN-EQU-24 | → RN-EQU-24 (HU-EQU-07) | — |
+| RN-APR-26 | nueva por D-059 | HU-APR-08 | CA-APR-08.5, CA-APR-08.6, CA-APR-08.7 |

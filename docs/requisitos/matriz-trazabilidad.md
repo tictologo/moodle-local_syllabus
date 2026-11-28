@@ -1,6 +1,6 @@
 # Matriz de trazabilidad · RN → historia → criterio → prueba
 
-Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 291 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 4 por D-049, D-054, D-056 y D-058): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
+Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28 nov 2026). Cubre las 292 RN del catálogo depurado (283 de la línea base, 4 nuevas por D-043 y 5 por D-049, D-054, D-056, D-058 y D-059): las fusionadas apuntan a su RN canónica. La columna Prueba indica la clase PHPUnit o la etiqueta Behat propuesta en la historia; los nombres definitivos se fijan con el diseño técnico (fase 3).
 
 ## Resumen por bloque
 
@@ -15,8 +15,8 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | [SOL](historias/sol.md) | 12 | 92 | 30 |
 | [SEG](historias/seg.md) | 13 | 67 | 25 |
 | [EQU](historias/equ.md) | 14 | 68 | 29 |
-| [APR](historias/apr.md) | 12 | 59 | 25 |
-| **Total** | **133** | **808** | **291** |
+| [APR](historias/apr.md) | 12 | 63 | 26 |
+| **Total** | **133** | **812** | **292** |
 
 ## Índice de historias
 
@@ -471,7 +471,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 
 | RN | Estado | HU | CA |
 | --- | --- | --- | --- |
-| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1 |
+| RN-APR-01 | vigente | HU-APR-01 | CA-APR-01.1, CA-APR-01.5 |
 | RN-APR-02 | vigente | HU-APR-01, HU-APR-03, HU-APR-04 | CA-APR-01.2, CA-APR-03.6, CA-APR-04.5 |
 | RN-APR-03 | vigente | HU-APR-03 | CA-APR-03.2 |
 | RN-APR-04 | vigente | HU-APR-02 | CA-APR-02.1 |
@@ -496,3 +496,4 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | RN-APR-23 | fusionada con RN-INS-45 | → RN-INS-45 (HU-INS) | — |
 | RN-APR-24 | vigente | HU-APR-03 | CA-APR-03.5 |
 | RN-APR-25 | fusionada con RN-EQU-24 | → RN-EQU-24 (HU-EQU-07) | — |
+| RN-APR-26 | nueva por D-059 | HU-APR-08 | CA-APR-08.5, CA-APR-08.6, CA-APR-08.7 |
