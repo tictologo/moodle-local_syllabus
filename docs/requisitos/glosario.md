@@ -33,8 +33,9 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Unidad | Programa académico, departamento o programa de educación continua; unidad de gestión y responsabilidad (D-042). | unidad de gestión curricular |
 | Programa | Programa académico de educación formal: unidad con SNIES, registro calificado, tipo de programa académico, modalidades, perfil de egreso y RAP. | programa académico |
 | Programa de educación continua | Unidad de formación fuera de la educación formal, clasificada en una categoría parametrizable (p. ej., diplomatura, curso corto, capacitación interna, formación corporativa). Sin SNIES, registro calificado, tipo de programa académico, perfil de egreso ni RAP (D-042, D-047). No es educación para el trabajo y el desarrollo humano, que exige licencia y registro (A7). | programa de educación continua, educación no formal, extensión |
-| Sede | Una de las cinco sedes institucionales, elemento del catálogo de lugares. Toda unidad tiene una sede administrativa (D-055). | — |
-| Lugar de desarrollo | Lugar donde se ofrece una modalidad de un programa académico formal; puede ser una o varias sedes u otro lugar del catálogo. No se duplica el SNIES por lugar (RN-PRO-08, D-055). | — |
+| Sede | Una de las cinco sedes institucionales del catálogo de lugares: Medellín (sede central y administrativa), Manizales, Apartadó, Montería y Bogotá. Todo programa académico formal y todo programa de educación continua tiene una sede administrativa; los departamentos se administran desde la sede central (D-055). | — |
+| Centro regional | Sede distinta de la central: Manizales, Apartadó, Montería y Bogotá (D-055). | — |
+| Lugar de desarrollo | Lugar donde se ofrece una modalidad de un programa académico formal; puede ser una o varias sedes u otro lugar del catálogo. El SNIES no se duplica por lugar (RN-PRO-08, D-055). | — |
 | Tipo de programa académico | Catálogo único (técnica, tecnología, profesional universitario, especialización, maestría, doctorado) del que se deriva pregrado o posgrado (D-037). | nivel de formación |
 | Departamento | Unidad sin SNIES ni datos de programa formal que posee asignaturas comunes (D-042). | departamento académico |
 | Plan de estudios | Organización de asignaturas de un programa respaldada por un acto. | plan, malla (representación interna) |
