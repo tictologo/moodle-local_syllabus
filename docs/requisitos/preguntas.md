@@ -53,7 +53,7 @@ Formato: **Q-NN** · actor que decide o se ve afectado · pregunta · propuesta 
 - **Impacto:** máquina de estados del plan y validaciones de solicitud.
 - **Criterio de cierre:** tabla estado × operación aprobada.
 
-### Q-07 · Cambio de dedicación y excepciones a 48 horas por crédito (ver alertas normativas) — **(b) cerrada por D-021**; (a) pendiente
+### Q-07 · Cambio de dedicación y excepciones a 48 horas por crédito (ver alertas normativas) — **Cerrada**: (a) por D-011 (otro creditaje = asignatura nueva), (b) por D-021
 - **Actor:** responsable académico de la unidad propietaria; gestor curricular.
 - **Pregunta:** (a) ¿Cómo se cambia la dedicación (créditos u horas) de una asignatura, si la carta no puede alterarla (RN-CAR-02) pero RN-CAR-53 la trata como cambio sustantivo? (b) ¿Qué asignaturas quedan fuera de la validación créditos × 48 ("cuando aplique")?
 - **Propuesta recomendada:** (a) la dedicación solo se cambia en la identidad de asignatura, por el responsable académico propietario y con referencia al acto que modifica el plan (RN-PLA-03); el cambio genera nueva versión curricular de la carta, que la muestra en solo lectura. (b) Ninguna excepción en el MVP salvo que la Universidad indique casos con soporte normativo.
