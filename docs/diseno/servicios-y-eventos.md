@@ -82,7 +82,7 @@ Proveedores `submitted` (N1), `returned` (N2), `withdrawn` (N3), `approvalwarnin
 | Tarea | Frecuencia | Qué hace |
 | --- | --- | --- |
 | `send_assignment_reminders` | Diaria, 06:00 America/Bogota | Inicio próximo y vencimiento a 7 y 1 días (D-036). |
-| `notify_registration_expiry` | Diaria | Alerta de vencimiento del registro calificado a 18 y 13 meses (D-044 c, propuesta). |
+| `notify_registration_expiry` | Diaria | Alerta de vencimiento del registro calificado a 18 y 13 meses (D-044 c). |
 
 ## 8. Ajustes (`settings.php`)
 

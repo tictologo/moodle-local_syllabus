@@ -23,7 +23,7 @@ Como antecedente, el Decreto 0808 de 2002 (arts. 5 y 7) fijaba 48 horas por cré
 
 ## Alertas (propuestas aprobadas por D-043)
 
-Estado tras la verificación del 2026-11-28: A1, A2, A4 y A5 verificadas contra el Decreto 1330 de 2019 (ver la columna Resultado y D-044); A3 verificada contra los decretos 1330 y 0529; A6 y A7 siguen por verificar con Secretaría General y con la Parte 6 del Decreto 1075 de 2015.
+Estado tras la verificación del 2026-11-28: A1, A2, A4 y A5 verificadas contra el Decreto 1330 de 2019 (ver la columna Resultado y D-044, decidida); A3 verificada contra los decretos 1330 y 0529; A6 y A7 siguen por verificar con Secretaría General y con la Parte 6 del Decreto 1075 de 2015.
 
 | ID | Norma | Punto | Historias | Decisión que se pide | Resultado de la verificación |
 | --- | --- | --- | --- | --- | --- |

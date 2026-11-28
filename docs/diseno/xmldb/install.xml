@@ -100,8 +100,8 @@
         <FIELD NAME="graduateprofile" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: perfil de egreso."/>
         <FIELD NAME="purpose" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: propósito formativo."/>
         <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programa: documento curricular de referencia."/>
-        <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento docente (D-044 a, propuesta)."/>
-        <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a, propuesta)."/>
+        <FIELD NAME="ratiodirect" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de acompañamiento docente (D-044 a)."/>
+        <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a)."/>
         <FIELD NAME="nonformalsubtypeid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo no formal: subtipo (Q-54 a)."/>
         <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa no formal registra solo horas totales (Q-54 b)."/>
         <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activa, 0 archivada."/>

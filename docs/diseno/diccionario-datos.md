@@ -140,8 +140,8 @@ Unidad: programa académico, departamento o programa de formación no formal (D-
 | graduateprofile | text | sí | — | Solo programa: perfil de egreso. |
 | purpose | text | sí | — | Solo programa: propósito formativo. |
 | curriculardoc | char(255) | sí | — | Solo programa: documento curricular de referencia. |
-| ratiodirect | int(3) | sí | — | Proporción de referencia, parte de acompañamiento docente (D-044 a, propuesta). |
-| ratioindep | int(3) | sí | — | Proporción de referencia, parte de trabajo independiente (D-044 a, propuesta). |
+| ratiodirect | int(3) | sí | — | Proporción de referencia, parte de acompañamiento docente (D-044 a). |
+| ratioindep | int(3) | sí | — | Proporción de referencia, parte de trabajo independiente (D-044 a). |
 | nonformalsubtypeid | int(10) | no | 0 | Solo no formal: subtipo (Q-54 a). → `local_syllabus_catalog_item` |
 | usescredits | int(1) | no | 1 | 0 si un programa no formal registra solo horas totales (Q-54 b). |
 | status | int(2) | no | 1 | 1 activa, 0 archivada. |
