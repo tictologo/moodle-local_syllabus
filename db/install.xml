@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/syllabus/db" VERSION="20261128" COMMENT="XMLDB file for Moodle local/syllabus"
+<XMLDB PATH="local/syllabus/db" VERSION="20261129" COMMENT="XMLDB file for Moodle local/syllabus"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -14,14 +14,18 @@
         <FIELD NAME="derivedlevel" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Solo programtype: undergrad o postgrad (D-037)."/>
         <FIELD NAME="sourcedoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Documento institucional de origen (D-023)."/>
         <FIELD NAME="verification" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 sin verificar, 1 verificada, 2 con observaciones (Q-44)."/>
+        <FIELD NAME="verifiedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Gestor curricular que verificó o devolvió; distinto de quien cargó o modificó el elemento (D-023, CA-PRO-08.3). 0 sin verificar."/>
+        <FIELD NAME="timeverified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de la verificación o de la devolución."/>
+        <FIELD NAME="verificationnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observación de la devolución al administrador técnico (HU-PRO-08)."/>
         <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activo, 0 archivado."/>
         <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Orden."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
-        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que cargó o modificó el contenido; la verificación no lo cambia (D-023)."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="verifiedby" TYPE="foreign" FIELDS="verifiedby" REFTABLE="user" REFFIELDS="id"/>
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
@@ -57,13 +61,18 @@
         <FIELD NAME="sourcedoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Documento curricular citado (D-023, Q-45)."/>
         <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir (ADR-005)."/>
+        <FIELD NAME="verification" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo RAI: 0 sin verificar, 1 verificada, 2 con observaciones (HU-PRO-08). Cada revisión se verifica."/>
+        <FIELD NAME="verifiedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo RAI: gestor curricular que verificó o devolvió la revisión. 0 sin verificar."/>
+        <FIELD NAME="timeverified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo RAI: fecha de la verificación o de la devolución."/>
+        <FIELD NAME="verificationnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo RAI: observación de la devolución."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
-        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó el enunciado; la verificación no lo cambia."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="outcomeid" TYPE="foreign" FIELDS="outcomeid" REFTABLE="local_syllabus_outcome" REFFIELDS="id"/>
+        <KEY NAME="verifiedby" TYPE="foreign" FIELDS="verifiedby" REFTABLE="user" REFFIELDS="id"/>
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
@@ -104,6 +113,7 @@
         <FIELD NAME="ratioindep" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="Proporción de referencia, parte de trabajo independiente (D-044 a)."/>
         <FIELD NAME="continuingcategoryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Solo educación continua: categoría parametrizable (Q-54 a, D-047)."/>
         <FIELD NAME="usescredits" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 si un programa de educación continua registra solo horas totales (Q-54 b)."/>
+        <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Solo educación continua: descripción (HU-PRO-16)."/>
         <FIELD NAME="status" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 activa, 0 archivada."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
@@ -162,8 +172,11 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa."/>
         <FIELD NAME="resolution" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Número del acto administrativo."/>
-        <FIELD NAME="resolutiondate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha de ejecutoria."/>
-        <FIELD NAME="expirydate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha de vencimiento (7 años, art. 2.5.3.2.2.2)."/>
+        <FIELD NAME="resolutiondate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha de la resolución (inicio del día, America/Bogota)."/>
+        <FIELD NAME="startdate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha inicial de vigencia registrada (inicio del día, America/Bogota)."/>
+        <FIELD NAME="expirydate" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Fecha final de vigencia registrada (inicio del día; vigente hasta su final, America/Bogota). Dato de referencia, no verificado con el MEN (RN-PRO-10)."/>
+        <FIELD NAME="sniesstatus" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="active" SEQUENCE="false" COMMENT="Estado SNIES registrado: active, inprocess, inactive. Distinto del estado de gestión de la unidad (RN-PRO-11)."/>
+        <FIELD NAME="degreetitle" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Título que otorga."/>
         <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observaciones."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
@@ -176,6 +189,20 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="expirydate" UNIQUE="false" FIELDS="expirydate"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_retired_code" COMMENT="Código de unidad retirado al eliminar una unidad sin dependencias.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="code" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" COMMENT="Código de unidad retirado."/>
+        <FIELD NAME="formerunitid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Id que tuvo la unidad eliminada; solo referencia, sin clave foránea."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="code" UNIQUE="true" FIELDS="code"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_subject" COMMENT="Identidad de una asignatura (código de 5 dígitos, D-010).">

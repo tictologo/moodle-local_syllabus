@@ -19,12 +19,17 @@ namespace local_syllabus\output;
 use core\output\renderable;
 use core\output\renderer_base;
 use core\output\templatable;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
+use local_syllabus\local\catalog\catalog_service;
+use local_syllabus\local\unit\unit_service;
 
 /**
  * Home page of Syllabus.
  *
- * The page shows the modules the user can reach; in the skeleton no module is released yet,
- * so it shows the introduction and the empty state.
+ * The page shows the modules the user can reach, decided by the permission service; with none it
+ * shows the empty state. Each module page checks the permission again.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -41,6 +46,44 @@ final class home implements renderable, templatable {
         return [
             'intro' => get_string('homeintro', 'local_syllabus'),
             'emptystate' => get_string('homeempty', 'local_syllabus'),
+            'modules' => $this->modules(),
         ];
+    }
+
+    /**
+     * Modules the current user can reach, decided by the permission service.
+     *
+     * @return array[] Each with url, name, description and icon.
+     */
+    private function modules(): array {
+        global $USER;
+        $userid = (int) ($USER->id ?? 0);
+        if ($userid <= 0 || isguestuser($userid)) {
+            return [];
+        }
+        $modules = [];
+        $canunits = permission_service::check($userid, action::UNIT_CREATE, target::new_unit('program'))->allowed
+            || unit_service::visible_units($userid, 1);
+        if ($canunits) {
+            $modules[] = [
+                'url' => (new \core\url('/local/syllabus/units.php'))->out(false),
+                'name' => get_string('units', 'local_syllabus'),
+                'description' => get_string('units:description', 'local_syllabus'),
+                'icon' => 'i/programa',
+            ];
+        }
+        $probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
+        foreach ([action::CATALOG_MANAGE, action::CATALOG_VERIFY] as $catalogaction) {
+            if (permission_service::check($userid, $catalogaction, $probe)->allowed) {
+                $modules[] = [
+                    'url' => (new \core\url('/local/syllabus/catalogs.php'))->out(false),
+                    'name' => get_string('catalogs', 'local_syllabus'),
+                    'description' => get_string('catalogs:description', 'local_syllabus'),
+                    'icon' => 'i/alineacion',
+                ];
+                break;
+            }
+        }
+        return $modules;
     }
 }

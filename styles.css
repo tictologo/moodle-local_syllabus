@@ -44,3 +44,40 @@
 .local-syllabus .sy-vacio .sy-icono {
     margin: 0 auto 1rem;
 }
+
+/* Rows of action buttons: works the same with Bootstrap 4.6 and 5. */
+.local-syllabus .sy-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.local-syllabus .sy-acciones .singlebutton {
+    margin: 0;
+}
+
+/* Record of a unit: label and value. */
+.local-syllabus .sy-ficha dt {
+    font-weight: 700;
+}
+
+.local-syllabus .sy-ficha dd {
+    margin-bottom: .75rem;
+}
+
+/* Modules of the home page. */
+.local-syllabus .sy-modulos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+}
+
+.local-syllabus .sy-modulo {
+    border: 1px solid #dee2e6;
+    border-radius: .5rem;
+    padding: 1rem;
+}
+
+.local-syllabus .sy-modulo-nombre {
+    font-weight: 700;
+}

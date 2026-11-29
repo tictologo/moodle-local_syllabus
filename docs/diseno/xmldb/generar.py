@@ -6,7 +6,7 @@ out=sys.argv[1]
 def fq(n): return 'user' if n=='user' else P+n
 # ---------- XMLDB ----------
 x=['<?xml version="1.0" encoding="UTF-8" ?>',
-'<XMLDB PATH="local/syllabus/db" VERSION="20261128" COMMENT="XMLDB file for Moodle local/syllabus"',
+'<XMLDB PATH="local/syllabus/db" VERSION="20261129" COMMENT="XMLDB file for Moodle local/syllabus"',
 '    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"',
 '    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"','>','  <TABLES>']
 def e(s): return html.escape(s, quote=True)

@@ -1,0 +1,92 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Upgrade steps of local_syllabus.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Upgrades the plugin from an older version.
+ *
+ * @param int $oldversion Version installed before the upgrade.
+ * @return bool
+ */
+function xmldb_local_syllabus_upgrade($oldversion) {
+    global $DB;
+
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026112902) {
+        // S2: verification of catalogues (HU-PRO-08), registration data (HU-PRO-06), description of
+        // continuing programmes (HU-PRO-16) and retired unit codes (RN-PRO-04).
+        $fields = [
+            'local_syllabus_catalog_item' => [
+                ['verifiedby', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verification'],
+                ['timeverified', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verifiedby'],
+                ['verificationnote', XMLDB_TYPE_TEXT, null, null, null, 'timeverified'],
+            ],
+            'local_syllabus_outcome_rev' => [
+                ['verification', XMLDB_TYPE_INTEGER, '2', XMLDB_NOTNULL, '0', 'contenthash'],
+                ['verifiedby', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verification'],
+                ['timeverified', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verifiedby'],
+                ['verificationnote', XMLDB_TYPE_TEXT, null, null, null, 'timeverified'],
+            ],
+            'local_syllabus_unit' => [
+                ['description', XMLDB_TYPE_TEXT, null, null, null, 'usescredits'],
+            ],
+            'local_syllabus_registration' => [
+                ['startdate', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'resolutiondate'],
+                ['sniesstatus', XMLDB_TYPE_CHAR, '10', XMLDB_NOTNULL, 'active', 'expirydate'],
+                ['degreetitle', XMLDB_TYPE_CHAR, '255', null, null, 'sniesstatus'],
+            ],
+        ];
+        foreach ($fields as $tablename => $definitions) {
+            $table = new xmldb_table($tablename);
+            foreach ($definitions as [$name, $type, $length, $notnull, $default, $previous]) {
+                $field = new xmldb_field($name, $type, $length, null, $notnull, null, $default, $previous);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        foreach (['local_syllabus_catalog_item', 'local_syllabus_outcome_rev'] as $tablename) {
+            $table = new xmldb_table($tablename);
+            $dbman->add_key($table, new xmldb_key('verifiedby', XMLDB_KEY_FOREIGN, ['verifiedby'], 'user', ['id']));
+        }
+
+        $table = new xmldb_table('local_syllabus_retired_code');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('code', XMLDB_TYPE_CHAR, '3', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('formerunitid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('code', XMLDB_INDEX_UNIQUE, ['code']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Default catalogues of the installation (CA-PRO-07.1, CA-PRO-07.7), without touching existing elements.
+        \local_syllabus\local\catalog\defaults::install();
+
+        upgrade_plugin_savepoint(true, 2026112902, 'local', 'syllabus');
+    }
+
+    return true;
+}

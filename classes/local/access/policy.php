@@ -125,7 +125,11 @@ final class policy {
         $program = ['program'];
 
         return [
-            action::UNIT_MANAGE => ['institutional' => $gc],
+            action::UNIT_CREATE => ['institutional' => $gc],
+            action::UNIT_MANAGE => ['institutional' => $gc, 'states' => [target::STATUS_ACTIVE]],
+            action::UNIT_REACTIVATE => ['institutional' => $gc, 'states' => [target::STATUS_ARCHIVED]],
+            action::UNIT_VIEW => ['roles' => array_merge($lead, [$su, self::ROLE_DEANERY]), 'institutional' => $gc + $cr],
+            action::UNIT_CODE_ASSIGN => ['institutional' => ['local/syllabus:setunitcode' => 'manager']],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => ['institutional' => $gc],
             action::ASSIGNMENT_MANAGE_TEAM => ['roles' => $lead, 'authority' => true],
             action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => self::CAPACITY_TECHADMIN]],

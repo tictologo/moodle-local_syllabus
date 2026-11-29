@@ -4,7 +4,7 @@ Estado: **notas abiertas** (28 nov 2026). Alejandro pidió revisar más adelante
 
 ## 1. Lo que ya está resuelto en el esqueleto
 
-- **Esquema verificado al instalar.** `tests/install_test.php` compara las 36 tablas de `db/install.xml` con lo que crea cada motor (`check_database_schema`) en PostgreSQL y MariaDB, en 4.5 y 5.3.
+- **Esquema verificado al instalar.** `tests/install_test.php` compara las 37 tablas de `db/install.xml` con lo que crea cada motor (`check_database_schema`) en PostgreSQL y MariaDB, en 4.5 y 5.3.
 - **Navegación sin consultas.** El callback de la navegación principal solo usa `has_capability`, que Moodle responde con los datos de acceso ya cargados en la petición. Una prueba verifica que no añade lecturas a la página.
 - **Privacidad en una consulta.** `get_contexts_for_userid` resuelve si un usuario tiene datos con una sola consulta (`EXISTS` por campo), sin recorrer tablas.
 - **Ajustes perezosos.** `settings.php` solo construye los ajustes cuando se muestra la página (`$ADMIN->fulltree`).

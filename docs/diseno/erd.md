@@ -14,6 +14,9 @@ erDiagram
         char derivedlevel
         char sourcedoc
         int verification
+        int verifiedby FK
+        int timeverified
+        text verificationnote
         int status
         int sortorder
     }
@@ -31,6 +34,10 @@ erDiagram
         char sourcedoc
         char status
         char contenthash
+        int verification
+        int verifiedby FK
+        int timeverified
+        text verificationnote
     }
     outcome_link {
         int raprevid FK
@@ -63,6 +70,7 @@ erDiagram
         int ratioindep
         int continuingcategoryid FK
         int usescredits
+        text description
         int status
     }
     unit_offer {
@@ -78,8 +86,15 @@ erDiagram
         int unitid FK
         char resolution
         int resolutiondate
+        int startdate
         int expirydate
+        char sniesstatus
+        char degreetitle
         text notes
+    }
+    retired_code {
+        char code
+        int formerunitid
     }
     unit }o--|| catalog_item : "academicunitid"
     unit }o--|| catalog_item : "programtypeid"

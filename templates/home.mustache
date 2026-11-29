@@ -28,17 +28,36 @@
     Context variables required for this template:
     * intro - Introductory text.
     * emptystate - Text shown while no module is available.
+    * modules - Modules the user can reach: url, name, description and icon (pix key of local_syllabus).
 
     Example context (json):
     {
         "intro": "The programme prepares and approves; CREA transforms and produces.",
-        "emptystate": "The modules of Syllabus will appear here as they are released."
+        "emptystate": "The modules of Syllabus will appear here as they are released.",
+        "modules": [
+            {"url": "#", "name": "Programmes and departments", "description": "Units and their codes.", "icon": "i/programa"}
+        ]
     }
 }}
 <div class="local-syllabus-home">
     <p class="sy-intro">{{intro}}</p>
+    {{#modules.0}}
+    <ul class="sy-modulos list-unstyled">
+        {{#modules}}
+        <li class="sy-modulo">
+            <a href="{{url}}" class="sy-modulo-enlace">
+                <span class="sy-icono" aria-hidden="true">{{#pix}} {{icon}}, local_syllabus {{/pix}}</span>
+                <span class="sy-modulo-nombre">{{name}}</span>
+            </a>
+            <p class="sy-modulo-desc mb-0">{{description}}</p>
+        </li>
+        {{/modules}}
+    </ul>
+    {{/modules.0}}
+    {{^modules.0}}
     <div class="sy-vacio" role="status">
         <span class="sy-icono lg" aria-hidden="true">{{#pix}} i/carta, local_syllabus {{/pix}}</span>
         <p class="mb-0">{{emptystate}}</p>
     </div>
+    {{/modules.0}}
 </div>

@@ -1,0 +1,116 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\output;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
+
+/**
+ * Common set-up of the pages of Syllabus and their protected operations.
+ *
+ * Every page requires a logged-in user other than the guest and the capability to enter
+ * (local/syllabus:view, doanything = false). Each operation is then authorised by the permission
+ * service with a target loaded from the server (ADR-003).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class page {
+    /**
+     * Sets up the page and returns its URL.
+     *
+     * @param string $path Path from the plugin directory, for example /units.php.
+     * @param array $params URL parameters.
+     * @param string $title Title and heading.
+     * @return \core\url
+     */
+    public static function setup(string $path, array $params, string $title): \core\url {
+        global $PAGE;
+        require_login(null, false);
+        if (isguestuser()) {
+            redirect(get_login_url());
+        }
+        $context = \core\context\system::instance();
+        require_capability('local/syllabus:view', $context, null, false);
+
+        $url = new \core\url('/local/syllabus' . $path, $params);
+        $PAGE->set_context($context);
+        $PAGE->set_url($url);
+        $PAGE->set_pagelayout('standard');
+        $PAGE->set_title($title);
+        $PAGE->set_heading(get_string('pluginname', 'local_syllabus'));
+        $PAGE->add_body_class('local-syllabus');
+        $PAGE->navbar->add(get_string('pluginname', 'local_syllabus'), new \core\url('/local/syllabus/index.php'));
+        return $url;
+    }
+
+    /**
+     * Requires an action or ends the page with the generic denial (the attempt stays in the history).
+     *
+     * @param string $action Action.
+     * @param target $target Target loaded from the server.
+     * @return \local_syllabus\local\access\decision
+     */
+    public static function require_action(string $action, target $target): \local_syllabus\local\access\decision {
+        global $USER;
+        try {
+            return permission_service::require_access((int) $USER->id, $action, $target);
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /**
+     * Whether the current user may perform an action, to decide which buttons to show.
+     *
+     * @param string $action Action.
+     * @param target $target Target loaded from the server.
+     * @return bool
+     */
+    public static function can(string $action, target $target): bool {
+        global $USER;
+        return permission_service::check((int) $USER->id, $action, $target)->allowed;
+    }
+
+    /**
+     * Loads a unit target, ending the page with the generic denial if it does not exist.
+     *
+     * @param int $unitid Unit id.
+     * @return target
+     */
+    public static function unit_target(int $unitid): target {
+        try {
+            return target::unit($unitid);
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /**
+     * Badge compatible with Bootstrap 4.6 (Moodle 4.5) and Bootstrap 5 (Moodle 5.x).
+     *
+     * @param string $text Text, escaped here.
+     * @param string $variant secondary, success, warning, info or danger.
+     * @return string HTML.
+     */
+    public static function badge(string $text, string $variant = 'secondary'): string {
+        $classes = 'badge bg-' . $variant . ($variant === 'warning' || $variant === 'info' ? ' text-dark' : ' text-white');
+        return \html_writer::span(s($text), $classes);
+    }
+}

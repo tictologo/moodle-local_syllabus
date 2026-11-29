@@ -41,6 +41,7 @@ class local_syllabus_generator extends component_generator_base {
      */
     public function reset() {
         $this->nextunitcode = 101;
+        $this->catalogcounter = 0;
     }
 
     /**
@@ -204,6 +205,100 @@ class local_syllabus_generator extends component_generator_base {
         ], $record);
         $assignment->id = $DB->insert_record('local_syllabus_assignment', $assignment);
         return $DB->get_record('local_syllabus_assignment', ['id' => $assignment->id]);
+    }
+
+    /** @var int Counter of fictitious catalogue elements. */
+    private int $catalogcounter = 0;
+
+    /**
+     * Creates a catalogue element, active and verified unless the record says otherwise.
+     *
+     * @param array|stdClass $record Fields of local_syllabus_catalog_item; catalogtype is required.
+     * @return stdClass The element.
+     */
+    public function create_catalog_item($record = null): stdClass {
+        global $DB;
+        $record = (array) $record;
+        if (empty($record['catalogtype'])) {
+            throw new coding_exception('catalogtype is required');
+        }
+        $this->catalogcounter++;
+        $now = institutional_clock::now();
+        $item = (object) array_merge([
+            'code' => 'ficticio' . $this->catalogcounter,
+            'name' => 'Elemento ficticio ' . $this->catalogcounter,
+            'sourcedoc' => 'Documento institucional ficticio (D-005)',
+            'verification' => \local_syllabus\local\catalog\catalog_service::VERIFIED,
+            'status' => \local_syllabus\local\catalog\catalog_service::ACTIVE,
+            'sortorder' => $this->catalogcounter,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'usermodified' => 0,
+        ], $record);
+        $item->id = $DB->insert_record('local_syllabus_catalog_item', $item);
+        return $DB->get_record('local_syllabus_catalog_item', ['id' => $item->id]);
+    }
+
+    /**
+     * Prepares the catalogues of the pilot (D-005): the default elements verified, plus fictitious faculties
+     * and categories of continuing education.
+     *
+     * The default elements come from the installation (types of programme, modalities and the five real
+     * campuses); the campuses get a fictitious source document so that they count as verified.
+     *
+     * @return array<string, array<string, stdClass>> Elements keyed by catalogue type and code.
+     */
+    public function create_pilot_catalogs(): array {
+        global $DB;
+        $service = \local_syllabus\local\catalog\catalog_service::class;
+        \local_syllabus\local\catalog\defaults::install();
+        $DB->set_field('local_syllabus_catalog_item', 'sourcedoc', 'Documento institucional de sedes (ficticio, D-005)', [
+            'catalogtype' => $service::TYPE_PLACE,
+        ]);
+        $DB->set_field('local_syllabus_catalog_item', 'verification', $service::VERIFIED, []);
+        $extra = [
+            $service::TYPE_ACADEMICUNIT => [
+                'fca' => 'Facultad de Ciencias Administrativas (ficticia)',
+                'fcb' => 'Facultad de Ciencias Básicas e Ingeniería (ficticia)',
+            ],
+            $service::TYPE_CONTINUINGCATEGORY => [
+                'diplomado' => 'Diplomado (ficticio)',
+                'cursocorto' => 'Curso corto (ficticio)',
+            ],
+        ];
+        foreach ($extra as $type => $elements) {
+            foreach ($elements as $code => $name) {
+                $this->create_catalog_item(['catalogtype' => $type, 'code' => $code, 'name' => $name]);
+            }
+        }
+        $catalogs = [];
+        foreach ($DB->get_records('local_syllabus_catalog_item') as $item) {
+            $catalogs[$item->catalogtype][$item->code] = $item;
+        }
+        return $catalogs;
+    }
+
+    /**
+     * Creates a technical administrator: a user with a role that holds local/syllabus:managecatalogs (D-070).
+     *
+     * @param array $record Fields of the user.
+     * @return stdClass The user.
+     */
+    public function create_techadmin(array $record = []): stdClass {
+        global $DB;
+        $user = $this->datagenerator->create_user($record + [
+            'username' => 'pilot_tomas',
+            'firstname' => 'Tomás',
+            'lastname' => 'Vélez',
+            'email' => 'pilot_tomas@example.com',
+        ]);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'syllabustechadmin']);
+        if (!$roleid) {
+            $roleid = $this->datagenerator->create_role(['shortname' => 'syllabustechadmin', 'name' => 'Administrador técnico']);
+            assign_capability('local/syllabus:managecatalogs', CAP_ALLOW, $roleid, \core\context\system::instance()->id, true);
+        }
+        $this->datagenerator->role_assign($roleid, $user->id, \core\context\system::instance()->id);
+        return $user;
     }
 
     /**
