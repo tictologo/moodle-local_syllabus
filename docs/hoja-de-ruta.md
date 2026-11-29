@@ -1,6 +1,6 @@
 # Hoja de ruta · Syllabus MVP
 
-Actualizada: 29 nov 2026 (S2 en PR #31) · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
+Actualizada: 29 nov 2026 (S2 fusionada, PR #31) · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
 
 Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
 
@@ -35,7 +35,7 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 | Día | Sesión | Qué queda funcionando | Historias | Modelo y esfuerzo | Apoyo externo | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: su revisión de seguridad se hace al cerrar S2 | Hecha |
-| 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios; al cerrar, revisión de seguridad de S1 y S2 con la indicación lista | En curso (PR #31 sin fusionar) |
+| 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios; al cerrar, revisión de seguridad de S1 y S2 con la indicación lista | Hecha |
 | 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Pendiente |
 | 2 · 1 dic | S4 · Inicio y programas | Entrada según el ámbito; lista y ficha de la unidad; referentes, RAP y correspondencias RAI-RAP | PRO-09 a 12; GEN-11 | Sonnet, medio | Antigravity: recorrido por roles | Pendiente |
 | 3 · 2 dic | S5 · Planes y asignaturas | Plan en borrador con malla, asignaturas propias y comunes, 48 h por crédito, archivo de asignaturas | PLA-01, 02, 05, 06, 07, 09, 15, 16 | Sonnet, medio | Antigravity: contraste con la maqueta | Pendiente |
@@ -49,7 +49,7 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 | 7 · 6 dic | S13 · Seguimiento simulado | Estados rotulados «Simulado» o «No disponible», comunes en lectura, comparación de revisiones, observaciones, bloqueo por novedad | SEG-01 a 07, 10, 11; PLA-14 | Sonnet, medio | Antigravity: recorrido completo | Pendiente |
 | 7 · 6 dic | S14 · Cierre del MVP | Recorrido Behat de punta a punta; privacidad completa; revisión de seguridad y rendimiento; verificación 5.3; versión 0.9 candidata | GEN-05, 10 y prueba integral | Opus, alto | Codex y Antigravity: revisión final | Pendiente |
 
-Nota: S2 está lista para fusión en el PR #31 (cabeza 5a537a9), pero sigue «En curso» hasta que Alejandro apruebe la fusión; pasa a «Hecha» al fusionarse.
+Nota: S2 quedó «Hecha» al fusionarse el PR #31 (squash c8a039d, 29 nov 2026, aprobado por Alejandro).
 
 Nota: S1 se adelantó y se cerró el 28 nov (PR #26, fusionado con la aprobación de Alejandro).
 
@@ -108,7 +108,7 @@ Lo más reciente primero.
 
 | Fecha | Qué se hizo | Qué quedó pendiente |
 | --- | --- | --- |
-| 29 nov 2026 | **S2 · Catálogos y unidades, lista para fusión (PR #31, sin fusionar; sigue «En curso»).** Versión 0.2.0 (2026112902), 37 tablas, cabeza 5a537a9. La batería completa pasó en las cuatro combinaciones ([corrida 46213314044](https://github.com/tictologo/moodle-local_syllabus/actions/runs/46213314044)): 4.5 (PHP 8.1 con PostgreSQL y PHP 8.3 con MariaDB) y 5.3 (PHP 8.3 con PostgreSQL y PHP 8.4 con MariaDB). Local (Moodle 4.5.16, PHP 8.3, PostgreSQL 16): 150 pruebas PHPUnit con 1354 aserciones y 18 escenarios Behat con 198 pasos; phpcs y PHPDoc sin avisos; la actualización real de 0.1.1 a 0.2.0 queda sin diferencias de esquema. Criterios PRO con prueba: 49 de 86 (revisados en `tests/`). Sin prueba o parcial: CA-PRO-02.2, 02.4, 05.3 (una unidad archivada debe bloquear planes, asignaturas y solicitudes: llega con esos módulos), 07.6, 16.4 y 16.5; CA-PRO-16.3 solo tiene prueba Behat. Total del proyecto: 79 de 835 | Fusión del PR #31 por Alejandro. Pendientes de Alejandro: D-072 (capacidad `setunitcode`), D-073 (solo la modalidad virtual sin lugar físico) y alertas normativas A11 a A14 (`docs/requisitos/cotejo-normativo-fase2.md`). Revisión de seguridad de Codex sobre S1 y S2: indicación lista en `docs/revisiones/codex/indicacion-revision-seguridad-s1-s2.md`. Pendientes técnicos de la revisión de calidad: rendimiento de `visible_units` e `is_item_in_use` (S6); decidir si la sede administrativa se distingue de otros lugares del catálogo; historial de denegaciones visible al responsable (ADR-010); complejidad de phpmd en `unit_service::validate` |
+| 29 nov 2026 | **S2 · Catálogos y unidades, «Hecha» (PR #31 fusionado, squash c8a039d, aprobado por Alejandro).** Versión 0.2.0 (2026112902), 37 tablas, cabeza 5a537a9. La batería completa pasó en las cuatro combinaciones ([corrida 46213314044](https://github.com/tictologo/moodle-local_syllabus/actions/runs/46213314044)): 4.5 (PHP 8.1 con PostgreSQL y PHP 8.3 con MariaDB) y 5.3 (PHP 8.3 con PostgreSQL y PHP 8.4 con MariaDB). Local (Moodle 4.5.16, PHP 8.3, PostgreSQL 16): 150 pruebas PHPUnit con 1354 aserciones y 18 escenarios Behat con 198 pasos; phpcs y PHPDoc sin avisos; la actualización real de 0.1.1 a 0.2.0 queda sin diferencias de esquema. Criterios PRO con prueba: 49 de 86 (revisados en `tests/`). Sin prueba o parcial: CA-PRO-02.2, 02.4, 05.3 (una unidad archivada debe bloquear planes, asignaturas y solicitudes: llega con esos módulos), 07.6, 16.4 y 16.5; CA-PRO-16.3 solo tiene prueba Behat. Total del proyecto: 79 de 835 | Pendientes de Alejandro: D-072 (capacidad `setunitcode`), D-073 (solo la modalidad virtual sin lugar físico) y alertas normativas A11 a A14 (`docs/requisitos/cotejo-normativo-fase2.md`). Revisión de seguridad de Codex sobre S1 y S2: indicación lista en `docs/revisiones/codex/indicacion-revision-seguridad-s1-s2.md`. Pendientes técnicos de la revisión de calidad: rendimiento de `visible_units` e `is_item_in_use` (S6); decidir si la sede administrativa se distingue de otros lugares del catálogo; historial de denegaciones visible al responsable (ADR-010); complejidad de phpmd en `unit_service::validate` |
 | 29 nov 2026 | Codex revisó S1 (dos hallazgos mayores y dos menores). Se corrigen en la versión 0.1.3: se retira el permiso de catálogos que el rol de gestor heredó en instalaciones anteriores; la exportación de privacidad ya no revela datos de registros ajenos; también quedan registrados los intentos sobre registros inexistentes, y cada acción solo acepta su tipo de registro | Aprobación de Alejandro del PR de correcciones. D-071 y el aviso sobre concesiones deliberadas, aprobados por Alejandro el 29 nov |
 | 29 nov 2026 | Alejandro decidió que los catálogos los gestiona el administrador de la plataforma (D-070): el rol de gestor ya no los administra por defecto. La revisión de seguridad de Codex pasa al cierre de S2 y cubre S1 y S2 | S2 cierra entregando la indicación para Codex (borrador en `docs/revisiones/codex/`) |
 | 28 nov 2026 | Alejandro aprobó y se fusionó el PR #26: S1 queda «Hecha» | Empezar S2 · Catálogos y unidades |
@@ -122,7 +122,7 @@ Lo más reciente primero.
 - Unidades, catálogos y ofertas ya existen (versión 0.2.0, 37 tablas); S3 construye el equipo académico sobre ellas.
 - La unidad archivada debe bloquear planes, asignaturas y solicitudes (CA-PRO-05.3): se cubre cuando lleguen esos módulos.
 - Sin prueba aún: CA-PRO-02.2, 02.4, 07.6, 16.4 y 16.5; decidir en qué sesión se cierran.
-- Esperan decisión de Alejandro: D-072, D-073 y alertas A11 a A14. La fusión del PR #31 y la revisión de Codex de S1 y S2 preceden a S3.
+- Esperan decisión de Alejandro: D-072, D-073 y alertas A11 a A14. La revisión de Codex de S1 y S2 (en curso) precede a S3.
 - Rendimiento de `visible_units` e `is_item_in_use` se revisa en S6.
 
 ## Avance por criterios
