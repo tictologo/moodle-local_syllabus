@@ -86,3 +86,4 @@ $string['syllabus:view'] = 'View Syllabus';
 $string['syllabus:viewindicators'] = 'View operational indicators';
 $string['timezone:bogota'] = 'Colombia time (America/Bogota)';
 $string['timezone:institutional'] = 'institutional time ({$a})';
+$string['upgrade:managecatalogskept'] = 'The role {$a} keeps local/syllabus:managecatalogs because the grant was not written when Syllabus was installed, so it may be deliberate. Review it in Site administration, Users, Define roles (D-070).';

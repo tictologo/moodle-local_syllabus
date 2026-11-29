@@ -40,6 +40,14 @@ final class permission_service {
     /** @var string History action of a denied attempt. */
     public const HISTORY_DENIED = 'access_denied';
 
+    /** @var array<string, string> Loader of target for each entity type that an entry point may receive by id. */
+    private const LOADERS = [
+        target::UNIT => 'unit',
+        target::SUBJECT => 'subject',
+        target::SYLLABUS_REVISION => 'syllabus_revision',
+        target::DELIVERY => 'delivery',
+    ];
+
     /**
      * Evaluates an action without side effects, for instance to decide which buttons to show.
      *
@@ -55,6 +63,10 @@ final class permission_service {
 
         $rule = policy::rule($action);
 
+        if ($rule['targets'] !== null && !in_array($target->entitytype, $rule['targets'], true)) {
+            debugging("Syllabus action {$action} does not accept a target of type {$target->entitytype}", DEBUG_DEVELOPER);
+            return decision::deny(decision::REASON_TARGET);
+        }
         if (!self::is_active_user($userid)) {
             return decision::deny(decision::REASON_USER);
         }
@@ -147,18 +159,57 @@ final class permission_service {
         if ($decision->allowed) {
             return $decision;
         }
-        if ($userid > 0) {
-            recorder::record(
-                $target->entitytype,
-                $target->entityid,
-                $target->unitid,
-                self::HISTORY_DENIED,
-                $userid,
-                null,
-                ['attempted' => $action, 'reason' => $decision->reason, 'status' => $target->status]
-            );
-        }
+        self::record_denial($userid, $action, $target, $decision->reason);
         throw new access_denied_exception();
+    }
+
+    /**
+     * Loads the target by the id that an entry point received and requires the action on it.
+     *
+     * A missing record is denied and recorded like any other denial, with the same generic
+     * exception, so a client cannot tell a missing id from one it may not use (CA-GEN-02.4).
+     *
+     * @param int $userid User who acts.
+     * @param string $action One of the constants of action.
+     * @param string $entitytype Entity type expected by the entry point (a target:: constant with a loader).
+     * @param int $entityid Id received from the client.
+     * @return target The target, loaded from the server and allowed.
+     * @throws access_denied_exception If the record is missing or the action is not allowed.
+     * @throws \coding_exception If the entity type has no loader or the action does not accept it.
+     */
+    public static function require_access_by_id(int $userid, string $action, string $entitytype, int $entityid): target {
+        $targets = policy::rule($action)['targets'];
+        $accepted = $targets === null || in_array($entitytype, $targets, true);
+        if (!isset(self::LOADERS[$entitytype]) || !$accepted) {
+            throw new \coding_exception("No Syllabus target loader of type {$entitytype} for the action {$action}");
+        }
+        try {
+            $target = call_user_func([target::class, self::LOADERS[$entitytype]], $entityid);
+        } catch (access_denied_exception $e) {
+            // Not attributed to an entity or unit that was never verified: the id received goes in the details only.
+            $missing = new target($entitytype, 0, 0, '');
+            self::record_denial($userid, $action, $missing, decision::REASON_NOTFOUND, ['requestedid' => $entityid]);
+            throw $e;
+        }
+        self::require_access($userid, $action, $target);
+        return $target;
+    }
+
+    /**
+     * Writes a denied attempt to the history, with the precise reason (never shown to the user).
+     *
+     * @param int $userid User who acted; nothing is written for the guest or a visitor (0).
+     * @param string $action Attempted action.
+     * @param target $target Target; for a missing record, only its type (entity and unit 0).
+     * @param string $reason One of the decision::REASON_ constants.
+     * @param array $extra Further details, such as the id received for a missing record.
+     */
+    private static function record_denial(int $userid, string $action, target $target, string $reason, array $extra = []): void {
+        if ($userid <= 0) {
+            return;
+        }
+        $details = ['attempted' => $action, 'reason' => $reason, 'status' => $target->status] + $extra;
+        recorder::record($target->entitytype, $target->entityid, $target->unitid, self::HISTORY_DENIED, $userid, null, $details);
     }
 
     /**

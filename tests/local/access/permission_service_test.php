@@ -123,6 +123,28 @@ final class permission_service_test extends \advanced_testcase {
     }
 
     /**
+     * Target of a type that has no loader yet, scoped to a pilot unit (built directly, like requests).
+     *
+     * @param string $entitytype Entity type.
+     * @param string $unit Key of the pilot unit: adm or cba.
+     * @param string|null $status State of the record.
+     * @return target
+     */
+    private function scoped(string $entitytype, string $unit, ?string $status = null): target {
+        $record = $this->pilot['units'][$unit];
+        return new target($entitytype, 1, (int) $record->id, $record->unittype, 0, 0, $status);
+    }
+
+    /**
+     * Target of a catalogue item, institutional (no unit); id 0 as when it is created.
+     *
+     * @return target
+     */
+    private function catalogue(): target {
+        return new target('catalog_item', 0, 0, '');
+    }
+
+    /**
      * Creates a user with a system role that holds some capabilities.
      *
      * @param string[] $capabilities Capabilities granted.
@@ -463,8 +485,6 @@ final class permission_service_test extends \advanced_testcase {
     public function test_programme_operations_by_unit_type(): void {
         $laura = $this->user('laura');
         $andres = $this->user('andres');
-        $programme = target::unit((int) $this->pilot['units']['adm']->id);
-        $department = target::unit((int) $this->pilot['units']['cba']->id);
         $programmeactions = [
             action::OUTCOME_EDIT,
             action::OUTCOME_APPROVE,
@@ -474,13 +494,15 @@ final class permission_service_test extends \advanced_testcase {
             action::CONTRIBUTION_CONFIRM,
             action::SUBJECTREQUEST_CREATE,
         ];
+        $in = fn(string $action, string $unit): target => $this->scoped(policy::rule($action)['targets'][0], $unit);
         foreach ($programmeactions as $action) {
-            $this->assertTrue(permission_service::check($laura, $action, $programme)->allowed, $action);
-            $this->assert_check(decision::REASON_UNITTYPE, $andres, $action, $department);
+            $this->assertTrue(permission_service::check($laura, $action, $in($action, 'adm'))->allowed, $action);
+            $this->assert_check(decision::REASON_UNITTYPE, $andres, $action, $in($action, 'cba'));
         }
-        $this->assert_check(null, $andres, action::SUBJECTREQUEST_ATTEND, $department);
-        $this->assert_check(decision::REASON_UNITTYPE, $laura, action::SUBJECTREQUEST_ATTEND, $programme);
-        $this->assert_check(null, $this->user('sofia'), action::PLAN_VERIFY, $programme);
+        $attend = action::SUBJECTREQUEST_ATTEND;
+        $this->assert_check(null, $andres, $attend, $in($attend, 'cba'));
+        $this->assert_check(decision::REASON_UNITTYPE, $laura, $attend, $in($attend, 'adm'));
+        $this->assert_check(null, $this->user('sofia'), action::PLAN_VERIFY, $in(action::PLAN_VERIFY, 'adm'));
     }
 
     /**
@@ -496,8 +518,8 @@ final class permission_service_test extends \advanced_testcase {
             action::SYLLABUS_DECIDE => $this->revision('10401', 'pending'),
             action::DELIVERY_DECIDE => $this->delivery('pending'),
             action::REQUEST_SEND => $this->request('draft'),
-            action::PLAN_APPROVE => target::unit((int) $this->pilot['units']['adm']->id),
-            action::OUTCOME_APPROVE => target::unit((int) $this->pilot['units']['adm']->id),
+            action::PLAN_APPROVE => $this->scoped('plan_rev', 'adm'),
+            action::OUTCOME_APPROVE => $this->scoped('outcome_rev', 'adm'),
         ];
         foreach ($authority as $action => $target) {
             $this->assert_check(decision::REASON_SCOPE, $everything, $action, $target);
@@ -643,10 +665,10 @@ final class permission_service_test extends \advanced_testcase {
             action::UNIT_MANAGE => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_TEAM => [$unit, ['RA']],
-            action::CATALOG_MANAGE => [$unit, ['AT']],
-            action::CATALOG_VERIFY => [$unit, ['GC']],
+            action::CATALOG_MANAGE => [fn(): target => $this->catalogue(), ['AT']],
+            action::CATALOG_VERIFY => [fn(): target => $this->catalogue(), ['GC']],
             action::SUBJECT_CREATE => [$unit, ['RA']],
-            action::SUBJECTREQUEST_ATTEND => [$unit, ['RA']],
+            action::SUBJECTREQUEST_ATTEND => [fn(): target => $this->scoped('subject_request', 'cba'), ['RA']],
             action::SYLLABUS_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CI', 'CR']],
             action::SYLLABUS_EDIT => [$rev('draft'), ['RA', 'CC']],
             action::SYLLABUS_SUBMIT => [$rev('draft'), ['RA', 'CC']],
@@ -667,13 +689,13 @@ final class permission_service_test extends \advanced_testcase {
             action::REQUEST_CANCEL => [$req('returned'), ['RA']],
             action::REQUEST_EXCEPTION => [$req('draft'), ['AT']],
             action::REQUEST_DECIDE => [$req('sent'), ['CR']],
-            action::PACKAGE_VIEW => [$unit, ['RA', 'SU', 'CR']],
+            action::PACKAGE_VIEW => [fn(): target => $this->scoped('package', 'cba'), ['RA', 'SU', 'CR']],
             action::TRACKING_VIEW => [$unit, ['RA', 'SU', 'CR']],
             action::TRACKING_VIEW_RECEIVED => [$unit, ['RA', 'SU']],
             action::ALERTS_VIEW => [$unit, ['RA', 'SU', 'DE']],
             action::HISTORY_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CI', 'CR', 'GC']],
             action::INDICATORS_VIEW => [$unit, []],
-            action::TRACKING_SIMULATE => [$unit, []],
+            action::TRACKING_SIMULATE => [$req('sent'), []],
         ];
 
         $programmeonly = [
@@ -701,18 +723,92 @@ final class permission_service_test extends \advanced_testcase {
         $admin = (int) get_admin()->id;
         $unit = target::unit((int) $this->pilot['units']['cba']->id);
 
-        $catalogue = permission_service::check($admin, action::CATALOG_MANAGE, $unit);
+        $catalogue = permission_service::check($admin, action::CATALOG_MANAGE, $this->catalogue());
         $this->assertTrue($catalogue->allowed);
         $this->assertSame(policy::CAPACITY_TECHADMIN, $catalogue->capacity);
         $this->assert_check(decision::REASON_CAPABILITY, $admin, action::REQUEST_EXCEPTION, $this->request('draft'));
 
-        foreach ([action::UNIT_MANAGE, action::CATALOG_VERIFY, action::ASSIGNMENT_MANAGE_TEAM] as $action) {
+        $this->assert_check(decision::REASON_CAPABILITY, $admin, action::CATALOG_VERIFY, $this->catalogue());
+        foreach ([action::UNIT_MANAGE, action::ASSIGNMENT_MANAGE_TEAM] as $action) {
             $this->assertFalse(permission_service::check($admin, $action, $unit)->allowed, $action);
         }
         foreach ([action::SYLLABUS_VIEW, action::SYLLABUS_EDIT, action::SYLLABUS_DECIDE, action::HISTORY_VIEW] as $action) {
             $this->assertFalse(permission_service::check($admin, $action, $this->revision('10401'))->allowed, $action);
         }
 
-        $this->assert_check(decision::REASON_CAPABILITY, $this->user('sofia'), action::CATALOG_MANAGE, $unit);
+        $this->assert_check(decision::REASON_CAPABILITY, $this->user('sofia'), action::CATALOG_MANAGE, $this->catalogue());
+    }
+
+    /**
+     * Every action declares the entity type it expects, and a target of another type is denied.
+     *
+     * A wrong type is a programming error of the entry point: it is denied, never evaluated (ADR-003).
+     */
+    public function test_target_type_is_checked(): void {
+        foreach (action::all() as $action) {
+            $this->assertArrayHasKey('targets', policy::rule($action), $action);
+        }
+        $carlos = $this->user('carlos');
+        $decision = permission_service::check($carlos, action::SYLLABUS_EDIT, $this->delivery());
+        $this->assertDebuggingCalled();
+        $this->assertFalse($decision->allowed);
+        $this->assertSame(decision::REASON_TARGET, $decision->reason);
+
+        $decision = permission_service::check($this->user('sofia'), action::UNIT_MANAGE, $this->catalogue());
+        $this->assertDebuggingCalled();
+        $this->assertSame(decision::REASON_TARGET, $decision->reason);
+        $this->assertTrue(permission_service::check($carlos, action::HISTORY_VIEW, $this->revision('10401'))->allowed);
+    }
+
+    /**
+     * A missing id is denied with the generic message and recorded in the history like any other denial.
+     *
+     * Criterios: CA-GEN-02.4
+     */
+    public function test_missing_target_is_recorded(): void {
+        global $DB;
+        $carlos = $this->user('carlos');
+        try {
+            permission_service::require_access_by_id($carlos, action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, 999999);
+            $this->fail('A missing revision must be denied');
+        } catch (access_denied_exception $e) {
+            $this->assertSame(get_string('error:accessdenied', 'local_syllabus'), $e->getMessage());
+        }
+        // Recorded without attributing it to an entity or unit that was never verified.
+        $entries = recorder::get_for_entity(target::SYLLABUS_REVISION, 0);
+        $this->assertCount(1, $entries);
+        $this->assertSame(permission_service::HISTORY_DENIED, $entries[0]->action);
+        $this->assertEquals($carlos, $entries[0]->actorid);
+        $this->assertEquals(0, $entries[0]->unitid);
+        $expected = [
+            'attempted' => action::SYLLABUS_EDIT,
+            'reason' => decision::REASON_NOTFOUND,
+            'status' => null,
+            'requestedid' => 999999,
+        ];
+        $this->assertSame($expected, $entries[0]->details);
+        $this->assertSame([], recorder::get_for_entity(target::SYLLABUS_REVISION, 999999));
+
+        // A record out of scope gives the same message and is recorded on the real record.
+        $other = (int) $this->pilot['revisions']['10402']->id;
+        try {
+            permission_service::require_access_by_id($carlos, action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, $other);
+            $this->fail('A revision out of scope must be denied');
+        } catch (access_denied_exception $e) {
+            $this->assertSame(get_string('error:accessdenied', 'local_syllabus'), $e->getMessage());
+        }
+        $entries = recorder::get_for_entity(target::SYLLABUS_REVISION, $other);
+        $this->assertCount(1, $entries);
+        $this->assertSame(decision::REASON_SCOPE, $entries[0]->details['reason']);
+
+        // An existing record goes through the same evaluator and comes back loaded.
+        $id = (int) $this->pilot['revisions']['10401']->id;
+        $target = permission_service::require_access_by_id($carlos, action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, $id);
+        $this->assertSame($id, $target->entityid);
+        $this->assertSame(2, $DB->count_records('local_syllabus_history'));
+
+        // An entry point that passes a type the action does not accept is a programming error.
+        $this->expectException(\coding_exception::class);
+        permission_service::require_access_by_id($carlos, action::SYLLABUS_EDIT, target::DELIVERY, $id);
     }
 }
