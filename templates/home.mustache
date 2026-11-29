@@ -29,6 +29,7 @@
     * intro - Introductory text.
     * emptystate - Text shown while no module is available.
     * modules - Modules the user can reach: url, name, description and icon (pix key of local_syllabus).
+    * alerts - Alerts of units without academic authority where the user works: text.
 
     Example context (json):
     {
@@ -36,11 +37,17 @@
         "emptystate": "The modules of Syllabus will appear here as they are released.",
         "modules": [
             {"url": "#", "name": "Programmes and departments", "description": "Units and their codes.", "icon": "i/programa"}
+        ],
+        "alerts": [
+            {"text": "The unit 101 Business Administration has no academic lead now."}
         ]
     }
 }}
 <div class="local-syllabus-home">
     <p class="sy-intro">{{intro}}</p>
+    {{#alerts}}
+    <div class="alert alert-warning sy-alerta" role="alert">{{text}}</div>
+    {{/alerts}}
     {{#modules.0}}
     <ul class="sy-modulos list-unstyled">
         {{#modules}}

@@ -124,6 +124,7 @@ final class policy {
         action::UNIT_CODE_ASSIGN => [target::UNIT],
         action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [target::UNIT],
         action::ASSIGNMENT_MANAGE_TEAM => [target::UNIT],
+        action::TEAM_VIEW => [target::UNIT],
         // Simple catalogue elements and revisions of a RAI (S2, HU-PRO-07 and 08).
         action::CATALOG_MANAGE => ['catalog_item', 'outcome_rev'],
         action::CATALOG_VERIFY => ['catalog_item', 'outcome_rev'],
@@ -187,8 +188,11 @@ final class policy {
             action::UNIT_REACTIVATE => ['institutional' => $gc, 'states' => [target::STATUS_ARCHIVED]],
             action::UNIT_VIEW => ['roles' => array_merge($lead, [$su, self::ROLE_DEANERY]), 'institutional' => $gc + $cr],
             action::UNIT_CODE_ASSIGN => ['institutional' => ['local/syllabus:setunitcode' => 'manager']],
-            action::ASSIGNMENT_MANAGE_INSTITUTIONAL => ['institutional' => $gc],
-            action::ASSIGNMENT_MANAGE_TEAM => ['roles' => $lead, 'authority' => true],
+            // Assignments are written only in active units: an archived unit is read only (CA-PRO-05.3).
+            action::ASSIGNMENT_MANAGE_INSTITUTIONAL => ['institutional' => $gc, 'states' => [target::STATUS_ACTIVE]],
+            action::ASSIGNMENT_MANAGE_TEAM => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
+            // The team view is for whoever manages it; the supervisor reads the unit without it (CA-EQU-12.4).
+            action::TEAM_VIEW => ['roles' => $lead, 'institutional' => $gc],
             action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => self::CAPACITY_TECHADMIN]],
             action::CATALOG_VERIFY => ['institutional' => $gc],
             action::OUTCOME_EDIT => ['roles' => $lead, 'unittypes' => $program],

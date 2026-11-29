@@ -42,11 +42,20 @@ final class action {
     /** @var string Action unit_code_assign: give a unit a manual code (CA-PRO-03.4, CA-PRO-03.6). */
     public const UNIT_CODE_ASSIGN = 'unit_code_assign';
 
-    /** @var string Action assignment_manage_institutional. */
+    /**
+     * @var string Action assignment_manage_institutional: assign, extend or revoke academic leads, substitutes,
+     * deanery and supervisors of an active unit (HU-EQU-01, 02, 07, 09, 10).
+     */
     public const ASSIGNMENT_MANAGE_INSTITUTIONAL = 'assignment_manage_institutional';
 
-    /** @var string Action assignment_manage_team. */
+    /**
+     * @var string Action assignment_manage_team: assign, extend or revoke collaborators of an active unit, only with
+     * current authority (HU-EQU-04, 07; Q-50).
+     */
     public const ASSIGNMENT_MANAGE_TEAM = 'assignment_manage_team';
+
+    /** @var string Action team_view: read the academic team of a unit (HU-EQU-12). */
+    public const TEAM_VIEW = 'team_view';
 
     /** @var string Action catalog_manage. */
     public const CATALOG_MANAGE = 'catalog_manage';
@@ -175,6 +184,7 @@ final class action {
             self::UNIT_MANAGE,
             self::ASSIGNMENT_MANAGE_INSTITUTIONAL,
             self::ASSIGNMENT_MANAGE_TEAM,
+            self::TEAM_VIEW,
             self::CATALOG_MANAGE,
             self::CATALOG_VERIFY,
             self::OUTCOME_EDIT,

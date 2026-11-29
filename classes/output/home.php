@@ -22,6 +22,7 @@ use core\output\templatable;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
+use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\unit\unit_service;
 
@@ -47,6 +48,7 @@ final class home implements renderable, templatable {
             'intro' => get_string('homeintro', 'local_syllabus'),
             'emptystate' => get_string('homeempty', 'local_syllabus'),
             'modules' => $this->modules(),
+            'alerts' => $this->alerts(),
         ];
     }
 
@@ -72,6 +74,23 @@ final class home implements renderable, templatable {
                 'icon' => 'i/programa',
             ];
         }
+        // The team of each unit the user leads now: the button «Academic team» (CA-EQU-12.1).
+        foreach (assignment_service::led_units($userid) as $unit) {
+            $modules[] = [
+                'url' => (new \core\url('/local/syllabus/team.php', ['unitid' => $unit->id]))->out(false),
+                'name' => get_string('team', 'local_syllabus') . ' · ' . $unit->code,
+                'description' => get_string('team:description', 'local_syllabus', $unit->name),
+                'icon' => 'i/equipo',
+            ];
+        }
+        if (assignment_service::has_any($userid)) {
+            $modules[] = [
+                'url' => (new \core\url('/local/syllabus/mywork.php'))->out(false),
+                'name' => get_string('mywork', 'local_syllabus'),
+                'description' => get_string('mywork:description', 'local_syllabus'),
+                'icon' => 'i/vigencia',
+            ];
+        }
         $probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
         foreach ([action::CATALOG_MANAGE, action::CATALOG_VERIFY] as $catalogaction) {
             if (permission_service::check($userid, $catalogaction, $probe)->allowed) {
@@ -85,5 +104,23 @@ final class home implements renderable, templatable {
             }
         }
         return $modules;
+    }
+
+    /**
+     * Alerts of the units where the user works and that have no academic authority now (D-017, CA-EQU-10.1).
+     *
+     * @return string[] Texts.
+     */
+    private function alerts(): array {
+        global $USER;
+        $userid = (int) ($USER->id ?? 0);
+        if ($userid <= 0 || isguestuser($userid)) {
+            return [];
+        }
+        $alerts = [];
+        foreach (assignment_service::vacant_units_of($userid) as $unit) {
+            $alerts[] = ['text' => get_string('vacancy:alert', 'local_syllabus', $unit->code . ' ' . $unit->name)];
+        }
+        return $alerts;
     }
 }
