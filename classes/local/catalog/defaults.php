@@ -40,7 +40,8 @@ final class defaults {
     private const SOURCE_PROGRAMTYPE = 'Ley 30 de 1992 (arts. 9 y 10) y Ley 749 de 2002';
 
     /** @var string Source cited for the modalities (to be verified by the curriculum manager). */
-    private const SOURCE_MODALITY = 'Decreto 1075 de 2015 modificado por el Decreto 1330 de 2019';
+    private const SOURCE_MODALITY =
+        'Decreto 1075 de 2015 modificado por los decretos 1330 de 2019 y 0529 de 2024 (art. 2.5.3.2.2.5)';
 
     /**
      * Default elements per catalogue type: code => [name, derived level, description].

@@ -82,7 +82,10 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         }
         foreach (['local_syllabus_catalog_item', 'local_syllabus_outcome_rev'] as $tablename) {
             $table = new xmldb_table($tablename);
-            $dbman->add_key($table, new xmldb_key('verifiedby', XMLDB_KEY_FOREIGN, ['verifiedby'], 'user', ['id']));
+            // A foreign key is backed by an index; checking it keeps the step repeatable.
+            if (!$dbman->index_exists($table, new xmldb_index('verifiedby', XMLDB_INDEX_NOTUNIQUE, ['verifiedby']))) {
+                $dbman->add_key($table, new xmldb_key('verifiedby', XMLDB_KEY_FOREIGN, ['verifiedby'], 'user', ['id']));
+            }
         }
 
         $table = new xmldb_table('local_syllabus_retired_code');

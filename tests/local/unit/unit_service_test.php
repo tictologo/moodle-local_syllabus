@@ -537,4 +537,30 @@ final class unit_service_test extends \advanced_testcase {
         $this->assertSame([], $codes('carlos'));
         $this->assertCount(1, unit_service::visible_units((int) $pilot['users']['sofia']->id, 1));
     }
+
+    /**
+     * Two simultaneous registrations of the same SNIES: the one that gets the lock second is rejected (D-022).
+     */
+    public function test_snies_is_checked_again_under_the_lock(): void {
+        global $CFG, $DB;
+        require_once(__DIR__ . '/../../fixtures/waiting_lock_factory.php');
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = '\\local_syllabus\\tests\\waiting_lock_factory';
+        \local_syllabus\tests\waiting_lock_factory::$whilewaiting = fn() => unit_service::create(
+            (int) $this->manager->id,
+            unit_service::TYPE_PROGRAM,
+            $this->programme()
+        );
+        try {
+            $this->assert_rejected('snies', fn() => unit_service::create(
+                (int) $this->manager->id,
+                unit_service::TYPE_PROGRAM,
+                $this->programme(['name' => 'Otro programa (ficticio)'])
+            ));
+        } finally {
+            $CFG->lock_factory = $previous;
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = null;
+        }
+        $this->assertSame(1, $DB->count_records('local_syllabus_unit'));
+    }
 }

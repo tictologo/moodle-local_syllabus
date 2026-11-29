@@ -358,9 +358,10 @@ final class catalog_service {
      *
      * @param int $userid Curriculum manager.
      * @param int $itemid Element id.
+     * @param string|null $seen content_token() of the element the manager reviewed; a different one is rejected.
      */
-    public static function verify_item(int $userid, int $itemid): void {
-        self::decide_item($userid, $itemid, self::VERIFIED, null);
+    public static function verify_item(int $userid, int $itemid, ?string $seen = null): void {
+        self::decide_item($userid, $itemid, self::VERIFIED, null, $seen);
     }
 
     /**
@@ -369,9 +370,47 @@ final class catalog_service {
      * @param int $userid Curriculum manager.
      * @param int $itemid Element id.
      * @param string $note Observation, required.
+     * @param string|null $seen content_token() of the element the manager reviewed; a different one is rejected.
      */
-    public static function return_item(int $userid, int $itemid, string $note): void {
-        self::decide_item($userid, $itemid, self::RETURNED, $note);
+    public static function return_item(int $userid, int $itemid, string $note, ?string $seen = null): void {
+        self::decide_item($userid, $itemid, self::RETURNED, $note, $seen);
+    }
+
+    /**
+     * Fingerprint of the content of an element that a verification vouches for.
+     *
+     * The confirmation page sends it back, so that a correction made while the manager was reviewing
+     * is not verified unseen (D-023).
+     *
+     * @param \stdClass $item Element record.
+     * @return string
+     */
+    public static function content_token(\stdClass $item): string {
+        return sha1(json_encode([
+            (string) $item->code, (string) $item->name, (string) $item->description,
+            (string) $item->sourcedoc, (string) $item->derivedlevel, (int) $item->status,
+        ]));
+    }
+
+    /**
+     * Whether the user loaded or corrected the content (D-023): the last writer or any author in the history.
+     *
+     * @param int $userid User.
+     * @param int $lastwriter usermodified of the record.
+     * @param string $entitytype Entity type in the history.
+     * @param int $entityid Entity id.
+     * @param string[] $actions History actions that write the content.
+     * @return bool
+     */
+    private static function is_author(int $userid, int $lastwriter, string $entitytype, int $entityid, array $actions): bool {
+        global $DB;
+        if ($lastwriter === $userid) {
+            return true;
+        }
+        [$insql, $params] = $DB->get_in_or_equal($actions, SQL_PARAMS_NAMED);
+        $params += ['entitytype' => $entitytype, 'entityid' => $entityid, 'actorid' => $userid];
+        $select = "entitytype = :entitytype AND entityid = :entityid AND actorid = :actorid AND action $insql";
+        return $DB->record_exists_select('local_syllabus_history', $select, $params);
     }
 
     /**
@@ -573,18 +612,28 @@ final class catalog_service {
      * @param int $itemid Element id.
      * @param int $verification VERIFIED or RETURNED.
      * @param string|null $note Observation of a return.
+     * @param string|null $seen content_token() the manager reviewed; null takes the content loaded now.
      */
-    private static function decide_item(int $userid, int $itemid, int $verification, ?string $note): void {
+    private static function decide_item(int $userid, int $itemid, int $verification, ?string $note, ?string $seen): void {
         global $DB;
         $item = self::load_item($itemid);
         $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, self::item_target($item));
-        self::check_verification($userid, (int) $item->usermodified, (string) $item->sourcedoc, $verification, $note);
+        $writes = ['catalog_create', 'catalog_update'];
+        $author = self::is_author($userid, (int) $item->usermodified, self::ENTITY_ITEM, $itemid, $writes);
+        self::check_verification($author, (string) $item->sourcedoc, $verification, $note);
         if ((int) $item->verification === self::VERIFIED) {
             throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
         }
+        $seen = $seen ?? self::content_token($item);
 
         $now = institutional_clock::now();
         $transaction = $DB->start_delegated_transaction();
+        // The decision vouches for the content the manager reviewed; a correction meanwhile is rejected.
+        $current = $DB->get_record(self::TABLE, ['id' => $itemid], '*', MUST_EXIST);
+        if (self::content_token($current) !== $seen || (int) $current->verification === self::VERIFIED) {
+            $transaction->allow_commit();
+            throw new \moodle_exception('error:catalogchanged', 'local_syllabus');
+        }
         $DB->update_record(self::TABLE, (object) [
             'id' => $itemid,
             'verification' => $verification,
@@ -622,7 +671,8 @@ final class catalog_service {
         }
         $target = new target(self::ENTITY_RAI, $revid, 0, '');
         $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, $target);
-        self::check_verification($userid, (int) $rev->usermodified, (string) $rev->sourcedoc, $verification, $note);
+        $author = self::is_author($userid, (int) $rev->usermodified, self::ENTITY_RAI, $revid, ['rai_create', 'rai_revise']);
+        self::check_verification($author, (string) $rev->sourcedoc, $verification, $note);
         if ((int) $rev->verification === self::VERIFIED) {
             throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
         }
@@ -660,20 +710,18 @@ final class catalog_service {
     /**
      * Rules of a verification: a source document, a different actor and an observation for a return.
      *
-     * @param int $userid Curriculum manager.
-     * @param int $loadedby User who loaded or last changed the content.
+     * @param bool $author Whether the user loaded or corrected the content.
      * @param string $sourcedoc Source document.
      * @param int $verification VERIFIED or RETURNED.
      * @param string|null $note Observation.
      */
     private static function check_verification(
-        int $userid,
-        int $loadedby,
+        bool $author,
         string $sourcedoc,
         int $verification,
         ?string $note
     ): void {
-        if ($loadedby === $userid) {
+        if ($author) {
             // Loading and verifying are done by different people (D-023, CA-PRO-08.3).
             throw new \moodle_exception('error:verifyownitem', 'local_syllabus');
         }

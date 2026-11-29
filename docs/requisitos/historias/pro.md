@@ -238,7 +238,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-07.7** · Dados los catálogos de modalidades y sedes, cuando se instala el plugin, entonces las modalidades son presencial, virtual, híbrida, a distancia y dual, y las sedes Medellín, Bogotá, Manizales, Apartadó y Montería; el administrador técnico puede agregar otro elemento sin alterar los datos existentes (D-063, D-069, RN-PRO-09).
 - **CA-PRO-07.8** · (D-069) Dado un programa con modalidad «híbrida», cuando se registra, entonces debe indicar qué modalidades combina (p. ej., presencial y virtual); sin ellas no se guarda (RN-PRO-09).
 
-**Pruebas:** PHPUnit `\local_syllabus\local\catalogue\catalogue_service_test` · Behat `@local_syllabus @pro @catalogos`
+**Pruebas:** PHPUnit `\local_syllabus\local\catalog\catalog_service_test` · Behat `@local_syllabus @pro @catalogos`
 
 ---
 
@@ -267,7 +267,7 @@ Alcance: registro y mantenimiento de unidades (programas y departamentos) por el
 - **CA-PRO-08.3** · (negativo, permisos) Dado el administrador técnico que cargó el elemento, cuando intenta verificarlo, entonces se deniega: carga y verificación son actores distintos (D-023).
 - **CA-PRO-08.4** · Dado un elemento devuelto con observación, cuando el administrador técnico lo consulta, entonces ve la observación y el elemento sigue sin verificar.
 
-**Pruebas:** PHPUnit `\local_syllabus\local\catalogue\catalogue_verification_test` · Behat `@local_syllabus @pro @catalogos`
+**Pruebas:** PHPUnit `\local_syllabus\local\catalog\catalog_verification_test` · Behat `@local_syllabus @pro @catalogos`
 
 ---
 

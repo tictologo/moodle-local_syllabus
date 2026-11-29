@@ -48,6 +48,8 @@ final class code_generator {
     /**
      * Runs a callback while holding the lock of unit codes.
      *
+     * Call it outside any transaction, so that the lock is released only after the work commits.
+     *
      * @param callable $callback Work to do; it must commit its own transaction before returning.
      * @return mixed What the callback returns.
      * @throws \moodle_exception If the lock cannot be obtained in time.

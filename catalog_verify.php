@@ -80,7 +80,7 @@ if (in_array($do, ['verify', 'return'], true)) {
 }
 
 $form = new note_form($url, [
-    'hidden' => ['type' => $type, 'id' => $id, 'do' => $do],
+    'hidden' => ['type' => $type, 'id' => $id, 'do' => $do] + ($rai ? [] : ['seen' => catalog_service::content_token($record)]),
     'message' => $message,
     'label' => $do === 'return' ? get_string('catalog:note', 'local_syllabus') : '',
     'required' => $do === 'return',
@@ -96,8 +96,8 @@ if ($data = $form->get_data()) {
             $rai && $do === 'verify' => catalog_service::verify_rai($userid, $id),
             $rai && $do === 'return' => catalog_service::return_rai($userid, $id, (string) $data->note),
             $rai => catalog_service::set_rai_archived($userid, $id, $do === 'archive'),
-            $do === 'verify' => catalog_service::verify_item($userid, $id),
-            $do === 'return' => catalog_service::return_item($userid, $id, (string) $data->note),
+            $do === 'verify' => catalog_service::verify_item($userid, $id, (string) $data->seen),
+            $do === 'return' => catalog_service::return_item($userid, $id, (string) $data->note, (string) $data->seen),
             $do === 'archive' => catalog_service::archive_item($userid, $id),
             $do === 'restore' => catalog_service::restore_item($userid, $id),
             default => catalog_service::delete_item($userid, $id),
@@ -108,6 +108,10 @@ if ($data = $form->get_data()) {
     } catch (\local_syllabus\local\access\access_denied_exception $e) {
         throw new \moodle_exception('error:accessdenied', 'local_syllabus');
     } catch (\moodle_exception $e) {
+        if ($e instanceof \dml_exception) {
+            // A database failure is not a rule of the catalogue: Moodle rolls back and shows the error.
+            throw $e;
+        }
         \core\notification::error($e->getMessage());
     }
 }

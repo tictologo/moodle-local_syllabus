@@ -86,6 +86,7 @@ $string['dependency:subjects'] = 'subjects';
 $string['error:accessdenied'] = 'You cannot perform this operation. If you think you should be able to, ask whoever manages your assignment or your role in Syllabus to review it.';
 $string['error:alreadyverified'] = 'This element is already verified.';
 $string['error:catalogarchived'] = 'The element is archived. Restore it before correcting it.';
+$string['error:catalogchanged'] = 'The element changed while you were reviewing it. Open it again and review the current content.';
 $string['error:catalogcode'] = 'Use up to 30 lowercase letters, digits, hyphens or underscores.';
 $string['error:catalogcodeused'] = 'Another element of this catalogue already has this code.';
 $string['error:catalogitem'] = 'Choose an active and verified element of the catalogue.';

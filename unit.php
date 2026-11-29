@@ -215,7 +215,7 @@ if ($tab === 'history' && $canhistory) {
         $table->data[] = [
             institutional_clock::format((int) $entry->timecreated, 'Y-m-d H:i'),
             get_string_manager()->string_exists($key, 'local_syllabus') ? get_string($key, 'local_syllabus') : s($entry->action),
-            isset($actors[$entry->actorid]) ? fullname($actors[$entry->actorid]) : '—',
+            isset($actors[$entry->actorid]) ? s(fullname($actors[$entry->actorid])) : '—',
             s((string) $entry->capacity),
         ];
     }

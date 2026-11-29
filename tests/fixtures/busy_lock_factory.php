@@ -31,6 +31,7 @@ class busy_lock_factory implements \core\lock\lock_factory {
      * @param string $type Lock type.
      */
     public function __construct($type) {
+        unset($type);
     }
 
     /**
@@ -60,7 +61,6 @@ class busy_lock_factory implements \core\lock\lock_factory {
         return true;
     }
 
-
     /**
      * Never grants the lock.
      *
@@ -70,6 +70,7 @@ class busy_lock_factory implements \core\lock\lock_factory {
      * @return false
      */
     public function get_lock($resource, $timeout, $maxlifetime = 86400) {
+        unset($resource, $timeout, $maxlifetime);
         return false;
     }
 
@@ -80,6 +81,7 @@ class busy_lock_factory implements \core\lock\lock_factory {
      * @return bool
      */
     public function release_lock(\core\lock\lock $lock) {
+        unset($lock);
         return true;
     }
 }

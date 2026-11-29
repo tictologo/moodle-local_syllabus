@@ -86,6 +86,7 @@ $string['dependency:subjects'] = 'asignaturas';
 $string['error:accessdenied'] = 'No puede realizar esta operación. Si cree que debería poder hacerlo, pida a quien gestiona su asignación o su rol en Syllabus que lo revise.';
 $string['error:alreadyverified'] = 'Este elemento ya está verificado.';
 $string['error:catalogarchived'] = 'El elemento está archivado. Restáurelo antes de corregirlo.';
+$string['error:catalogchanged'] = 'El elemento cambió mientras lo revisabas. Ábrelo de nuevo y revisa el contenido actual.';
 $string['error:catalogcode'] = 'Use hasta 30 letras minúsculas, dígitos, guiones o guiones bajos.';
 $string['error:catalogcodeused'] = 'Otro elemento de este catálogo ya tiene este código.';
 $string['error:catalogitem'] = 'Elija un elemento activo y verificado del catálogo.';

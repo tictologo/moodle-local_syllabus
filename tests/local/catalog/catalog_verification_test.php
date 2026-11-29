@@ -130,6 +130,44 @@ final class catalog_verification_test extends \advanced_testcase {
             $this->assertSame('error:verifyownitem', $e->errorcode);
         }
         $this->assertEquals(catalog_service::UNVERIFIED, catalog_service::get_item($own)->verification);
+
+        // Someone else corrects it afterwards: whoever loaded it still cannot verify it.
+        $other = $this->getDataGenerator()->get_plugin_generator('local_syllabus')->create_techadmin([
+            'username' => 'otro_tecnico',
+            'email' => 'otro_tecnico@example.com',
+        ]);
+        catalog_service::update_item((int) $other->id, $own, [
+            'code' => 'fed', 'name' => 'Facultad de Educación (ficticia, corregida)', 'sourcedoc' => 'Acuerdo ficticio',
+        ]);
+        try {
+            catalog_service::verify_item($this->techadmin, $own);
+            $this->fail('The loader verified an element corrected by someone else');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:verifyownitem', $e->errorcode);
+        }
+    }
+
+    /**
+     * A correction made while the curriculum manager was reviewing the element is not verified unseen.
+     */
+    public function test_changed_element_is_not_verified_unseen(): void {
+        $itemid = catalog_service::create_item($this->techadmin, catalog_service::TYPE_ACADEMICUNIT, [
+            'code' => 'fcs', 'name' => 'Facultad de Ciencias Sociales (ficticia)', 'sourcedoc' => 'Acuerdo ficticio',
+        ]);
+        $seen = catalog_service::content_token(catalog_service::get_item($itemid));
+        catalog_service::update_item($this->techadmin, $itemid, [
+            'code' => 'fcs', 'name' => 'Facultad de Ciencias Sociales y Humanas (ficticia)', 'sourcedoc' => 'Acuerdo ficticio',
+        ]);
+        try {
+            catalog_service::verify_item($this->manager, $itemid, $seen);
+            $this->fail('A changed element was verified');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:catalogchanged', $e->errorcode);
+        }
+        $this->assertEquals(catalog_service::UNVERIFIED, catalog_service::get_item($itemid)->verification);
+
+        catalog_service::verify_item($this->manager, $itemid, catalog_service::content_token(catalog_service::get_item($itemid)));
+        $this->assertEquals(catalog_service::VERIFIED, catalog_service::get_item($itemid)->verification);
     }
 
     /**

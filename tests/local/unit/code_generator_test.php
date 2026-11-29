@@ -84,10 +84,37 @@ final class code_generator_test extends \advanced_testcase {
     }
 
     /**
-     * Two simultaneous creations never share a code: the code is chosen under a lock, a creation that cannot
-     * get it fails without inserting, and the unique index rejects a duplicate that bypasses the service.
+     * Two simultaneous creations confirm with distinct, consecutive codes: the second waits for the lock
+     * and chooses its code after the first committed.
      *
      * Criterios: CA-PRO-03.2
+     */
+    public function test_simultaneous_creations_get_consecutive_codes(): void {
+        global $CFG, $DB;
+        $this->assertSame('101', $this->create());
+
+        require_once(__DIR__ . '/../../fixtures/waiting_lock_factory.php');
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = '\\local_syllabus\\tests\\waiting_lock_factory';
+        // While the second creation waits, the first one (another request) takes 102 and commits.
+        \local_syllabus\tests\waiting_lock_factory::$whilewaiting = function () {
+            $this->assertSame('102', $this->create());
+        };
+        try {
+            $second = $this->create();
+        } finally {
+            $CFG->lock_factory = $previous;
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = null;
+        }
+
+        $this->assertSame('103', $second);
+        $codes = $DB->get_fieldset_select('local_syllabus_unit', 'code', '1 = 1 ORDER BY code');
+        $this->assertSame(['101', '102', '103'], array_values($codes));
+    }
+
+    /**
+     * A creation that cannot get the lock fails without inserting, and the unique index rejects a duplicate
+     * code that bypasses the service (part of CA-PRO-03.2).
      */
     public function test_simultaneous_creations_cannot_share_a_code(): void {
         global $CFG, $DB;

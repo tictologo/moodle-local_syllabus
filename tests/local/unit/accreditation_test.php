@@ -160,18 +160,25 @@ final class accreditation_test extends \advanced_testcase {
     }
 
     /**
-     * Syllabus never queries the MEN nor the SNIES: no unit code opens an outbound connection.
+     * Syllabus never queries the MEN nor the SNIES: no PHP code of the plugin opens an outbound connection.
      *
      * Criterios: CA-PRO-06.5
      */
     public function test_no_outbound_queries(): void {
-        global $CFG;
         $forbidden = '/\\b(curl|download_file_content|file_get_contents|fsockopen|stream_socket_client|SoapClient)\\b/i';
-        $files = glob($CFG->dirroot . '/local/syllabus/classes/local/{unit,catalog}/*.php', GLOB_BRACE);
-        $this->assertNotEmpty($files);
+        $root = \core_component::get_component_directory('local_syllabus');
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        $checked = 0;
         foreach ($files as $file) {
-            $this->assertDoesNotMatchRegularExpression($forbidden, file_get_contents($file), basename($file));
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+            // The tests read files themselves; vendor code, if any, is not Syllabus code.
+            if ($file->getExtension() !== 'php' || preg_match('#^(tests|vendor|node_modules)/#', $relative)) {
+                continue;
+            }
+            $this->assertDoesNotMatchRegularExpression($forbidden, file_get_contents($file->getPathname()), $relative);
+            $checked++;
         }
+        $this->assertGreaterThan(20, $checked);
     }
 
     /**

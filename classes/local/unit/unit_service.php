@@ -168,6 +168,10 @@ final class unit_service {
                 $error = code_generator::validate_manual($manual);
                 validation_exception::throw_if($error === null ? [] : ['code' => $error]);
             }
+            // Same for the SNIES: the lock serialises every creation and every change of SNIES (D-022).
+            if ($type === self::TYPE_PROGRAM && self::snies_taken(trim((string) $data['snies']), 0)) {
+                validation_exception::throw_if(['snies' => get_string('error:sniesused', 'local_syllabus')]);
+            }
             $code = $manual !== '' ? $manual : code_generator::next_automatic();
             $now = institutional_clock::now();
             $record = self::clean($type, $data) + [
@@ -238,18 +242,31 @@ final class unit_service {
             $details['reason'] = trim((string) $data['reason']);
         }
 
-        $transaction = $DB->start_delegated_transaction();
-        $DB->update_record(self::TABLE, (object) ($new + [
-            'id' => $unitid,
-            'timemodified' => institutional_clock::now(),
-            'usermodified' => $userid,
-        ]));
-        if ($offerschanged) {
-            self::delete_offers($unitid);
-            self::save_offers($unitid, $data['offers']);
+        $write = function () use ($DB, $unitid, $new, $userid, $offerschanged, $data, $decision, $details): void {
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::TABLE, (object) ($new + [
+                'id' => $unitid,
+                'timemodified' => institutional_clock::now(),
+                'usermodified' => $userid,
+            ]));
+            if ($offerschanged) {
+                self::delete_offers($unitid);
+                self::save_offers($unitid, $data['offers']);
+            }
+            recorder::record(target::UNIT, $unitid, $unitid, 'unit_update', $userid, $decision->capacity, $details);
+            $transaction->allow_commit();
+        };
+        if (isset($changes['snies'])) {
+            // A new SNIES is checked again under the lock that creations take (D-022, CA-PRO-01.3).
+            code_generator::with_lock(function () use ($write, $new, $unitid): void {
+                if (self::snies_taken((string) $new['snies'], $unitid)) {
+                    validation_exception::throw_if(['snies' => get_string('error:sniesused', 'local_syllabus')]);
+                }
+                $write();
+            });
+        } else {
+            $write();
         }
-        recorder::record(target::UNIT, $unitid, $unitid, 'unit_update', $userid, $decision->capacity, $details);
-        $transaction->allow_commit();
 
         $unit = $DB->get_record(self::TABLE, ['id' => $unitid]);
         \local_syllabus\event\unit_updated::create_from_unit($unit, $userid, array_keys($changes))->trigger();
@@ -297,15 +314,13 @@ final class unit_service {
     public static function delete(int $userid, int $unitid): void {
         global $DB;
         $decision = permission_service::require_access($userid, action::UNIT_MANAGE, target::unit($unitid));
-        $dependencies = self::dependencies($unitid);
-        if ($dependencies) {
-            $names = array_map(fn(string $key): string => get_string('dependency:' . $key, 'local_syllabus'), $dependencies);
-            throw new \moodle_exception('error:unithasdependencies', 'local_syllabus', '', implode(', ', $names));
-        }
+        self::require_no_dependencies($unitid);
         $unit = $DB->get_record(self::TABLE, ['id' => $unitid], '*', MUST_EXIST);
         $snapshot = self::snapshot($unitid);
         code_generator::with_lock(function () use ($DB, $unit, $userid, $decision, $snapshot): void {
             $transaction = $DB->start_delegated_transaction();
+            // Checked again inside the transaction: a plan or an assignment may have arrived meanwhile.
+            self::require_no_dependencies((int) $unit->id);
             self::delete_offers((int) $unit->id);
             $DB->delete_records(self::TABLE, ['id' => $unit->id]);
             code_generator::retire($unit->code, (int) $unit->id);
@@ -316,6 +331,20 @@ final class unit_service {
             $transaction->allow_commit();
         });
         \local_syllabus\event\unit_deleted::create_from_unit($unit, $userid)->trigger();
+    }
+
+    /**
+     * Throws if the unit has dependencies, listing them.
+     *
+     * @param int $unitid Unit id.
+     * @throws \moodle_exception error:unithasdependencies.
+     */
+    private static function require_no_dependencies(int $unitid): void {
+        $dependencies = self::dependencies($unitid);
+        if ($dependencies) {
+            $names = array_map(fn(string $key): string => get_string('dependency:' . $key, 'local_syllabus'), $dependencies);
+            throw new \moodle_exception('error:unithasdependencies', 'local_syllabus', '', implode(', ', $names));
+        }
     }
 
     /**
@@ -630,7 +659,7 @@ final class unit_service {
             if ($offer['placeid'] === 0) {
                 // Only the virtual modality may have no physical place of development (CA-PRO-01.5).
                 if ($modality->code !== catalog_service::MODALITY_VIRTUAL) {
-                    $errors['offers'] = get_string('error:offerplacerequired', 'local_syllabus', $modality->name);
+                    $errors['offers'] = get_string('error:offerplacerequired', 'local_syllabus', s($modality->name));
                     return;
                 }
             } else if (!self::item_if_usable($offer['placeid'], catalog_service::TYPE_PLACE, $keep)) {

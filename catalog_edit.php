@@ -90,6 +90,10 @@ if ($data = $form->get_data()) {
     } catch (\local_syllabus\local\access\access_denied_exception $e) {
         throw new \moodle_exception('error:accessdenied', 'local_syllabus');
     } catch (\moodle_exception $e) {
+        if ($e instanceof \dml_exception) {
+            // A database failure is not a rule of the catalogue: Moodle rolls back and shows the error.
+            throw $e;
+        }
         \core\notification::error($e->getMessage());
     }
 }
