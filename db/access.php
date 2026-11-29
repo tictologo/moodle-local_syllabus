@@ -79,13 +79,12 @@ $capabilities = [
     ],
 
     // Technical administrator: load and archive catalogue items, institutional outcomes included.
+    // No default archetype: site administrators hold it, and another role only if granted explicitly (D-070).
     'local/syllabus:managecatalogs' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => [
-            'manager' => CAP_ALLOW,
-        ],
+        'archetypes' => [],
     ],
 
     // CREA reception: cross-unit reading and admissibility decisions. No default archetype.
