@@ -40,4 +40,15 @@ final class bootstrap_test extends \advanced_testcase {
         $this->assertSame('data-bs-', bootstrap::data_prefix(503));
         $this->assertSame((int) $CFG->branch >= 500 ? 'data-bs-' : 'data-', bootstrap::data_prefix());
     }
+
+    /**
+     * The end margin class follows the Bootstrap version of the branch.
+     */
+    public function test_margin_end(): void {
+        global $CFG;
+
+        $this->assertSame('mr-2', bootstrap::margin_end(2, 405));
+        $this->assertSame('me-2', bootstrap::margin_end(2, 500));
+        $this->assertSame((int) $CFG->branch >= 500 ? 'me-3' : 'mr-3', bootstrap::margin_end(3));
+    }
 }

@@ -1,0 +1,663 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\workflow;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\decision;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\policy;
+use local_syllabus\local\access\target;
+use local_syllabus\local\access\validity_calculator;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\notification\approval_notifier;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\validation_exception;
+
+/**
+ * Common engine of submission, withdrawal, return and approval of records (ADR-005, HU-APR-01 to 07, 09 to 12).
+ *
+ * Each operation runs under the lock of the record and in one transaction: it loads the record from the server,
+ * evaluates the effective permission at that instant (RN-EQU-22), checks the state, the fingerprint and the version
+ * the decider saw (HU-APR-10), the blocking validations, the acknowledgement of every current warning (D-025) and the
+ * PDF of the act (D-016); then it writes one decision row, the transition and the history. The event and the
+ * notifications go after the commit. Decision rows are only inserted: nothing in the plugin updates or deletes them
+ * (RN-APR-16, CA-APR-11.4). Without a current academic lead nobody decides and the pending records wait (D-017): the
+ * permission service denies the authority, and the inbox of the next lead lists them.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class decision_service {
+    /** @var string Table of decisions. */
+    public const TABLE = 'local_syllabus_decision';
+
+    /** @var string File area of the acts: item id = decision (ADR-007). */
+    public const ACTAREA = 'act';
+
+    /** @var string Operation: submit a draft for review. */
+    public const SUBMIT = 'submit';
+
+    /** @var string Operation: withdraw a pending record (D-034). */
+    public const WITHDRAW = 'withdraw';
+
+    /** @var string Operation: return a pending record with observations. */
+    public const SENDBACK = 'return';
+
+    /** @var string Operation: approve a pending record. */
+    public const APPROVE = 'approve';
+
+    /** @var string Reading of the record and of its decisions and acts (not a decision). */
+    public const VIEW = 'view';
+
+    /** @var string Action recorded when the approval acknowledged warnings (D-025). */
+    public const APPROVEWARN = 'approvewarn';
+
+    /** @var string Status of a pending record. */
+    public const PENDING = 'pending';
+
+    /** @var int Seconds to wait for the lock of a record. */
+    private const LOCK_TIMEOUT = 10;
+
+    /** @var int Most rows of the inbox. */
+    public const MAX_INBOX = 200;
+
+    /** @var string Action recorded when a user without lead assignment opens the inbox (CA-APR-01.4). */
+    public const INBOX_ACTION = 'approval_inbox';
+
+    /** @var array<string, string> Adapter class of each type of record. */
+    private const ADAPTERS = [
+        plan_revision_target::TYPE => plan_revision_target::class,
+    ];
+
+    /** @var array<string, workflow_target> Adapters replaced by unit tests. */
+    private static array $testadapters = [];
+
+    /**
+     * Submits a draft for review: computes and keeps its fingerprint (HU-APR-02, CA-APR-02.2).
+     *
+     * @param int $userid Author.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @return int Decision row.
+     * @throws access_denied_exception If the user may not submit it.
+     * @throws validation_exception If the record is not a draft or a validation blocks it.
+     */
+    public static function submit(int $userid, string $type, int $id): int {
+        $work = function (workflow_target $adapter, \stdClass $record): array {
+            self::require_status($record, 'draft');
+            self::throw_blockers($adapter->blockers($record));
+            return ['hash' => hasher::hash($adapter->content($record))];
+        };
+        return self::run($userid, $type, $id, self::SUBMIT, $work);
+    }
+
+    /**
+     * Withdraws a pending record with a reason: it goes back to draft (HU-APR-07, D-034).
+     *
+     * @param int $userid Author with a current assignment or academic lead.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @param string $reason Reason (required).
+     * @return int Decision row.
+     * @throws access_denied_exception If the user may not withdraw it.
+     * @throws validation_exception If the record is not pending or the reason is missing.
+     */
+    public static function withdraw(int $userid, string $type, int $id, string $reason): int {
+        $work = function (workflow_target $adapter, \stdClass $record) use ($reason): array {
+            self::require_status($record, self::PENDING);
+            return ['hash' => $record->contenthash, 'reason' => self::required_text($reason)];
+        };
+        return self::run($userid, $type, $id, self::WITHDRAW, $work);
+    }
+
+    /**
+     * Returns a pending record with observations: it goes back to draft (HU-APR-06).
+     *
+     * @param int $userid Academic lead or current substitute.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @param string $observations Observations (required, RN-APR-12).
+     * @param array $seen contenthash and lockversion the decider saw (HU-APR-10).
+     * @return int Decision row.
+     * @throws access_denied_exception If the user may not decide on it.
+     * @throws validation_exception If the record is not pending, changed or the observations are missing.
+     */
+    public static function send_back(int $userid, string $type, int $id, string $observations, array $seen): int {
+        $work = function (workflow_target $adapter, \stdClass $record) use ($observations, $seen): array {
+            self::require_status($record, self::PENDING);
+            self::require_seen($adapter, $record, $seen);
+            return ['hash' => $record->contenthash, 'reason' => self::required_text($observations)];
+        };
+        return self::run($userid, $type, $id, self::SENDBACK, $work);
+    }
+
+    /**
+     * Approves the exact content that was submitted (HU-APR-03, 04, 05).
+     *
+     * Options: acknowledged (keys of the warnings marked as reviewed), actdraftitemid (draft area of the user with the
+     * PDF of the act), selfapproval (explicit confirmation when the decider is the author, RN-APR-03) and note.
+     *
+     * @param int $userid Academic lead or current substitute.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @param array $seen contenthash and lockversion the decider saw.
+     * @param array $options See above.
+     * @return int Decision row.
+     * @throws access_denied_exception If the user may not decide on it.
+     * @throws validation_exception If the state, the content, a blocker, a warning, the act or the confirmation fails.
+     */
+    public static function approve(int $userid, string $type, int $id, array $seen, array $options = []): int {
+        $work = function (workflow_target $adapter, \stdClass $record) use ($userid, $seen, $options): array {
+            self::require_status($record, self::PENDING);
+            self::require_seen($adapter, $record, $seen);
+            self::throw_blockers($adapter->blockers($record));
+
+            $errors = [];
+            $warnings = $adapter->warnings($record);
+            $acknowledged = array_values(array_unique(array_map('strval', $options['acknowledged'] ?? [])));
+            $keys = array_map('strval', array_keys($warnings));
+            sort($acknowledged);
+            sort($keys);
+            if ($acknowledged !== $keys) {
+                // Every current warning, and only those, must be marked (CA-APR-05.1, CA-APR-10.5).
+                $errors['warnings'] = get_string('error:warningsack', 'local_syllabus');
+            }
+            $self = self::author($adapter, (int) $record->id) === $userid;
+            if ($self && empty($options['selfapproval'])) {
+                $errors['selfapproval'] = get_string('error:selfapproval', 'local_syllabus');
+            }
+            $act = null;
+            if ($adapter->requires_act($record)) {
+                $act = self::draft_act($userid, (int) ($options['actdraftitemid'] ?? 0));
+                if (is_string($act)) {
+                    $errors['act'] = $act;
+                    $act = null;
+                }
+            }
+            validation_exception::throw_if($errors);
+            $list = [];
+            foreach ($warnings as $key => $text) {
+                $list[] = ['key' => (string) $key, 'text' => $text, 'acknowledged' => 1];
+            }
+            return [
+                'hash' => $record->contenthash,
+                'reason' => trim((string) ($options['note'] ?? '')) !== '' ? trim((string) $options['note']) : null,
+                'warnings' => $list,
+                'selfapproval' => $self,
+                'act' => $act,
+            ];
+        };
+        return self::run($userid, $type, $id, self::APPROVE, $work);
+    }
+
+    /**
+     * Adapter of a type of record.
+     *
+     * @param string $type Type.
+     * @return workflow_target
+     * @throws \coding_exception If the type is unknown.
+     */
+    public static function adapter(string $type): workflow_target {
+        if (isset(self::$testadapters[$type])) {
+            return self::$testadapters[$type];
+        }
+        if (!isset(self::ADAPTERS[$type])) {
+            throw new \coding_exception('Unknown Syllabus workflow type: ' . $type);
+        }
+        $class = self::ADAPTERS[$type];
+        return new $class();
+    }
+
+    /**
+     * Replaces the adapter of a type, only inside unit tests (to exercise warnings that no record type raises yet).
+     *
+     * @param string $type Type.
+     * @param workflow_target|null $adapter Adapter, null to restore the real one.
+     */
+    public static function set_test_adapter(string $type, ?workflow_target $adapter): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            throw new \coding_exception('Test adapters are only for unit tests');
+        }
+        if ($adapter) {
+            self::$testadapters[$type] = $adapter;
+        } else {
+            unset(self::$testadapters[$type]);
+        }
+    }
+
+    /**
+     * Decisions on a record, oldest first.
+     *
+     * @param string $type Type of record.
+     * @param int $id Record, already authorised for reading.
+     * @return \stdClass[]
+     */
+    public static function decisions(string $type, int $id): array {
+        global $DB;
+        return array_values($DB->get_records(self::TABLE, ['targettype' => $type, 'targetid' => $id], 'timecreated, id'));
+    }
+
+    /**
+     * Author of the pending submission of a record: who submitted it last.
+     *
+     * @param workflow_target $adapter Adapter.
+     * @param int $id Record.
+     * @return int User, 0 if never submitted.
+     */
+    public static function author(workflow_target $adapter, int $id): int {
+        global $DB;
+        $rows = $DB->get_records(
+            self::TABLE,
+            ['targettype' => $adapter->type(), 'targetid' => $id, 'action' => self::SUBMIT],
+            'id DESC',
+            'id, actorid',
+            0,
+            1
+        );
+        return $rows ? (int) reset($rows)->actorid : 0;
+    }
+
+    /**
+     * Inbox of a user: pending records of the units where the user is academic lead or substitute (HU-APR-01).
+     *
+     * Each row says whether the user may decide now: the principal displaced by a current substitute sees the queue
+     * without decisions (D-015). A unit without authority is not in anyone's inbox until a lead is registered (D-017).
+     *
+     * @param int $userid User.
+     * @return \stdClass[] Rows with type, id, unitid, unitcode, label, revnum, authorid, timesubmitted, warnings,
+     *                     candecide, capacity and url.
+     * @throws access_denied_exception If the user is not academic lead nor substitute of any unit (CA-APR-01.4).
+     */
+    public static function inbox(int $userid): array {
+        $units = self::lead_units($userid);
+        if (!$units) {
+            permission_service::deny_without_scope($userid, self::INBOX_ACTION, target::PLAN_REVISION);
+        }
+        $rows = [];
+        foreach (array_keys(self::ADAPTERS) as $type) {
+            $adapter = self::adapter($type);
+            $visible = [];
+            $allowed = [];
+            foreach ($adapter->pending(array_keys($units)) as $record) {
+                $unitid = (int) $record->unitid;
+                if (!isset($visible[$unitid])) {
+                    // The effective permission is the same for every pending record of a unit: one check per unit
+                    // and type. Reading needs an active user with the capability, not only the assignment.
+                    [$action, $target] = $adapter->access($record, self::VIEW);
+                    $visible[$unitid] = permission_service::check($userid, $action, $target)->allowed;
+                    [$action, $target] = $adapter->access($record, self::APPROVE);
+                    $allowed[$unitid] = permission_service::check($userid, $action, $target);
+                }
+                if (!$visible[$unitid]) {
+                    continue;
+                }
+                $submission = self::last_submission($type, (int) $record->id);
+                $rows[] = (object) [
+                    'type' => $type,
+                    'id' => (int) $record->id,
+                    'unitid' => $unitid,
+                    'unitcode' => (string) $record->unitcode,
+                    'label' => $adapter->label($record),
+                    'revnum' => (int) $record->revnum,
+                    'authorid' => $submission ? (int) $submission->actorid : 0,
+                    'timesubmitted' => $submission ? (int) $submission->timecreated : (int) $record->timemodified,
+                    'warnings' => count($adapter->warnings($record)),
+                    'candecide' => $allowed[$unitid]->allowed,
+                    'capacity' => $allowed[$unitid]->allowed ? $allowed[$unitid]->capacity : $units[$unitid],
+                    'url' => $adapter->url($record),
+                ];
+            }
+        }
+        // Oldest first across every type, then the bound: the oldest are never left out (HU-APR-01).
+        usort($rows, fn($a, $b) => [$a->timesubmitted, $a->id] <=> [$b->timesubmitted, $b->id]);
+        return array_slice($rows, 0, self::MAX_INBOX);
+    }
+
+    /**
+     * Last submission of a record.
+     *
+     * @param string $type Type.
+     * @param int $id Record.
+     * @return \stdClass|null
+     */
+    public static function last_submission(string $type, int $id): ?\stdClass {
+        global $DB;
+        $rows = $DB->get_records(
+            self::TABLE,
+            ['targettype' => $type, 'targetid' => $id, 'action' => self::SUBMIT],
+            'id DESC',
+            '*',
+            0,
+            1
+        );
+        return $rows ? reset($rows) : null;
+    }
+
+    /**
+     * The act stored with a decision, if any.
+     *
+     * @param int $decisionid Decision.
+     * @return \stored_file|null
+     */
+    public static function act_file(int $decisionid): ?\stored_file {
+        $files = get_file_storage()->get_area_files(
+            \core\context\system::instance()->id,
+            'local_syllabus',
+            self::ACTAREA,
+            $decisionid,
+            'id',
+            false
+        );
+        return $files ? reset($files) : null;
+    }
+
+    /**
+     * Runs an operation under the lock of the record, with the permission evaluated at that instant.
+     *
+     * @param int $userid User who acts.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @param string $operation Operation.
+     * @param callable $check Checks of the operation: returns hash, reason, warnings, selfapproval and act.
+     * @return int Decision row.
+     */
+    private static function run(int $userid, string $type, int $id, string $operation, callable $check): int {
+        global $DB;
+        $adapter = self::adapter($type);
+        $record = $adapter->load($id);
+        if (!$record) {
+            permission_service::deny_not_found($userid, $adapter->entity() . '_' . $operation, $adapter->entity(), $id);
+        }
+        $lock = \core\lock\lock_config::get_lock_factory('local_syllabus')->get_lock(
+            $adapter->lock_resource($record),
+            self::LOCK_TIMEOUT
+        );
+        if (!$lock) {
+            throw new \moodle_exception('error:decisionbusy', 'local_syllabus');
+        }
+        try {
+            // Read again under the lock: another decision may have run meanwhile (HU-APR-10).
+            $record = $adapter->load($id);
+            if (!$record) {
+                permission_service::deny_not_found($userid, $adapter->entity() . '_' . $operation, $adapter->entity(), $id);
+            }
+            [$action, $target] = $adapter->access($record, $operation);
+            $decision = permission_service::check($userid, $action, $target);
+            if ($decision->reason === decision::REASON_STATE) {
+                // Allowed but for the state: another decision got there first (CA-APR-10.1, CA-PLA-03.8).
+                throw new validation_exception(['status' => get_string('error:decisionstate', 'local_syllabus')]);
+            }
+            $decision = permission_service::require_access($userid, $action, $target);
+            $result = $check($adapter, $record) + ['reason' => null, 'warnings' => [], 'selfapproval' => false];
+            $now = institutional_clock::now();
+
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $decisionid = self::write($adapter, $record, $operation, $decision, $result, $userid, $now);
+                $transaction->allow_commit();
+            } catch (\Throwable $e) {
+                $transaction->rollback($e);
+            }
+        } finally {
+            $lock->release();
+        }
+
+        $saved = $DB->get_record(self::TABLE, ['id' => $decisionid], '*', MUST_EXIST);
+        try {
+            // The decision is already committed: a failure of an observer or of a message output does not undo it,
+            // and the user must not see an error that invites to decide again.
+            $event = $adapter->event($record, $operation, $decisionid, $userid);
+            if ($event) {
+                $event->trigger();
+            }
+            if ($saved->action === self::APPROVEWARN) {
+                \local_syllabus\event\approval_with_warnings::create_from_decision($saved)->trigger();
+            }
+            approval_notifier::notify($adapter, $record, $saved);
+        } catch (\Throwable $e) {
+            $message = 'Decision ' . $decisionid . ' saved; its event or notifications failed: ' . $e->getMessage();
+            debugging($message, DEBUG_DEVELOPER);
+        }
+        return $decisionid;
+    }
+
+    /**
+     * Writes the decision row, the transition, the act and the history, inside the transaction.
+     *
+     * @param workflow_target $adapter Adapter.
+     * @param \stdClass $record Record before the transition.
+     * @param string $operation Operation.
+     * @param decision $decision Allowed decision of the permission service.
+     * @param array $result Result of the checks.
+     * @param int $userid User who acts.
+     * @param int $now Instant.
+     * @return int Decision row.
+     */
+    private static function write(
+        workflow_target $adapter,
+        \stdClass $record,
+        string $operation,
+        decision $decision,
+        array $result,
+        int $userid,
+        int $now
+    ): int {
+        global $DB;
+        $recorded = $operation === self::APPROVE && $result['warnings'] ? self::APPROVEWARN : $operation;
+        $newhash = $operation === self::SUBMIT ? $result['hash'] : $record->contenthash;
+        $decisionid = (int) $DB->insert_record(self::TABLE, (object) [
+            'targettype' => $adapter->type(),
+            'targetid' => (int) $record->id,
+            'unitid' => (int) $record->unitid,
+            'action' => $recorded,
+            'actorid' => $userid,
+            'capacity' => (string) $decision->capacity,
+            'contenthash' => $result['hash'],
+            'reason' => $result['reason'],
+            'warnings' => $result['warnings'] ? json_encode($result['warnings'], JSON_UNESCAPED_UNICODE) : null,
+            'classification' => null,
+            'selfapproval' => $result['selfapproval'] ? 1 : 0,
+            'timecreated' => $now,
+        ]);
+        $DB->update_record($adapter->table(), (object) [
+            'id' => (int) $record->id,
+            'status' => $adapter->status_after($operation),
+            'contenthash' => $newhash,
+            'lockversion' => (int) $record->lockversion + 1,
+            'timemodified' => $now,
+            'usermodified' => $userid,
+        ]);
+        $adapter->transition($record, $operation, $userid, $now);
+
+        $details = [
+            'decisionid' => $decisionid,
+            'revnum' => (int) $record->revnum,
+            'from' => $record->status,
+            'to' => $adapter->status_after($operation),
+        ];
+        if ($result['reason'] !== null) {
+            $details['reason'] = $result['reason'];
+        }
+        if ($result['warnings']) {
+            $details['warnings'] = $result['warnings'];
+        }
+        if ($result['selfapproval']) {
+            $details['selfapproval'] = 1;
+        }
+        if (!empty($result['act'])) {
+            // Name, size, who and when: Syllabus keeps the act and never validates its content (CA-PLA-03.4).
+            $act = self::save_act($result['act'], $decisionid);
+            $details['act'] = ['filename' => $act->get_filename(), 'filesize' => (int) $act->get_filesize()];
+        }
+        recorder::record(
+            $adapter->entity(),
+            (int) $record->id,
+            (int) $record->unitid,
+            'decision_' . $recorded,
+            $userid,
+            $decision->capacity,
+            $details + $decision->history_details(),
+            $record->contenthash,
+            $newhash
+        );
+        return $decisionid;
+    }
+
+    /**
+     * Requires the status of the record (CA-APR-02, CA-APR-03.7, CA-APR-06.4, CA-APR-07.5).
+     *
+     * @param \stdClass $record Record.
+     * @param string $status Expected status.
+     * @throws validation_exception If the status differs.
+     */
+    private static function require_status(\stdClass $record, string $status): void {
+        if ($record->status !== $status) {
+            throw new validation_exception(['status' => get_string('error:decisionstate', 'local_syllabus')]);
+        }
+    }
+
+    /**
+     * Requires that the content is the one submitted and the one the decider saw (HU-APR-10, CA-APR-10.3).
+     *
+     * @param workflow_target $adapter Adapter.
+     * @param \stdClass $record Record.
+     * @param array $seen contenthash and lockversion sent by the decider.
+     * @throws validation_exception On any difference: the decider reloads.
+     */
+    private static function require_seen(workflow_target $adapter, \stdClass $record, array $seen): void {
+        $hash = (string) ($seen['contenthash'] ?? '');
+        $version = (int) ($seen['lockversion'] ?? -1);
+        $same = $hash !== '' && hash_equals((string) $record->contenthash, $hash) && $version === (int) $record->lockversion;
+        if (!$same || !hash_equals((string) $record->contenthash, hasher::hash($adapter->content($record)))) {
+            throw new validation_exception(['status' => get_string('error:decisionconflict', 'local_syllabus')]);
+        }
+    }
+
+    /**
+     * Throws the blocking validations, if any.
+     *
+     * @param string[] $blockers Messages.
+     * @throws validation_exception If any.
+     */
+    private static function throw_blockers(array $blockers): void {
+        if ($blockers) {
+            throw new validation_exception(['blockers' => implode(' ', $blockers)]);
+        }
+    }
+
+    /**
+     * A required text, trimmed.
+     *
+     * @param string $text Text.
+     * @return string
+     * @throws validation_exception If blank (CA-APR-06.2, CA-APR-07.6).
+     */
+    private static function required_text(string $text): string {
+        $text = trim($text);
+        if ($text === '') {
+            throw new validation_exception(['reason' => get_string('error:reasonrequired', 'local_syllabus')]);
+        }
+        return $text;
+    }
+
+    /**
+     * The PDF of the act in the draft area of the user, or the message of why it is rejected (CA-APR-04.3, 04.4).
+     *
+     * The type is checked by extension, MIME type and signature; the content is never reviewed (D-016).
+     *
+     * @param int $userid Decider: only the own draft area is read.
+     * @param int $draftitemid Draft area.
+     * @return \stored_file|string The file, or the error message.
+     */
+    private static function draft_act(int $userid, int $draftitemid): \stored_file|string {
+        if ($draftitemid <= 0) {
+            return get_string('error:actrequired', 'local_syllabus');
+        }
+        $files = get_file_storage()->get_area_files(
+            \core\context\user::instance($userid)->id,
+            'user',
+            'draft',
+            $draftitemid,
+            'id',
+            false
+        );
+        if (!$files) {
+            return get_string('error:actrequired', 'local_syllabus');
+        }
+        if (count($files) > 1) {
+            return get_string('error:actone', 'local_syllabus');
+        }
+        $file = reset($files);
+        $pdfname = \core_text::strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION)) === 'pdf';
+        $handle = $file->get_content_file_handle();
+        $signature = $handle ? (string) fread($handle, 5) : '';
+        if ($handle) {
+            fclose($handle);
+        }
+        if (!$pdfname || $file->get_mimetype() !== 'application/pdf' || $signature !== '%PDF-') {
+            return get_string('error:actpdf', 'local_syllabus');
+        }
+        return $file;
+    }
+
+    /**
+     * Copies the act from the draft area of the decider to the evidence of the decision; it is never replaced nor
+     * deleted (D-038).
+     *
+     * @param \stored_file $draft Validated file of the draft area.
+     * @param int $decisionid Decision.
+     * @return \stored_file
+     */
+    private static function save_act(\stored_file $draft, int $decisionid): \stored_file {
+        return get_file_storage()->create_file_from_storedfile([
+            'contextid' => \core\context\system::instance()->id,
+            'component' => 'local_syllabus',
+            'filearea' => self::ACTAREA,
+            'itemid' => $decisionid,
+            'filepath' => '/',
+            'filename' => clean_filename($draft->get_filename()),
+            'userid' => $draft->get_userid(),
+        ], $draft);
+    }
+
+    /**
+     * Units where the user holds a current assignment of academic lead or substitute, with its capacity.
+     *
+     * @param int $userid User.
+     * @return array<int, string> Capacity keyed by unit.
+     */
+    private static function lead_units(int $userid): array {
+        global $DB;
+        $now = institutional_clock::now();
+        [$insql, $params] = $DB->get_in_or_equal(policy::LEAD_ROLES, SQL_PARAMS_NAMED);
+        $sql = "SELECT a.id, a.unitid, a.role, a.timestart, a.timeend, a.timerevoked
+                  FROM {local_syllabus_assignment} a
+                 WHERE a.userid = :userid AND a.role {$insql}";
+        $units = [];
+        foreach ($DB->get_records_sql($sql, ['userid' => $userid] + $params) as $assignment) {
+            if (validity_calculator::is_active($assignment, $now)) {
+                $capacity = policy::capacity($assignment->role);
+                $units[(int) $assignment->unitid] = $units[(int) $assignment->unitid] ?? $capacity;
+                if ($capacity === 'substitute') {
+                    $units[(int) $assignment->unitid] = $capacity;
+                }
+            }
+        }
+        return $units;
+    }
+}

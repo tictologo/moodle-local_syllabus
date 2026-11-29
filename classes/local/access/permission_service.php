@@ -48,6 +48,7 @@ final class permission_service {
         target::DELIVERY => 'delivery',
         target::OUTCOME_REVISION => 'outcome_revision',
         target::PLAN => 'plan',
+        target::PLAN_REVISION => 'plan_revision',
     ];
 
     /**
@@ -224,6 +225,21 @@ final class permission_service {
         // Not attributed to an entity or unit that was never verified: the id received goes in the details only.
         $missing = new target($entitytype, 0, 0, '');
         self::record_denial($userid, $action, $missing, decision::REASON_NOTFOUND, ['requestedid' => $requestedid] + $extra);
+        throw new access_denied_exception();
+    }
+
+    /**
+     * Denies an attempt of a user who holds no assignment where the action applies, such as an inbox (CA-APR-01.4).
+     *
+     * No record is involved: the history keeps the attempted action with the scope reason.
+     *
+     * @param int $userid User who acted.
+     * @param string $action Attempted action.
+     * @param string $entitytype Type of the records the action is about.
+     * @throws access_denied_exception Always.
+     */
+    public static function deny_without_scope(int $userid, string $action, string $entitytype): never {
+        self::record_denial($userid, $action, new target($entitytype, 0, 0, ''), decision::REASON_SCOPE);
         throw new access_denied_exception();
     }
 

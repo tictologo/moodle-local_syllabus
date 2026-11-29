@@ -52,6 +52,9 @@ final class target {
     /** @var string Entity type of a study plan; its status is the classification (D-020). */
     public const PLAN = 'plan';
 
+    /** @var string Entity type of a revision of a study plan; its status is the state of the revision (ADR-015). */
+    public const PLAN_REVISION = 'plan_rev';
+
     /**
      * Builds a target from values already loaded from the database.
      *
@@ -151,6 +154,30 @@ final class target {
         // An archived programme is read only: its plans too (CA-PRO-05.3).
         $status = (int) $record->unitstatus === 1 ? $record->classification : self::STATUS_ARCHIVED;
         return new self(self::PLAN, (int) $record->id, (int) $record->unitid, $record->unittype, 0, 0, $status);
+    }
+
+    /**
+     * Target of a revision of a study plan, with the state of the revision as status (draft, pending, approved,
+     * superseded; docs/diseno/estados.md).
+     *
+     * @param int $revisionid Revision of the plan.
+     * @return self
+     * @throws access_denied_exception If the revision does not exist.
+     */
+    public static function plan_revision(int $revisionid): self {
+        global $DB;
+        $sql = "SELECT r.id, r.status, p.unitid, u.unittype, u.status AS unitstatus
+                  FROM {local_syllabus_plan_rev} r
+                  JOIN {local_syllabus_plan} p ON p.id = r.planid
+                  JOIN {local_syllabus_unit} u ON u.id = p.unitid
+                 WHERE r.id = :id";
+        $record = $DB->get_record_sql($sql, ['id' => $revisionid]);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        // An archived programme decides nothing: its revisions are read only (CA-PRO-05.3).
+        $status = (int) $record->unitstatus === 1 ? $record->status : self::STATUS_ARCHIVED;
+        return new self(self::PLAN_REVISION, (int) $record->id, (int) $record->unitid, $record->unittype, 0, 0, $status);
     }
 
     /**

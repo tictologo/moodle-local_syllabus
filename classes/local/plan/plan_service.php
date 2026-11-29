@@ -32,9 +32,10 @@ use local_syllabus\local\validation_exception;
  *
  * A plan is registered in draft with its first working revision. Its structure (level and character of each
  * participation) lives in the revisions: the approved one rules while a change is prepared in a new working revision
- * (QN-PLA-2). The approval with the PDF of the act comes in S6. Once approved, the plan is current and the academic lead
- * moves it forward only: current → transition → historic, with a reason (QN-PLA-1). Each classification allows the
- * operations of the table of D-020.
+ * (QN-PLA-2). The revision is submitted and approved with the PDF of the act by the common engine of decisions
+ * (workflow\decision_service, S6); while it is pending, nothing of the plan changes. Once approved, the plan is
+ * current and the academic lead moves it forward only: current → transition → historic, with a reason (QN-PLA-1).
+ * Each classification allows the operations of the table of D-020.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -101,6 +102,18 @@ final class plan_service {
 
     /** @var string Revision status of the approved revision. */
     public const APPROVED = 'approved';
+
+    /** @var string Revision status of a revision submitted for approval: its content is fixed (RN-APR-10). */
+    public const PENDING = 'pending';
+
+    /** @var int Institutional verification: not verified (HU-PLA-04, QN-PLA-11). */
+    public const UNVERIFIED = 0;
+
+    /** @var int Institutional verification: verified. */
+    public const VERIFIED = 1;
+
+    /** @var int Institutional verification: with observations. */
+    public const OBSERVED = 2;
 
     /**
      * Validates the header of a plan on the server (CA-PLA-01.2, CA-PLA-01.3).
@@ -212,6 +225,7 @@ final class plan_service {
             if ((int) $plan->currentrevid) {
                 throw new validation_exception(['code' => get_string('error:planapproved', 'local_syllabus')]);
             }
+            self::require_no_pending($planid);
             validation_exception::throw_if(self::validate((int) $plan->unitid, $data, $plan));
             $fields = self::fields($data);
             $changes = [];
@@ -250,6 +264,8 @@ final class plan_service {
         global $DB;
         code_generator::with_lock(function () use ($DB, $userid, $planid, $classification, $reason): void {
             $decision = self::require_edit($userid, $planid);
+            // A pending revision is approved or withdrawn before the plan leaves the current state (D-020).
+            self::require_no_pending($planid, 'classification');
             $plan = $DB->get_record(self::TABLE, ['id' => $planid], '*', MUST_EXIST);
             $errors = [];
             $from = array_search($plan->classification, self::CLASSIFICATIONS, true);
@@ -279,6 +295,93 @@ final class plan_service {
             ] + $decision->history_details());
             $transaction->allow_commit();
         });
+    }
+
+    /**
+     * Records the institutional verification of an approved plan (HU-PLA-04, RN-PLA-15, D-022).
+     *
+     * The verification is the curriculum manager's and independent of the academic approval, which it never changes
+     * (CA-PLA-04.1). With observations, the text is required (CA-PLA-04.2).
+     *
+     * @param int $userid Curriculum manager.
+     * @param int $planid Plan.
+     * @param int $state VERIFIED or OBSERVED.
+     * @param string $note Observations (required with OBSERVED).
+     * @throws access_denied_exception If the user may not verify plans (the academic lead may not, CA-PLA-04.5).
+     * @throws validation_exception If the plan is not approved, the state is unknown or the observations are missing.
+     */
+    public static function verify(int $userid, int $planid, int $state, string $note): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $planid, $state, $note): void {
+            $target = permission_service::require_access_by_id($userid, action::PLAN_VERIFY, target::PLAN, $planid);
+            $decision = permission_service::require_access($userid, action::PLAN_VERIFY, $target);
+            $plan = $DB->get_record(self::TABLE, ['id' => $planid], '*', MUST_EXIST);
+            $errors = [];
+            if (!(int) $plan->currentrevid) {
+                // A plan in draft is not verified (CA-PLA-04.4).
+                $errors['verification'] = get_string('error:plannotapproved', 'local_syllabus');
+            } else if (!in_array($state, [self::VERIFIED, self::OBSERVED], true)) {
+                $errors['verification'] = get_string('error:planverification', 'local_syllabus');
+            }
+            $note = trim($note);
+            if ($state === self::OBSERVED && $note === '') {
+                $errors['note'] = get_string('error:reasonrequired', 'local_syllabus');
+            }
+            validation_exception::throw_if($errors);
+
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::TABLE, (object) [
+                'id' => $planid,
+                'verification' => $state,
+                'verificationnote' => $note === '' ? null : $note,
+                'timemodified' => institutional_clock::now(),
+                'usermodified' => $userid,
+            ]);
+            recorder::record(self::ENTITY, $planid, (int) $plan->unitid, 'plan_verify', $userid, $decision->capacity, [
+                'from' => (int) $plan->verification,
+                'to' => $state,
+                'revid' => (int) $plan->currentrevid,
+                'note' => $note,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Institutional verification of a plan, for the validation of a request (CA-PLA-04.3, RN-SOL-04).
+     *
+     * @param int $planid Plan, already authorised.
+     * @return int UNVERIFIED, VERIFIED or OBSERVED; UNVERIFIED while the plan is not approved.
+     */
+    public static function verification_state(int $planid): int {
+        $plan = self::get($planid);
+        return (int) $plan->currentrevid ? (int) $plan->verification : self::UNVERIFIED;
+    }
+
+    /**
+     * Pending revision of a plan, if any: while it waits for a decision its content is fixed.
+     *
+     * @param int $planid Plan.
+     * @return \stdClass|null
+     */
+    public static function pending_revision(int $planid): ?\stdClass {
+        global $DB;
+        return $DB->get_record(self::REVISIONS, ['planid' => $planid, 'status' => self::PENDING]) ?: null;
+    }
+
+    /**
+     * Rejects a change of the plan while a revision is pending (RN-APR-10, CA-APR-02.3): withdraw it first.
+     *
+     * Call it under the lock of the plan service, before opening the transaction.
+     *
+     * @param int $planid Plan.
+     * @param string $field Form field that shows the error.
+     * @throws validation_exception If a revision is pending.
+     */
+    public static function require_no_pending(int $planid, string $field = 'planlevel'): void {
+        if (self::pending_revision($planid)) {
+            throw new validation_exception([$field => get_string('error:planpending', 'local_syllabus')]);
+        }
     }
 
     /**
@@ -321,6 +424,10 @@ final class plan_service {
      */
     public static function working_revision(\stdClass $plan, int $userid): int {
         global $DB;
+        if (self::pending_revision((int) $plan->id)) {
+            // Callers check require_no_pending() before their transaction: this is the last guard.
+            throw new \coding_exception('The plan has a pending revision');
+        }
         $drafts = $DB->get_records(self::REVISIONS, ['planid' => $plan->id, 'status' => self::DRAFT], 'revnum DESC', 'id', 0, 1);
         if ($drafts) {
             return (int) reset($drafts)->id;

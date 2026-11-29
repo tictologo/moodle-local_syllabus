@@ -44,7 +44,7 @@ class note_form extends \moodleform {
         if (!empty($this->_customdata['choices'])) {
             $label = $this->_customdata['choiceslabel'] ?? get_string('choose');
             $mform->addElement('select', 'choice', $label, $this->_customdata['choices']);
-            $mform->setType('choice', PARAM_ALPHA);
+            $mform->setType('choice', PARAM_ALPHANUMEXT);
         }
         if (!empty($this->_customdata['label'])) {
             $mform->addElement('textarea', 'note', $this->_customdata['label'], ['rows' => 3, 'cols' => 60]);

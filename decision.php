@@ -1,0 +1,147 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Submits, withdraws, returns or approves a record (HU-APR-02 to 07): one confirmation page per operation.
+ *
+ * The page evaluates the permission of the operation before showing the form, and the service evaluates it again, with
+ * the state, the fingerprint and the version seen, when the decision is confirmed (HU-APR-10).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_syllabus\form\approve_form;
+use local_syllabus\form\note_form;
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\decision;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\validation_exception;
+use local_syllabus\local\workflow\decision_service;
+use local_syllabus\output\page;
+
+require_once(__DIR__ . '/../../config.php');
+require_login(null, false);
+
+$type = required_param('type', PARAM_ALPHA);
+$id = required_param('id', PARAM_INT);
+$do = required_param('do', PARAM_ALPHA);
+$operations = [
+    'submit' => decision_service::SUBMIT,
+    'withdraw' => decision_service::WITHDRAW,
+    'return' => decision_service::SENDBACK,
+    'approve' => decision_service::APPROVE,
+];
+$title = get_string('nav:approvals', 'local_syllabus');
+$url = page::setup('/decision.php', ['type' => $type, 'id' => $id, 'do' => $do], $title);
+try {
+    if (!isset($operations[$do])) {
+        throw new access_denied_exception();
+    }
+    $operation = $operations[$do];
+    $adapter = decision_service::adapter($type);
+} catch (access_denied_exception | \coding_exception $e) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$record = $adapter->load($id);
+if (!$record) {
+    try {
+        permission_service::deny_not_found((int) $USER->id, $adapter->entity() . '_' . $operation, $adapter->entity(), $id);
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
+$back = $adapter->url($record);
+[$action, $target] = $adapter->access($record, $operation);
+if (permission_service::check((int) $USER->id, $action, $target)->reason === decision::REASON_STATE) {
+    // Another decision got there first, or the record moved on: back to it with the reason (HU-APR-10 E1).
+    redirect($back, get_string('error:decisionstate', 'local_syllabus'), null, \core\output\notification::NOTIFY_WARNING);
+}
+page::require_action($action, $target);
+
+$label = $adapter->label($record);
+$title = get_string('decision:' . $do, 'local_syllabus');
+$PAGE->set_title($label . ' · ' . $title);
+$PAGE->navbar->add($label, $back);
+$PAGE->navbar->add($title);
+
+$hidden = ['type' => $type, 'id' => $id, 'do' => $do];
+$seen = ['contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion];
+$summary = html_writer::tag('p', s(get_string('decision:' . $do . 'confirm', 'local_syllabus', $label)));
+$blockers = $operation === decision_service::SUBMIT || $operation === decision_service::APPROVE ? $adapter->blockers($record) : [];
+foreach ($blockers as $blocker) {
+    $summary .= $OUTPUT->notification(s($blocker), 'error', false);
+}
+
+if ($operation === decision_service::APPROVE) {
+    $warnings = $adapter->warnings($record);
+    $form = new approve_form($url, [
+        'hidden' => $hidden + $seen,
+        'summary' => $summary,
+        'warnings' => $warnings,
+        'act' => $adapter->requires_act($record),
+        'self' => decision_service::author($adapter, $id) === (int) $USER->id,
+        'maxbytes' => (int) $CFG->maxbytes,
+    ]);
+} else {
+    $text = $operation === decision_service::SUBMIT ? '' : get_string('decision:' . $do . 'reason', 'local_syllabus');
+    $form = new note_form($url, [
+        'hidden' => $hidden + ($operation === decision_service::SENDBACK ? $seen : []),
+        'message' => $summary,
+        'label' => $text,
+        'required' => $text !== '',
+        'submit' => $title,
+    ]);
+}
+if ($form->is_cancelled()) {
+    redirect($back);
+}
+if ($data = $form->get_data()) {
+    $userid = (int) $USER->id;
+    $posted = ['contenthash' => (string) ($data->contenthash ?? ''), 'lockversion' => (int) ($data->lockversion ?? -1)];
+    try {
+        if ($operation === decision_service::SUBMIT) {
+            decision_service::submit($userid, $type, $id);
+        } else if ($operation === decision_service::WITHDRAW) {
+            decision_service::withdraw($userid, $type, $id, (string) $data->note);
+        } else if ($operation === decision_service::SENDBACK) {
+            decision_service::send_back($userid, $type, $id, (string) $data->note, $posted);
+        } else {
+            decision_service::approve($userid, $type, $id, $posted, [
+                'acknowledged' => $form->acknowledged($data),
+                'actdraftitemid' => (int) ($data->act ?? 0),
+                'selfapproval' => !empty($data->selfapproval),
+                'note' => (string) ($data->note ?? ''),
+            ]);
+        }
+        redirect($back, get_string('decision:' . $do . 'done', 'local_syllabus'), null, \core\output\notification::NOTIFY_SUCCESS);
+    } catch (validation_exception $e) {
+        if (isset($e->errors['status'])) {
+            // The record changed or was decided meanwhile: a fresh page shows it as it is now, with its new
+            // fingerprint, instead of posting again what the user saw before (HU-APR-10).
+            redirect($url, $e->errors['status'], null, \core\output\notification::NOTIFY_ERROR);
+        }
+        \core\notification::error(implode(' ', array_map('s', $e->errors)));
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(s($label . ' · ' . $title));
+$form->display();
+echo $OUTPUT->footer();

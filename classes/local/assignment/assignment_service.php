@@ -777,6 +777,39 @@ final class assignment_service {
     }
 
     /**
+     * Users who hold the academic authority of a unit now: the current substitutes or, without them, the principal
+     * (D-015). Empty during a vacancy (D-017). Recipients of N1 and N3 (HU-GEN-06).
+     *
+     * @param int $unitid Unit.
+     * @return int[] User ids.
+     */
+    public static function current_authorities(int $unitid): array {
+        $substitutes = self::current_users($unitid, policy::ROLE_SUBSTITUTE);
+        if ($substitutes) {
+            return $substitutes;
+        }
+        return self::current_users($unitid, policy::ROLE_RESPONSIBLE);
+    }
+
+    /**
+     * Users with a current assignment of a role in a unit.
+     *
+     * @param int $unitid Unit.
+     * @param string $role Role.
+     * @return int[] User ids, without repetitions.
+     */
+    public static function current_users(int $unitid, string $role): array {
+        $now = institutional_clock::now();
+        $users = [];
+        foreach (self::unit_assignments($unitid, [$role]) as $assignment) {
+            if (validity_calculator::is_active($assignment, $now)) {
+                $users[(int) $assignment->userid] = (int) $assignment->userid;
+            }
+        }
+        return array_values($users);
+    }
+
+    /**
      * Checks the people of an operation.
      *
      * @param array $errors Messages, by reference.

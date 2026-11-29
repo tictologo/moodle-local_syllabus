@@ -15,7 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Classifies an approved plan with a reason, or removes a participation from its working revision (HU-PLA-02, 07).
+ * Classifies an approved plan with a reason, removes a participation from its working revision, or records the
+ * institutional verification of an approved plan (HU-PLA-02, 04, 07).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -37,15 +38,16 @@ require_login(null, false);
 $id = required_param('id', PARAM_INT);
 $do = required_param('do', PARAM_ALPHA);
 $participationid = optional_param('participationid', 0, PARAM_INT);
-if (!in_array($do, ['classify', 'remove'], true)) {
+if (!in_array($do, ['classify', 'remove', 'verify'], true)) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
 $params = ['id' => $id, 'do' => $do] + ($participationid ? ['participationid' => $participationid] : []);
 $url = page::setup('/plan_action.php', $params, get_string('plans', 'local_syllabus'));
-page::require_by_id(action::PLAN_EDIT, target::PLAN, $id);
+page::require_by_id($do === 'verify' ? action::PLAN_VERIFY : action::PLAN_EDIT, target::PLAN, $id);
 $plan = plan_service::get($id);
 $back = new \core\url('/local/syllabus/plan.php', ['id' => $id]);
-$title = get_string($do === 'classify' ? 'plan:classify' : 'participation:remove', 'local_syllabus');
+$titles = ['classify' => 'plan:classify', 'remove' => 'participation:remove', 'verify' => 'plan:verify'];
+$title = get_string($titles[$do], 'local_syllabus');
 $PAGE->set_title($plan->code . ' · ' . $title);
 $PAGE->navbar->add($plan->code, $back);
 $PAGE->navbar->add($title);
@@ -67,6 +69,17 @@ if ($do === 'classify') {
         'choiceslabel' => get_string('plan:classification', 'local_syllabus'),
         'choices' => array_combine($next, array_map(fn($c) => get_string('plan:' . $c, 'local_syllabus'), $next)),
     ];
+} else if ($do === 'verify') {
+    $custom += [
+        'message' => html_writer::tag('p', get_string('plan:verifyconfirm', 'local_syllabus', s($plan->code))),
+        'label' => get_string('plan:verificationnote', 'local_syllabus'),
+        'required' => false,
+        'choiceslabel' => get_string('plan:verification', 'local_syllabus'),
+        'choices' => [
+            plan_service::VERIFIED => get_string('plan:verification' . plan_service::VERIFIED, 'local_syllabus'),
+            plan_service::OBSERVED => get_string('plan:verification' . plan_service::OBSERVED, 'local_syllabus'),
+        ],
+    ];
 } else {
     $custom += [
         'message' => html_writer::tag('p', get_string('participation:removeconfirm', 'local_syllabus')),
@@ -82,6 +95,8 @@ if ($data = $form->get_data()) {
     try {
         if ($do === 'classify') {
             plan_service::classify((int) $USER->id, $id, (string) $data->choice, (string) $data->note);
+        } else if ($do === 'verify') {
+            plan_service::verify((int) $USER->id, $id, (int) $data->choice, (string) $data->note);
         } else {
             participation_service::remove((int) $USER->id, $participationid);
         }

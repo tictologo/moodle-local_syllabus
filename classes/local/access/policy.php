@@ -134,8 +134,8 @@ final class policy {
         action::OUTCOME_APPROVE => [target::OUTCOME_REVISION],
         action::PLAN_VIEW => [target::PLAN],
         action::PLAN_EDIT => [target::PLAN],
-        action::PLAN_APPROVE => ['plan_rev'],
-        action::PLAN_VERIFY => ['plan_rev'],
+        action::PLAN_APPROVE => [target::PLAN_REVISION],
+        action::PLAN_VERIFY => [target::PLAN],
         action::SUBJECT_CREATE => [target::UNIT],
         action::SUBJECT_VIEW => [target::SUBJECT],
         action::SUBJECT_MANAGE => [target::SUBJECT],
@@ -236,8 +236,21 @@ final class policy {
                 'unittypes' => $planunits,
                 'states' => [target::STATUS_ACTIVE, 'current', 'transition'],
             ],
-            action::PLAN_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
-            action::PLAN_VERIFY => ['institutional' => $gc, 'unittypes' => $program],
+            // Approve or return a pending revision of the plan with its act (HU-PLA-03, HU-APR-03, 06): only the lead
+            // or the current substitute, with the authority at the instant (D-015, D-017). The programme of continuing
+            // education approves its plans with the act of the body that approves the offer too (Q-54 d).
+            action::PLAN_APPROVE => [
+                'roles' => $lead,
+                'authority' => true,
+                'unittypes' => $planunits,
+                'states' => ['pending'],
+            ],
+            // The institutional verification of an approved plan is the curriculum manager's, never the lead's (HU-PLA-04).
+            action::PLAN_VERIFY => [
+                'institutional' => $gc,
+                'unittypes' => $program,
+                'states' => ['current', 'transition', 'historic'],
+            ],
             action::SUBJECT_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             // The identity of a subject is read by every role of its unit and by the curriculum manager; a programme
             // that takes a common subject reads it through its plan (D-012). Only the owner unit manages it (D-001).

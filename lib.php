@@ -45,8 +45,39 @@ function local_syllabus_get_fontawesome_icon_map(): array {
         'local_syllabus:i/observaciones' => 'fa-regular fa-comments',
         'local_syllabus:i/plan' => 'fa-regular fa-map',
         'local_syllabus:i/programa' => 'fa-regular fa-bookmark',
+        'local_syllabus:i/retirar' => 'fa-regular fa-circle-xmark',
+        'local_syllabus:i/revisar' => 'fa-regular fa-eye',
         'local_syllabus:i/solicitud' => 'fa-regular fa-paper-plane',
         'local_syllabus:i/version' => 'fa-regular fa-copy',
         'local_syllabus:i/vigencia' => 'fa-regular fa-calendar',
     ];
+}
+
+/**
+ * Serves the files of Syllabus, after the effective permission on the record that owns them (ADR-007).
+ *
+ * Area act: item id = decision; the act is read by whoever reads the record decided (CA-PLA-03.1, CA-PLA-16.4,
+ * CA-APR-04.6). A missing file and a denied one get the same answer, and the denial stays in the history.
+ *
+ * @param stdClass $course Course (the site).
+ * @param stdClass|null $cm Course module (none).
+ * @param context $context Context of the file: only the system context.
+ * @param string $filearea File area.
+ * @param array $args Item id and file name.
+ * @param bool $forcedownload Whether to force the download.
+ * @param array $options Options for send_stored_file().
+ * @return bool False if the file is not served.
+ */
+function local_syllabus_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    global $USER;
+    if ($context->contextlevel !== CONTEXT_SYSTEM || $filearea !== \local_syllabus\local\workflow\decision_service::ACTAREA) {
+        return false;
+    }
+    require_login(null, false);
+    $itemid = (int) array_shift($args);
+    $file = \local_syllabus\local\workflow\file_access::act((int) $USER->id, $itemid, (string) end($args));
+    if (!$file) {
+        return false;
+    }
+    send_stored_file($file, 0, 0, true, $options);
 }
