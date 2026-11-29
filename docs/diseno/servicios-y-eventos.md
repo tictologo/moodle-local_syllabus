@@ -14,7 +14,7 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 | `catalog\catalog_service`, `outcome\outcome_service` | Catálogos, verificación, RAI/RAP y correspondencias. | HU-PRO-07 a 11; HU-EVA-02 |
 | `plan\plan_service`, `plan\participation_service` | Planes con revisiones, participaciones, requisitos, adopción y contribuciones; solicitud de asignatura nueva. | HU-PLA-01 a 16 |
 | `subject\subject_service` | Identidad, dedicación (48 h, D-021, D-044 a), archivo. | HU-PLA-05, 06, 15 |
-| `syllabus\syllabus_service`, `syllabus\validator`, `syllabus\comparer` | Revisiones, componentes, relaciones, validaciones bloqueantes y advertencias, comparación por clave lógica, duplicación. | HU-CAR-01 a 17; HU-EVA-01, 03 a 06 |
+| `syllabus\syllabus_service`, `syllabus\validator`, `syllabus\comparer` | Revisiones, componentes, relaciones, validaciones bloqueantes y advertencias, comparación por clave lógica, duplicación. | HU-CAR-01 a 17; HU-EVA-01, 03 a 06. S7 (0.7.0): `syllabus_service` (crear, apartados con lista blanca de campos, identificación leída de la asignatura, contenido canónico y huella), `item_service` (objetivos, competencias, RAI y RAP por referencia, temáticas en árbol, estrategias y bibliografía, con sus relaciones) y `validator` (hallazgos por apartado y gravedad). `comparer` y la duplicación quedan para S8 |
 | `delivery\delivery_service`, `delivery\migration_service` | Entregas, temáticas, recursos, fuentes, comentarios y asistente de migración. | HU-INS-01 a 15 |
 | `workflow\decision_service`, `workflow\hasher`, `workflow\workflow_target` (adaptador por tipo; S6: `plan_revision_target`), `workflow\file_access` | Remisión, retiro, devolución, aprobación, acta, acuse, rúbrica, cola por vacancia y bandeja (ADR-005). Las cartas (S8) y las entregas (S10) añaden su adaptador. | HU-APR-01 a 12 |
 | `request\request_service`, `request\checklist`, `request\package_builder` | Solicitudes, lista de chequeo por tipo, excepción, envío, admisibilidad, paquete (ADR-009). | HU-SOL-01 a 12; HU-GEN-09 |
@@ -55,7 +55,7 @@ Todos extienden `\core\event\base`, contexto de sistema, `edulevel = LEVEL_OTHER
 | `assignment_created`, `assignment_updated`, `assignment_revoked` | Equipo académico, suplencias y decanatura | N9 |
 | `plan_revision_submitted`, `plan_revision_withdrawn`, `plan_revision_approved`, `plan_revision_returned` (S6) | Planes | N1, N2, N3 |
 | `participation_adopted` **P** | Adopción de revisión por un plan | Registro, Virtualización |
-| `syllabus_revision_created`, `syllabus_revision_submitted`, `syllabus_revision_withdrawn`, `syllabus_revision_returned` | Cartas | N1, N2, N3 |
+| `syllabus_revision_created` (S7: carta creada desde cero; `other`: syllabusid, subjectid, unitid, code, letter, revnum), `syllabus_revision_submitted`, `syllabus_revision_withdrawn`, `syllabus_revision_returned` | Cartas | N1, N2, N3 |
 | `syllabus_revision_approved` **P** | Carta vigente nueva | N5 a receptores, Virtualización |
 | `approval_with_warnings` | Aprobación con advertencias | N4 |
 | `delivery_submitted`, `delivery_withdrawn`, `delivery_returned` | Insumos | N1, N2, N3 |
