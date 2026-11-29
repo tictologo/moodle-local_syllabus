@@ -71,3 +71,34 @@ Eres revisor independiente de seguridad del plugin Moodle `local_syllabus`. Sigu
 - **Informe:** `docs/revisiones/codex/AAAA-MM-DD-seguridad-s1-s2.md`, con el formato de `AGENTS.md`: hallazgos numerados con severidad (bloqueante, mayor, menor), archivo y línea, escenario de explotación o de fallo, y recomendación.
 - **Preguntas para Alejandro:** al final del informe.
 - **Normativa:** si algo choca con la normativa colombiana de educación superior, márcalo como `ALERTA NORMATIVA`.
+
+---
+
+## Evidencia de CI (para quien no pueda abrir GitHub Actions)
+
+**Pull request de S2:** https://github.com/tictologo/moodle-local_syllabus/pull/31, sin fusionar.
+**Código revisado:** rama `claude/project-thread-lc9sj6`, SHA `5a537a9841c8dea3fbc5bbffe0173eb5776c1008`. Los commits posteriores solo tocan `docs/`.
+**Corrida:** https://github.com/tictologo/moodle-local_syllabus/actions/runs/46213314044
+
+| Combinación | Resultado | Pruebas |
+| --- | --- | --- |
+| Moodle 4.5 · PHP 8.1 · PostgreSQL | verde | PHPUnit 150, Behat 18 escenarios |
+| Moodle 4.5 · PHP 8.3 · MariaDB | verde | PHPUnit 150, Behat 18 escenarios |
+| Moodle 5.3 · PHP 8.3 · PostgreSQL | verde | PHPUnit 150, Behat 18 escenarios |
+| Moodle 5.3 · PHP 8.4 · MariaDB | verde | PHPUnit 150, Behat 18 escenarios |
+
+Cada combinación ejecuta la batería completa: phplint, phpmd, phpcs, phpdoc, validate, savepoints, mustache, grunt, PHPUnit y Behat. La corrida anterior falló en `phpdoc` por un tipo de `@param` en `validation_exception`; ya está corregido.
+
+**Local (Moodle 4.5.16, PHP 8.3, PostgreSQL 16):** 150 pruebas PHPUnit con 1354 aserciones, 18 escenarios Behat con 198 pasos, phpcs y PHPDoc sin avisos. Actualización real 0.1.1 a 0.2.0 correcta: `check_database_schema` sin diferencias y `managecatalogs` retirada del rol `manager`.
+
+## Hallazgos de la revisión de calidad ya corregidos (compáralos con los tuyos)
+
+- SNIES: se comprueba de nuevo bajo el bloqueo al crear y al cambiarlo, porque su índice no es único.
+- Verificación de catálogos: la decisión valida el contenido que el gestor revisó (`content_token`). Quien cargó o corrigió un elemento no lo verifica, tampoco si lo corrigió otra persona después.
+- CA-PRO-03.2: prueba de concurrencia con una fábrica de bloqueos que espera (`tests/fixtures/waiting_lock_factory.php`).
+- Borrado de unidades: las dependencias se comprueban dentro de la transacción.
+- Las páginas de catálogo ya no capturan errores de base de datos.
+
+**Decisiones de diseño que aún no aprobó Alejandro:** D-072 (capability `setunitcode`) y D-073 (solo la modalidad virtual sin lugar físico), con las alertas normativas A11 a A14 en `docs/requisitos/cotejo-normativo-fase2.md`.
+
+**Pendientes conocidos que no son hallazgos nuevos:** rendimiento de `visible_units` e `is_item_in_use` (se aborda en S6); si la sede administrativa debe distinguirse de otros lugares del catálogo; si las denegaciones deben verse en el historial de la unidad (ADR-010); `catalog_edit.php` y `catalog_verify.php` construyen el objetivo con el id recibido, porque `catalog_item` y `outcome_rev` no tienen cargador en `require_access_by_id`.
