@@ -1,0 +1,263 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\plan;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\code_generator;
+use local_syllabus\local\unit\unit_service;
+use local_syllabus\local\validation_exception;
+
+/**
+ * Participation of a subject in a plan: level and character in the working revision (HU-PLA-07, 09).
+ *
+ * A subject takes part once per plan (RN-PLA-09). The plan takes its own subjects and the common subjects of a
+ * department by reference, with the same code and owner (D-001, D-012): the receiving programme writes only the level,
+ * the character and, later, the contribution to its RAP. When the subject has a current syllabus, the participation
+ * adopts that revision. A plan in transition takes no new participations and a historic one is read only (D-020).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class participation_service {
+    /** @var string Table of participations. */
+    public const TABLE = 'local_syllabus_participation';
+
+    /** @var string Table of the structure of each revision. */
+    public const ENTRIES = 'local_syllabus_plan_entry';
+
+    /** @var string Entity type in the history. */
+    public const ENTITY = 'participation';
+
+    /** @var int Most participations shown for one revision. */
+    public const MAX_LIST = 300;
+
+    /**
+     * Validates a new participation or a change of its level and character (CA-PLA-07.3, CA-PLA-07.4).
+     *
+     * @param \stdClass $plan Plan.
+     * @param int $subjectid Subject.
+     * @param int $level Level within the structure of the plan.
+     * @param bool $new Whether the participation is new.
+     * @return array<string, string> Messages keyed by field.
+     */
+    public static function validate(\stdClass $plan, int $subjectid, int $level, bool $new): array {
+        global $DB;
+        $errors = [];
+        if ($level < 1 || $level > (int) $plan->levels) {
+            $errors['planlevel'] = get_string('error:participationlevel', 'local_syllabus', (int) $plan->levels);
+        }
+        if (!$new) {
+            return $errors;
+        }
+        $sql = "SELECT s.id, s.unitid, s.status, u.unittype, u.status AS unitstatus
+                  FROM {local_syllabus_subject} s
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE s.id = :id";
+        $subject = $DB->get_record_sql($sql, ['id' => $subjectid]);
+        $own = $subject && (int) $subject->unitid === (int) $plan->unitid;
+        $common = $subject && $subject->unittype === unit_service::TYPE_DEPARTMENT;
+        if (!$subject || (int) $subject->status !== 1 || (int) $subject->unitstatus !== 1 || (!$own && !$common)) {
+            // Only active subjects of the programme or common subjects of a department; never a subject of another
+            // programme. A missing id and one that cannot be taken get the same answer (CA-PLA-15.2, T-01).
+            $errors['subjectid'] = get_string('error:participationsubject', 'local_syllabus');
+        } else if ($DB->record_exists(self::TABLE, ['planid' => $plan->id, 'subjectid' => $subjectid])) {
+            $errors['subjectid'] = get_string('error:participationduplicate', 'local_syllabus');
+        }
+        return $errors;
+    }
+
+    /**
+     * Adds a subject to a plan with its level and character (CA-PLA-07.1, CA-PLA-09.1).
+     *
+     * @param int $userid Academic lead of the programme.
+     * @param int $planid Plan.
+     * @param int $subjectid Subject of the programme or common subject of a department.
+     * @param int $level Level within the structure.
+     * @param bool $mandatory True for mandatory, false for elective.
+     * @return int Id of the participation.
+     * @throws access_denied_exception If the user may not edit the plan.
+     * @throws validation_exception If the classification does not allow it or the data is rejected.
+     */
+    public static function add(int $userid, int $planid, int $subjectid, int $level, bool $mandatory): int {
+        global $DB;
+        return code_generator::with_lock(function () use ($DB, $userid, $planid, $subjectid, $level, $mandatory): int {
+            $decision = plan_service::require_edit($userid, $planid);
+            $plan = plan_service::get($planid);
+            if (!plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION)) {
+                // A plan in transition takes no new participations (D-020, CA-PLA-07.5, CA-PLA-09.5).
+                throw new validation_exception(['subjectid' => get_string('error:planoperation', 'local_syllabus')]);
+            }
+            validation_exception::throw_if(self::validate($plan, $subjectid, $level, true));
+
+            $now = institutional_clock::now();
+            $adopted = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid]);
+            $transaction = $DB->start_delegated_transaction();
+            $participationid = (int) $DB->insert_record(self::TABLE, (object) [
+                'planid' => $planid,
+                'subjectid' => $subjectid,
+                'adoptedrevid' => $adopted,
+                'timeadopted' => $adopted ? $now : 0,
+                'adoptedby' => $adopted ? $userid : 0,
+                'timecreated' => $now,
+            ]);
+            $revid = plan_service::working_revision($plan, $userid);
+            $DB->insert_record(self::ENTRIES, (object) [
+                'planrevid' => $revid,
+                'participationid' => $participationid,
+                'planlevel' => $level,
+                'mandatory' => $mandatory ? 1 : 0,
+            ]);
+            $unitid = (int) $plan->unitid;
+            recorder::record(self::ENTITY, $participationid, $unitid, 'participation_add', $userid, $decision->capacity, [
+                'planid' => $planid,
+                'planrevid' => $revid,
+                'subjectid' => $subjectid,
+                'planlevel' => $level,
+                'mandatory' => $mandatory ? 1 : 0,
+                'adoptedrevid' => $adopted,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+            return $participationid;
+        });
+    }
+
+    /**
+     * Changes the level or the character of a participation in the working revision (CA-PLA-07.2, CA-PLA-09.2).
+     *
+     * @param int $userid Academic lead of the programme.
+     * @param int $participationid Participation.
+     * @param int $level Level.
+     * @param bool $mandatory Character.
+     * @throws access_denied_exception If the participation is missing or the user may not edit its plan.
+     * @throws validation_exception If the classification does not allow it or the level is out of the structure.
+     */
+    public static function update(int $userid, int $participationid, int $level, bool $mandatory): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $participationid, $level, $mandatory): void {
+            [$participation, $plan, $decision] = self::require_edit($userid, $participationid);
+            if (!plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION)) {
+                throw new validation_exception(['planlevel' => get_string('error:planoperation', 'local_syllabus')]);
+            }
+            validation_exception::throw_if(self::validate($plan, (int) $participation->subjectid, $level, false));
+            $transaction = $DB->start_delegated_transaction();
+            $revid = plan_service::working_revision($plan, $userid);
+            $entry = $DB->get_record(self::ENTRIES, ['planrevid' => $revid, 'participationid' => $participationid]);
+            if (!$entry) {
+                throw new validation_exception(['planlevel' => get_string('error:participationremoved', 'local_syllabus')]);
+            }
+            $DB->update_record(self::ENTRIES, (object) [
+                'id' => $entry->id,
+                'planlevel' => $level,
+                'mandatory' => $mandatory ? 1 : 0,
+            ]);
+            $unitid = (int) $plan->unitid;
+            recorder::record(self::ENTITY, $participationid, $unitid, 'participation_update', $userid, $decision->capacity, [
+                'planrevid' => $revid,
+                'oldlevel' => (int) $entry->planlevel,
+                'newlevel' => $level,
+                'oldmandatory' => (int) $entry->mandatory,
+                'newmandatory' => $mandatory ? 1 : 0,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Removes a participation from the working revision of the plan.
+     *
+     * While no approved revision holds it, the participation itself is deleted; otherwise the approved revision keeps
+     * it until the working one is approved (QN-PLA-2).
+     *
+     * @param int $userid Academic lead of the programme.
+     * @param int $participationid Participation.
+     * @throws access_denied_exception If the participation is missing or the user may not edit its plan.
+     * @throws validation_exception If the classification does not allow it.
+     */
+    public static function remove(int $userid, int $participationid): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $participationid): void {
+            [$participation, $plan, $decision] = self::require_edit($userid, $participationid);
+            if (!plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION)) {
+                throw new validation_exception(['subjectid' => get_string('error:planoperation', 'local_syllabus')]);
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $revid = plan_service::working_revision($plan, $userid);
+            $DB->delete_records(self::ENTRIES, ['planrevid' => $revid, 'participationid' => $participationid]);
+            $kept = $DB->record_exists(self::ENTRIES, ['participationid' => $participationid]);
+            if (!$kept) {
+                $DB->delete_records(self::TABLE, ['id' => $participationid]);
+            }
+            $unitid = (int) $plan->unitid;
+            recorder::record(self::ENTITY, $participationid, $unitid, 'participation_remove', $userid, $decision->capacity, [
+                'planid' => (int) $plan->id,
+                'planrevid' => $revid,
+                'subjectid' => (int) $participation->subjectid,
+                'deleted' => $kept ? 0 : 1,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Structure of a revision of a plan: each participation with its subject, level and character, by level and code.
+     *
+     * @param int $planrevid Revision, already authorised (action::PLAN_VIEW).
+     * @param int $unitid Unit of the plan, to tell own subjects from common ones.
+     * @return \stdClass[] Rows with participationid, subjectid, code, name, credits, hoursdirect, hoursindep, totalhours,
+     *                     subjectunitid, subjectunitcode, planlevel, mandatory, adoptedrevid and common (bool).
+     */
+    public static function entries(int $planrevid, int $unitid): array {
+        global $DB;
+        $sql = "SELECT e.id, e.participationid, e.planlevel, e.mandatory, pa.subjectid, pa.adoptedrevid,
+                       s.code, s.name, s.credits, s.hoursdirect, s.hoursindep, s.totalhours, s.status,
+                       s.unitid AS subjectunitid, u.code AS subjectunitcode
+                  FROM {local_syllabus_plan_entry} e
+                  JOIN {local_syllabus_participation} pa ON pa.id = e.participationid
+                  JOIN {local_syllabus_subject} s ON s.id = pa.subjectid
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE e.planrevid = :revid
+              ORDER BY e.planlevel, s.code";
+        $rows = array_values($DB->get_records_sql($sql, ['revid' => $planrevid], 0, self::MAX_LIST));
+        foreach ($rows as $row) {
+            $row->common = (int) $row->subjectunitid !== $unitid;
+        }
+        return $rows;
+    }
+
+    /**
+     * Loads a participation and requires the edition of its plan, or denies it like a missing record.
+     *
+     * @param int $userid User who acts.
+     * @param int $participationid Participation received.
+     * @return array{0: \stdClass, 1: \stdClass, 2: \local_syllabus\local\access\decision}
+     * @throws access_denied_exception If the participation is missing or the user may not edit its plan.
+     */
+    private static function require_edit(int $userid, int $participationid): array {
+        global $DB;
+        $participation = $DB->get_record(self::TABLE, ['id' => $participationid]);
+        if (!$participation) {
+            permission_service::deny_not_found($userid, action::PLAN_EDIT, self::ENTITY, $participationid);
+        }
+        $decision = plan_service::require_edit($userid, (int) $participation->planid);
+        return [$participation, plan_service::get((int) $participation->planid), $decision];
+    }
+}

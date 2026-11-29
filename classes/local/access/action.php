@@ -75,7 +75,10 @@ final class action {
     /** @var string Action outcome_approve: approve a RAP revision or a correspondence RAI-RAP (HU-PRO-10, 11). */
     public const OUTCOME_APPROVE = 'outcome_approve';
 
-    /** @var string Action plan_edit. */
+    /** @var string Action plan_view: read a study plan, its participations and its history (HU-PLA-14, S5). */
+    public const PLAN_VIEW = 'plan_view';
+
+    /** @var string Action plan_edit: register a plan, classify it and manage its participations (HU-PLA-01, 02, 07, 09). */
     public const PLAN_EDIT = 'plan_edit';
 
     /** @var string Action plan_approve. */
@@ -84,8 +87,14 @@ final class action {
     /** @var string Action plan_verify. */
     public const PLAN_VERIFY = 'plan_verify';
 
-    /** @var string Action subject_create. */
+    /** @var string Action subject_create: create a subject in the owner unit (HU-PLA-05). */
     public const SUBJECT_CREATE = 'subject_create';
+
+    /** @var string Action subject_view: read the identity of a subject and the plans that take it (HU-PLA-09, S5). */
+    public const SUBJECT_VIEW = 'subject_view';
+
+    /** @var string Action subject_manage: edit, archive or delete the identity of a subject (HU-PLA-05, 15). */
+    public const SUBJECT_MANAGE = 'subject_manage';
 
     /** @var string Action participation_adopt. */
     public const PARTICIPATION_ADOPT = 'participation_adopt';
@@ -199,6 +208,9 @@ final class action {
             self::PLAN_APPROVE,
             self::PLAN_VERIFY,
             self::SUBJECT_CREATE,
+            self::PLAN_VIEW,
+            self::SUBJECT_VIEW,
+            self::SUBJECT_MANAGE,
             self::PARTICIPATION_ADOPT,
             self::CONTRIBUTION_CONFIRM,
             self::SUBJECTREQUEST_CREATE,

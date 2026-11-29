@@ -265,6 +265,16 @@ class local_syllabus_generator extends component_generator_base {
                 'diplomado' => 'Diplomado (ficticio)',
                 'cursocorto' => 'Curso corto (ficticio)',
             ],
+            // Initial list of course types without «elective», which belongs to the participation (QN-PLA-4, Q-33).
+            $service::TYPE_COURSETYPE => [
+                'regular' => 'Regular (ficticio)',
+                'practica' => 'Práctica (ficticio)',
+                'trabajogrado' => 'Trabajo de grado (ficticio)',
+            ],
+            $service::TYPE_PLANSTRUCTURE => [
+                'semestres' => 'Semestres (ficticio)',
+                'niveles' => 'Niveles (ficticio)',
+            ],
         ];
         foreach ($extra as $type => $elements) {
             foreach ($elements as $code => $name) {

@@ -107,6 +107,24 @@ final class page {
     }
 
     /**
+     * Requires an action on a record loaded from the server by the id the page received, or ends the page with the
+     * generic denial; a missing record is denied the same way (ADR-003).
+     *
+     * @param string $action Action.
+     * @param string $entitytype Entity type with a loader (target:: constant).
+     * @param int $entityid Id received by the page.
+     * @return target
+     */
+    public static function require_by_id(string $action, string $entitytype, int $entityid): target {
+        global $USER;
+        try {
+            return permission_service::require_access_by_id((int) $USER->id, $action, $entitytype, $entityid);
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /**
      * Badge compatible with Bootstrap 4.6 (Moodle 4.5) and Bootstrap 5 (Moodle 5.x).
      *
      * @param string $text Text, escaped here.
