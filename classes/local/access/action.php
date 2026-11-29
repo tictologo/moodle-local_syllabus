@@ -57,16 +57,22 @@ final class action {
     /** @var string Action team_view: read the academic team of a unit (HU-EQU-12). */
     public const TEAM_VIEW = 'team_view';
 
+    /** @var string Action referent_view: read the curricular referents, RAP and correspondences of a programme (HU-PRO-09 to 11). */
+    public const REFERENT_VIEW = 'referent_view';
+
+    /** @var string Action referent_edit: record a new revision of the curricular referents of a programme (HU-PRO-09). */
+    public const REFERENT_EDIT = 'referent_edit';
+
     /** @var string Action catalog_manage. */
     public const CATALOG_MANAGE = 'catalog_manage';
 
     /** @var string Action catalog_verify. */
     public const CATALOG_VERIFY = 'catalog_verify';
 
-    /** @var string Action outcome_edit. */
+    /** @var string Action outcome_edit: register a RAP or a draft revision of it (HU-PRO-10). */
     public const OUTCOME_EDIT = 'outcome_edit';
 
-    /** @var string Action outcome_approve. */
+    /** @var string Action outcome_approve: approve a RAP revision or a correspondence RAI-RAP (HU-PRO-10, 11). */
     public const OUTCOME_APPROVE = 'outcome_approve';
 
     /** @var string Action plan_edit. */

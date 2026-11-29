@@ -86,3 +86,45 @@ function local_syllabus_installation_window(): ?array {
     }
     return [(int) $start - MINSECS, (int) $end + MINSECS];
 }
+
+/**
+ * Adds the table of revisions of the curricular referents and the citation fields of the correspondences RAI-RAP (S4, D-077).
+ *
+ * Safe to run again: each piece is created only when it does not exist.
+ */
+function local_syllabus_add_referent_revisions(): void {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    $table = new xmldb_table('local_syllabus_referent_rev');
+    $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+    $table->add_field('unitid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+    $table->add_field('revnum', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '1');
+    $table->add_field('graduateprofile', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+    $table->add_field('purpose', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+    $table->add_field('curriculardoc', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+    $table->add_field('docdate', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+    $table->add_field('provenance', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+    $table->add_field('applicability', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+    $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+    $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+    $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+    $table->add_key('unitid', XMLDB_KEY_FOREIGN, ['unitid'], 'local_syllabus_unit', ['id']);
+    $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+    $table->add_index('unitid-revnum', XMLDB_INDEX_UNIQUE, ['unitid', 'revnum']);
+    if (!$dbman->table_exists($table)) {
+        $dbman->create_table($table);
+    }
+
+    $table = new xmldb_table('local_syllabus_outcome_link');
+    $field = new xmldb_field('sourcedoc', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'rairevid');
+    if (!$dbman->field_exists($table, $field)) {
+        $dbman->add_field($table, $field);
+    }
+    $field = new xmldb_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timecreated');
+    if (!$dbman->field_exists($table, $field)) {
+        $dbman->add_field($table, $field);
+        // The foreign key to user is declared in install.xml and carries its index.
+        $dbman->add_key($table, new xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
+    }
+}

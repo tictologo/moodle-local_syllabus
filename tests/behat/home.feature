@@ -14,7 +14,7 @@ Feature: Syllabus entry point
     When I click on "Syllabus" "link" in the ".primary-navigation" "css_element"
     Then I should see "Syllabus" in the "page-header" "region"
     And I should see "The programme prepares and approves; CREA transforms and produces."
-    And I should see "The modules of Syllabus will appear here as they are released."
+    And I should see "You have no units assigned."
 
   Scenario: A user without the view capability does not see Syllabus
     Given the following "permission overrides" exist:
@@ -32,5 +32,5 @@ Feature: Syllabus entry point
   Scenario: CA-GEN-01.2 A guest is asked to log in with an account and sees no data
     Given I log in as "guest"
     When I visit "/local/syllabus/index.php"
-    Then I should not see "The modules of Syllabus will appear here as they are released."
+    Then I should not see "You have no units assigned."
     And I should see "Log in" in the "#page-content" "css_element"

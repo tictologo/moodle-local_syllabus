@@ -66,6 +66,7 @@ final class decision {
      * @param bool $allowed Whether the action is allowed.
      * @param string|null $reason Reason of a denial, one of the REASON_ constants; null when allowed.
      * @param string|null $capacity Capacity in which the user acts when allowed (see policy::capacity()).
+     * @param int $onbehalfof User id of the principal academic lead a substitute replaces; 0 otherwise.
      */
     public function __construct(
         /** @var bool Whether the action is allowed. */
@@ -74,6 +75,8 @@ final class decision {
         public readonly ?string $reason = null,
         /** @var string|null Capacity in which the user acts when allowed. */
         public readonly ?string $capacity = null,
+        /** @var int Principal academic lead replaced by a substitute; 0 otherwise (CA-EQU-09.4). */
+        public readonly int $onbehalfof = 0,
     ) {
     }
 
@@ -81,10 +84,23 @@ final class decision {
      * An allowed decision.
      *
      * @param string $capacity Capacity in which the user acts.
+     * @param int $onbehalfof Principal academic lead a substitute replaces; 0 otherwise.
      * @return self
      */
-    public static function allow(string $capacity): self {
-        return new self(true, null, $capacity);
+    public static function allow(string $capacity, int $onbehalfof = 0): self {
+        return new self(true, null, $capacity, $onbehalfof);
+    }
+
+    /**
+     * Details of the history entry of an operation done with this decision.
+     *
+     * A substitute acts «en calidad de suplente» of the principal they replace: the history keeps who it was, so the
+     * entry reads the same after the substitution ends (CA-EQU-09.4).
+     *
+     * @return array<string, int>
+     */
+    public function history_details(): array {
+        return $this->onbehalfof ? ['onbehalfof' => $this->onbehalfof] : [];
     }
 
     /**

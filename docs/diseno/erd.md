@@ -42,12 +42,24 @@ erDiagram
     outcome_link {
         int raprevid FK
         int rairevid FK
+        char sourcedoc
+    }
+    referent_rev {
+        int unitid FK
+        int revnum
+        text graduateprofile
+        text purpose
+        char curriculardoc
+        int docdate
+        char provenance
+        char applicability
     }
     outcome }o--|| unit : "unitid"
     outcome }o--|| outcome_rev : "currentrevid"
     outcome_rev }o--|| outcome : "outcomeid"
     outcome_link }o--|| outcome_rev : "raprevid"
     outcome_link }o--|| outcome_rev : "rairevid"
+    referent_rev }o--|| unit : "unitid"
 ```
 
 ## Unidades

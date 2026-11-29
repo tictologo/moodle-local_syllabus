@@ -24,7 +24,7 @@ use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\catalog\catalog_service;
-use local_syllabus\local\unit\unit_service;
+use local_syllabus\local\navigation\landing_resolver;
 
 /**
  * Home page of Syllabus.
@@ -37,6 +37,16 @@ use local_syllabus\local\unit\unit_service;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class home implements renderable, templatable {
+    /** @var array<string, string> Icon of each module of a unit (guía de diseño). */
+    private const ICONS = [
+        landing_resolver::PLANS => 'i/plan',
+        landing_resolver::COMMONSUBJECTS => 'i/asignatura',
+        landing_resolver::SYLLABI => 'i/carta',
+        landing_resolver::INPUTS => 'i/insumos',
+        landing_resolver::REQUESTS => 'i/solicitud',
+        landing_resolver::TRACKING => 'i/historial',
+    ];
+
     /**
      * Exports the data for the template.
      *
@@ -44,43 +54,35 @@ final class home implements renderable, templatable {
      * @return array
      */
     public function export_for_template(renderer_base $output): array {
+        $entry = $this->entry();
         return [
             'intro' => get_string('homeintro', 'local_syllabus'),
             'emptystate' => get_string('homeempty', 'local_syllabus'),
-            'modules' => $this->modules(),
+            'modules' => $entry['modules'],
+            'contexts' => $entry['contexts'],
             'alerts' => $this->alerts(),
         ];
     }
 
     /**
-     * Modules the current user can reach, decided by the permission service.
+     * Modules of the user, worked out on the server from their current assignments (HU-PRO-12, HU-GEN-11).
      *
-     * @return array[] Each with url, name, description and icon.
+     * @return array{modules: array[], contexts: array[]}
      */
-    private function modules(): array {
+    private function entry(): array {
         global $USER;
         $userid = (int) ($USER->id ?? 0);
         if ($userid <= 0 || isguestuser($userid)) {
-            return [];
+            return ['modules' => [], 'contexts' => []];
         }
+        $entry = landing_resolver::resolve($userid);
         $modules = [];
-        $canunits = permission_service::check($userid, action::UNIT_CREATE, target::new_unit('program'))->allowed
-            || unit_service::visible_units($userid, 1);
-        if ($canunits) {
+        if ($entry['units']) {
             $modules[] = [
                 'url' => (new \core\url('/local/syllabus/units.php'))->out(false),
                 'name' => get_string('units', 'local_syllabus'),
                 'description' => get_string('units:description', 'local_syllabus'),
                 'icon' => 'i/programa',
-            ];
-        }
-        // The team of each unit the user leads now: the button «Academic team» (CA-EQU-12.1).
-        foreach (assignment_service::led_units($userid) as $unit) {
-            $modules[] = [
-                'url' => (new \core\url('/local/syllabus/team.php', ['unitid' => $unit->id]))->out(false),
-                'name' => get_string('team', 'local_syllabus') . ' · ' . $unit->code,
-                'description' => get_string('team:description', 'local_syllabus', $unit->name),
-                'icon' => 'i/equipo',
             ];
         }
         if (assignment_service::has_any($userid)) {
@@ -103,7 +105,59 @@ final class home implements renderable, templatable {
                 break;
             }
         }
-        return $modules;
+        $contexts = [];
+        foreach ($entry['contexts'] as $context) {
+            $contexts[] = $this->context($context, $entry['landing'] === $context->unit->id);
+        }
+        return ['modules' => $modules, 'contexts' => $contexts];
+    }
+
+    /**
+     * One unit as the context of work: its header (referents, academic team, approvals) and its modules.
+     *
+     * Modules of later sessions are listed without a link, marked as coming, so the user knows where they will be.
+     *
+     * @param \stdClass $context Context from landing_resolver.
+     * @param bool $landing Whether it is the only unit of full scope of the user.
+     * @return array
+     */
+    private function context(\stdClass $context, bool $landing): array {
+        $unit = $context->unit;
+        $label = $unit->code . ' · ' . $unit->name;
+        $urls = [
+            landing_resolver::REFERENTS => new \core\url('/local/syllabus/referents.php', ['unitid' => $unit->id]),
+            landing_resolver::TEAM => new \core\url('/local/syllabus/team.php', ['unitid' => $unit->id]),
+        ];
+        // The ficha of the unit is for full scope; collaborators work from their assignment (CA-PRO-12.5).
+        $unitpage = $context->fullscope ? (new \core\url('/local/syllabus/unit.php', ['id' => $unit->id]))->out(false) : null;
+        $header = [];
+        foreach ($context->header as $key) {
+            $name = get_string('nav:' . $key, 'local_syllabus');
+            if ($key === landing_resolver::TEAM) {
+                // Same label as in S3, so the button keeps its accessible name (CA-EQU-12.1).
+                $name = get_string('team', 'local_syllabus') . ' · ' . $unit->code;
+            }
+            $header[] = [
+                'name' => $name,
+                'url' => isset($urls[$key]) ? $urls[$key]->out(false) : null,
+            ];
+        }
+        $modules = [];
+        foreach ($context->modules as $key) {
+            $modules[] = [
+                'name' => get_string('nav:' . $key, 'local_syllabus'),
+                'description' => get_string('nav:' . $key . ':description', 'local_syllabus'),
+                'icon' => self::ICONS[$key],
+            ];
+        }
+        return [
+            'label' => $label,
+            'url' => $unitpage,
+            'landing' => $landing,
+            'header' => $header,
+            'modules' => $modules,
+            'soon' => get_string('nav:soon', 'local_syllabus'),
+        ];
     }
 
     /**

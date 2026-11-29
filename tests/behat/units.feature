@@ -19,7 +19,7 @@ Feature: Programmes, departments and continuing education programmes
     Given I log in as "sofia"
     And I am on site homepage
     And I visit "/local/syllabus/index.php"
-    And I follow "Programmes and departments"
+    And I follow "Programmes"
     When I press "New academic programme"
     And I set the following fields to these values:
       | Official name                 | Administración de Empresas (ficticio)           |
@@ -113,5 +113,5 @@ Feature: Programmes, departments and continuing education programmes
   Scenario: A user without the unit management capability is not offered the units module
     Given I log in as "laura"
     When I visit "/local/syllabus/index.php"
-    Then I should not see "Programmes and departments"
-    And I should see "The modules of Syllabus will appear here as they are released."
+    Then I should not see "Programmes"
+    And I should see "You have no units assigned."

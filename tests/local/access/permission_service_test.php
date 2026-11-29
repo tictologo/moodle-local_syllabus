@@ -285,7 +285,7 @@ final class permission_service_test extends \advanced_testcase {
         // The inputs collaborator of 10401 asks for the draft syllabus of 10402.
         $julian = $this->user('julian');
         $this->assert_check(decision::REASON_SCOPE, $julian, action::SYLLABUS_VIEW, $this->revision('10402'));
-        $this->assert_check(null, $julian, action::SYLLABUS_VIEW, $this->revision('10401'));
+        $this->assert_check(null, $julian, action::SYLLABUS_VIEW, $this->revision('10401', 'current'));
     }
 
     /**
@@ -670,7 +670,8 @@ final class permission_service_test extends \advanced_testcase {
             action::CATALOG_VERIFY => [fn(): target => $this->catalogue(), ['GC']],
             action::SUBJECT_CREATE => [$unit, ['RA']],
             action::SUBJECTREQUEST_ATTEND => [fn(): target => $this->scoped('subject_request', 'cba'), ['RA']],
-            action::SYLLABUS_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CI', 'CR']],
+            // The inputs collaborator reads the applicable syllabus, not drafts (RN-EQU-18): see test_inputs_collaborator_*.
+            action::SYLLABUS_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CR']],
             action::SYLLABUS_EDIT => [$rev('draft'), ['RA', 'CC']],
             action::SYLLABUS_SUBMIT => [$rev('draft'), ['RA', 'CC']],
             action::SYLLABUS_WITHDRAW => [$rev('pending'), ['RA', 'CC']],

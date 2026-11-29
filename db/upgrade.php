@@ -112,5 +112,12 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112903, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026112905) {
+        // Revisions of the curricular referents and citation of the correspondences RAI-RAP (S4, D-077).
+        local_syllabus_add_referent_revisions();
+
+        upgrade_plugin_savepoint(true, 2026112905, 'local', 'syllabus');
+    }
+
     return true;
 }

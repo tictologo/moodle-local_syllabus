@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**37 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**38 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -14,6 +14,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Catálogos y referentes | [`local_syllabus_outcome`](#local_syllabus_outcome) | Identidad de un resultado de aprendizaje: RAI institucional o RAP de un programa. | RAI y RAP tienen revisiones y relaciones (ADR-004, D-023). |
 | Catálogos y referentes | [`local_syllabus_outcome_rev`](#local_syllabus_outcome_rev) | Revisión inmutable de un RAI o RAP una vez aprobada. | Cartas y participaciones conservan la revisión que usaron (HU-PRO-10). |
 | Catálogos y referentes | [`local_syllabus_outcome_link`](#local_syllabus_outcome_link) | Correspondencia RAI-RAP fijada en la revisión del RAP. | N:M entre revisiones (HU-PRO-11). |
+| Catálogos y referentes | [`local_syllabus_referent_rev`](#local_syllabus_referent_rev) | Revisión inmutable de los referentes curriculares de un programa formal: perfil de egreso, propósito formativo y documento curricular de referencia. | Cada actualización crea una revisión nueva y las usadas se conservan (HU-PRO-09, RN-PRO-12, RN-PRO-16, D-077). La unidad guarda una copia de la última para la cabecera. |
 | Unidades | [`local_syllabus_unit`](#local_syllabus_unit) | Unidad: programa académico, departamento o programa de educación continua (D-042). | Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa. |
 | Unidades | [`local_syllabus_unit_offer`](#local_syllabus_unit_offer) | Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. | Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024). |
 | Unidades | [`local_syllabus_unit_offer_component`](#local_syllabus_unit_offer_component) | Modalidades que combina una modalidad híbrida autorizada. | La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual. |
@@ -125,9 +126,31 @@ Correspondencia RAI-RAP fijada en la revisión del RAP. N:M entre revisiones (HU
 | id | int(10) | no | secuencia | Clave primaria. |
 | raprevid | int(10) | no | — | Revisión del RAP. → `local_syllabus_outcome_rev` |
 | rairevid | int(10) | no | — | Revisión del RAI. → `local_syllabus_outcome_rev` |
+| sourcedoc | char(255) | sí | — | Documento curricular citado al aprobar la correspondencia (D-023, Q-45, D-077). |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+| usermodified | int(10) | no | 0 | Responsable académico que aprobó la correspondencia (CA-PRO-11.1). → `user` |
 
 Únicos: (raprevid, rairevid).
+
+### local_syllabus_referent_rev
+
+Revisión inmutable de los referentes curriculares de un programa formal: perfil de egreso, propósito formativo y documento curricular de referencia. Cada actualización crea una revisión nueva y las usadas se conservan (HU-PRO-09, RN-PRO-12, RN-PRO-16, D-077). La unidad guarda una copia de la última para la cabecera.
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| unitid | int(10) | no | — | Programa académico formal (D-042). → `local_syllabus_unit` |
+| revnum | int(10) | no | 1 | Número de revisión. |
+| graduateprofile | text | no | — | Perfil de egreso. |
+| purpose | text | no | — | Propósito formativo. |
+| curriculardoc | char(255) | no | — | Nombre del documento curricular de referencia. |
+| docdate | int(10) | no | 0 | Fecha del documento (epoch del día en America/Bogota). |
+| provenance | char(255) | no | — | Procedencia: instancia o acto que lo expidió. |
+| applicability | char(255) | sí | — | Planes de estudio a los que aplica; texto hasta que existan los planes (S5). |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+| usermodified | int(10) | no | 0 | Responsable académico que registró la revisión. → `user` |
+
+Únicos: (unitid, revnum).
 
 ## Unidades
 
