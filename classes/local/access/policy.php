@@ -143,6 +143,7 @@ final class policy {
         action::CONTRIBUTION_CONFIRM => ['contribution'],
         action::SUBJECTREQUEST_CREATE => ['subject_request'],
         action::SUBJECTREQUEST_ATTEND => ['subject_request'],
+        action::SYLLABUS_CREATE => [target::SUBJECT],
         action::SYLLABUS_VIEW => [target::SYLLABUS_REVISION],
         action::SYLLABUS_EDIT => [target::SYLLABUS_REVISION],
         action::SYLLABUS_SUBMIT => [target::SYLLABUS_REVISION],
@@ -264,14 +265,22 @@ final class policy {
             action::CONTRIBUTION_CONFIRM => ['roles' => $lead, 'unittypes' => $program],
             action::SUBJECTREQUEST_CREATE => ['roles' => $lead, 'unittypes' => $program],
             action::SUBJECTREQUEST_ATTEND => ['roles' => $lead, 'unittypes' => ['department']],
+            // Only the academic lead of the owner unit creates the syllabus of an active subject (HU-CAR-01, D-001): a
+            // programme that takes a common subject never does (CA-CAR-16.2). During a substitution the principal only
+            // reads (D-078).
+            action::SYLLABUS_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             // The inputs collaborator reads the complete applicable syllabus, never drafts of others (RN-EQU-18, CA-EQU-04.2).
+            // The curriculum manager reads by capability (matrix of HU-CAR-16); CREA reads drafts too (D-002).
             action::SYLLABUS_VIEW => [
                 'roles' => array_merge($lead, [$su, $cc, $ci]),
-                'institutional' => $cr,
+                'institutional' => $cr + $gc,
                 'rolestates' => [$ci => ['current', 'historic']],
             ],
-            action::SYLLABUS_EDIT => ['roles' => array_merge($lead, [$cc]), 'states' => ['draft']],
-            action::SYLLABUS_SUBMIT => ['roles' => array_merge($lead, [$cc]), 'states' => ['draft']],
+            // Only a working revision in draft changes; pending, current and historic ones are fixed (CA-CAR-17.2). The
+            // principal lead displaced by a substitute only reads (D-078); the collaborator writes within the dates of
+            // the assignment of the subject (CA-CAR-03.6).
+            action::SYLLABUS_EDIT => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['draft']],
+            action::SYLLABUS_SUBMIT => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['draft']],
             action::SYLLABUS_WITHDRAW => ['roles' => array_merge($lead, [$cc]), 'states' => ['pending']],
             action::SYLLABUS_DECIDE => ['roles' => $lead, 'authority' => true, 'states' => ['pending']],
             action::SYLLABUS_COPY => ['roles' => $lead],

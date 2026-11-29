@@ -438,6 +438,7 @@ Revisión de una carta: versión curricular (letra) y revisión (número). ADR-0
 | justification | text | sí | — | Apartado de justificación. |
 | methodology | text | sí | — | Metodología. |
 | specialconditions | text | sí | — | Condiciones especiales. |
+| nospecialcond | int(1) | no | 0 | 1 si se declaró expresamente que la asignatura no tiene condiciones especiales (RN-CAR-54, CA-CAR-06.2). |
 | hourssync | int(5) | sí | — | Horas de acompañamiento directo sincrónico; obligatorio si la asignatura es virtual. Con hoursasync debe sumar subject.hoursdirect; no altera créditos ni horas autorizados. |
 | hoursasync | int(5) | sí | — | Horas de acompañamiento directo asincrónico; obligatorio si la asignatura es virtual. |
 | evalhorizon | text | sí | — | Horizonte metodológico de evaluación (HU-EVA-01). |
@@ -462,15 +463,15 @@ Componente tipado de una revisión: objetivo, competencia, temática, fuente o e
 | --- | --- | --- | --- | --- |
 | id | int(10) | no | secuencia | Clave primaria. |
 | revid | int(10) | no | — | Revisión. → `local_syllabus_syllabus_rev` |
-| kind | char(12) | no | — | objective, competence, topic, source, strategy. |
+| kind | char(12) | no | — | objective, competence, topic, source, strategy, outcome (RAI o RAP seleccionado por referencia, fijado por su relación item_outcome, RN-CAR-13). |
 | logicalkey | char(36) | no | — | UUID estable entre revisiones. |
 | parentid | int(10) | no | 0 | Temática padre; 0 en la raíz. → `local_syllabus_syllabus_item` |
 | sortorder | int(10) | no | 0 | Orden entre hermanos. |
-| essential | int(1) | no | 0 | Objetivos: 1 esencial, 0 transversal (D-050). |
+| essential | int(1) | no | 0 | Objetivos: 1 esencial, 0 transversal (D-050). Fuentes: 1 básica, 0 complementaria (RN-CAR-26). |
 | cognitivelevel | char(12) | sí | — | Objetivos: nivel de Bloom (remember, understand, apply, analyze, evaluate, create); nulo = sin clasificar, revisiones previas a D-049 (RN-CAR-58). |
 | title | char(1333) | sí | — | Enunciado corto o título. |
 | description | text | sí | — | Texto largo o cita bibliográfica. |
-| catalogitemid | int(10) | no | 0 | Estrategia de evaluación del catálogo. → `local_syllabus_catalog_item` |
+| catalogitemid | int(10) | no | 0 | Estrategia de evaluación o tipología de competencia del catálogo. → `local_syllabus_catalog_item` |
 | url | char(1333) | sí | — | Localizador de la fuente. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 
@@ -490,6 +491,10 @@ Relación entre componentes de la misma revisión o con un RAI/RAP. N:M controla
 | fromitemid | int(10) | no | — | Componente de origen. → `local_syllabus_syllabus_item` |
 | toitemid | int(10) | no | 0 | Componente de destino; 0 si apunta a un resultado. → `local_syllabus_syllabus_item` |
 | outcomerevid | int(10) | no | 0 | RAI o RAP fijado; 0 si no aplica. → `local_syllabus_outcome_rev` |
+| chapters | char(255) | sí | — | Fuente → temática: capítulos (RN-CAR-28). |
+| pages | char(255) | sí | — | Fuente → temática: páginas. |
+| parts | char(255) | sí | — | Fuente → temática: apartados. |
+| notes | text | sí | — | Fuente → temática: observaciones. |
 
 Únicos: (fromitemid, toitemid, outcomerevid, kind).
 

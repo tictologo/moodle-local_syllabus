@@ -244,6 +244,7 @@ erDiagram
         text justification
         text methodology
         text specialconditions
+        int nospecialcond
         int hourssync
         int hoursasync
         text evalhorizon
@@ -272,6 +273,10 @@ erDiagram
         int fromitemid FK
         int toitemid FK
         int outcomerevid FK
+        char chapters
+        char pages
+        char parts
+        text notes
     }
     syllabus }o--|| subject : "subjectid"
     syllabus }o--|| syllabus_rev : "currentrevid"

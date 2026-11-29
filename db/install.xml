@@ -450,6 +450,7 @@
         <FIELD NAME="justification" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Apartado de justificación."/>
         <FIELD NAME="methodology" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Metodología."/>
         <FIELD NAME="specialconditions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Condiciones especiales."/>
+        <FIELD NAME="nospecialcond" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si se declaró expresamente que la asignatura no tiene condiciones especiales (RN-CAR-54, CA-CAR-06.2)."/>
         <FIELD NAME="hourssync" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento directo sincrónico; obligatorio si la asignatura es virtual. Con hoursasync debe sumar subject.hoursdirect; no altera créditos ni horas autorizados."/>
         <FIELD NAME="hoursasync" TYPE="int" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="Horas de acompañamiento directo asincrónico; obligatorio si la asignatura es virtual."/>
         <FIELD NAME="evalhorizon" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Horizonte metodológico de evaluación (HU-EVA-01)."/>
@@ -477,15 +478,15 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="revid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión."/>
-        <FIELD NAME="kind" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="objective, competence, topic, source, strategy."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false" COMMENT="objective, competence, topic, source, strategy, outcome (RAI o RAP seleccionado por referencia, fijado por su relación item_outcome, RN-CAR-13)."/>
         <FIELD NAME="logicalkey" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false" COMMENT="UUID estable entre revisiones."/>
         <FIELD NAME="parentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Temática padre; 0 en la raíz."/>
         <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Orden entre hermanos."/>
-        <FIELD NAME="essential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Objetivos: 1 esencial, 0 transversal (D-050)."/>
+        <FIELD NAME="essential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Objetivos: 1 esencial, 0 transversal (D-050). Fuentes: 1 básica, 0 complementaria (RN-CAR-26)."/>
         <FIELD NAME="cognitivelevel" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="Objetivos: nivel de Bloom (remember, understand, apply, analyze, evaluate, create); nulo = sin clasificar, revisiones previas a D-049 (RN-CAR-58)."/>
         <FIELD NAME="title" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Enunciado corto o título."/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Texto largo o cita bibliográfica."/>
-        <FIELD NAME="catalogitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Estrategia de evaluación del catálogo."/>
+        <FIELD NAME="catalogitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Estrategia de evaluación o tipología de competencia del catálogo."/>
         <FIELD NAME="url" TYPE="char" LENGTH="1333" NOTNULL="false" SEQUENCE="false" COMMENT="Localizador de la fuente."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
       </FIELDS>
@@ -508,6 +509,10 @@
         <FIELD NAME="fromitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Componente de origen."/>
         <FIELD NAME="toitemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Componente de destino; 0 si apunta a un resultado."/>
         <FIELD NAME="outcomerevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="RAI o RAP fijado; 0 si no aplica."/>
+        <FIELD NAME="chapters" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Fuente → temática: capítulos (RN-CAR-28)."/>
+        <FIELD NAME="pages" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Fuente → temática: páginas."/>
+        <FIELD NAME="parts" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Fuente → temática: apartados."/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Fuente → temática: observaciones."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

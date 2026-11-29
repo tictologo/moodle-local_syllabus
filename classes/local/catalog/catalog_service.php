@@ -63,6 +63,9 @@ final class catalog_service {
     /** @var string Evaluation strategies. */
     public const TYPE_EVALSTRATEGY = 'evalstrategy';
 
+    /** @var string Type: typologies of competences of the syllabus (HU-CAR-03, CA-CAR-03.4). */
+    public const TYPE_COMPETENCETYPE = 'competencetype';
+
     /** @var string Resource typologies. */
     public const TYPE_RESOURCETYPE = 'resourcetype';
 
@@ -81,9 +84,16 @@ final class catalog_service {
         self::TYPE_COURSETYPE,
         self::TYPE_PLANSTRUCTURE,
         self::TYPE_EVALSTRATEGY,
+        self::TYPE_COMPETENCETYPE,
         self::TYPE_RESOURCETYPE,
         self::TYPE_CONTINUINGCATEGORY,
     ];
+
+    /**
+     * @var string[] Types whose elements keep a stable code and need their source document: the evaluation strategies
+     * and the typologies of competences that syllabi reference (HU-EVA-02, CA-EVA-02.2, CA-EVA-02.3, D-023).
+     */
+    public const STABLE_TYPES = [self::TYPE_EVALSTRATEGY, self::TYPE_COMPETENCETYPE];
 
     /** @var string Code of the presential modality. */
     public const MODALITY_PRESENTIAL = 'presencial';
@@ -223,6 +233,18 @@ final class catalog_service {
         }
         if (\core_text::strlen(trim((string) ($data['sourcedoc'] ?? ''))) > 255) {
             $errors['sourcedoc'] = get_string('maximumchars', '', 255);
+        }
+        $stable = in_array($type, self::STABLE_TYPES, true);
+        if ($stable && trim((string) ($data['sourcedoc'] ?? '')) === '') {
+            // A strategy or typology without its institutional source is not admitted (CA-EVA-02.3).
+            $errors['sourcedoc'] = get_string('required');
+        }
+        if ($stable && $itemid && !isset($errors['code'])) {
+            $current = $DB->get_field(self::TABLE, 'code', ['id' => $itemid]);
+            if ($current !== false && $current !== $code) {
+                // The key is stable: syllabi and packages cite it (CA-EVA-02.2).
+                $errors['code'] = get_string('error:catalogcodestable', 'local_syllabus');
+            }
         }
         $level = $data['derivedlevel'] ?? null;
         if ($type === self::TYPE_PROGRAMTYPE && !in_array($level, self::LEVELS, true)) {

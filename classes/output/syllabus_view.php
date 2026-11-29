@@ -1,0 +1,669 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\output;
+
+use html_writer;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\syllabus\item_service;
+use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\syllabus\validator;
+
+/**
+ * Sections of the editor of a syllabus revision (HU-CAR-01 to 06, HU-EVA-01, 03).
+ *
+ * Each section is rendered from the content loaded once. Links to change something appear only when the user may edit
+ * the revision; the operation checks the permission again on the server (CA-CAR-16.1). The texts are plain and escaped.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class syllabus_view {
+    /** @var \stdClass Revision with its subject. */
+    private \stdClass $revision;
+
+    /** @var bool Whether the user may edit. */
+    private bool $canedit;
+
+    /** @var \stdClass[][] Components by kind. */
+    private array $items = [];
+
+    /** @var array Relations by kind and origin. */
+    private array $from = [];
+
+    /** @var \stdClass[] Topics in the order of the tree. */
+    private array $tree;
+
+    /** @var \stdClass[] Outcomes selected. */
+    private array $outcomes;
+
+    /**
+     * Loads the content of a revision.
+     *
+     * @param int $revid Revision, already authorised for reading.
+     * @param bool $canedit Whether the user may edit it.
+     */
+    public function __construct(int $revid, bool $canedit) {
+        $this->revision = syllabus_service::get_revision($revid);
+        $this->canedit = $canedit;
+        foreach (item_service::KINDS as $kind) {
+            $this->items[$kind] = [];
+        }
+        foreach (item_service::items($revid) as $item) {
+            $this->items[$item->kind][(int) $item->id] = $item;
+        }
+        foreach (item_service::relations($revid) as $rel) {
+            $this->from[$rel->kind][(int) $rel->fromitemid][] = $rel;
+        }
+        $this->tree = item_service::topic_tree($revid);
+        $this->outcomes = item_service::selected_outcomes($revid);
+    }
+
+    /**
+     * Navigation of the 12 sections in their four groups (CA-CAR-01.2).
+     *
+     * @param int $current Section shown.
+     * @return string
+     */
+    public function navigation(int $current): string {
+        $out = '';
+        foreach (syllabus_service::GROUPS as $group => $sections) {
+            $links = '';
+            foreach ($sections as $number => $key) {
+                $label = $number . '. ' . get_string('syl:section:' . $key, 'local_syllabus');
+                $url = new \core\url('/local/syllabus/syllabus.php', ['id' => $this->revision->id, 'section' => $number]);
+                $attributes = ['class' => 'list-group-item list-group-item-action' . ($number === $current ? ' active' : '')];
+                if ($number === $current) {
+                    $attributes['aria-current'] = 'page';
+                }
+                $links .= html_writer::link($url, s($label), $attributes);
+            }
+            $out .= html_writer::tag('h3', s(get_string('syl:group:' . $group, 'local_syllabus')), ['class' => 'h6 mt-3']);
+            $out .= html_writer::div($links, 'list-group');
+        }
+        return html_writer::tag('nav', $out, ['aria-label' => get_string('syl:sections', 'local_syllabus')]);
+    }
+
+    /**
+     * One section.
+     *
+     * @param int $section Number from 1 to 12.
+     * @return string
+     */
+    public function section(int $section): string {
+        $key = syllabus_service::sections()[$section];
+        $heading = html_writer::tag(
+            'h3',
+            s($section . '. ' . get_string('syl:section:' . $key, 'local_syllabus')),
+            ['class' => 'h4']
+        );
+        return $heading . $this->{'render_' . $key}();
+    }
+
+    /**
+     * Section 1: identification and dedication, read from the identity (CA-CAR-02.1, 02.5, 02.6).
+     *
+     * @return string
+     */
+    private function render_identification(): string {
+        $id = syllabus_service::identification((int) $this->revision->id);
+        $na = get_string('syl:notdefined', 'local_syllabus');
+        $rows = [
+            get_string('subject:code', 'local_syllabus') => s($id->code),
+            get_string('subject:name', 'local_syllabus') => s($id->name),
+            get_string('subject:institutionalcode', 'local_syllabus') => s($id->sui),
+            get_string('syl:ownerunit', 'local_syllabus') => s($id->unit->code . ' · ' . $id->unit->name),
+            get_string('syl:coursetype', 'local_syllabus') => s($id->coursetype ?? $na),
+            get_string('syl:modality', 'local_syllabus') => s($id->modality ?? $na),
+            get_string('subject:credits', 'local_syllabus') => $id->credits === null ? '—' : (int) $id->credits,
+            get_string('syl:hoursdirect', 'local_syllabus') => (int) $id->hoursdirect,
+        ];
+        if ($id->virtual) {
+            // Only a virtual subject breaks down its direct accompaniment (D-058).
+            $value = fn(?int $hours): string => $hours === null ? $na : (string) $hours;
+            $rows[get_string('syl:hourssync', 'local_syllabus')] = $value($id->hourssync);
+            $rows[get_string('syl:hoursasync', 'local_syllabus')] = $value($id->hoursasync);
+        }
+        $rows[get_string('syl:hoursindep', 'local_syllabus')] = (int) $id->hoursindep;
+        $rows[get_string('syl:hourstotal', 'local_syllabus')] = (int) $id->total;
+        $plans = [];
+        foreach ($id->plans as $plan) {
+            $plans[] = s($plan->code . ' · ' . $plan->name)
+                . ($plan->planlevel ? ' · ' . get_string('participation:level', 'local_syllabus')
+                . ' ' . (int) $plan->planlevel : '');
+        }
+        $rows[get_string('syl:context', 'local_syllabus')] = $plans ? implode('<br>', $plans) : s($na);
+        if ($id->graduateprofile !== null) {
+            $rows[get_string('syl:graduateprofile', 'local_syllabus')] = nl2br(s($id->graduateprofile));
+        }
+        $out = self::fields($rows);
+        $out .= html_writer::tag('p', s(get_string('syl:identificationnote', 'local_syllabus')), ['class' => 'text-muted']);
+        if ($id->virtual) {
+            $out .= $this->edit_section_button(1, get_string('syl:editbreakdown', 'local_syllabus'));
+        }
+        return $out;
+    }
+
+    /**
+     * Section 2: justification.
+     *
+     * @return string
+     */
+    private function render_justification(): string {
+        return $this->text($this->revision->justification) . $this->edit_section_button(2);
+    }
+
+    /**
+     * Section 3: objectives, essential or transversal, with their cognitive level (D-049, D-050).
+     *
+     * @return string
+     */
+    private function render_objectives(): string {
+        $rows = [];
+        foreach ($this->items[item_service::OBJECTIVE] as $id => $objective) {
+            $type = get_string((int) $objective->essential ? 'syl:essential' : 'syl:transversal', 'local_syllabus');
+            $level = $objective->cognitivelevel
+                ? get_string('syl:level:' . $objective->cognitivelevel, 'local_syllabus')
+                : page::badge(get_string('syl:unclassified', 'local_syllabus'), 'warning');
+            $rows[] = [
+                s($objective->title),
+                s($type),
+                $objective->cognitivelevel ? s($level) : $level,
+                $this->outcome_labels($id),
+                $this->item_actions($objective),
+            ];
+        }
+        return $this->table(
+            [
+                get_string('syl:title:objective', 'local_syllabus'),
+                get_string('syl:objectivetype', 'local_syllabus'),
+                get_string('syl:cognitivelevel', 'local_syllabus'),
+                get_string('syl:link:outcomes', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:noobjectives'
+        ) . $this->add_button(item_service::OBJECTIVE);
+    }
+
+    /**
+     * Section 4: competences, one per record, with their typology.
+     *
+     * @return string
+     */
+    private function render_competences(): string {
+        $rows = [];
+        foreach ($this->items[item_service::COMPETENCE] as $id => $competence) {
+            $rows[] = [
+                s($competence->title),
+                s($this->catalog_name((int) $competence->catalogitemid)),
+                $this->outcome_labels($id),
+                $this->item_actions($competence),
+            ];
+        }
+        return $this->table(
+            [
+                get_string('syl:title:competence', 'local_syllabus'),
+                get_string('syl:catalog:competence', 'local_syllabus'),
+                get_string('syl:link:outcomes', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:nocompetences'
+        ) . $this->add_button(item_service::COMPETENCE);
+    }
+
+    /**
+     * Section 5: RAI and RAP selected by reference, with the objectives and competences related to each (RN-CAR-13 to 16).
+     *
+     * @return string
+     */
+    private function render_outcomes(): string {
+        $users = [];
+        foreach ([item_service::OBJECTIVE, item_service::COMPETENCE, item_service::TOPIC] as $kind) {
+            foreach ($this->items[$kind] as $id => $item) {
+                foreach ($this->from[item_service::REL_ITEM_OUTCOME][$id] ?? [] as $rel) {
+                    $users[(int) $rel->outcomerevid][] = s(get_string('syl:kind:' . $kind, 'local_syllabus') . ' · '
+                        . shorten_text((string) $item->title, 60));
+                }
+            }
+        }
+        $rows = [];
+        foreach ($this->outcomes as $outcomerevid => $outcome) {
+            $item = $this->items[item_service::OUTCOME][(int) $outcome->itemid];
+            $rows[] = [
+                s(\core_text::strtoupper($outcome->kind) . ' · ' . $outcome->code . ' · '
+                    . get_string('syl:revision', 'local_syllabus', (int) $outcome->revnum)),
+                s($outcome->description),
+                isset($users[$outcomerevid]) ? implode('<br>', $users[$outcomerevid]) : '—',
+                $this->item_actions($item, false),
+            ];
+        }
+        $out = html_writer::tag('p', s(get_string('syl:outcomesnote', 'local_syllabus')), ['class' => 'text-muted']);
+        return $out . $this->table(
+            [
+                get_string('syl:outcome', 'local_syllabus'),
+                get_string('syl:statement', 'local_syllabus'),
+                get_string('syl:contributions', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:nooutcomes'
+        ) . $this->add_button(item_service::OUTCOME, get_string('syl:selectoutcome', 'local_syllabus'));
+    }
+
+    /**
+     * Section 6: thematic structure, topics and subtopics, with the objectives of each.
+     *
+     * @return string
+     */
+    private function render_topics(): string {
+        $rows = [];
+        foreach ($this->tree as $id => $topic) {
+            $title = str_repeat('— ', (int) $topic->depth) . s($topic->title);
+            if ($topic->final) {
+                $title .= ' ' . page::badge(get_string('syl:finaltopic', 'local_syllabus'), 'info');
+            }
+            $rows[] = [
+                $title,
+                $this->target_labels($id, item_service::REL_TOPIC_OBJECTIVE),
+                $this->outcome_labels($id),
+                $this->item_actions($topic),
+            ];
+        }
+        return $this->table(
+            [
+                get_string('syl:title:topic', 'local_syllabus'),
+                get_string('syl:link:objectives', 'local_syllabus'),
+                get_string('syl:link:outcomes', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:notopics'
+        ) . $this->add_button(item_service::TOPIC);
+    }
+
+    /**
+     * Section 7: methodology and special conditions, or their declared absence (RN-CAR-22, RN-CAR-54).
+     *
+     * @return string
+     */
+    private function render_methodology(): string {
+        $conditions = (int) $this->revision->nospecialcond
+            ? s(get_string('syl:nospecialcond', 'local_syllabus'))
+            : $this->text($this->revision->specialconditions);
+        return self::fields([
+            get_string('syl:methodology', 'local_syllabus') => $this->text($this->revision->methodology),
+            get_string('syl:specialconditions', 'local_syllabus') => $conditions,
+        ]) . $this->edit_section_button(7);
+    }
+
+    /**
+     * Section 8: horizon of evaluation and strategies of the catalogue with their objectives and topics (HU-EVA-01, 03).
+     *
+     * @return string
+     */
+    private function render_evaluation(): string {
+        $out = self::fields([get_string('syl:evalhorizon', 'local_syllabus') => $this->text($this->revision->evalhorizon)]);
+        $out .= $this->edit_section_button(8);
+        $rows = [];
+        foreach ($this->items[item_service::STRATEGY] as $id => $strategy) {
+            $rows[] = [
+                s(validator::strategy_name($strategy)) . ($strategy->description ? '<br>' . s($strategy->description) : ''),
+                $this->target_labels($id, item_service::REL_STRATEGY_OBJECTIVE),
+                $this->target_labels($id, item_service::REL_STRATEGY_TOPIC),
+                $this->item_actions($strategy),
+            ];
+        }
+        $out .= html_writer::tag('h4', s(get_string('syl:strategies', 'local_syllabus')), ['class' => 'h5 mt-3']);
+        return $out . $this->table(
+            [
+                get_string('syl:catalog:strategy', 'local_syllabus'),
+                get_string('syl:link:objectives', 'local_syllabus'),
+                get_string('syl:link:topics', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:nostrategies'
+        ) . $this->add_button(item_service::STRATEGY);
+    }
+
+    /**
+     * Section 9: bibliography, basic or complementary, with the topics it supports and their locators (RN-CAR-26 to 28).
+     *
+     * @return string
+     */
+    private function render_bibliography(): string {
+        $rows = [];
+        foreach ($this->items[item_service::SOURCE] as $id => $source) {
+            $topics = [];
+            foreach ($this->from[item_service::REL_SOURCE_TOPIC][$id] ?? [] as $rel) {
+                $topic = $this->tree[(int) $rel->toitemid] ?? null;
+                $locators = array_filter([
+                    $rel->chapters ? get_string('syl:chapters', 'local_syllabus') . ': ' . $rel->chapters : null,
+                    $rel->pages ? get_string('syl:pages', 'local_syllabus') . ': ' . $rel->pages : null,
+                    $rel->parts ? get_string('syl:parts', 'local_syllabus') . ': ' . $rel->parts : null,
+                    $rel->notes ? get_string('syl:notes', 'local_syllabus') . ': ' . $rel->notes : null,
+                ]);
+                $label = s(($topic ? $topic->title : '?') . ($locators ? ' (' . implode(' · ', $locators) . ')' : ''));
+                if ($this->canedit) {
+                    $label .= ' ' . html_writer::link(
+                        new \core\url('/local/syllabus/syllabus_source.php', ['sourceid' => $id, 'relid' => $rel->id]),
+                        get_string('edit'),
+                        ['class' => bootstrap::margin_end(1)]
+                    ) . html_writer::link(
+                        new \core\url(
+                            '/local/syllabus/syllabus_action.php',
+                            ['do' => 'unlink', 'relid' => $rel->id, 'sesskey' => sesskey()]
+                        ),
+                        get_string('syl:unlink', 'local_syllabus')
+                    );
+                }
+                $topics[] = $label;
+            }
+            $actions = $this->item_actions($source);
+            if ($this->canedit) {
+                $actions = html_writer::link(
+                    new \core\url('/local/syllabus/syllabus_source.php', ['sourceid' => $id]),
+                    get_string('syl:linktopic', 'local_syllabus'),
+                    ['class' => bootstrap::margin_end(2)]
+                ) . $actions;
+            }
+            $rows[] = [
+                s($source->description) . ($source->url ? '<br>' . html_writer::link($source->url, s($source->url)) : ''),
+                s(get_string((int) $source->essential ? 'syl:basic' : 'syl:complementary', 'local_syllabus')),
+                $topics ? implode('<br>', $topics) : '—',
+                $actions,
+            ];
+        }
+        return $this->table(
+            [
+                get_string('syl:citation', 'local_syllabus'),
+                get_string('syl:classification', 'local_syllabus'),
+                get_string('syl:link:topics', 'local_syllabus'),
+            ],
+            $rows,
+            'syl:nosources'
+        ) . $this->add_button(item_service::SOURCE);
+    }
+
+    /**
+     * Section 10: summary of the structural validations, by severity, with their section (CA-CAR-07.5).
+     *
+     * @return string
+     */
+    private function render_alignment(): string {
+        $findings = validator::findings((int) $this->revision->id);
+        if (!$findings) {
+            return html_writer::tag('p', s(get_string('validation:none', 'local_syllabus')));
+        }
+        $variants = [validator::BLOCKING => 'danger', validator::WARNING => 'warning', validator::RECOMMENDATION => 'info'];
+        $rows = [];
+        foreach ($findings as $finding) {
+            $key = syllabus_service::sections()[$finding->section];
+            $rows[] = [
+                page::badge(
+                    get_string('validation:severity:' . $finding->severity, 'local_syllabus'),
+                    $variants[$finding->severity]
+                ),
+                html_writer::link(
+                    new \core\url('/local/syllabus/syllabus.php', ['id' => $this->revision->id, 'section' => $finding->section]),
+                    s($finding->section . '. ' . get_string('syl:section:' . $key, 'local_syllabus'))
+                ),
+                s($finding->message),
+            ];
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable sy-tabla';
+        $table->caption = get_string('validation:caption', 'local_syllabus');
+        $table->head = [
+            get_string('validation:severity', 'local_syllabus'),
+            get_string('syl:sectionlabel', 'local_syllabus'),
+            get_string('validation:message', 'local_syllabus'),
+        ];
+        $table->data = $rows;
+        return html_writer::table($table);
+    }
+
+    /**
+     * Section 11: history of the revision; the approval arrives in S8.
+     *
+     * @return string
+     */
+    private function render_history(): string {
+        global $DB;
+        $entries = recorder::get_for_entity(syllabus_service::ENTITY, (int) $this->revision->id, 0, 200);
+        $entries = array_filter(
+            $entries,
+            fn(\stdClass $e): bool => $e->action !== \local_syllabus\local\access\permission_service::HISTORY_DENIED
+        );
+        if (!$entries) {
+            return html_writer::tag('p', s(get_string('syl:nohistory', 'local_syllabus')));
+        }
+        $actors = array_unique(array_map(fn(\stdClass $e): int => (int) $e->actorid, $entries));
+        // The id goes first: it is the key of the records returned.
+        $names = \core_user\fields::for_name()->get_sql('', false, '', '', false)->selects;
+        $users = $DB->get_records_list('user', 'id', $actors, '', 'id, ' . $names);
+        $rows = [];
+        foreach ($entries as $entry) {
+            $rows[] = [
+                \local_syllabus\local\time\institutional_clock::format((int) $entry->timecreated, 'Y-m-d H:i'),
+                s(isset($users[$entry->actorid]) ? fullname($users[$entry->actorid]) : '—'),
+                s(get_string('history:' . $entry->action, 'local_syllabus')),
+            ];
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable sy-tabla';
+        $table->head = [
+            get_string('date'),
+            get_string('history:actor', 'local_syllabus'),
+            get_string('history:action', 'local_syllabus'),
+        ];
+        $table->data = array_reverse($rows);
+        return html_writer::table($table);
+    }
+
+    /**
+     * Section 12: consolidated view of the sections 1 to 9, read only.
+     *
+     * @return string
+     */
+    private function render_consolidated(): string {
+        $canedit = $this->canedit;
+        $this->canedit = false;
+        $out = '';
+        foreach (array_slice(syllabus_service::sections(), 0, 9, true) as $number => $key) {
+            $out .= html_writer::div($this->section($number), 'mb-4 sy-consolidada');
+        }
+        $this->canedit = $canedit;
+        return $out;
+    }
+
+    /**
+     * Links to edit, move and delete a component, if the user may edit.
+     *
+     * @param \stdClass $item Component.
+     * @param bool $editable Whether it has an edition form.
+     * @return string
+     */
+    private function item_actions(\stdClass $item, bool $editable = true): string {
+        if (!$this->canedit) {
+            return '';
+        }
+        $links = [];
+        if ($editable) {
+            $links[] = html_writer::link(
+                new \core\url('/local/syllabus/syllabus_item.php', ['id' => $item->id]),
+                get_string('edit')
+            );
+        }
+        if ($item->kind !== item_service::OUTCOME) {
+            foreach (['up' => 'moveup', 'down' => 'movedown'] as $do => $label) {
+                $links[] = html_writer::link(
+                    new \core\url(
+                        '/local/syllabus/syllabus_action.php',
+                        ['do' => $do, 'itemid' => $item->id, 'sesskey' => sesskey()]
+                    ),
+                    get_string($label)
+                );
+            }
+        }
+        if ($item->kind === item_service::TOPIC) {
+            $links[] = html_writer::link(
+                new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'move', 'itemid' => $item->id]),
+                get_string('syl:changeparent', 'local_syllabus')
+            );
+        }
+        $links[] = html_writer::link(
+            new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'delete', 'itemid' => $item->id]),
+            $item->kind === item_service::OUTCOME ? get_string('syl:unselect', 'local_syllabus') : get_string('delete')
+        );
+        return implode(' · ', $links);
+    }
+
+    /**
+     * Labels of the outcomes a component links to.
+     *
+     * @param int $itemid Component.
+     * @return string
+     */
+    private function outcome_labels(int $itemid): string {
+        $labels = [];
+        foreach ($this->from[item_service::REL_ITEM_OUTCOME][$itemid] ?? [] as $rel) {
+            $outcome = $this->outcomes[(int) $rel->outcomerevid] ?? null;
+            if ($outcome) {
+                $labels[] = s($outcome->code);
+            }
+        }
+        return $labels ? implode(', ', $labels) : '—';
+    }
+
+    /**
+     * Labels of the components a component links to by a relation.
+     *
+     * @param int $itemid Component.
+     * @param string $relation Kind of relation.
+     * @return string
+     */
+    private function target_labels(int $itemid, string $relation): string {
+        $labels = [];
+        foreach ($this->from[$relation][$itemid] ?? [] as $rel) {
+            foreach ($this->items as $items) {
+                if (isset($items[(int) $rel->toitemid])) {
+                    $labels[] = s(shorten_text((string) $items[(int) $rel->toitemid]->title, 60));
+                }
+            }
+        }
+        return $labels ? implode('<br>', $labels) : '—';
+    }
+
+    /**
+     * Name of a catalogue element, kept even if retired.
+     *
+     * @param int $itemid Element.
+     * @return string
+     */
+    private function catalog_name(int $itemid): string {
+        global $DB;
+        return (string) $DB->get_field('local_syllabus_catalog_item', 'name', ['id' => $itemid]);
+    }
+
+    /**
+     * A text of a section, or a notice that it is empty.
+     *
+     * @param string|null $text Text.
+     * @return string
+     */
+    private function text(?string $text): string {
+        if ($text === null || trim($text) === '') {
+            return html_writer::tag('p', s(get_string('syl:empty', 'local_syllabus')), ['class' => 'text-muted']);
+        }
+        return html_writer::div(nl2br(s($text)), 'sy-texto');
+    }
+
+    /**
+     * A table of components, or a notice when there are none.
+     *
+     * @param string[] $head Column titles, without the column of actions.
+     * @param array $rows Rows; the last cell holds the actions.
+     * @param string $none String of the notice.
+     * @return string
+     */
+    private function table(array $head, array $rows, string $none): string {
+        if (!$rows) {
+            return html_writer::tag('p', s(get_string($none, 'local_syllabus')), ['class' => 'text-muted']);
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable sy-tabla';
+        $table->head = $this->canedit ? array_merge($head, [get_string('actions')]) : $head;
+        foreach ($rows as $row) {
+            if (!$this->canedit) {
+                array_pop($row);
+            }
+            $table->data[] = $row;
+        }
+        return html_writer::table($table);
+    }
+
+    /**
+     * Button to edit the fields of a section, if the user may edit.
+     *
+     * @param int $section Section.
+     * @param string|null $label Label; Edit by default.
+     * @return string
+     */
+    private function edit_section_button(int $section, ?string $label = null): string {
+        global $OUTPUT;
+        if (!$this->canedit) {
+            return '';
+        }
+        return html_writer::div($OUTPUT->single_button(
+            new \core\url('/local/syllabus/syllabus_section.php', ['id' => $this->revision->id, 'section' => $section]),
+            $label ?? get_string('syl:editsection', 'local_syllabus'),
+            'get'
+        ), 'sy-acciones mb-3');
+    }
+
+    /**
+     * Button to add a component of a kind, if the user may edit.
+     *
+     * @param string $kind Kind.
+     * @param string|null $label Label.
+     * @return string
+     */
+    private function add_button(string $kind, ?string $label = null): string {
+        global $OUTPUT;
+        if (!$this->canedit) {
+            return '';
+        }
+        return html_writer::div($OUTPUT->single_button(
+            new \core\url('/local/syllabus/syllabus_item.php', ['revid' => $this->revision->id, 'kind' => $kind]),
+            $label ?? get_string('syl:add:' . $kind, 'local_syllabus'),
+            'get'
+        ), 'sy-acciones mb-3');
+    }
+
+    /**
+     * A list of labels and values.
+     *
+     * @param array $rows Values (HTML) keyed by label.
+     * @return string
+     */
+    private static function fields(array $rows): string {
+        $list = '';
+        foreach ($rows as $label => $value) {
+            $list .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3'])
+                . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
+        }
+        return html_writer::tag('dl', $list, ['class' => 'row sy-ficha']);
+    }
+}

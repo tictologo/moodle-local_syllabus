@@ -80,7 +80,12 @@ foreach ($subjects as $subject) {
         // The inconsistency stays visible until the hours match (CA-PLA-06.3).
         $state .= ' ' . page::badge(get_string('subject:inconsistent', 'local_syllabus'), 'warning');
     }
-    $actions = '';
+    // The syllabus belongs to the identity of the subject (RN-CAR-01): its page creates it or opens its revision.
+    $actions = html_writer::link(
+        new \core\url('/local/syllabus/syllabus.php', ['subjectid' => $subject->id]),
+        get_string('syllabus', 'local_syllabus'),
+        ['class' => bootstrap::margin_end(2)]
+    );
     if (page::can(action::SUBJECT_MANAGE, target::subject((int) $subject->id))) {
         $links = [
             ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit')],
