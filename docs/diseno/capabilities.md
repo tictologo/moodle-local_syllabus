@@ -28,6 +28,7 @@ Todas en `CONTEXT_SYSTEM`. Las cuatro primeras se conceden por defecto al arquet
 | `local/syllabus:supervise` | read | — | user | Supervisor académico, decanatura | Lectura completa de su unidad (supervisor) o de sus alertas (decanatura). |
 | `local/syllabus:manageunits` | write | RISK_PERSONAL, RISK_CONFIG | manager | Gestor curricular | Unidades, registro calificado, responsables, supervisores, decanatura, suplencias, verificación de planes y del respaldo de catálogos. |
 | `local/syllabus:managecatalogs` | write | RISK_CONFIG | ninguno (los administradores del sitio la tienen sin rol, D-070) | Administrador técnico | Cargar y archivar elementos de catálogo, RAI incluidos (D-023). El gestor curricular no la recibe. |
+| `local/syllabus:setunitcode` | write | RISK_CONFIG | manager | Gestor curricular | Asignar a mano el código de una unidad nueva (100 a 999, QN-PRO-1), además de `manageunits` (D-072, propuesta; CA-PRO-03.4, CA-PRO-03.6). |
 | `local/syllabus:receive` | write | RISK_PERSONAL | ninguno | Recepción CREA | Lectura transversal (RN-EQU-29) y decisión de admisibilidad. |
 | `local/syllabus:grantexception` | write | RISK_CONFIG | ninguno | Administrador técnico | Excepción manual a la lista de chequeo (D-029). Sin autoridad académica. |
 | `local/syllabus:viewindicators` | read | — | ninguno | Recepción CREA, gestor curricular | Indicadores operativos (HU-SEG-13, «Podría»). |
@@ -58,6 +59,8 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Operación | RA | RR | SU | DE | CC | CI | RD | CR | GC | AT |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Crear, editar o archivar unidades y registro calificado | — | — | — | — | — | — | — | — | ✓ | — |
+| Consultar la ficha de una unidad y su registro calificado | L | — | L | L | — | — | — | L | ✓ | — |
+| Asignar el código manual de una unidad (D-072) | — | — | — | — | — | — | — | — | ✓ | — |
 | Asignar responsable, supervisor, decanatura o suplente | — | — | — | — | — | — | — | — | ✓ | — |
 | Cargar catálogos y RAI | — | — | — | — | — | — | — | — | — | ✓ |
 | Verificar respaldo de catálogos y correspondencia del plan | — | — | — | — | — | — | — | — | ✓ | — |
@@ -108,6 +111,6 @@ Condiciones:
 
 ## 5. Acciones del servicio
 
-Constantes de `\local_syllabus\local\access\action`, una por fila de la matriz más las de lectura: `unit_manage`, `assignment_manage_institutional`, `assignment_manage_team`, `catalog_manage`, `catalog_verify`, `outcome_edit`, `outcome_approve`, `plan_edit`, `plan_approve`, `plan_verify`, `subject_create`, `participation_adopt`, `contribution_confirm`, `subjectrequest_create`, `subjectrequest_attend`, `syllabus_view`, `syllabus_edit`, `syllabus_submit`, `syllabus_withdraw`, `syllabus_decide`, `syllabus_copy`, `delivery_view`, `delivery_start`, `delivery_edit`, `delivery_comment`, `delivery_submit`, `delivery_withdraw`, `delivery_decide`, `file_download`, `request_edit`, `request_send`, `request_withdraw`, `request_cancel`, `request_exception`, `request_decide`, `package_view`, `tracking_view`, `tracking_view_received`, `alerts_view`, `history_view`, `indicators_view`, `tracking_simulate`.
+Constantes de `\local_syllabus\local\access\action`, una por fila de la matriz más las de lectura: `unit_create`, `unit_manage` (solo unidades activas), `unit_reactivate` (solo archivadas), `unit_view`, `unit_code_assign`, `assignment_manage_institutional`, `assignment_manage_team`, `catalog_manage`, `catalog_verify`, `outcome_edit`, `outcome_approve`, `plan_edit`, `plan_approve`, `plan_verify`, `subject_create`, `participation_adopt`, `contribution_confirm`, `subjectrequest_create`, `subjectrequest_attend`, `syllabus_view`, `syllabus_edit`, `syllabus_submit`, `syllabus_withdraw`, `syllabus_decide`, `syllabus_copy`, `delivery_view`, `delivery_start`, `delivery_edit`, `delivery_comment`, `delivery_submit`, `delivery_withdraw`, `delivery_decide`, `file_download`, `request_edit`, `request_send`, `request_withdraw`, `request_cancel`, `request_exception`, `request_decide`, `package_view`, `tracking_view`, `tracking_view_received`, `alerts_view`, `history_view`, `indicators_view`, `tracking_simulate`.
 
 La prueba `permission_matrix_test` recorre esta tabla completa con un usuario por columna, más los casos negativos de vencimiento (último instante del día final y primer instante del siguiente), suplencia y vacancia.

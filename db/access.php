@@ -78,7 +78,7 @@ $capabilities = [
         ],
     ],
 
-    // Curriculum manager: give a unit a manual code instead of the next automatic one (HU-PRO-03, D-071).
+    // Curriculum manager: give a unit a manual code instead of the next automatic one (HU-PRO-03, D-072).
     'local/syllabus:setunitcode' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',
