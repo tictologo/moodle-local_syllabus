@@ -40,8 +40,11 @@ final class registration {
     /** @var string Validity: the start recorded has not arrived. */
     public const NOTSTARTED = 'notstarted';
 
-    /** @var string[] SNIES states recorded. */
-    public const SNIES_STATES = ['active', 'inprocess', 'inactive'];
+    /** @var string Validity: the start was not recorded (rows migrated from 0.1.x), so it cannot be computed. */
+    public const UNKNOWN = 'unknown';
+
+    /** @var string[] SNIES states recorded; 'unknown' is a registration migrated without that data. */
+    public const SNIES_STATES = ['active', 'inprocess', 'inactive', 'unknown'];
 
     /** @var string[] Date fields, stored as 00:00:00 of the day in the institutional time zone. */
     private const DATES = ['resolutiondate', 'startdate', 'expirydate'];
@@ -102,10 +105,14 @@ final class registration {
      *
      * @param \stdClass $registration Registration.
      * @param int|null $now Instant; null for now.
-     * @return string VALID, EXPIRED or NOTSTARTED.
+     * @return string VALID, EXPIRED, NOTSTARTED or UNKNOWN.
      */
     public static function validity(\stdClass $registration, ?int $now = null): string {
         $now = $now ?? institutional_clock::now();
+        if ((int) $registration->startdate === 0) {
+            // Migrated without a start: the validity is indeterminate until someone records it (Codex review, A13).
+            return self::UNKNOWN;
+        }
         if ($now > institutional_clock::day_end((int) $registration->expirydate)) {
             return self::EXPIRED;
         }

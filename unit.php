@@ -186,7 +186,8 @@ if ($tab === 'registration') {
             $table->data[] = [
                 s($reg->resolution),
                 $day((int) $reg->resolutiondate),
-                $day((int) $reg->startdate) . ' – ' . $day((int) $reg->expirydate),
+                ((int) $reg->startdate === 0 ? get_string('registration:nodata', 'local_syllabus') : $day((int) $reg->startdate))
+                    . ' – ' . $day((int) $reg->expirydate),
                 page::badge(get_string('registration:' . $validity, 'local_syllabus'), $variant),
                 get_string('sniesstatus:' . $reg->sniesstatus, 'local_syllabus'),
                 s((string) $reg->degreetitle),

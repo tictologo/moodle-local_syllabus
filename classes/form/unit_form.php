@@ -30,7 +30,7 @@ use local_syllabus\local\unit\unit_service;
  * server whatever arrives. There is no editable level: it derives from the type of programme (D-037).
  *
  * Custom data: type (unit type), unit (record being edited or null), cancode (manual code allowed),
- * keep (catalogue ids already referenced, offered even if archived).
+ * keep (catalogue ids already referenced by field, offered even if archived).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -71,7 +71,7 @@ class unit_form extends \moodleform {
             'select',
             'academicunitid',
             get_string('unit:academicunit', 'local_syllabus'),
-            $choose + catalog_service::selectable(catalog_service::TYPE_ACADEMICUNIT, $keep)
+            $choose + catalog_service::selectable(catalog_service::TYPE_ACADEMICUNIT, $keep['academicunitid'] ?? [])
         );
         $mform->addRule('academicunitid', null, 'required', null, 'client');
 
@@ -80,7 +80,7 @@ class unit_form extends \moodleform {
                 'select',
                 'programtypeid',
                 get_string('unit:programtype', 'local_syllabus'),
-                $choose + catalog_service::selectable(catalog_service::TYPE_PROGRAMTYPE, $keep)
+                $choose + catalog_service::selectable(catalog_service::TYPE_PROGRAMTYPE, $keep['programtypeid'] ?? [])
             );
             $mform->addRule('programtypeid', null, 'required', null, 'client');
             $mform->addHelpButton('programtypeid', 'unit:programtype', 'local_syllabus');
@@ -90,7 +90,7 @@ class unit_form extends \moodleform {
                 'select',
                 'continuingcategoryid',
                 get_string('unit:continuingcategory', 'local_syllabus'),
-                $choose + catalog_service::selectable(catalog_service::TYPE_CONTINUINGCATEGORY, $keep)
+                $choose + catalog_service::selectable(catalog_service::TYPE_CONTINUINGCATEGORY, $keep['continuingcategoryid'] ?? [])
             );
         }
         if ($type !== unit_service::TYPE_DEPARTMENT) {
@@ -98,7 +98,7 @@ class unit_form extends \moodleform {
                 'select',
                 'adminplaceid',
                 get_string('unit:adminplace', 'local_syllabus'),
-                $choose + catalog_service::selectable(catalog_service::TYPE_PLACE, $keep)
+                $choose + catalog_service::selectable(catalog_service::TYPE_PLACE, $keep['adminplaceid'] ?? [])
             );
             $mform->addRule('adminplaceid', null, 'required', null, 'client');
             $mform->addHelpButton('adminplaceid', 'unit:adminplace', 'local_syllabus');
@@ -140,13 +140,13 @@ class unit_form extends \moodleform {
     /**
      * Repeated offers: modality, place of development and, for a hybrid modality, the modalities it combines.
      *
-     * @param int[] $keep Catalogue ids already referenced.
+     * @param array $keep Catalogue ids already referenced, by field (unit_service::referenced_items()).
      */
     private function define_offers(array $keep): void {
         $mform = $this->_form;
-        $modalities = catalog_service::selectable(catalog_service::TYPE_MODALITY, $keep);
+        $modalities = catalog_service::selectable(catalog_service::TYPE_MODALITY, $keep['offermodality'] ?? []);
         $places = [0 => get_string('unit:noplace', 'local_syllabus')]
-            + catalog_service::selectable(catalog_service::TYPE_PLACE, $keep);
+            + catalog_service::selectable(catalog_service::TYPE_PLACE, $keep['offerplace'] ?? []);
         $hybridid = self::hybrid_id();
 
         $mform->addElement('header', 'offersheader', get_string('unit:offers', 'local_syllabus'));
@@ -173,7 +173,13 @@ class unit_form extends \moodleform {
             'offerplace' => ['type' => PARAM_INT],
             'offercomponents' => ['type' => PARAM_INT, 'hideif' => ['offermodality', 'neq', $hybridid]],
         ];
-        $count = max(2, count($this->_customdata['offers'] ?? []) + 1);
+        // Moodle builds as many rows as the request says before checking the form: the number is bounded first.
+        foreach (['_POST', '_GET'] as $source) {
+            if (isset($GLOBALS[$source]['offercount']) && (int) $GLOBALS[$source]['offercount'] > unit_service::MAX_OFFERS) {
+                $GLOBALS[$source]['offercount'] = unit_service::MAX_OFFERS;
+            }
+        }
+        $count = max(2, min(unit_service::MAX_OFFERS, count($this->_customdata['offers'] ?? []) + 1));
         $this->repeat_elements(
             $elements,
             $count,

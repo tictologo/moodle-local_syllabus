@@ -24,6 +24,7 @@
 
 use local_syllabus\form\catalog_item_form;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\validation_exception;
@@ -48,14 +49,17 @@ page::require_action(action::CATALOG_MANAGE, new target($entity, $id, 0, ''));
 
 $item = null;
 if ($id && $rai) {
-    $item = $DB->get_record('local_syllabus_outcome', ['id' => $id, 'kind' => catalog_service::TYPE_RAI], 'id, code', MUST_EXIST);
+    $item = $DB->get_record('local_syllabus_outcome', ['id' => $id, 'kind' => catalog_service::TYPE_RAI], 'id, code');
+    if (!$item) {
+        permission_service::deny_not_found((int) $USER->id, action::CATALOG_MANAGE, catalog_service::ENTITY_RAI, $id);
+    }
     $latest = catalog_service::rai_revisions($id)[0];
     $item->description = $latest->description;
     $item->sourcedoc = $latest->sourcedoc;
 } else if ($id) {
-    $item = catalog_service::get_item($id);
-    if ($item->catalogtype !== $type) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    $item = $DB->get_record('local_syllabus_catalog_item', ['id' => $id, 'catalogtype' => $type]);
+    if (!$item) {
+        permission_service::deny_not_found((int) $USER->id, action::CATALOG_MANAGE, catalog_service::ENTITY_ITEM, $id);
     }
 }
 $heading = get_string('catalogtype:' . $type, 'local_syllabus') . ' · '

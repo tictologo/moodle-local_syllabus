@@ -27,6 +27,7 @@
 
 use local_syllabus\form\note_form;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\validation_exception;
@@ -71,7 +72,12 @@ if ($rai && in_array($do, ['verify', 'return'], true)) {
     $label = $record ? $record->code . ' · ' . $record->name : '';
 }
 if (!$record) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    permission_service::deny_not_found(
+        (int) $USER->id,
+        $decides ? action::CATALOG_VERIFY : action::CATALOG_MANAGE,
+        $rai ? catalog_service::ENTITY_RAI : catalog_service::ENTITY_ITEM,
+        $id
+    );
 }
 $message = html_writer::tag('p', get_string('catalog:' . $do . 'confirm', 'local_syllabus', s($label)));
 if (in_array($do, ['verify', 'return'], true)) {

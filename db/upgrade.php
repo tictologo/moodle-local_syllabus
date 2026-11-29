@@ -105,5 +105,12 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112902, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026112903) {
+        // Registrations migrated by 0.2.0 got a start of 0 and the state «active» without any source: they
+        // are shown as «sin dato» until someone records the real data (Codex review, A13).
+        $DB->set_field('local_syllabus_registration', 'sniesstatus', 'unknown', ['startdate' => 0]);
+        upgrade_plugin_savepoint(true, 2026112903, 'local', 'syllabus');
+    }
+
     return true;
 }

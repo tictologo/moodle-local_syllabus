@@ -563,4 +563,127 @@ final class unit_service_test extends \advanced_testcase {
         }
         $this->assertSame(1, $DB->count_records('local_syllabus_unit'));
     }
+
+    /**
+     * A hybrid modality combines a virtual component with another one.
+     *
+     * Criterios: CA-PRO-07.8
+     */
+    public function test_hybrid_modality_needs_a_virtual_component(): void {
+        $m = fn(string $code): int => $this->item(catalog_service::TYPE_MODALITY, $code);
+        $medellin = $this->item(catalog_service::TYPE_PLACE, 'medellin');
+        $this->assert_rejected('offers', fn() => unit_service::create(
+            (int) $this->manager->id,
+            unit_service::TYPE_PROGRAM,
+            $this->programme(['offers' => [[
+                'modalityid' => $m('hibrida'),
+                'placeid' => $medellin,
+                'components' => [$m('presencial'), $m('distancia')],
+            ]]])
+        ));
+    }
+
+    /**
+     * The number of offers is bounded on the server (Codex review, finding 5).
+     */
+    public function test_number_of_offers_is_bounded(): void {
+        $offer = ['modalityid' => $this->item(catalog_service::TYPE_MODALITY, 'presencial'), 'placeid' => 0];
+        $offers = [];
+        for ($i = 0; $i <= unit_service::MAX_OFFERS; $i++) {
+            $offers[] = $offer;
+        }
+        $this->assert_rejected('offers', fn() => unit_service::create(
+            (int) $this->manager->id,
+            unit_service::TYPE_PROGRAM,
+            $this->programme(['offers' => $offers])
+        ));
+    }
+
+    /**
+     * An archived element stays where it already was; it cannot be chosen for another field or another offer.
+     *
+     * Criterios: CA-PRO-01.7, CA-PRO-04.2
+     */
+    public function test_archived_element_is_kept_only_where_it_was(): void {
+        global $DB;
+        $m = fn(string $code): int => $this->item(catalog_service::TYPE_MODALITY, $code);
+        $apartado = $this->item(catalog_service::TYPE_PLACE, 'apartado');
+        $id = unit_service::create((int) $this->manager->id, unit_service::TYPE_PROGRAM, $this->programme());
+        $DB->set_field('local_syllabus_catalog_item', 'status', catalog_service::ARCHIVED, ['id' => $apartado]);
+
+        // The offer that had it keeps it.
+        unit_service::update((int) $this->manager->id, $id, $this->programme(['name' => 'Administración de Empresas (ficticio)']));
+        // It cannot become the administrative campus.
+        $this->assert_rejected('adminplaceid', fn() => unit_service::update(
+            (int) $this->manager->id,
+            $id,
+            $this->programme(['adminplaceid' => $apartado])
+        ));
+        // Nor the place of a new offer.
+        $offers = $this->programme()['offers'];
+        $offers[] = ['modalityid' => $m('virtual'), 'placeid' => $apartado];
+        $this->assert_rejected('offers', fn() => unit_service::update(
+            (int) $this->manager->id,
+            $id,
+            $this->programme(['offers' => $offers])
+        ));
+    }
+
+    /**
+     * A stale form does not restore a SNIES that someone corrected meanwhile (Codex review, finding 2).
+     *
+     * Criterios: CA-PRO-04.5
+     */
+    public function test_stale_snies_is_not_restored_silently(): void {
+        global $DB;
+        $id = unit_service::create((int) $this->manager->id, unit_service::TYPE_PROGRAM, $this->programme());
+        // Another manager corrects the SNIES while this form is open.
+        $DB->set_field('local_syllabus_unit', 'snies', '111111', ['id' => $id]);
+
+        $this->assert_rejected('reason', fn() => unit_service::update(
+            (int) $this->manager->id,
+            $id,
+            $this->programme(['name' => 'Administración de Empresas (ficticio)'])
+        ));
+        $this->assertSame('111111', $DB->get_field('local_syllabus_unit', 'snies', ['id' => $id]));
+    }
+
+    /**
+     * Archiving needs the lock that every write of units and catalogues takes: without it, nothing changes.
+     */
+    public function test_archiving_needs_the_write_lock(): void {
+        global $CFG, $DB;
+        $id = unit_service::create((int) $this->manager->id, unit_service::TYPE_PROGRAM, $this->programme());
+        require_once(__DIR__ . '/../../fixtures/busy_lock_factory.php');
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = '\\local_syllabus\\tests\\busy_lock_factory';
+        try {
+            unit_service::archive((int) $this->manager->id, $id);
+            $this->fail('The unit was archived without the lock');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:codebusy', $e->errorcode);
+        } finally {
+            $CFG->lock_factory = $previous;
+        }
+        $this->assertEquals(unit_service::ACTIVE, $DB->get_field('local_syllabus_unit', 'status', ['id' => $id]));
+    }
+
+    /**
+     * A registration id that does not belong to the unit is denied like any missing record, and recorded.
+     *
+     * Criterios: CA-GEN-02.4
+     */
+    public function test_missing_registration_is_denied_and_recorded(): void {
+        global $DB;
+        $id = unit_service::create((int) $this->manager->id, unit_service::TYPE_PROGRAM, $this->programme());
+        try {
+            unit_service::save_registration((int) $this->manager->id, $id, [], 987654);
+            $this->fail('A missing registration was accepted');
+        } catch (\local_syllabus\local\access\access_denied_exception $e) {
+            $this->assertInstanceOf(\local_syllabus\local\access\access_denied_exception::class, $e);
+        }
+        $denied = $DB->get_records('local_syllabus_history', ['action' => 'access_denied', 'actorid' => $this->manager->id]);
+        $this->assertCount(1, $denied);
+        $this->assertStringContainsString('notfound', (string) reset($denied)->details);
+    }
 }

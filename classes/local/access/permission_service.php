@@ -186,13 +186,36 @@ final class permission_service {
         try {
             $target = call_user_func([target::class, self::LOADERS[$entitytype]], $entityid);
         } catch (access_denied_exception $e) {
-            // Not attributed to an entity or unit that was never verified: the id received goes in the details only.
-            $missing = new target($entitytype, 0, 0, '');
-            self::record_denial($userid, $action, $missing, decision::REASON_NOTFOUND, ['requestedid' => $entityid]);
-            throw $e;
+            self::deny_not_found($userid, $action, $entitytype, $entityid);
         }
         self::require_access($userid, $action, $target);
         return $target;
+    }
+
+    /**
+     * Denies an attempt on a record that does not exist or does not belong where it was asked for.
+     *
+     * Every entry point that loads a record by an id received uses it, so that the response is the generic one and
+     * the attempt is recorded with the same reason (CA-GEN-02.4).
+     *
+     * @param int $userid User who acted.
+     * @param string $action Attempted action.
+     * @param string $entitytype Type of the record that was looked for.
+     * @param int $requestedid Id received.
+     * @param array $extra Further details for the history, such as the unit the id was tried under.
+     * @throws access_denied_exception Always.
+     */
+    public static function deny_not_found(
+        int $userid,
+        string $action,
+        string $entitytype,
+        int $requestedid,
+        array $extra = []
+    ): never {
+        // Not attributed to an entity or unit that was never verified: the id received goes in the details only.
+        $missing = new target($entitytype, 0, 0, '');
+        self::record_denial($userid, $action, $missing, decision::REASON_NOTFOUND, ['requestedid' => $requestedid] + $extra);
+        throw new access_denied_exception();
     }
 
     /**
