@@ -33,7 +33,7 @@ class validation_exception extends \moodle_exception {
     /**
      * Builds the exception from the messages of every rejected field.
      *
-     * @param array<string, string> $errors Messages keyed by field; the first one is the message of the exception.
+     * @param string[] $errors Messages keyed by field; the first one is the message of the exception.
      */
     public function __construct(array $errors) {
         $this->errors = $errors;
@@ -43,7 +43,7 @@ class validation_exception extends \moodle_exception {
     /**
      * Throws if there is any error.
      *
-     * @param array<string, string> $errors Messages keyed by field.
+     * @param string[] $errors Messages keyed by field.
      * @throws self
      */
     public static function throw_if(array $errors): void {
