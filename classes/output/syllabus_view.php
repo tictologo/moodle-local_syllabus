@@ -655,7 +655,7 @@ final class syllabus_view {
     /**
      * A list of labels and values.
      *
-     * @param array<string, string> $rows Values (HTML) keyed by label.
+     * @param array $rows Values (HTML) keyed by label.
      * @return string
      */
     private static function fields(array $rows): string {
