@@ -33,8 +33,9 @@ Feature: Academic team of a unit
     And I press "Assign collaborators"
     And I set the field "Find people" to "Peña"
     And I press "Search"
+    And I should not see "pilot_carlos@example.com"
     And I set the following fields to these values:
-      | People          | Carlos Peña · pilot_carlos@example.com |
+      | People          | Carlos Peña                            |
       | Subjects        | 10106 · Gestión de proyectos           |
       | Syllabi         | 1                                      |
       | timeend[year]   | 2030                                   |
@@ -53,7 +54,7 @@ Feature: Academic team of a unit
     And I set the field "Find people" to "Peña"
     And I press "Search"
     And I set the following fields to these values:
-      | People          | Carlos Peña · pilot_carlos@example.com |
+      | People          | Carlos Peña                            |
       | Subjects        | 10106 · Gestión de proyectos           |
       | Academic inputs | 1                                      |
       | timeend[year]   | 2020                                   |

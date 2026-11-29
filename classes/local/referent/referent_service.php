@@ -49,6 +49,9 @@ final class referent_service {
     /** @var int Maximum length of the single line fields. */
     private const MAXCHAR = 255;
 
+    /** @var int Most revisions listed per page. */
+    public const MAX_PAGE = 20;
+
     /**
      * Latest revision of the referents of a programme, or null if it has none.
      *
@@ -64,14 +67,29 @@ final class referent_service {
     }
 
     /**
-     * Every revision of the referents of a programme, newest first.
+     * Revisions of the referents of a programme, newest first, bounded per page.
      *
      * @param int $unitid Programme.
+     * @param int $page Page, from 0.
+     * @param int $perpage Revisions per page, at most MAX_PAGE.
      * @return \stdClass[]
      */
-    public static function revisions(int $unitid): array {
+    public static function revisions(int $unitid, int $page = 0, int $perpage = self::MAX_PAGE): array {
         global $DB;
-        return array_values($DB->get_records(self::TABLE, ['unitid' => $unitid], 'revnum DESC'));
+        $perpage = max(1, min($perpage, self::MAX_PAGE));
+        $from = max(0, $page) * $perpage;
+        return array_values($DB->get_records(self::TABLE, ['unitid' => $unitid], 'revnum DESC', '*', $from, $perpage));
+    }
+
+    /**
+     * Number of revisions of the referents of a programme.
+     *
+     * @param int $unitid Programme.
+     * @return int
+     */
+    public static function count_revisions(int $unitid): int {
+        global $DB;
+        return $DB->count_records(self::TABLE, ['unitid' => $unitid]);
     }
 
     /**

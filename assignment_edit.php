@@ -54,7 +54,13 @@ $PAGE->navbar->add($title);
 // Candidates found on the server from the search, plus the people already chosen so the choice is kept.
 $search = optional_param('search', '', PARAM_TEXT);
 $chosen = optional_param_array('userids', [], PARAM_INT);
-$candidates = assignment_service::candidates($search, $chosen);
+try {
+    $candidates = assignment_service::candidates((int) $USER->id, $search, $chosen);
+} catch (validation_exception $e) {
+    // An oversized list is refused before any query; the form starts again empty.
+    \core\notification::error(reset($e->errors));
+    $candidates = assignment_service::candidates((int) $USER->id, $search);
+}
 $subjects = [];
 if ($team) {
     $owned = $DB->get_records('local_syllabus_subject', ['unitid' => $unitid, 'status' => 1], 'code', 'id, code, name');

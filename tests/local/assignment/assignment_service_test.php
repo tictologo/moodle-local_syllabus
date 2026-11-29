@@ -287,13 +287,13 @@ final class assignment_service_test extends \advanced_testcase {
                 ['userids' => [$userid], 'timestart' => $this->day('2027-02-01')]
             ));
         }
-        $this->assertArrayNotHasKey($suspended, assignment_service::candidates('Pedro'));
+        $this->assertArrayNotHasKey($suspended, assignment_service::candidates($this->user('sofia'), 'Pedro'));
 
         // An editing teacher of a course appears as a candidate, but cannot approve without an assignment.
         $teacher = $this->person('Ernesto', 'Profesor');
         $course = $this->getDataGenerator()->create_course();
         $this->getDataGenerator()->enrol_user($teacher, $course->id, 'editingteacher');
-        $this->assertArrayHasKey($teacher, assignment_service::candidates('Ernesto'));
+        $this->assertArrayHasKey($teacher, assignment_service::candidates($this->user('sofia'), 'Ernesto'));
         $pending = $this->pilot['revisions']['10106'];
         $DB->set_field('local_syllabus_syllabus_rev', 'status', 'pending', ['id' => $pending->id]);
         $target = target::syllabus_revision((int) $pending->id);
@@ -409,7 +409,8 @@ final class assignment_service_test extends \advanced_testcase {
             ]);
             $this->fail('The batch should be rejected');
         } catch (validation_exception $e) {
-            $this->assertStringContainsString('10106', $e->errors['subjectids']);
+            $this->assertStringContainsString('#' . $subjects[4], $e->errors['subjectids']);
+            $this->assertStringNotContainsString('10106', $e->errors['subjectids']);
         }
         $this->assertSame($before, $DB->count_records('local_syllabus_assignment'));
     }

@@ -18,6 +18,7 @@ namespace local_syllabus\local\assignment;
 
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\policy;
 use local_syllabus\local\access\target;
@@ -85,8 +86,20 @@ final class assignment_service {
     /** @var string[] Roles with a single person at any instant of a unit: the principal and the substitute (RN-EQU-16). */
     private const SINGLE_ROLES = [policy::ROLE_RESPONSIBLE, policy::ROLE_SUBSTITUTE];
 
+    /** @var string[] Denials of an actor without any relation to the unit of an assignment: told like a missing id. */
+    private const FOREIGN_REASONS = [
+        decision::REASON_CAPABILITY,
+        decision::REASON_SCOPE,
+        decision::REASON_ACTION,
+        decision::REASON_UNITTYPE,
+        decision::REASON_TARGET,
+    ];
+
     /** @var int Most people in one operation: bounded work per request. */
     public const MAX_USERS = 20;
+
+    /** @var int Most people found by one search of candidates. */
+    public const MAX_CANDIDATES = 30;
 
     /** @var int Most subjects in one operation. */
     public const MAX_SUBJECTS = 30;
@@ -189,17 +202,10 @@ final class assignment_service {
      */
     public static function assign_institutional(int $actorid, int $unitid, string $role, array $data): array {
         global $DB;
-        $target = permission_service::require_access_by_id(
-            $actorid,
-            action::ASSIGNMENT_MANAGE_INSTITUTIONAL,
-            target::UNIT,
-            $unitid
-        );
-        $decision = permission_service::require_access($actorid, action::ASSIGNMENT_MANAGE_INSTITUTIONAL, $target);
-        validation_exception::throw_if(self::validate_institutional($actorid, $unitid, $role, $data));
-
-        [$ids, $closed] = code_generator::with_lock(function () use ($DB, $actorid, $unitid, $role, $data, $decision): array {
-            // Checked again under the common lock: another manager may have assigned in between.
+        [$ids, $closed] = code_generator::with_lock(function () use ($DB, $actorid, $unitid, $role, $data): array {
+            // Authorised and validated under the common lock, right before writing: an archiving, a substitution or
+            // the end of the actor's assignment confirmed while this operation waited applies to it.
+            $decision = self::require_unit_action($actorid, action::ASSIGNMENT_MANAGE_INSTITUTIONAL, $unitid);
             validation_exception::throw_if(self::validate_institutional($actorid, $unitid, $role, $data));
             $userids = self::clean_ids($data['userids']);
             [$start, $end] = self::dates($role, $data);
@@ -277,16 +283,21 @@ final class assignment_service {
 
         // Only subjects owned by the unit and active: a common subject of another unit is assigned by its
         // department, even when it takes part in a plan of this unit (D-001, D-012, CA-EQU-04.7).
-        $subjects = $DB->get_records_list('local_syllabus_subject', 'id', $subjectids, '', 'id, unitid, code, status');
-        $invalid = [];
-        foreach ($subjectids as $subjectid) {
-            $subject = $subjects[$subjectid] ?? null;
-            if (!$subject || (int) $subject->unitid !== $unitid || (int) $subject->status !== 1) {
-                $invalid[] = $subject ? $subject->code : '#' . $subjectid;
-            }
-        }
+        // Only those records are read, so an id of another unit and a missing one get the same answer, which names
+        // no subject of the other unit (T-01).
+        [$insql, $inparams] = $DB->get_in_or_equal($subjectids, SQL_PARAMS_NAMED, 'subject');
+        $subjects = $DB->get_records_select(
+            'local_syllabus_subject',
+            "id {$insql} AND unitid = :unitid AND status = 1",
+            $inparams + ['unitid' => $unitid],
+            '',
+            'id, code'
+        );
+        $invalid = array_diff($subjectids, array_keys($subjects));
         if ($invalid) {
-            return ['subjectids' => get_string('error:assignsubject', 'local_syllabus', implode(', ', $invalid))];
+            // The row is named by the id received, which tells nothing the client did not send (CA-EQU-04.6).
+            $rows = implode(', ', array_map(fn(int $id): string => '#' . $id, $invalid));
+            return ['subjectids' => get_string('error:assignsubject', 'local_syllabus', $rows)];
         }
 
         $assignments = self::unit_assignments($unitid);
@@ -320,11 +331,9 @@ final class assignment_service {
      */
     public static function assign_team(int $actorid, int $unitid, array $data): array {
         global $DB;
-        $target = permission_service::require_access_by_id($actorid, action::ASSIGNMENT_MANAGE_TEAM, target::UNIT, $unitid);
-        $decision = permission_service::require_access($actorid, action::ASSIGNMENT_MANAGE_TEAM, $target);
-        validation_exception::throw_if(self::validate_team($actorid, $unitid, $data));
-
-        $ids = code_generator::with_lock(function () use ($DB, $actorid, $unitid, $data, $decision): array {
+        $ids = code_generator::with_lock(function () use ($DB, $actorid, $unitid, $data): array {
+            // Authorised under the lock: a substitution confirmed during the wait takes the authority away.
+            $decision = self::require_unit_action($actorid, action::ASSIGNMENT_MANAGE_TEAM, $unitid);
             validation_exception::throw_if(self::validate_team($actorid, $unitid, $data));
             [$start, $end] = self::dates(policy::ROLE_SYLLABUSCOLLAB, $data);
             $components = array_values(array_intersect(array_keys(self::COMPONENT_ROLES), (array) $data['components']));
@@ -370,8 +379,32 @@ final class assignment_service {
             permission_service::deny_not_found($actorid, action::ASSIGNMENT_MANAGE_INSTITUTIONAL, self::ENTITY, $assignmentid);
         }
         $action = self::manage_action($assignment->role);
-        $target = permission_service::require_access_by_id($actorid, $action, target::UNIT, (int) $assignment->unitid);
+        $target = target::unit((int) $assignment->unitid);
+        $decision = permission_service::check($actorid, $action, $target);
+        if ($decision->allowed) {
+            return [$assignment, $decision];
+        }
+        if (in_array($decision->reason, self::FOREIGN_REASONS, true)) {
+            // An assignment the actor has nothing to do with is denied like a missing one, without attributing the
+            // attempt to its real unit, so that the history does not tell them apart (CA-GEN-02.4).
+            permission_service::deny_not_found($actorid, $action, self::ENTITY, $assignmentid);
+        }
+        // Denied within the unit (an ended assignment, a substitution, an archived unit): recorded with its reason.
         return [$assignment, permission_service::require_access($actorid, $action, $target)];
+    }
+
+    /**
+     * Requires an action on a unit received by id and returns the allowed decision.
+     *
+     * @param int $actorid User who acts.
+     * @param string $action Action on the unit.
+     * @param int $unitid Unit.
+     * @return decision
+     * @throws access_denied_exception If the unit is missing or the action is not allowed.
+     */
+    private static function require_unit_action(int $actorid, string $action, int $unitid): decision {
+        $target = permission_service::require_access_by_id($actorid, $action, target::UNIT, $unitid);
+        return permission_service::require_access($actorid, $action, $target);
     }
 
     /**
@@ -433,11 +466,9 @@ final class assignment_service {
      */
     public static function extend(int $actorid, int $assignmentid, int $timeend, string $reason = ''): void {
         global $DB;
-        [$assignment, $decision] = self::require_manage($actorid, $assignmentid);
-        validation_exception::throw_if(self::validate_extend($assignment, $timeend, $reason));
-
-        code_generator::with_lock(function () use ($DB, $actorid, $assignmentid, $timeend, $reason, $decision): void {
-            $assignment = $DB->get_record(self::TABLE, ['id' => $assignmentid], self::FIELDS, MUST_EXIST);
+        code_generator::with_lock(function () use ($DB, $actorid, $assignmentid, $timeend, $reason): void {
+            // The assignment is read and the permission required under the lock, right before writing.
+            [$assignment, $decision] = self::require_manage($actorid, $assignmentid);
             validation_exception::throw_if(self::validate_extend($assignment, $timeend, $reason));
             $end = $timeend > 0 ? institutional_clock::day_start($timeend) : 0;
             $now = institutional_clock::now();
@@ -495,11 +526,8 @@ final class assignment_service {
      */
     public static function revoke(int $actorid, int $assignmentid, string $reason): void {
         global $DB;
-        [$assignment, $decision] = self::require_manage($actorid, $assignmentid);
-        validation_exception::throw_if(self::validate_revoke($assignment, $reason));
-
-        code_generator::with_lock(function () use ($DB, $actorid, $assignmentid, $reason, $decision): void {
-            $assignment = $DB->get_record(self::TABLE, ['id' => $assignmentid], self::FIELDS, MUST_EXIST);
+        code_generator::with_lock(function () use ($DB, $actorid, $assignmentid, $reason): void {
+            [$assignment, $decision] = self::require_manage($actorid, $assignmentid);
             validation_exception::throw_if(self::validate_revoke($assignment, $reason));
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
@@ -559,16 +587,28 @@ final class assignment_service {
         $unitids = [];
         foreach ($DB->get_records_sql($sql, ['userid' => $userid, 'now' => $now], 0, self::MAX_LIST) as $assignment) {
             if (validity_calculator::is_active($assignment, $now)) {
-                $unitids[(int) $assignment->unitid] = true;
+                $unitids[(int) $assignment->unitid] = (int) $assignment->unitid;
             }
         }
-        $units = [];
-        foreach (array_keys($unitids) as $unitid) {
-            if (self::is_vacant($unitid, $now)) {
-                $units[$unitid] = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name');
+        if (!$unitids) {
+            return [];
+        }
+        // The authority of every unit in one query, instead of one per unit (bounded by MAX_LIST).
+        [$unitsql, $unitparams] = $DB->get_in_or_equal(array_values($unitids), SQL_PARAMS_NAMED, 'unit');
+        [$rolesql, $roleparams] = $DB->get_in_or_equal(policy::LEAD_ROLES, SQL_PARAMS_NAMED, 'role');
+        $leads = $DB->get_records_select(
+            self::TABLE,
+            "unitid {$unitsql} AND role {$rolesql} AND (timerevoked = 0 OR timerevoked > :now)",
+            $unitparams + $roleparams + ['now' => $now],
+            '',
+            'id, unitid, timestart, timeend, timerevoked'
+        );
+        foreach ($leads as $lead) {
+            if (validity_calculator::is_active($lead, $now)) {
+                unset($unitids[(int) $lead->unitid]);
             }
         }
-        return $units;
+        return $unitids ? $DB->get_records_list('local_syllabus_unit', 'id', array_values($unitids), 'code', 'id, code, name') : [];
     }
 
     /**
@@ -654,30 +694,41 @@ final class assignment_service {
      * Active users that match a search, as candidates of an assignment (bounded, server side).
      *
      * The caller has already been authorised to manage assignments of the unit. Moodle roles or categories never
-     * grant anything: candidates are only a suggestion (CA-EQU-01.3).
+     * grant anything: candidates are only a suggestion (CA-EQU-01.3). The label carries the name and, like the rest of
+     * Moodle, the identity fields of the setting showuseridentity only when the actor may see them
+     * (moodle/site:viewuseridentity); a field that is not shown is not searched either, so it cannot be probed.
      *
-     * @param string $search Text to look for in the name, the e-mail or the username (at least two characters).
-     * @param int[] $keep Ids that must stay available (already selected in the form).
-     * @param int $limit Most users returned.
+     * @param int $actorid User who searches.
+     * @param string $search Text to look for in the name or the identity fields shown (at least two characters).
+     * @param int[] $keep Ids already selected in the form; more than MAX_USERS is refused before any query.
+     * @param int $limit Most users found by the search.
      * @return array<int, string> Labels keyed by user id.
+     * @throws validation_exception If more people than MAX_USERS are kept.
      */
-    public static function candidates(string $search, array $keep = [], int $limit = 30): array {
+    public static function candidates(int $actorid, string $search, array $keep = [], int $limit = 30): array {
         global $DB, $CFG;
+        $keep = self::clean_ids($keep);
+        if (count($keep) > self::MAX_USERS) {
+            $message = get_string('error:assigntoomanyusers', 'local_syllabus', self::MAX_USERS);
+            throw new validation_exception(['userids' => $message]);
+        }
+        $limit = max(1, min($limit, self::MAX_CANDIDATES));
         $search = trim($search);
+        $identity = self::identity_fields($actorid);
         $names = \core_user\fields::for_name()->get_sql('u', true);
-        $base = "SELECT u.id, u.email {$names->selects}
+        $select = $identity ? ', ' . implode(', ', array_map(fn(string $field): string => 'u.' . $field, $identity)) : '';
+        $base = "SELECT u.id {$select} {$names->selects}
                    FROM {user} u
                   WHERE u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND u.auth <> :nologin AND u.id <> :guest";
         $params = ['nologin' => 'nologin', 'guest' => (int) $CFG->siteguest] + $names->params;
         $users = [];
-        $keep = self::clean_ids($keep);
         if ($keep) {
             [$insql, $inparams] = $DB->get_in_or_equal($keep, SQL_PARAMS_NAMED, 'keep');
-            $users += $DB->get_records_sql("{$base} AND u.id {$insql}", $params + $inparams);
+            $users += $DB->get_records_sql("{$base} AND u.id {$insql}", $params + $inparams, 0, self::MAX_USERS);
         }
         if (\core_text::strlen($search) >= 2) {
             $like = [];
-            foreach (['firstname', 'lastname', 'email', 'username'] as $i => $field) {
+            foreach (array_merge(['firstname', 'lastname'], $identity) as $i => $field) {
                 $like[] = $DB->sql_like('u.' . $field, ':q' . $i, false, false);
                 $params['q' . $i] = '%' . $DB->sql_like_escape($search) . '%';
             }
@@ -688,9 +739,24 @@ final class assignment_service {
         }
         $labels = [];
         foreach ($users as $user) {
-            $labels[(int) $user->id] = fullname($user) . ' · ' . $user->email;
+            $shown = array_filter(array_map(fn(string $field): string => (string) $user->$field, $identity), 'strlen');
+            $labels[(int) $user->id] = implode(' · ', array_merge([fullname($user)], $shown));
         }
         return $labels;
+    }
+
+    /**
+     * Identity fields of the user table that the actor may see in the candidates (setting showuseridentity).
+     *
+     * @param int $actorid User who searches.
+     * @return string[] Field names; empty without moodle/site:viewuseridentity.
+     */
+    private static function identity_fields(int $actorid): array {
+        if (!has_capability('moodle/site:viewuseridentity', \core\context\system::instance(), $actorid)) {
+            return [];
+        }
+        $columns = ['email', 'idnumber', 'username', 'phone1', 'phone2', 'institution', 'department', 'city', 'country'];
+        return array_values(array_intersect(\core_user\fields::get_identity_fields(null, false), $columns));
     }
 
     /**

@@ -114,7 +114,11 @@ function xmldb_local_syllabus_upgrade($oldversion) {
 
     if ($oldversion < 2026112905) {
         // Revisions of the curricular referents and citation of the correspondences RAI-RAP (S4, D-077).
-        local_syllabus_add_referent_revisions();
+        $legacy = local_syllabus_add_referent_revisions();
+        if ($legacy) {
+            // Shown to the administrator who upgrades: these correspondences need the evidence of the programme.
+            echo $OUTPUT->notification(get_string('upgrade:legacylinks', 'local_syllabus', $legacy), 'warning');
+        }
 
         upgrade_plugin_savepoint(true, 2026112905, 'local', 'syllabus');
     }

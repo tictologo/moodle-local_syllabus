@@ -185,4 +185,49 @@ final class upgradelib_test extends \advanced_testcase {
         $this->assertTrue($file->loadXMLStructure());
         $this->assertSame([], $dbman->check_database_schema($file->getStructure(), ['extratables' => false]));
     }
+
+    /**
+     * A correspondence recorded before 0.4.0 is kept as legacy without evidence, attributed to nobody.
+     *
+     * Criterios: CA-PRO-11.1
+     */
+    public function test_upgrade_keeps_existing_correspondences_as_legacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $dbman = $DB->get_manager();
+        $link = new \xmldb_table('local_syllabus_outcome_link');
+        $dbman->drop_key($link, new \xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
+        foreach (['sourcedoc', 'usermodified'] as $name) {
+            $dbman->drop_field($link, new \xmldb_field($name));
+        }
+        // A fictitious row of a 0.3 site: only the revisions and the date.
+        $DB->insert_record('local_syllabus_outcome_link', (object) ['raprevid' => 901, 'rairevid' => 902, 'timecreated' => 1]);
+
+        $this->assertSame(1, local_syllabus_add_referent_revisions());
+
+        $row = $DB->get_record('local_syllabus_outcome_link', ['raprevid' => 901]);
+        $this->assertNull($row->sourcedoc);
+        $this->assertEquals(0, $row->usermodified);
+    }
+
+    /**
+     * An upgrade interrupted after adding the approver field still creates its key when it runs again.
+     */
+    public function test_interrupted_upgrade_creates_the_key(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $dbman = $DB->get_manager();
+        $link = new \xmldb_table('local_syllabus_outcome_link');
+        $index = new \xmldb_index('usermodified', XMLDB_INDEX_NOTUNIQUE, ['usermodified']);
+        $dbman->drop_key($link, new \xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
+        $this->assertFalse($dbman->index_exists($link, $index));
+        $this->assertTrue($dbman->field_exists($link, 'usermodified'));
+
+        local_syllabus_add_referent_revisions();
+
+        $this->assertTrue($dbman->index_exists($link, $index));
+        $file = new \xmldb_file(\core_component::get_component_directory('local_syllabus') . '/db/install.xml');
+        $this->assertTrue($file->loadXMLStructure());
+        $this->assertSame([], $dbman->check_database_schema($file->getStructure(), ['extratables' => false]));
+    }
 }

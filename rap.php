@@ -159,7 +159,10 @@ if (!$mappings) {
             // The correspondence keeps the revision it was approved with (CA-PRO-11.3).
             $code .= ' ' . page::badge(get_string('rap:railater', 'local_syllabus'), 'warning');
         }
-        $table->data[] = [$code, (int) $mapping->revnum, s(shorten_text($mapping->description, 160)), s($mapping->sourcedoc)];
+        // A correspondence recorded before 0.4.0 has no evidence and is attributed to nobody.
+        $legacy = $mapping->sourcedoc === null && !(int) $mapping->usermodified;
+        $source = $legacy ? get_string('rap:legacylink', 'local_syllabus') : s($mapping->sourcedoc);
+        $table->data[] = [$code, (int) $mapping->revnum, s(shorten_text($mapping->description, 160)), $source];
     }
     echo html_writer::table($table);
 }
