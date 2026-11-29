@@ -21,6 +21,7 @@ use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\code_generator;
 use local_syllabus\local\validation_exception;
 
 /**
@@ -242,30 +243,32 @@ final class catalog_service {
      * @return int Element id.
      */
     public static function create_item(int $userid, string $type, array $data): int {
-        global $DB;
-        self::require_item_type($type);
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::new_target());
-        validation_exception::throw_if(self::validate_item($type, $data));
+        return code_generator::with_lock(function () use ($userid, $type, $data): int {
+            global $DB;
+            self::require_item_type($type);
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::new_target());
+            validation_exception::throw_if(self::validate_item($type, $data));
 
-        $now = institutional_clock::now();
-        $record = self::clean_item($type, $data) + [
-            'catalogtype' => $type,
-            'verification' => self::UNVERIFIED,
-            'status' => self::ACTIVE,
-            'sortorder' => (int) $DB->get_field(self::TABLE, 'COALESCE(MAX(sortorder), 0)', ['catalogtype' => $type]) + 1,
-            'timecreated' => $now,
-            'timemodified' => $now,
-            'usermodified' => $userid,
-        ];
-        $transaction = $DB->start_delegated_transaction();
-        $itemid = (int) $DB->insert_record(self::TABLE, (object) $record);
-        recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_create', $userid, $decision->capacity, [
-            'catalogtype' => $type,
-            'code' => $record['code'],
-            'name' => $record['name'],
-        ]);
-        $transaction->allow_commit();
-        return $itemid;
+            $now = institutional_clock::now();
+            $record = self::clean_item($type, $data) + [
+                'catalogtype' => $type,
+                'verification' => self::UNVERIFIED,
+                'status' => self::ACTIVE,
+                'sortorder' => (int) $DB->get_field(self::TABLE, 'COALESCE(MAX(sortorder), 0)', ['catalogtype' => $type]) + 1,
+                'timecreated' => $now,
+                'timemodified' => $now,
+                'usermodified' => $userid,
+            ];
+            $transaction = $DB->start_delegated_transaction();
+            $itemid = (int) $DB->insert_record(self::TABLE, (object) $record);
+            recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_create', $userid, $decision->capacity, [
+                'catalogtype' => $type,
+                'code' => $record['code'],
+                'name' => $record['name'],
+            ]);
+            $transaction->allow_commit();
+            return $itemid;
+        });
     }
 
     /**
@@ -278,36 +281,40 @@ final class catalog_service {
      * @param array $data Fields: code, name, description, sourcedoc, derivedlevel.
      */
     public static function update_item(int $userid, int $itemid, array $data): void {
-        global $DB;
-        $item = self::load_item($itemid);
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
-        if (self::is_item_in_use($itemid)) {
-            throw new \moodle_exception('error:catalogitemused', 'local_syllabus');
-        }
-        validation_exception::throw_if(self::validate_item($item->catalogtype, $data, $itemid));
-
-        $new = self::clean_item($item->catalogtype, $data);
-        $changes = [];
-        foreach ($new as $field => $value) {
-            if ((string) $item->$field !== (string) $value) {
-                $changes[$field] = ['old' => $item->$field, 'new' => $value];
+        code_generator::with_lock(function () use ($userid, $itemid, $data): void {
+            global $DB;
+            $item = self::load_item($itemid);
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
+            if (self::is_item_in_use($itemid)) {
+                throw new \moodle_exception('error:catalogitemused', 'local_syllabus');
             }
-        }
-        if (!$changes) {
-            return;
-        }
-        $transaction = $DB->start_delegated_transaction();
-        $DB->update_record(self::TABLE, (object) ($new + [
-            'id' => $itemid,
-            'verification' => self::UNVERIFIED,
-            'verifiedby' => 0,
-            'timeverified' => 0,
-            'verificationnote' => null,
-            'timemodified' => institutional_clock::now(),
-            'usermodified' => $userid,
-        ]));
-        recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_update', $userid, $decision->capacity, ['changes' => $changes]);
-        $transaction->allow_commit();
+            validation_exception::throw_if(self::validate_item($item->catalogtype, $data, $itemid));
+
+            $new = self::clean_item($item->catalogtype, $data);
+            $changes = [];
+            foreach ($new as $field => $value) {
+                if ((string) $item->$field !== (string) $value) {
+                    $changes[$field] = ['old' => $item->$field, 'new' => $value];
+                }
+            }
+            if (!$changes) {
+                return;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::TABLE, (object) ($new + [
+                'id' => $itemid,
+                'verification' => self::UNVERIFIED,
+                'verifiedby' => 0,
+                'timeverified' => 0,
+                'verificationnote' => null,
+                'timemodified' => institutional_clock::now(),
+                'usermodified' => $userid,
+            ]));
+            recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_update', $userid, $decision->capacity, [
+                'changes' => $changes,
+            ]);
+            $transaction->allow_commit();
+        });
     }
 
     /**
@@ -337,20 +344,22 @@ final class catalog_service {
      * @param int $itemid Element id.
      */
     public static function delete_item(int $userid, int $itemid): void {
-        global $DB;
-        $item = self::load_item($itemid);
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
-        if (self::is_item_in_use($itemid)) {
-            throw new \moodle_exception('error:catalogitemusedelete', 'local_syllabus');
-        }
-        $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records(self::TABLE, ['id' => $itemid]);
-        recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_delete', $userid, $decision->capacity, [
-            'catalogtype' => $item->catalogtype,
-            'code' => $item->code,
-            'name' => $item->name,
-        ]);
-        $transaction->allow_commit();
+        code_generator::with_lock(function () use ($userid, $itemid): void {
+            global $DB;
+            $item = self::load_item($itemid);
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
+            if (self::is_item_in_use($itemid)) {
+                throw new \moodle_exception('error:catalogitemusedelete', 'local_syllabus');
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->delete_records(self::TABLE, ['id' => $itemid]);
+            recorder::record(self::ENTITY_ITEM, $itemid, 0, 'catalog_delete', $userid, $decision->capacity, [
+                'catalogtype' => $item->catalogtype,
+                'code' => $item->code,
+                'name' => $item->name,
+            ]);
+            $transaction->allow_commit();
+        });
     }
 
     /**
@@ -487,31 +496,36 @@ final class catalog_service {
      * @return int Outcome id.
      */
     public static function create_rai(int $userid, string $code, string $text, string $sourcedoc): int {
-        global $DB;
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::new_target());
-        $code = trim($code);
-        $errors = self::validate_rai_text($text, $sourcedoc);
-        if (!preg_match('/^[A-Za-z0-9_-]{1,30}$/', $code)) {
-            $errors['code'] = get_string('error:catalogcode', 'local_syllabus');
-        } else if ($DB->record_exists('local_syllabus_outcome', ['kind' => self::TYPE_RAI, 'unitid' => 0, 'code' => $code])) {
-            $errors['code'] = get_string('error:catalogcodeused', 'local_syllabus');
-        }
-        validation_exception::throw_if($errors);
+        return code_generator::with_lock(function () use ($userid, $code, $text, $sourcedoc): int {
+            global $DB;
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::new_target());
+            $code = trim($code);
+            $errors = self::validate_rai_text($text, $sourcedoc);
+            if (!preg_match('/^[A-Za-z0-9_-]{1,30}$/', $code)) {
+                $errors['code'] = get_string('error:catalogcode', 'local_syllabus');
+            } else if ($DB->record_exists('local_syllabus_outcome', ['kind' => self::TYPE_RAI, 'unitid' => 0, 'code' => $code])) {
+                $errors['code'] = get_string('error:catalogcodeused', 'local_syllabus');
+            }
+            validation_exception::throw_if($errors);
 
-        $now = institutional_clock::now();
-        $transaction = $DB->start_delegated_transaction();
-        $outcomeid = (int) $DB->insert_record('local_syllabus_outcome', (object) [
-            'kind' => self::TYPE_RAI,
-            'unitid' => 0,
-            'code' => $code,
-            'currentrevid' => 0,
-            'status' => self::ACTIVE,
-            'timecreated' => $now,
-        ]);
-        $revid = self::insert_rai_revision($outcomeid, 1, $text, $sourcedoc, $userid);
-        recorder::record(self::ENTITY_RAI, $revid, 0, 'rai_create', $userid, $decision->capacity, ['code' => $code, 'revnum' => 1]);
-        $transaction->allow_commit();
-        return $outcomeid;
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $outcomeid = (int) $DB->insert_record('local_syllabus_outcome', (object) [
+                'kind' => self::TYPE_RAI,
+                'unitid' => 0,
+                'code' => $code,
+                'currentrevid' => 0,
+                'status' => self::ACTIVE,
+                'timecreated' => $now,
+            ]);
+            $revid = self::insert_rai_revision($outcomeid, 1, $text, $sourcedoc, $userid);
+            recorder::record(self::ENTITY_RAI, $revid, 0, 'rai_create', $userid, $decision->capacity, [
+                'code' => $code,
+                'revnum' => 1,
+            ]);
+            $transaction->allow_commit();
+            return $outcomeid;
+        });
     }
 
     /**
@@ -527,28 +541,30 @@ final class catalog_service {
      * @return int Id of the new revision.
      */
     public static function revise_rai(int $userid, int $outcomeid, string $text, string $sourcedoc): int {
-        global $DB;
-        $outcome = $DB->get_record('local_syllabus_outcome', ['id' => $outcomeid, 'kind' => self::TYPE_RAI]);
-        if (!$outcome) {
-            throw new \local_syllabus\local\access\access_denied_exception();
-        }
-        $status = (int) $outcome->status === self::ACTIVE ? 'active' : 'archived';
-        $target = new target(self::ENTITY_RAI, $outcomeid, 0, '', 0, 0, $status);
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, $target);
-        if ($status !== 'active') {
-            throw new \moodle_exception('error:catalogarchived', 'local_syllabus');
-        }
-        validation_exception::throw_if(self::validate_rai_text($text, $sourcedoc));
+        return code_generator::with_lock(function () use ($userid, $outcomeid, $text, $sourcedoc): int {
+            global $DB;
+            $outcome = $DB->get_record('local_syllabus_outcome', ['id' => $outcomeid, 'kind' => self::TYPE_RAI]);
+            if (!$outcome) {
+                throw new \local_syllabus\local\access\access_denied_exception();
+            }
+            $status = (int) $outcome->status === self::ACTIVE ? 'active' : 'archived';
+            $target = new target(self::ENTITY_RAI, $outcomeid, 0, '', 0, 0, $status);
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, $target);
+            if ($status !== 'active') {
+                throw new \moodle_exception('error:catalogarchived', 'local_syllabus');
+            }
+            validation_exception::throw_if(self::validate_rai_text($text, $sourcedoc));
 
-        $transaction = $DB->start_delegated_transaction();
-        $revnum = (int) $DB->get_field('local_syllabus_outcome_rev', 'MAX(revnum)', ['outcomeid' => $outcomeid]) + 1;
-        $revid = self::insert_rai_revision($outcomeid, $revnum, $text, $sourcedoc, $userid);
-        recorder::record(self::ENTITY_RAI, $revid, 0, 'rai_revise', $userid, $decision->capacity, [
-            'code' => $outcome->code,
-            'revnum' => $revnum,
-        ]);
-        $transaction->allow_commit();
-        return $revid;
+            $transaction = $DB->start_delegated_transaction();
+            $revnum = (int) $DB->get_field('local_syllabus_outcome_rev', 'MAX(revnum)', ['outcomeid' => $outcomeid]) + 1;
+            $revid = self::insert_rai_revision($outcomeid, $revnum, $text, $sourcedoc, $userid);
+            recorder::record(self::ENTITY_RAI, $revid, 0, 'rai_revise', $userid, $decision->capacity, [
+                'code' => $outcome->code,
+                'revnum' => $revnum,
+            ]);
+            $transaction->allow_commit();
+            return $revid;
+        });
     }
 
     /**
@@ -580,29 +596,31 @@ final class catalog_service {
      * @param bool $archive True to archive, false to restore.
      */
     public static function set_rai_archived(int $userid, int $outcomeid, bool $archive): void {
-        global $DB;
-        $outcome = $DB->get_record('local_syllabus_outcome', ['id' => $outcomeid, 'kind' => self::TYPE_RAI]);
-        if (!$outcome) {
-            throw new \local_syllabus\local\access\access_denied_exception();
-        }
-        $target = new target(self::ENTITY_RAI, $outcomeid, 0, '');
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, $target);
-        $status = $archive ? self::ARCHIVED : self::ACTIVE;
-        if ((int) $outcome->status === $status) {
-            return;
-        }
-        $transaction = $DB->start_delegated_transaction();
-        $DB->set_field('local_syllabus_outcome', 'status', $status, ['id' => $outcomeid]);
-        recorder::record(
-            self::ENTITY_RAI,
-            (int) $outcome->currentrevid,
-            0,
-            $archive ? 'rai_archive' : 'rai_restore',
-            $userid,
-            $decision->capacity,
-            ['code' => $outcome->code, 'outcomeid' => $outcomeid]
-        );
-        $transaction->allow_commit();
+        code_generator::with_lock(function () use ($userid, $outcomeid, $archive): void {
+            global $DB;
+            $outcome = $DB->get_record('local_syllabus_outcome', ['id' => $outcomeid, 'kind' => self::TYPE_RAI]);
+            if (!$outcome) {
+                throw new \local_syllabus\local\access\access_denied_exception();
+            }
+            $target = new target(self::ENTITY_RAI, $outcomeid, 0, '');
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, $target);
+            $status = $archive ? self::ARCHIVED : self::ACTIVE;
+            if ((int) $outcome->status === $status) {
+                return;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->set_field('local_syllabus_outcome', 'status', $status, ['id' => $outcomeid]);
+            recorder::record(
+                self::ENTITY_RAI,
+                (int) $outcome->currentrevid,
+                0,
+                $archive ? 'rai_archive' : 'rai_restore',
+                $userid,
+                $decision->capacity,
+                ['code' => $outcome->code, 'outcomeid' => $outcomeid]
+            );
+            $transaction->allow_commit();
+        });
     }
 
     /**
@@ -615,40 +633,42 @@ final class catalog_service {
      * @param string|null $seen content_token() the manager reviewed; null takes the content loaded now.
      */
     private static function decide_item(int $userid, int $itemid, int $verification, ?string $note, ?string $seen): void {
-        global $DB;
-        $item = self::load_item($itemid);
-        $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, self::item_target($item));
-        $writes = ['catalog_create', 'catalog_update'];
-        $author = self::is_author($userid, (int) $item->usermodified, self::ENTITY_ITEM, $itemid, $writes);
-        self::check_verification($author, (string) $item->sourcedoc, $verification, $note);
-        if ((int) $item->verification === self::VERIFIED) {
-            throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
-        }
-        $seen = $seen ?? self::content_token($item);
+        code_generator::with_lock(function () use ($userid, $itemid, $verification, $note, $seen): void {
+            global $DB;
+            $item = self::load_item($itemid);
+            $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, self::item_target($item));
+            $writes = ['catalog_create', 'catalog_update'];
+            $author = self::is_author($userid, (int) $item->usermodified, self::ENTITY_ITEM, $itemid, $writes);
+            self::check_verification($author, (string) $item->sourcedoc, $verification, $note);
+            if ((int) $item->verification === self::VERIFIED) {
+                throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
+            }
+            $seen = $seen ?? self::content_token($item);
 
-        $now = institutional_clock::now();
-        $transaction = $DB->start_delegated_transaction();
-        // The decision vouches for the content the manager reviewed; a correction meanwhile is rejected.
-        $current = $DB->get_record(self::TABLE, ['id' => $itemid], '*', MUST_EXIST);
-        if (self::content_token($current) !== $seen || (int) $current->verification === self::VERIFIED) {
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            // The decision vouches for the content the manager reviewed; a correction meanwhile is rejected.
+            $current = $DB->get_record(self::TABLE, ['id' => $itemid], '*', MUST_EXIST);
+            if (self::content_token($current) !== $seen || (int) $current->verification === self::VERIFIED) {
+                $transaction->allow_commit();
+                throw new \moodle_exception('error:catalogchanged', 'local_syllabus');
+            }
+            $DB->update_record(self::TABLE, (object) [
+                'id' => $itemid,
+                'verification' => $verification,
+                'verifiedby' => $userid,
+                'timeverified' => $now,
+                'verificationnote' => $note === null ? null : trim($note),
+            ]);
+            $action = $verification === self::VERIFIED ? 'catalog_verify' : 'catalog_return';
+            recorder::record(self::ENTITY_ITEM, $itemid, 0, $action, $userid, $decision->capacity, array_filter([
+                'catalogtype' => $item->catalogtype,
+                'code' => $item->code,
+                'sourcedoc' => $item->sourcedoc,
+                'note' => $note === null ? null : trim($note),
+            ]));
             $transaction->allow_commit();
-            throw new \moodle_exception('error:catalogchanged', 'local_syllabus');
-        }
-        $DB->update_record(self::TABLE, (object) [
-            'id' => $itemid,
-            'verification' => $verification,
-            'verifiedby' => $userid,
-            'timeverified' => $now,
-            'verificationnote' => $note === null ? null : trim($note),
-        ]);
-        $action = $verification === self::VERIFIED ? 'catalog_verify' : 'catalog_return';
-        recorder::record(self::ENTITY_ITEM, $itemid, 0, $action, $userid, $decision->capacity, array_filter([
-            'catalogtype' => $item->catalogtype,
-            'code' => $item->code,
-            'sourcedoc' => $item->sourcedoc,
-            'note' => $note === null ? null : trim($note),
-        ]));
-        $transaction->allow_commit();
+        });
     }
 
     /**
@@ -660,51 +680,53 @@ final class catalog_service {
      * @param string|null $note Observation of a return.
      */
     private static function decide_rai(int $userid, int $revid, int $verification, ?string $note): void {
-        global $DB;
-        $sql = "SELECT r.*, o.code, o.currentrevid, o.status AS outcomestatus
-                  FROM {local_syllabus_outcome_rev} r
-                  JOIN {local_syllabus_outcome} o ON o.id = r.outcomeid
-                 WHERE r.id = :id AND o.kind = :kind";
-        $rev = $DB->get_record_sql($sql, ['id' => $revid, 'kind' => self::TYPE_RAI]);
-        if (!$rev) {
-            throw new \local_syllabus\local\access\access_denied_exception();
-        }
-        $target = new target(self::ENTITY_RAI, $revid, 0, '');
-        $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, $target);
-        $author = self::is_author($userid, (int) $rev->usermodified, self::ENTITY_RAI, $revid, ['rai_create', 'rai_revise']);
-        self::check_verification($author, (string) $rev->sourcedoc, $verification, $note);
-        if ((int) $rev->verification === self::VERIFIED) {
-            throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
-        }
-
-        $now = institutional_clock::now();
-        $transaction = $DB->start_delegated_transaction();
-        $DB->update_record('local_syllabus_outcome_rev', (object) [
-            'id' => $revid,
-            'verification' => $verification,
-            'verifiedby' => $userid,
-            'timeverified' => $now,
-            'verificationnote' => $note === null ? null : trim($note),
-            'status' => $verification === self::VERIFIED ? 'approved' : 'draft',
-        ]);
-        if ($verification === self::VERIFIED) {
-            // The newest verified revision becomes current; older ones stay as they were for their users.
-            $current = (int) $rev->currentrevid;
-            $currentnum = $current ? (int) $DB->get_field('local_syllabus_outcome_rev', 'revnum', ['id' => $current]) : 0;
-            if ((int) $rev->revnum > $currentnum) {
-                if ($current) {
-                    $DB->set_field('local_syllabus_outcome_rev', 'status', 'superseded', ['id' => $current]);
-                }
-                $DB->set_field('local_syllabus_outcome', 'currentrevid', $revid, ['id' => $rev->outcomeid]);
+        code_generator::with_lock(function () use ($userid, $revid, $verification, $note): void {
+            global $DB;
+            $sql = "SELECT r.*, o.code, o.currentrevid, o.status AS outcomestatus
+                      FROM {local_syllabus_outcome_rev} r
+                      JOIN {local_syllabus_outcome} o ON o.id = r.outcomeid
+                     WHERE r.id = :id AND o.kind = :kind";
+            $rev = $DB->get_record_sql($sql, ['id' => $revid, 'kind' => self::TYPE_RAI]);
+            if (!$rev) {
+                throw new \local_syllabus\local\access\access_denied_exception();
             }
-        }
-        $action = $verification === self::VERIFIED ? 'rai_verify' : 'rai_return';
-        recorder::record(self::ENTITY_RAI, $revid, 0, $action, $userid, $decision->capacity, array_filter([
-            'code' => $rev->code,
-            'revnum' => (int) $rev->revnum,
-            'note' => $note === null ? null : trim($note),
-        ]));
-        $transaction->allow_commit();
+            $target = new target(self::ENTITY_RAI, $revid, 0, '');
+            $decision = permission_service::require_access($userid, action::CATALOG_VERIFY, $target);
+            $author = self::is_author($userid, (int) $rev->usermodified, self::ENTITY_RAI, $revid, ['rai_create', 'rai_revise']);
+            self::check_verification($author, (string) $rev->sourcedoc, $verification, $note);
+            if ((int) $rev->verification === self::VERIFIED) {
+                throw new \moodle_exception('error:alreadyverified', 'local_syllabus');
+            }
+
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record('local_syllabus_outcome_rev', (object) [
+                'id' => $revid,
+                'verification' => $verification,
+                'verifiedby' => $userid,
+                'timeverified' => $now,
+                'verificationnote' => $note === null ? null : trim($note),
+                'status' => $verification === self::VERIFIED ? 'approved' : 'draft',
+            ]);
+            if ($verification === self::VERIFIED) {
+                // The newest verified revision becomes current; older ones stay as they were for their users.
+                $current = (int) $rev->currentrevid;
+                $currentnum = $current ? (int) $DB->get_field('local_syllabus_outcome_rev', 'revnum', ['id' => $current]) : 0;
+                if ((int) $rev->revnum > $currentnum) {
+                    if ($current) {
+                        $DB->set_field('local_syllabus_outcome_rev', 'status', 'superseded', ['id' => $current]);
+                    }
+                    $DB->set_field('local_syllabus_outcome', 'currentrevid', $revid, ['id' => $rev->outcomeid]);
+                }
+            }
+            $action = $verification === self::VERIFIED ? 'rai_verify' : 'rai_return';
+            recorder::record(self::ENTITY_RAI, $revid, 0, $action, $userid, $decision->capacity, array_filter([
+                'code' => $rev->code,
+                'revnum' => (int) $rev->revnum,
+                'note' => $note === null ? null : trim($note),
+            ]));
+            $transaction->allow_commit();
+        });
     }
 
     /**
@@ -742,20 +764,22 @@ final class catalog_service {
      * @param string $historyaction Action recorded in the history.
      */
     private static function set_item_status(int $userid, int $itemid, int $status, string $historyaction): void {
-        global $DB;
-        $item = self::load_item($itemid);
-        $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
-        if ((int) $item->status === $status) {
-            return;
-        }
-        $transaction = $DB->start_delegated_transaction();
-        $record = (object) ['id' => $itemid, 'status' => $status, 'timemodified' => institutional_clock::now()];
-        $DB->update_record(self::TABLE, $record);
-        recorder::record(self::ENTITY_ITEM, $itemid, 0, $historyaction, $userid, $decision->capacity, [
-            'catalogtype' => $item->catalogtype,
-            'code' => $item->code,
-        ]);
-        $transaction->allow_commit();
+        code_generator::with_lock(function () use ($userid, $itemid, $status, $historyaction): void {
+            global $DB;
+            $item = self::load_item($itemid);
+            $decision = permission_service::require_access($userid, action::CATALOG_MANAGE, self::item_target($item));
+            if ((int) $item->status === $status) {
+                return;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $record = (object) ['id' => $itemid, 'status' => $status, 'timemodified' => institutional_clock::now()];
+            $DB->update_record(self::TABLE, $record);
+            recorder::record(self::ENTITY_ITEM, $itemid, 0, $historyaction, $userid, $decision->capacity, [
+                'catalogtype' => $item->catalogtype,
+                'code' => $item->code,
+            ]);
+            $transaction->allow_commit();
+        });
     }
 
     /**

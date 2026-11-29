@@ -69,6 +69,9 @@ final class unit_service {
         self::TYPE_CONTINUING => ['name', 'academicunitid', 'adminplaceid', 'continuingcategoryid', 'description'],
     ];
 
+    /** @var int Most offers a programme may have; the form and the service reject more (bounded work per request). */
+    public const MAX_OFFERS = 20;
+
     /** @var string Table of the units. */
     private const TABLE = 'local_syllabus_unit';
 
@@ -106,7 +109,7 @@ final class unit_service {
         if ($name === '' || \core_text::strlen($name) > 255) {
             $errors['name'] = get_string('required');
         }
-        self::check_item($errors, 'academicunitid', $data, catalog_service::TYPE_ACADEMICUNIT, $keep, true);
+        self::check_item($errors, 'academicunitid', $data, catalog_service::TYPE_ACADEMICUNIT, $keep['academicunitid'] ?? [], true);
 
         if ($type === self::TYPE_PROGRAM) {
             $snies = trim((string) ($data['snies'] ?? ''));
@@ -123,15 +126,17 @@ final class unit_service {
                     $errors['snies'] = get_string('error:sniesapprovedplan', 'local_syllabus');
                 }
             }
-            self::check_item($errors, 'programtypeid', $data, catalog_service::TYPE_PROGRAMTYPE, $keep, true);
-            self::check_offers($errors, $data['offers'] ?? [], $keep);
+            $typeitems = catalog_service::TYPE_PROGRAMTYPE;
+            self::check_item($errors, 'programtypeid', $data, $typeitems, $keep['programtypeid'] ?? [], true);
+            self::check_offers($errors, $data['offers'] ?? [], $keep['offers'] ?? []);
         }
         if ($type !== self::TYPE_DEPARTMENT) {
             // Programmes and continuing programmes have exactly one of the five campuses (D-055, CA-PRO-16.7).
-            self::check_item($errors, 'adminplaceid', $data, catalog_service::TYPE_PLACE, $keep, true);
+            self::check_item($errors, 'adminplaceid', $data, catalog_service::TYPE_PLACE, $keep['adminplaceid'] ?? [], true);
         }
         if ($type === self::TYPE_CONTINUING) {
-            self::check_item($errors, 'continuingcategoryid', $data, catalog_service::TYPE_CONTINUINGCATEGORY, $keep, false);
+            $category = catalog_service::TYPE_CONTINUINGCATEGORY;
+            self::check_item($errors, 'continuingcategoryid', $data, $category, $keep['continuingcategoryid'] ?? [], false);
         }
 
         $code = trim((string) ($data['code'] ?? ''));
@@ -163,15 +168,9 @@ final class unit_service {
         validation_exception::throw_if(self::validate($type, $data));
 
         $unitid = code_generator::with_lock(function () use ($DB, $userid, $type, $data, $manual, $decision): int {
-            // Checked again under the lock: another creation may have taken the code meanwhile.
-            if ($manual !== '') {
-                $error = code_generator::validate_manual($manual);
-                validation_exception::throw_if($error === null ? [] : ['code' => $error]);
-            }
-            // Same for the SNIES: the lock serialises every creation and every change of SNIES (D-022).
-            if ($type === self::TYPE_PROGRAM && self::snies_taken(trim((string) $data['snies']), 0)) {
-                validation_exception::throw_if(['snies' => get_string('error:sniesused', 'local_syllabus')]);
-            }
+            // Everything is checked again under the lock, which every write of units and catalogues takes: a
+            // code, a SNIES or a catalogue element may have changed since the first validation (D-022).
+            validation_exception::throw_if(self::validate($type, $data));
             $code = $manual !== '' ? $manual : code_generator::next_automatic();
             $now = institutional_clock::now();
             $record = self::clean($type, $data) + [
@@ -211,65 +210,60 @@ final class unit_service {
      */
     public static function update(int $userid, int $unitid, array $data): void {
         global $DB;
-        $decision = permission_service::require_access($userid, action::UNIT_MANAGE, target::unit($unitid));
-        $unit = $DB->get_record(self::TABLE, ['id' => $unitid], '*', MUST_EXIST);
-        if (!self::is_blank($data['code'] ?? null) && (string) $data['code'] !== (string) $unit->code) {
-            // The code is permanent: subject codes derive from it (RN-PRO-04).
-            throw new \moodle_exception('error:codepermanent', 'local_syllabus');
-        }
-        validation_exception::throw_if(self::validate($unit->unittype, $data, $unit));
-
-        $before = self::snapshot($unitid);
-        $new = self::clean($unit->unittype, $data);
-        $offerschanged = false;
-        if ($unit->unittype === self::TYPE_PROGRAM) {
-            $offerschanged = self::normalise_offers($data['offers']) !== $before['offers'];
-        }
-        $changes = [];
-        foreach ($new as $field => $value) {
-            if ((string) $unit->$field !== (string) $value) {
-                $changes[$field] = ['old' => $unit->$field, 'new' => $value];
+        code_generator::with_lock(function () use ($DB, $userid, $unitid, $data): void {
+            // Read, validated and written under the lock: the unit may have changed since the form was shown.
+            $decision = permission_service::require_access($userid, action::UNIT_MANAGE, target::unit($unitid));
+            $unit = $DB->get_record(self::TABLE, ['id' => $unitid], '*', MUST_EXIST);
+            if (!self::is_blank($data['code'] ?? null) && (string) $data['code'] !== (string) $unit->code) {
+                // The code is permanent: subject codes derive from it (RN-PRO-04).
+                throw new \moodle_exception('error:codepermanent', 'local_syllabus');
             }
-        }
-        if ($offerschanged) {
-            $changes['offers'] = ['old' => $before['offers'], 'new' => self::normalise_offers($data['offers'])];
-        }
-        if (!$changes) {
-            return;
-        }
-        $details = ['changes' => $changes];
-        if (isset($changes['snies'])) {
-            $details['reason'] = trim((string) $data['reason']);
-        }
+            validation_exception::throw_if(self::validate($unit->unittype, $data, $unit));
 
-        $write = function () use ($DB, $unitid, $new, $userid, $offerschanged, $data, $decision, $details): void {
+            $before = self::snapshot($unitid);
+            $new = self::clean($unit->unittype, $data);
+            $offerschanged = false;
+            if ($unit->unittype === self::TYPE_PROGRAM) {
+                $offerschanged = self::normalise_offers($data['offers']) !== $before['offers'];
+            }
+            // Only the fields that really change are written: a stale value that was not edited is not restored.
+            $changes = [];
+            foreach ($new as $field => $value) {
+                if ((string) $unit->$field !== (string) $value) {
+                    $changes[$field] = ['old' => $unit->$field, 'new' => $value];
+                }
+            }
+            if ($offerschanged) {
+                $changes['offers'] = ['old' => $before['offers'], 'new' => self::normalise_offers($data['offers'])];
+            }
+            if (!$changes) {
+                return;
+            }
+            $details = ['changes' => $changes];
+            if (isset($changes['snies'])) {
+                $details['reason'] = trim((string) $data['reason']);
+            }
+
             $transaction = $DB->start_delegated_transaction();
-            $DB->update_record(self::TABLE, (object) ($new + [
-                'id' => $unitid,
-                'timemodified' => institutional_clock::now(),
-                'usermodified' => $userid,
-            ]));
+            $record = ['id' => $unitid, 'timemodified' => institutional_clock::now(), 'usermodified' => $userid];
+            foreach ($changes as $field => $change) {
+                if ($field !== 'offers') {
+                    $record[$field] = $change['new'];
+                }
+            }
+            $DB->update_record(self::TABLE, (object) $record);
             if ($offerschanged) {
                 self::delete_offers($unitid);
                 self::save_offers($unitid, $data['offers']);
             }
             recorder::record(target::UNIT, $unitid, $unitid, 'unit_update', $userid, $decision->capacity, $details);
             $transaction->allow_commit();
-        };
-        if (isset($changes['snies'])) {
-            // A new SNIES is checked again under the lock that creations take (D-022, CA-PRO-01.3).
-            code_generator::with_lock(function () use ($write, $new, $unitid): void {
-                if (self::snies_taken((string) $new['snies'], $unitid)) {
-                    validation_exception::throw_if(['snies' => get_string('error:sniesused', 'local_syllabus')]);
-                }
-                $write();
-            });
-        } else {
-            $write();
-        }
-
-        $unit = $DB->get_record(self::TABLE, ['id' => $unitid]);
-        \local_syllabus\event\unit_updated::create_from_unit($unit, $userid, array_keys($changes))->trigger();
+            \local_syllabus\event\unit_updated::create_from_unit(
+                $DB->get_record(self::TABLE, ['id' => $unitid]),
+                $userid,
+                array_keys($changes)
+            )->trigger();
+        });
     }
 
     /**
@@ -281,8 +275,10 @@ final class unit_service {
      */
     public static function archive(int $userid, int $unitid, string $reason = ''): void {
         global $DB;
-        $decision = permission_service::require_access($userid, action::UNIT_MANAGE, target::unit($unitid));
-        self::set_status($userid, $unitid, self::ARCHIVED, 'unit_archive', $reason, $decision);
+        code_generator::with_lock(function () use ($userid, $unitid, $reason): void {
+            $decision = permission_service::require_access($userid, action::UNIT_MANAGE, target::unit($unitid));
+            self::set_status($userid, $unitid, self::ARCHIVED, 'unit_archive', $reason, $decision);
+        });
         \local_syllabus\event\unit_archived::create_from_unit($DB->get_record(self::TABLE, ['id' => $unitid]), $userid)->trigger();
     }
 
@@ -295,11 +291,14 @@ final class unit_service {
      */
     public static function reactivate(int $userid, int $unitid, string $reason): void {
         global $DB;
-        $decision = permission_service::require_access($userid, action::UNIT_REACTIVATE, target::unit($unitid));
         if (trim($reason) === '') {
+            permission_service::require_access($userid, action::UNIT_REACTIVATE, target::unit($unitid));
             validation_exception::throw_if(['reason' => get_string('error:reasonrequired', 'local_syllabus')]);
         }
-        self::set_status($userid, $unitid, self::ACTIVE, 'unit_reactivate', $reason, $decision);
+        code_generator::with_lock(function () use ($userid, $unitid, $reason): void {
+            $decision = permission_service::require_access($userid, action::UNIT_REACTIVATE, target::unit($unitid));
+            self::set_status($userid, $unitid, self::ACTIVE, 'unit_reactivate', $reason, $decision);
+        });
         $record = $DB->get_record(self::TABLE, ['id' => $unitid]);
         \local_syllabus\event\unit_reactivated::create_from_unit($record, $userid)->trigger();
     }
@@ -400,56 +399,60 @@ final class unit_service {
      * @return int Registration id.
      */
     public static function save_registration(int $userid, int $unitid, array $data, int $registrationid = 0): int {
-        global $DB;
-        $target = target::unit($unitid);
-        $decision = permission_service::require_access($userid, action::UNIT_MANAGE, $target);
-        if ($target->unittype !== self::TYPE_PROGRAM) {
-            validation_exception::throw_if(['resolution' => get_string('error:programonly', 'local_syllabus')]);
-        }
-        $old = null;
-        if ($registrationid) {
-            $old = $DB->get_record('local_syllabus_registration', ['id' => $registrationid, 'unitid' => $unitid]);
-            if (!$old) {
-                throw new \local_syllabus\local\access\access_denied_exception();
+        return code_generator::with_lock(function () use ($userid, $unitid, $data, $registrationid): int {
+            global $DB;
+            $target = target::unit($unitid);
+            $decision = permission_service::require_access($userid, action::UNIT_MANAGE, $target);
+            if ($target->unittype !== self::TYPE_PROGRAM) {
+                validation_exception::throw_if(['resolution' => get_string('error:programonly', 'local_syllabus')]);
             }
-        }
-        validation_exception::throw_if(registration::validate($data));
-        $record = registration::clean($data);
-
-        $now = institutional_clock::now();
-        $transaction = $DB->start_delegated_transaction();
-        if ($old) {
-            $changes = [];
-            foreach ($record as $field => $value) {
-                if ((string) $old->$field !== (string) $value) {
-                    $changes[$field] = ['old' => $old->$field, 'new' => $value];
+            $old = null;
+            if ($registrationid) {
+                $old = $DB->get_record('local_syllabus_registration', ['id' => $registrationid, 'unitid' => $unitid]);
+                if (!$old) {
+                    permission_service::deny_not_found($userid, action::UNIT_MANAGE, 'registration', $registrationid, [
+                        'unitid' => $unitid,
+                    ]);
                 }
             }
-            if ($changes) {
-                $DB->update_record('local_syllabus_registration', (object) ($record + [
-                    'id' => $registrationid,
+            validation_exception::throw_if(registration::validate($data));
+            $record = registration::clean($data);
+
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            if ($old) {
+                $changes = [];
+                foreach ($record as $field => $value) {
+                    if ((string) $old->$field !== (string) $value) {
+                        $changes[$field] = ['old' => $old->$field, 'new' => $value];
+                    }
+                }
+                if ($changes) {
+                    $DB->update_record('local_syllabus_registration', (object) ($record + [
+                        'id' => $registrationid,
+                        'timemodified' => $now,
+                        'usermodified' => $userid,
+                    ]));
+                    recorder::record(target::UNIT, $unitid, $unitid, 'registration_update', $userid, $decision->capacity, [
+                        'registrationid' => $registrationid,
+                        'changes' => $changes,
+                    ]);
+                }
+            } else {
+                $registrationid = (int) $DB->insert_record('local_syllabus_registration', (object) ($record + [
+                    'unitid' => $unitid,
+                    'timecreated' => $now,
                     'timemodified' => $now,
                     'usermodified' => $userid,
                 ]));
-                recorder::record(target::UNIT, $unitid, $unitid, 'registration_update', $userid, $decision->capacity, [
+                recorder::record(target::UNIT, $unitid, $unitid, 'registration_create', $userid, $decision->capacity, [
                     'registrationid' => $registrationid,
-                    'changes' => $changes,
+                    'data' => $record,
                 ]);
             }
-        } else {
-            $registrationid = (int) $DB->insert_record('local_syllabus_registration', (object) ($record + [
-                'unitid' => $unitid,
-                'timecreated' => $now,
-                'timemodified' => $now,
-                'usermodified' => $userid,
-            ]));
-            recorder::record(target::UNIT, $unitid, $unitid, 'registration_create', $userid, $decision->capacity, [
-                'registrationid' => $registrationid,
-                'data' => $record,
-            ]);
-        }
-        $transaction->allow_commit();
-        return $registrationid;
+            $transaction->allow_commit();
+            return $registrationid;
+        });
     }
 
     /**
@@ -500,7 +503,16 @@ final class unit_service {
     public static function describe(int $unitid): array {
         global $DB;
         $unit = $DB->get_record(self::TABLE, ['id' => $unitid], '*', MUST_EXIST);
-        $ids = self::referenced_items($unit);
+        $kept = self::referenced_items($unit);
+        $ids = array_values(array_unique(array_merge(
+            $kept['academicunitid'],
+            $kept['programtypeid'],
+            $kept['adminplaceid'],
+            $kept['continuingcategoryid'],
+            $kept['offermodality'],
+            $kept['offerplace']
+        )));
+        $ids = array_values(array_filter($ids));
         $fields = 'id, catalogtype, code, name, status, derivedlevel';
         $items = $ids ? $DB->get_records_list('local_syllabus_catalog_item', 'id', $ids, '', $fields) : [];
         $item = fn(int $id): ?\stdClass => $items[$id] ?? null;
@@ -635,7 +647,8 @@ final class unit_service {
      *
      * @param array $errors Errors, completed in place.
      * @param mixed $offers Offers sent.
-     * @param int[] $keep Catalogue ids the unit already references.
+     * @param array $keep Offers the unit already has, by modality-place key: the archived elements an offer keeps are
+     *                    kept only for that same offer (CA-PRO-04.2).
      */
     private static function check_offers(array &$errors, mixed $offers, array $keep): void {
         $offers = is_array($offers) ? self::normalise_offers($offers) : [];
@@ -643,14 +656,19 @@ final class unit_service {
             $errors['offers'] = get_string('error:offersrequired', 'local_syllabus');
             return;
         }
+        if (count($offers) > self::MAX_OFFERS) {
+            $errors['offers'] = get_string('error:toomanyoffers', 'local_syllabus', self::MAX_OFFERS);
+            return;
+        }
         $seen = [];
         foreach ($offers as $offer) {
-            $modality = self::item_if_usable($offer['modalityid'], catalog_service::TYPE_MODALITY, $keep);
+            $key = $offer['modalityid'] . '-' . $offer['placeid'];
+            $kept = $keep[$key] ?? ['modalityid' => 0, 'placeid' => 0, 'components' => []];
+            $modality = self::item_if_usable($offer['modalityid'], catalog_service::TYPE_MODALITY, [$kept['modalityid']]);
             if (!$modality) {
                 $errors['offers'] = get_string('error:catalogitem', 'local_syllabus');
                 return;
             }
-            $key = $offer['modalityid'] . '-' . $offer['placeid'];
             if (isset($seen[$key])) {
                 $errors['offers'] = get_string('error:offerduplicate', 'local_syllabus');
                 return;
@@ -662,7 +680,7 @@ final class unit_service {
                     $errors['offers'] = get_string('error:offerplacerequired', 'local_syllabus', s($modality->name));
                     return;
                 }
-            } else if (!self::item_if_usable($offer['placeid'], catalog_service::TYPE_PLACE, $keep)) {
+            } else if (!self::item_if_usable($offer['placeid'], catalog_service::TYPE_PLACE, [$kept['placeid']])) {
                 $errors['offers'] = get_string('error:catalogitem', 'local_syllabus');
                 return;
             }
@@ -672,12 +690,20 @@ final class unit_service {
                     $errors['offers'] = get_string('error:hybridcomponents', 'local_syllabus');
                     return;
                 }
+                $virtual = false;
                 foreach ($offer['components'] as $componentid) {
-                    $component = self::item_if_usable($componentid, catalog_service::TYPE_MODALITY, $keep);
+                    $component = self::item_if_usable($componentid, catalog_service::TYPE_MODALITY, $kept['components']);
                     if (!$component || $component->code === catalog_service::MODALITY_HYBRID) {
                         $errors['offers'] = get_string('error:hybridcomponents', 'local_syllabus');
                         return;
                     }
+                    $virtual = $virtual || $component->code === catalog_service::MODALITY_VIRTUAL;
+                }
+                if (!$virtual) {
+                    // The hybrid modality combines a virtual component with another one (Decreto 1075/2015, art.
+                    // 2.5.3.2.2.5, as cited by the Codex review; approved by Alejandro, 29 nov 2026).
+                    $errors['offers'] = get_string('error:hybridvirtual', 'local_syllabus');
+                    return;
                 }
             } else if ($offer['components']) {
                 $errors['offers'] = get_string('error:componentsonlyhybrid', 'local_syllabus');
@@ -742,24 +768,30 @@ final class unit_service {
     }
 
     /**
-     * Catalogue ids referenced by a unit and its offers.
+     * Catalogue elements that a unit already references, by field.
+     *
+     * An archived element stays valid only where it already was: the same field, or the same offer. It cannot be
+     * chosen for another field or another offer (CA-PRO-01.7, CA-PRO-04.2).
      *
      * @param \stdClass $unit Unit.
-     * @return int[]
+     * @return array Ids by field (academicunitid, programtypeid, adminplaceid, continuingcategoryid); 'offers' by
+     *               modality-place key with modalityid, placeid and components; offermodality and offerplace list
+     *               every id the offers use, to show them in the selectors.
      */
-    private static function referenced_items(\stdClass $unit): array {
-        $ids = [
-            (int) $unit->academicunitid,
-            (int) $unit->programtypeid,
-            (int) $unit->adminplaceid,
-            (int) $unit->continuingcategoryid,
-        ];
-        foreach (self::load_offers((int) $unit->id) as $offer) {
-            $ids[] = $offer['modalityid'];
-            $ids[] = $offer['placeid'];
-            $ids = array_merge($ids, $offer['components']);
+    public static function referenced_items(\stdClass $unit): array {
+        $keep = [];
+        foreach (['academicunitid', 'programtypeid', 'adminplaceid', 'continuingcategoryid'] as $field) {
+            $keep[$field] = $unit->$field ? [(int) $unit->$field] : [];
         }
-        return array_values(array_unique(array_filter($ids)));
+        $keep['offers'] = [];
+        $keep['offermodality'] = [];
+        $keep['offerplace'] = [];
+        foreach (self::load_offers((int) $unit->id) as $offer) {
+            $keep['offers'][$offer['modalityid'] . '-' . $offer['placeid']] = $offer;
+            $keep['offermodality'] = array_merge($keep['offermodality'], [$offer['modalityid']], $offer['components']);
+            $keep['offerplace'][] = $offer['placeid'];
+        }
+        return $keep;
     }
 
     /**

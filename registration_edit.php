@@ -24,6 +24,7 @@
 
 use local_syllabus\form\registration_form;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\unit\unit_service;
 use local_syllabus\local\validation_exception;
 use local_syllabus\output\page;
@@ -50,7 +51,7 @@ $data = ['unitid' => $unitid, 'id' => $id];
 if ($id) {
     $record = $DB->get_record('local_syllabus_registration', ['id' => $id, 'unitid' => $unitid]);
     if (!$record) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        permission_service::deny_not_found((int) $USER->id, action::UNIT_MANAGE, 'registration', $id, ['unitid' => $unitid]);
     }
     $data += (array) $record;
 }

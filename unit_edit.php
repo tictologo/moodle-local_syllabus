@@ -48,12 +48,7 @@ if ($id) {
     $unit = $view['unit'];
     $type = $unit->unittype;
     $offers = unit_service::load_offers($id);
-    foreach (['academicunitid', 'programtypeid', 'adminplaceid', 'continuingcategoryid'] as $field) {
-        $keep[] = (int) $unit->$field;
-    }
-    foreach ($offers as $offer) {
-        $keep = array_merge($keep, [$offer['modalityid'], $offer['placeid']], $offer['components']);
-    }
+    $keep = unit_service::referenced_items($unit);
     $back = new \core\url('/local/syllabus/unit.php', ['id' => $id]);
 } else {
     if (!in_array($type, unit_service::TYPES, true)) {
@@ -70,7 +65,7 @@ $form = new unit_form($url, [
     'type' => $type,
     'unit' => $unit,
     'offers' => $offers,
-    'keep' => array_values(array_unique(array_filter($keep))),
+    'keep' => $keep,
     'cancode' => !$unit && page::can(action::UNIT_CODE_ASSIGN, target::new_unit($type)),
 ]);
 if ($unit) {

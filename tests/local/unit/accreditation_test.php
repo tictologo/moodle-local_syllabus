@@ -128,6 +128,16 @@ final class accreditation_test extends \advanced_testcase {
     }
 
     /**
+     * A registration migrated without a start date has an indeterminate validity, not an invented one (Codex review).
+     */
+    public function test_migrated_registration_has_unknown_validity(): void {
+        unit_service::save_registration($this->manager, $this->programme, $this->resolution());
+        $registration = unit_service::describe($this->programme)['registrations'][0];
+        $registration->startdate = 0;
+        $this->assertSame(registration::UNKNOWN, registration::validity($registration, $this->bogota('2026-12-01 10:00:00')));
+    }
+
+    /**
      * An end of validity before its start is rejected.
      *
      * Criterios: CA-PRO-06.3

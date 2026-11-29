@@ -217,4 +217,33 @@ final class catalog_verification_test extends \advanced_testcase {
         $this->assertSame('superseded', $DB->get_field('local_syllabus_outcome_rev', 'status', ['id' => $rev1]));
         $this->assertSame('Texto 1 (ficticio).', $DB->get_field('local_syllabus_outcome_rev', 'description', ['id' => $rev1]));
     }
+
+    /**
+     * A correction that is committed while the verification waits for the lock is not verified unseen (finding 1).
+     */
+    public function test_correction_during_the_wait_is_not_verified(): void {
+        global $CFG;
+        $itemid = catalog_service::create_item($this->techadmin, catalog_service::TYPE_ACADEMICUNIT, [
+            'code' => 'fct', 'name' => 'Facultad de Ciencias Técnicas (ficticia)', 'sourcedoc' => 'Acuerdo ficticio',
+        ]);
+        $seen = catalog_service::content_token(catalog_service::get_item($itemid));
+        require_once(__DIR__ . '/../../fixtures/waiting_lock_factory.php');
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = '\\local_syllabus\\tests\\waiting_lock_factory';
+        \local_syllabus\tests\waiting_lock_factory::$whilewaiting = fn() => catalog_service::update_item(
+            $this->techadmin,
+            $itemid,
+            ['code' => 'fct', 'name' => 'Facultad de Ciencias Técnicas (ficticia, corregida)', 'sourcedoc' => 'Acuerdo ficticio']
+        );
+        try {
+            catalog_service::verify_item($this->manager, $itemid, $seen);
+            $this->fail('A correction made during the wait was verified');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:catalogchanged', $e->errorcode);
+        } finally {
+            $CFG->lock_factory = $previous;
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = null;
+        }
+        $this->assertEquals(catalog_service::UNVERIFIED, catalog_service::get_item($itemid)->verification);
+    }
 }

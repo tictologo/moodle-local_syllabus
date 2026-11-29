@@ -30,7 +30,7 @@ Todas en `CONTEXT_SYSTEM`. Las cuatro primeras se conceden por defecto al arquet
 | `local/syllabus:supervise` | read | — | user | Supervisor académico, decanatura | Lectura completa de su unidad (supervisor) o de sus alertas (decanatura). |
 | `local/syllabus:manageunits` | write | RISK_PERSONAL, RISK_CONFIG | manager | Gestor curricular | Unidades, registro calificado, responsables, supervisores, decanatura, suplencias, verificación de planes y del respaldo de catálogos. |
 | `local/syllabus:managecatalogs` | write | RISK_CONFIG | ninguno (los administradores del sitio la tienen sin rol, D-070) | Administrador técnico | Cargar y archivar elementos de catálogo, RAI incluidos (D-023). El gestor curricular no la recibe. |
-| `local/syllabus:setunitcode` | write | RISK_CONFIG | manager | Gestor curricular | Asignar a mano el código de una unidad nueva (100 a 999, QN-PRO-1), además de `manageunits` (D-072, propuesta; CA-PRO-03.4, CA-PRO-03.6). |
+| `local/syllabus:setunitcode` | write | RISK_CONFIG | manager | Gestor curricular | Asignar a mano el código de una unidad nueva (100 a 999, QN-PRO-1), además de `manageunits` (D-072, aprobada; CA-PRO-03.4, CA-PRO-03.6). |
 | `local/syllabus:receive` | write | RISK_PERSONAL | ninguno | Recepción CREA | Lectura transversal (RN-EQU-29) y decisión de admisibilidad. |
 | `local/syllabus:grantexception` | write | RISK_CONFIG | ninguno | Administrador técnico | Excepción manual a la lista de chequeo (D-029). Sin autoridad académica. |
 | `local/syllabus:viewindicators` | read | — | ninguno | Recepción CREA, gestor curricular | Indicadores operativos (HU-SEG-13, «Podría»). |
