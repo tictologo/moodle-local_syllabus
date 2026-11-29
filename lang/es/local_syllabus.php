@@ -277,6 +277,7 @@ $string['unittype:continuing'] = 'Programa de educación continua';
 $string['unittype:continuingbadge'] = 'Educación continua';
 $string['unittype:department'] = 'Departamento';
 $string['unittype:program'] = 'Programa académico';
+$string['upgrade:managecatalogskept'] = 'El rol {$a} conserva local/syllabus:managecatalogs porque la concesión no se escribió al instalar Syllabus y puede ser deliberada. Revísela en Administración del sitio, Usuarios, Definir roles (D-070).';
 $string['verification:0'] = 'Sin verificar';
 $string['verification:1'] = 'Verificado';
 $string['verification:2'] = 'Con observaciones';

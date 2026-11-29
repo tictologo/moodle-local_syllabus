@@ -38,8 +38,7 @@ $tab = optional_param('tab', 'summary', PARAM_ALPHA);
 
 $title = get_string('units', 'local_syllabus');
 $url = page::setup('/unit.php', ['id' => $id, 'tab' => $tab], $title);
-$target = page::unit_target($id);
-page::require_action(action::UNIT_VIEW, $target);
+$target = page::require_unit_action(action::UNIT_VIEW, $id);
 
 $view = unit_service::describe($id);
 $unit = $view['unit'];

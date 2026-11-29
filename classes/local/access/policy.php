@@ -110,6 +110,63 @@ final class policy {
     ];
 
     /**
+     * Entity types of the target that each action expects; null accepts any type.
+     *
+     * Types are table names without the local_syllabus_ prefix. Entry points of later sessions add
+     * the types they load here (for instance a catalog item, entity id 0 when it is created).
+     * A target of another type is denied with the reason target (ADR-003).
+     */
+    private const TARGETS = [
+        action::UNIT_CREATE => [target::UNIT],
+        action::UNIT_MANAGE => [target::UNIT],
+        action::UNIT_REACTIVATE => [target::UNIT],
+        action::UNIT_VIEW => [target::UNIT],
+        action::UNIT_CODE_ASSIGN => [target::UNIT],
+        action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [target::UNIT],
+        action::ASSIGNMENT_MANAGE_TEAM => [target::UNIT],
+        // Simple catalogue elements and revisions of a RAI (S2, HU-PRO-07 and 08).
+        action::CATALOG_MANAGE => ['catalog_item', 'outcome_rev'],
+        action::CATALOG_VERIFY => ['catalog_item', 'outcome_rev'],
+        action::OUTCOME_EDIT => ['outcome_rev'],
+        action::OUTCOME_APPROVE => ['outcome_rev'],
+        action::PLAN_EDIT => ['plan_rev'],
+        action::PLAN_APPROVE => ['plan_rev'],
+        action::PLAN_VERIFY => ['plan_rev'],
+        action::SUBJECT_CREATE => [target::UNIT],
+        action::PARTICIPATION_ADOPT => ['participation'],
+        action::CONTRIBUTION_CONFIRM => ['contribution'],
+        action::SUBJECTREQUEST_CREATE => ['subject_request'],
+        action::SUBJECTREQUEST_ATTEND => ['subject_request'],
+        action::SYLLABUS_VIEW => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_EDIT => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_SUBMIT => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_WITHDRAW => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_DECIDE => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_COPY => [target::SYLLABUS_REVISION],
+        action::DELIVERY_VIEW => [target::DELIVERY],
+        action::DELIVERY_START => [target::SUBJECT],
+        action::DELIVERY_EDIT => [target::DELIVERY],
+        action::DELIVERY_COMMENT => [target::DELIVERY],
+        action::DELIVERY_SUBMIT => [target::DELIVERY],
+        action::DELIVERY_WITHDRAW => [target::DELIVERY],
+        action::DELIVERY_DECIDE => [target::DELIVERY],
+        action::FILE_DOWNLOAD => [target::DELIVERY],
+        action::REQUEST_EDIT => ['request'],
+        action::REQUEST_SEND => ['request'],
+        action::REQUEST_WITHDRAW => ['request'],
+        action::REQUEST_CANCEL => ['request'],
+        action::REQUEST_EXCEPTION => ['request'],
+        action::REQUEST_DECIDE => ['request'],
+        action::PACKAGE_VIEW => ['package', 'request'],
+        action::TRACKING_VIEW => [target::UNIT, 'request'],
+        action::TRACKING_VIEW_RECEIVED => [target::UNIT, 'request'],
+        action::ALERTS_VIEW => [target::UNIT],
+        action::HISTORY_VIEW => null,
+        action::INDICATORS_VIEW => [target::UNIT],
+        action::TRACKING_SIMULATE => ['request'],
+    ];
+
+    /**
      * Rules per action. Keys: institutional (capability => capacity), roles, authority, unittypes, states, inputrule.
      *
      * @return array[]
@@ -182,16 +239,17 @@ final class policy {
      *
      * @param string $action One of the constants of action.
      * @return array{institutional: array<string, string>, roles: string[], authority: bool, unittypes: string[],
-     *               states: string[], inputrule: bool}
-     * @throws \coding_exception If the action is unknown.
+     *               states: string[], inputrule: bool, targets: string[]|null}
+     * @throws \coding_exception If the action is unknown or has no expected target type.
      */
     public static function rule(string $action): array {
         static $rules = null;
         $rules = $rules ?? self::rules();
-        if (!isset($rules[$action])) {
+        if (!isset($rules[$action]) || !array_key_exists($action, self::TARGETS)) {
             throw new \coding_exception('Unknown Syllabus action: ' . $action);
         }
         return $rules[$action] + [
+            'targets' => self::TARGETS[$action],
             'institutional' => [],
             'roles' => [],
             'authority' => false,

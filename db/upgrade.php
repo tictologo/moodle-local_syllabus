@@ -22,16 +22,30 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/upgradelib.php');
+
 /**
- * Upgrades the plugin from an older version.
+ * Upgrades local_syllabus from an older version.
  *
- * @param int $oldversion Version installed before the upgrade.
+ * @param int|float $oldversion Version installed before the upgrade.
  * @return bool
  */
 function xmldb_local_syllabus_upgrade($oldversion) {
-    global $DB;
+    global $DB, $OUTPUT;
 
     $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026112901.01) {
+        // D-070: the manager archetype no longer holds managecatalogs. Moodle does not withdraw a grant
+        // that an archetype gave at installation, so the inherited grant is removed here.
+        $result = local_syllabus_remove_inherited_managecatalogs();
+        foreach ($result['kept'] as $role) {
+            echo $OUTPUT->notification(get_string('upgrade:managecatalogskept', 'local_syllabus', $role), 'notifywarning');
+        }
+        upgrade_plugin_savepoint(true, 2026112901.01, 'local', 'syllabus');
+    }
 
     if ($oldversion < 2026112902) {
         // S2: verification of catalogues (HU-PRO-08), registration data (HU-PRO-06), description of

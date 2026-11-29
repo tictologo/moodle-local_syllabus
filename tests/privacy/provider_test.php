@@ -144,6 +144,48 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
+     * The export of a denied attempt holds only the actor's own attempt; the history keeps the evidence (D-038).
+     *
+     * Regression of the security review of S1 (Codex, 29 nov 2026): the export must not reveal ids,
+     * unit, state or internal reason of a record the actor could not see.
+     */
+    public function test_export_of_denied_attempts_reveals_nothing_of_the_record(): void {
+        global $DB;
+        $this->resetAfterTest();
+        /** @var \local_syllabus_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $pilot = $generator->create_pilot();
+        $revisionid = (int) $pilot['revisions']['10401']->id;
+        $user = $this->getDataGenerator()->create_user();
+        try {
+            \local_syllabus\local\access\permission_service::require_access_by_id(
+                (int) $user->id,
+                \local_syllabus\local\access\action::SYLLABUS_EDIT,
+                \local_syllabus\local\access\target::SYLLABUS_REVISION,
+                $revisionid
+            );
+            $this->fail('The attempt must be denied');
+        } catch (\local_syllabus\local\access\access_denied_exception $e) {
+            $this->assertNotEmpty($e->getMessage());
+        }
+        $context = \context_system::instance();
+
+        $this->export_context_data_for_user($user->id, $context, 'local_syllabus');
+
+        $records = writer::with_context($context)->get_data([get_string('pluginname', 'local_syllabus'), 'history'])->records;
+        $this->assertCount(1, $records);
+        $exported = (array) $records[0];
+        $this->assertEqualsCanonicalizing(['action', 'entitytype', 'attempted', 'actorid', 'timecreated'], array_keys($exported));
+        $this->assertSame('access_denied', $exported['action']);
+        $this->assertSame('syllabus_edit', $exported['attempted']);
+
+        $stored = $DB->get_record('local_syllabus_history', ['actorid' => $user->id], '*', MUST_EXIST);
+        $this->assertEquals($revisionid, $stored->entityid);
+        $this->assertEquals($pilot['units']['cba']->id, $stored->unitid);
+        $this->assertStringContainsString('"status":"draft"', $stored->details);
+    }
+
+    /**
      * Deleting a user's data keeps the evidence and deletes reminders and private comments.
      */
     public function test_delete_data_for_user(): void {

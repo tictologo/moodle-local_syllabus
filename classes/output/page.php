@@ -89,14 +89,18 @@ final class page {
     }
 
     /**
-     * Loads a unit target, ending the page with the generic denial if it does not exist.
+     * Requires an action on a unit loaded from the server by its id, or ends the page with the generic denial.
      *
-     * @param int $unitid Unit id.
-     * @return target
+     * A unit that does not exist is denied the same way and the attempt stays in the history (ADR-003).
+     *
+     * @param string $action Action.
+     * @param int $unitid Unit id received by the page.
+     * @return target The unit target.
      */
-    public static function unit_target(int $unitid): target {
+    public static function require_unit_action(string $action, int $unitid): target {
+        global $USER;
         try {
-            return target::unit($unitid);
+            return permission_service::require_access_by_id((int) $USER->id, $action, target::UNIT, $unitid);
         } catch (access_denied_exception $e) {
             throw new \moodle_exception('error:accessdenied', 'local_syllabus');
         }

@@ -38,8 +38,7 @@ if (!in_array($do, ['archive', 'reactivate', 'delete'], true)) {
 }
 
 $url = page::setup('/unit_action.php', ['id' => $id, 'do' => $do], get_string('units', 'local_syllabus'));
-$target = page::unit_target($id);
-page::require_action($do === 'reactivate' ? action::UNIT_REACTIVATE : action::UNIT_MANAGE, $target);
+$target = page::require_unit_action($do === 'reactivate' ? action::UNIT_REACTIVATE : action::UNIT_MANAGE, $id);
 $unit = $DB->get_record('local_syllabus_unit', ['id' => $id], 'id, code, name', MUST_EXIST);
 $back = new \core\url('/local/syllabus/unit.php', ['id' => $id]);
 $title = get_string('unit:' . $do, 'local_syllabus') . ' · ' . $unit->code;

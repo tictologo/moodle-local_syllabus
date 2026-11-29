@@ -35,8 +35,7 @@ $unitid = required_param('unitid', PARAM_INT);
 $id = optional_param('id', 0, PARAM_INT);
 
 $url = page::setup('/registration_edit.php', ['unitid' => $unitid, 'id' => $id], get_string('registration', 'local_syllabus'));
-$target = page::unit_target($unitid);
-page::require_action(action::UNIT_MANAGE, $target);
+$target = page::require_unit_action(action::UNIT_MANAGE, $unitid);
 if ($target->unittype !== unit_service::TYPE_PROGRAM) {
     throw new \moodle_exception('error:programonly', 'local_syllabus');
 }

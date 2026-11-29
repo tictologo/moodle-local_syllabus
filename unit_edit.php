@@ -43,7 +43,7 @@ $unit = null;
 $offers = [];
 $keep = [];
 if ($id) {
-    page::require_action(action::UNIT_MANAGE, page::unit_target($id));
+    page::require_unit_action(action::UNIT_MANAGE, $id);
     $view = unit_service::describe($id);
     $unit = $view['unit'];
     $type = $unit->unittype;

@@ -277,6 +277,7 @@ $string['unittype:continuing'] = 'Continuing education programme';
 $string['unittype:continuingbadge'] = 'Continuing education';
 $string['unittype:department'] = 'Department';
 $string['unittype:program'] = 'Academic programme';
+$string['upgrade:managecatalogskept'] = 'The role {$a} keeps local/syllabus:managecatalogs because the grant was not written when Syllabus was installed, so it may be deliberate. Review it in Site administration, Users, Define roles (D-070).';
 $string['verification:0'] = 'Unverified';
 $string['verification:1'] = 'Verified';
 $string['verification:2'] = 'Returned with observations';
