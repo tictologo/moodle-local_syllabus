@@ -16,10 +16,10 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 | `subject\subject_service` | Identidad, dedicación (48 h, D-021, D-044 a), archivo. | HU-PLA-05, 06, 15 |
 | `syllabus\syllabus_service`, `syllabus\validator`, `syllabus\comparer` | Revisiones, componentes, relaciones, validaciones bloqueantes y advertencias, comparación por clave lógica, duplicación. | HU-CAR-01 a 17; HU-EVA-01, 03 a 06 |
 | `delivery\delivery_service`, `delivery\migration_service` | Entregas, temáticas, recursos, fuentes, comentarios y asistente de migración. | HU-INS-01 a 15 |
-| `workflow\decision_service`, `workflow\hasher` | Remisión, retiro, devolución, aprobación, acta, acuse, rúbrica, cola por vacancia (ADR-005). | HU-APR-01 a 12 |
+| `workflow\decision_service`, `workflow\hasher`, `workflow\workflow_target` (adaptador por tipo; S6: `plan_revision_target`), `workflow\file_access` | Remisión, retiro, devolución, aprobación, acta, acuse, rúbrica, cola por vacancia y bandeja (ADR-005). Las cartas (S8) y las entregas (S10) añaden su adaptador. | HU-APR-01 a 12 |
 | `request\request_service`, `request\checklist`, `request\package_builder` | Solicitudes, lista de chequeo por tipo, excepción, envío, admisibilidad, paquete (ADR-009). | HU-SOL-01 a 12; HU-GEN-09 |
 | `tracking\tracking_service`, `tracking\simulated_provider` | Consulta de estados por hook, rótulo de origen, adopción de paquete actualizado. | HU-SEG-01 a 13 |
-| `notification\dispatcher`, `notification\assignment_notifier` (S3: N9) | Resolución de destinatarios y envío N1–N10. | HU-GEN-06 |
+| `notification\dispatcher`, `notification\assignment_notifier` (S3: N9), `notification\approval_notifier` (S6: N1 a N4) | Resolución de destinatarios y envío N1–N10. | HU-GEN-06 |
 | `history\recorder` | Historial inmutable. | HU-GEN-04 |
 
 ## 2. API pública para Virtualización (`classes/api/`)
@@ -53,7 +53,7 @@ Todos extienden `\core\event\base`, contexto de sistema, `edulevel = LEVEL_OTHER
 | --- | --- | --- |
 | `unit_created`, `unit_updated`, `unit_archived`, `unit_reactivated`, `unit_deleted` | Gestión de unidades (S2) | Registro |
 | `assignment_created`, `assignment_updated`, `assignment_revoked` | Equipo académico, suplencias y decanatura | N9 |
-| `plan_revision_submitted`, `plan_revision_approved`, `plan_revision_returned` | Planes | N1, N2 |
+| `plan_revision_submitted`, `plan_revision_withdrawn`, `plan_revision_approved`, `plan_revision_returned` (S6) | Planes | N1, N2, N3 |
 | `participation_adopted` **P** | Adopción de revisión por un plan | Registro, Virtualización |
 | `syllabus_revision_created`, `syllabus_revision_submitted`, `syllabus_revision_withdrawn`, `syllabus_revision_returned` | Cartas | N1, N2, N3 |
 | `syllabus_revision_approved` **P** | Carta vigente nueva | N5 a receptores, Virtualización |

@@ -28,6 +28,34 @@
 defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
+    // N1: record submitted for review, to the academic lead or the current substitute (RN-APR-18, D-015).
+    'submitted' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    // N2: result of a review for the author: returned with observations, or approved (RN-APR-18).
+    'returned' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    // N3: record withdrawn from review (D-034).
+    'withdrawn' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    // N4: approval with warnings, to the deanery and the academic lead of the unit (D-025, Q-35).
+    'approvalwarnings' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     // N9: assignment created, changed or revoked; start and end coming soon (RN-EQU-25, D-036).
     'assignment' => [
         'defaults' => [

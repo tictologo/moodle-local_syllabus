@@ -23,7 +23,8 @@ namespace local_syllabus\local\notification;
  * active (deleted, suspended, without login or the guest), so a notification never reaches an account that
  * could not open it. The link of every message points to a page that evaluates the permission again
  * (CA-GEN-06.7). Providers are declared in db/messages.php, one per approved row with an event of origin
- * (CA-GEN-06.9): in this version, assignment (N9).
+ * (CA-GEN-06.9): in this version, submitted (N1), returned (N2), withdrawn (N3), approvalwarnings (N4) and
+ * assignment (N9).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -33,8 +34,26 @@ final class dispatcher {
     /** @var string Provider N9: assignment created, changed or revoked, start and end coming soon. */
     public const PROVIDER_ASSIGNMENT = 'assignment';
 
+    /** @var string Provider N1: record submitted for review. */
+    public const PROVIDER_SUBMITTED = 'submitted';
+
+    /** @var string Provider N2: result of a review, returned with observations or approved (RN-APR-18). */
+    public const PROVIDER_RESULT = 'returned';
+
+    /** @var string Provider N3: record withdrawn from review (D-034). */
+    public const PROVIDER_WITHDRAWN = 'withdrawn';
+
+    /** @var string Provider N4: approval with warnings (D-025). */
+    public const PROVIDER_WARNINGS = 'approvalwarnings';
+
     /** @var string[] Providers declared in db/messages.php. */
-    public const PROVIDERS = [self::PROVIDER_ASSIGNMENT];
+    public const PROVIDERS = [
+        self::PROVIDER_SUBMITTED,
+        self::PROVIDER_RESULT,
+        self::PROVIDER_WITHDRAWN,
+        self::PROVIDER_WARNINGS,
+        self::PROVIDER_ASSIGNMENT,
+    ];
 
     /**
      * Sends a notification to one user, if the user is active.

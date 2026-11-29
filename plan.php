@@ -30,6 +30,9 @@ use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
 use local_syllabus\local\subject\dedication;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\workflow\decision_service;
+use local_syllabus\local\workflow\plan_revision_target;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -48,6 +51,13 @@ $PAGE->navbar->add($plan->code);
 $canedit = page::can(action::PLAN_EDIT, $target);
 $approved = (int) $plan->currentrevid;
 $revision = plan_service::shown_revision($plan);
+$pending = $revision && $revision->status === plan_service::PENDING;
+$candecide = $pending && page::can(action::PLAN_APPROVE, target::plan_revision((int) $revision->id));
+$canverify = $approved && page::can(action::PLAN_VERIFY, $target);
+$decisionurl = fn(string $do): \core\url => new \core\url(
+    '/local/syllabus/decision.php',
+    ['type' => plan_revision_target::TYPE, 'id' => (int) $revision->id, 'do' => $do]
+);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($plan->code . ' · ' . $plan->name));
@@ -67,6 +77,12 @@ $rows = [
     get_string('plan:revision', 'local_syllabus') => $revision
         ? (int) $revision->revnum . ' · ' . s(get_string('plan:rev' . $revision->status, 'local_syllabus')) : '—',
 ];
+if ($approved) {
+    // Independent of the academic approval (HU-PLA-04).
+    $verification = get_string('plan:verification' . (int) $plan->verification, 'local_syllabus');
+    $rows[get_string('plan:verification', 'local_syllabus')] = s($verification)
+        . ($plan->verificationnote ? ' · ' . s($plan->verificationnote) : '');
+}
 $list = '';
 foreach ($rows as $label => $value) {
     $list .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
@@ -74,7 +90,8 @@ foreach ($rows as $label => $value) {
 echo html_writer::tag('dl', $list, ['class' => 'row sy-ficha']);
 
 $buttons = '';
-if ($canedit && plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION)) {
+$writable = $canedit && !$pending && plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION);
+if ($writable) {
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/participation_edit.php', ['planid' => $id]),
         get_string('participation:add', 'local_syllabus'),
@@ -82,8 +99,30 @@ if ($canedit && plan_service::allows($plan->classification, plan_service::OP_PAR
         ['type' => \core\output\single_button::BUTTON_PRIMARY]
     );
 }
-if ($canedit && !$approved) {
+if ($canedit && !$approved && !$pending) {
     $buttons .= $OUTPUT->single_button(new \core\url('/local/syllabus/plan_edit.php', ['id' => $id]), get_string('edit'), 'get');
+}
+if ($canedit && $revision && $revision->status === plan_service::DRAFT) {
+    $buttons .= $OUTPUT->single_button($decisionurl('submit'), get_string('decision:submit', 'local_syllabus'), 'get');
+}
+if ($canedit && $pending) {
+    $buttons .= $OUTPUT->single_button($decisionurl('withdraw'), get_string('decision:withdraw', 'local_syllabus'), 'get');
+}
+if ($candecide) {
+    $buttons .= $OUTPUT->single_button(
+        $decisionurl('approve'),
+        get_string('decision:approve', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
+    $buttons .= $OUTPUT->single_button($decisionurl('return'), get_string('decision:return', 'local_syllabus'), 'get');
+}
+if ($canverify) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/plan_action.php', ['id' => $id, 'do' => 'verify']),
+        get_string('plan:verify', 'local_syllabus'),
+        'get'
+    );
 }
 if ($canedit && $approved) {
     $buttons .= $OUTPUT->single_button(
@@ -96,11 +135,14 @@ if ($buttons) {
     echo html_writer::div($buttons, 'sy-acciones mb-3');
 }
 
+if ($pending) {
+    // While pending, nothing of the plan changes (RN-APR-10).
+    echo $OUTPUT->notification(get_string('plan:pendingnotice', 'local_syllabus'), 'info', false);
+}
+
 $entries = $revision ? participation_service::entries((int) $revision->id, (int) $unit->id) : [];
 if (!$entries) {
     echo $OUTPUT->notification(get_string('participation:none', 'local_syllabus'), 'info', false);
-    echo $OUTPUT->footer();
-    exit;
 }
 $table = new html_table();
 $table->caption = get_string('plan:structuretitle', 'local_syllabus');
@@ -113,7 +155,6 @@ $table->head = [
     get_string('participation:owner', 'local_syllabus'),
     get_string('actions'),
 ];
-$writable = $canedit && plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION);
 foreach ($entries as $entry) {
     $name = s($entry->name);
     if ($entry->credits !== null && !dedication::subject_is_consistent($entry)) {
@@ -146,5 +187,61 @@ foreach ($entries as $entry) {
         $actions,
     ];
 }
-echo html_writer::table($table);
+if ($entries) {
+    echo html_writer::table($table);
+}
+
+// Decisions on every revision of the plan, with the act of each approval (HU-APR-11, CA-APR-04.6, CA-PLA-03.4).
+$revisions = $DB->get_records(plan_service::REVISIONS, ['planid' => $id], 'revnum', 'id, revnum');
+$decisions = [];
+foreach ($revisions as $planrev) {
+    foreach (decision_service::decisions(plan_revision_target::TYPE, (int) $planrev->id) as $decision) {
+        $decision->revnum = (int) $planrev->revnum;
+        $decisions[] = $decision;
+    }
+}
+if ($decisions) {
+    $actors = $DB->get_records_list('user', 'id', array_unique(array_column($decisions, 'actorid')));
+    $history = new html_table();
+    $history->attributes['class'] = 'generaltable sy-tabla';
+    $history->caption = get_string('decision:history', 'local_syllabus');
+    $history->head = [
+        get_string('decision:when', 'local_syllabus'),
+        get_string('plan:revision', 'local_syllabus'),
+        get_string('decision:action', 'local_syllabus'),
+        get_string('decision:actor', 'local_syllabus'),
+        get_string('decision:reason', 'local_syllabus'),
+        get_string('approve:act', 'local_syllabus'),
+    ];
+    foreach ($decisions as $decision) {
+        $actor = isset($actors[$decision->actorid]) ? s(fullname($actors[$decision->actorid])) : '—';
+        $actor .= ' · ' . s(get_string('capacity:' . $decision->capacity, 'local_syllabus'));
+        if ((int) $decision->selfapproval) {
+            $actor .= ' ' . page::badge(get_string('decision:selfapproval', 'local_syllabus'), 'warning');
+        }
+        $file = decision_service::act_file((int) $decision->id);
+        $act = '—';
+        if ($file) {
+            $fileurl = \core\url::make_pluginfile_url(
+                $file->get_contextid(),
+                'local_syllabus',
+                decision_service::ACTAREA,
+                (int) $decision->id,
+                '/',
+                $file->get_filename(),
+                true
+            );
+            $act = html_writer::link($fileurl, s($file->get_filename())) . ' · ' . display_size($file->get_filesize());
+        }
+        $history->data[] = [
+            s(institutional_clock::format((int) $decision->timecreated, 'Y-m-d H:i')),
+            (int) $decision->revnum,
+            s(get_string('decision:action' . $decision->action, 'local_syllabus')),
+            $actor,
+            $decision->reason === null ? '' : s($decision->reason),
+            $act,
+        ];
+    }
+    echo html_writer::table($history);
+}
 echo $OUTPUT->footer();

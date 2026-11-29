@@ -107,6 +107,7 @@ final class participation_service {
                 throw new validation_exception(['subjectid' => get_string('error:planoperation', 'local_syllabus')]);
             }
             validation_exception::throw_if(self::validate($plan, $subjectid, $level, true));
+            plan_service::require_no_pending((int) $plan->id);
 
             $now = institutional_clock::now();
             $adopted = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid]);
@@ -158,6 +159,7 @@ final class participation_service {
                 throw new validation_exception(['planlevel' => get_string('error:planoperation', 'local_syllabus')]);
             }
             validation_exception::throw_if(self::validate($plan, (int) $participation->subjectid, $level, false));
+            plan_service::require_no_pending((int) $plan->id);
             $transaction = $DB->start_delegated_transaction();
             $revid = plan_service::working_revision($plan, $userid);
             $entry = $DB->get_record(self::ENTRIES, ['planrevid' => $revid, 'participationid' => $participationid]);
@@ -199,6 +201,7 @@ final class participation_service {
             if (!plan_service::allows($plan->classification, plan_service::OP_PARTICIPATION)) {
                 throw new validation_exception(['subjectid' => get_string('error:planoperation', 'local_syllabus')]);
             }
+            plan_service::require_no_pending((int) $plan->id);
             $transaction = $DB->start_delegated_transaction();
             $revid = plan_service::working_revision($plan, $userid);
             $DB->delete_records(self::ENTRIES, ['planrevid' => $revid, 'participationid' => $participationid]);

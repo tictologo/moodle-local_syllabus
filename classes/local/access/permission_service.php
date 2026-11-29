@@ -48,6 +48,7 @@ final class permission_service {
         target::DELIVERY => 'delivery',
         target::OUTCOME_REVISION => 'outcome_revision',
         target::PLAN => 'plan',
+        target::PLAN_REVISION => 'plan_revision',
     ];
 
     /**

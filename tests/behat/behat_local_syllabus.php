@@ -148,4 +148,45 @@ class behat_local_syllabus extends behat_base {
         $path = $page === 'unit' ? '/local/syllabus/unit.php?id=' . $unitid : '/local/syllabus/' . $page . '.php?unitid=' . $unitid;
         $this->execute('behat_general::i_visit', [$path]);
     }
+
+    /**
+     * Opens the inbox of approvals.
+     *
+     * @Given /^I open the Syllabus approvals inbox$/
+     */
+    public function i_am_on_the_syllabus_approvals_page(): void {
+        $this->execute('behat_general::i_visit', ['/local/syllabus/approvals.php']);
+    }
+
+    /**
+     * Another session decides on the pending revision of a plan while the page of this one is open (HU-APR-10).
+     *
+     * The decision goes through the service, with a fictitious act in the draft area of the decider.
+     *
+     * @Given /^the pending Syllabus plan "(?P<code>[^"]+)" is approved by "(?P<username>[^"]+)" in another session$/
+     * @param string $code Code of the plan.
+     * @param string $username Decider.
+     */
+    public function the_pending_plan_is_approved_in_another_session(string $code, string $username): void {
+        global $DB;
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $planid = (int) $DB->get_field('local_syllabus_plan', 'id', ['code' => $code], MUST_EXIST);
+        $revision = $DB->get_record('local_syllabus_plan_rev', ['planid' => $planid, 'status' => 'pending'], '*', MUST_EXIST);
+        $draftid = random_int(100000, 999999999);
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($userid)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftid,
+            'filepath' => '/',
+            'filename' => 'acta-otra-sesion.pdf',
+        ], "%PDF-1.4\n% acta ficticia\n");
+        \local_syllabus\local\workflow\decision_service::approve(
+            $userid,
+            \local_syllabus\local\workflow\plan_revision_target::TYPE,
+            (int) $revision->id,
+            ['contenthash' => $revision->contenthash, 'lockversion' => (int) $revision->lockversion],
+            ['actdraftitemid' => $draftid, 'selfapproval' => true]
+        );
+    }
 }

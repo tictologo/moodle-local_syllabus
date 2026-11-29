@@ -81,3 +81,38 @@
 .local-syllabus .sy-modulo-nombre {
     font-weight: 700;
 }
+
+/* Row actions in pastel (D-068, guide v0.5): icon buttons only, always with an accessible name. */
+.local-syllabus .sy-acc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .375rem;
+    border: 1px solid transparent;
+    margin-right: .25rem;
+    text-decoration: none;
+}
+
+.local-syllabus .sy-acc .icon {
+    margin: 0;
+}
+
+.local-syllabus .sy-acc-azul {
+    background: #e3edf9;
+    color: #2b5c94;
+}
+
+.local-syllabus .sy-acc-azul:hover {
+    background: #cfe0f4;
+}
+
+.local-syllabus .sy-acc-rojo {
+    background: #fbe4e4;
+    color: #a33232;
+}
+
+.local-syllabus .sy-acc-rojo:hover {
+    background: #f6cfcf;
+}

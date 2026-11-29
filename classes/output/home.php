@@ -127,6 +127,7 @@ final class home implements renderable, templatable {
         $urls = [
             landing_resolver::REFERENTS => new \core\url('/local/syllabus/referents.php', ['unitid' => $unit->id]),
             landing_resolver::TEAM => new \core\url('/local/syllabus/team.php', ['unitid' => $unit->id]),
+            landing_resolver::APPROVALS => new \core\url('/local/syllabus/approvals.php', ['unitid' => $unit->id]),
         ];
         // The ficha of the unit is for full scope; collaborators work from their assignment (CA-PRO-12.5).
         $unitpage = $context->fullscope ? (new \core\url('/local/syllabus/unit.php', ['id' => $unit->id]))->out(false) : null;
