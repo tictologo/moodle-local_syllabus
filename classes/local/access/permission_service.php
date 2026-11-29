@@ -46,6 +46,7 @@ final class permission_service {
         target::SUBJECT => 'subject',
         target::SYLLABUS_REVISION => 'syllabus_revision',
         target::DELIVERY => 'delivery',
+        target::OUTCOME_REVISION => 'outcome_revision',
     ];
 
     /**
@@ -96,14 +97,14 @@ final class permission_service {
             'local_syllabus_assignment',
             ['userid' => $userid, 'unitid' => $target->unitid],
             '',
-            'id, role, subjectid, deliveryid, timestart, timeend, timerevoked'
+            'id, role, subjectid, deliveryid, principalid, timestart, timeend, timerevoked'
         );
 
         $now = institutional_clock::now();
         $denial = decision::deny(decision::REASON_SCOPE);
         $rank = 0;
         foreach ($assignments as $assignment) {
-            if (!self::covers($assignment, $target)) {
+            if (!$rule['unitwide'] && !self::covers($assignment, $target)) {
                 continue;
             }
             $state = validity_calculator::state($assignment, $now);
@@ -132,8 +133,15 @@ final class permission_service {
                 self::keep($denial, $rank, decision::REASON_ACTION, 5);
                 continue;
             }
-            $result = self::check_state($rule, $target, policy::capacity($assignment->role));
+            $staterule = isset($rule['rolestates'][$assignment->role])
+                ? ['states' => $rule['rolestates'][$assignment->role]] + $rule
+                : $rule;
+            $result = self::check_state($staterule, $target, policy::capacity($assignment->role));
             if ($result->allowed) {
+                if ($assignment->role === policy::ROLE_SUBSTITUTE) {
+                    $principal = self::substituted_principal((int) $assignment->principalid, $target->unitid, $now);
+                    return decision::allow((string) $result->capacity, $principal);
+                }
                 return $result;
             }
             self::keep($denial, $rank, decision::REASON_STATE, 6);
@@ -314,6 +322,33 @@ final class permission_service {
             }
         }
         return false;
+    }
+
+    /**
+     * User replaced by a substitute: the principal named in the substitution, or the current principal of the unit.
+     *
+     * @param int $principalid Assignment of the principal named in the substitution; 0 if none.
+     * @param int $unitid Unit.
+     * @param int $now Instant.
+     * @return int User id, 0 if the unit has no principal.
+     */
+    private static function substituted_principal(int $principalid, int $unitid, int $now): int {
+        global $DB;
+        if ($principalid) {
+            return (int) $DB->get_field('local_syllabus_assignment', 'userid', ['id' => $principalid]);
+        }
+        $principals = $DB->get_records(
+            'local_syllabus_assignment',
+            ['unitid' => $unitid, 'role' => policy::ROLE_RESPONSIBLE],
+            'timestart DESC',
+            'id, userid, timestart, timeend, timerevoked'
+        );
+        foreach ($principals as $principal) {
+            if (validity_calculator::is_active($principal, $now)) {
+                return (int) $principal->userid;
+            }
+        }
+        return 0;
     }
 
     /**

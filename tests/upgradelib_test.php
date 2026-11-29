@@ -156,4 +156,33 @@ final class upgradelib_test extends \advanced_testcase {
         $this->assertSame(1, count(get_roles_with_capability(self::CAPABILITY, CAP_ALLOW, \context_system::instance())));
         $this->assertArrayHasKey($managerid, get_roles_with_capability(self::CAPABILITY, CAP_ALLOW, \context_system::instance()));
     }
+
+    /**
+     * The upgrade of S4 creates the referent revisions and the citation fields, and leaves the schema as installed.
+     */
+    public function test_upgrade_adds_referent_revisions(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $dbman = $DB->get_manager();
+        $dbman->drop_table(new \xmldb_table('local_syllabus_referent_rev'));
+        $link = new \xmldb_table('local_syllabus_outcome_link');
+        foreach (['sourcedoc', 'usermodified'] as $name) {
+            $field = new \xmldb_field($name);
+            if ($name === 'usermodified') {
+                $dbman->drop_key($link, new \xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
+            }
+            $dbman->drop_field($link, $field);
+        }
+        $this->assertFalse($dbman->table_exists('local_syllabus_referent_rev'));
+
+        local_syllabus_add_referent_revisions();
+        local_syllabus_add_referent_revisions();
+
+        $this->assertTrue($dbman->table_exists('local_syllabus_referent_rev'));
+        $this->assertTrue($dbman->field_exists('local_syllabus_outcome_link', 'sourcedoc'));
+        $this->assertTrue($dbman->field_exists('local_syllabus_outcome_link', 'usermodified'));
+        $file = new \xmldb_file(\core_component::get_component_directory('local_syllabus') . '/db/install.xml');
+        $this->assertTrue($file->loadXMLStructure());
+        $this->assertSame([], $dbman->check_database_schema($file->getStructure(), ['extratables' => false]));
+    }
 }

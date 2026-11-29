@@ -51,6 +51,8 @@ final class provider implements
     public const USER_FIELDS = [
         'catalog_item' => ['verifiedby', 'usermodified'],
         'outcome_rev' => ['verifiedby', 'usermodified'],
+        'outcome_link' => ['usermodified'],
+        'referent_rev' => ['usermodified'],
         'unit' => ['usermodified'],
         'registration' => ['usermodified'],
         'subject' => ['usermodified'],

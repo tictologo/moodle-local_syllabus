@@ -90,6 +90,14 @@ if (page::can(action::TEAM_VIEW, $target)) {
         ['type' => \core\output\single_button::BUTTON_PRIMARY]
     );
 }
+// Curricular referents and RAP of the formal programme, in the header of the unit (RN-PRO-18, HU-PRO-09).
+if ($isprogram && page::can(action::REFERENT_VIEW, $target)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/referents.php', ['unitid' => $id]),
+        get_string('referents', 'local_syllabus'),
+        'get'
+    );
+}
 if (page::can(action::UNIT_REACTIVATE, $target)) {
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/unit_action.php', ['id' => $id, 'do' => 'reactivate']),
@@ -216,7 +224,14 @@ if ($tab === 'registration') {
 
 if ($tab === 'history' && $canhistory) {
     $entries = recorder::get_for_unit($id, 0, 100);
-    $actorids = array_unique(array_map(fn($e) => (int) $e->actorid, $entries));
+    $actorids = array_map(fn($e) => (int) $e->actorid, $entries);
+    foreach ($entries as $entry) {
+        // A substitute acts on behalf of the principal it replaces (CA-EQU-09.4).
+        if (!empty($entry->details['onbehalfof'])) {
+            $actorids[] = (int) $entry->details['onbehalfof'];
+        }
+    }
+    $actorids = array_unique($actorids);
     $userfields = 'id, ' . implode(', ', \core_user\fields::get_name_fields());
     $actors = $actorids ? $DB->get_records_list('user', 'id', $actorids, '', $userfields) : [];
     $table = new html_table();
@@ -229,7 +244,9 @@ if ($tab === 'history' && $canhistory) {
             institutional_clock::format((int) $entry->timecreated, 'Y-m-d H:i'),
             get_string_manager()->string_exists($key, 'local_syllabus') ? get_string($key, 'local_syllabus') : s($entry->action),
             isset($actors[$entry->actorid]) ? s(fullname($actors[$entry->actorid])) : '—',
-            s((string) $entry->capacity),
+            empty($entry->details['onbehalfof']) || !isset($actors[$entry->details['onbehalfof']])
+                ? s((string) $entry->capacity)
+                : get_string('history:onbehalfof', 'local_syllabus', s(fullname($actors[$entry->details['onbehalfof']]))),
         ];
     }
     echo html_writer::table($table);

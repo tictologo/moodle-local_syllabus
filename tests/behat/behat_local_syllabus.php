@@ -79,4 +79,37 @@ class behat_local_syllabus extends behat_base {
             ]);
         }
     }
+
+    /**
+     * Creates an institutional learning outcome whose revision 1 is verified, as if the technical administrator had
+     * loaded it and the curriculum manager had verified it (HU-PRO-07, HU-PRO-08).
+     *
+     * @Given /^the Syllabus RAI "(?P<code>[^"]+)" "(?P<text>[^"]+)" is verified$/
+     * @param string $code Code of the RAI.
+     * @param string $text Statement.
+     */
+    public function the_syllabus_rai_is_verified(string $code, string $text): void {
+        global $DB;
+        $now = \local_syllabus\local\time\institutional_clock::now();
+        $outcomeid = $DB->insert_record('local_syllabus_outcome', (object) [
+            'kind' => 'rai', 'unitid' => 0, 'code' => $code, 'currentrevid' => 0, 'status' => 1, 'timecreated' => $now,
+        ]);
+        $revid = $DB->insert_record('local_syllabus_outcome_rev', (object) [
+            'outcomeid' => $outcomeid, 'revnum' => 1, 'description' => $text, 'sourcedoc' => 'Acuerdo institucional ficticio',
+            'status' => 'approved', 'verification' => 1, 'timeverified' => $now, 'timecreated' => $now, 'timemodified' => $now,
+        ]);
+        $DB->set_field('local_syllabus_outcome', 'currentrevid', $revid, ['id' => $outcomeid]);
+    }
+
+    /**
+     * Opens the RAP tab of the referents of a programme, found by its code.
+     *
+     * @Given /^I am on the Syllabus RAP tab of "(?P<code>\d{3})"$/
+     * @param string $code Code of the unit.
+     */
+    public function i_am_on_the_syllabus_rap_tab_of(string $code): void {
+        global $DB;
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/referents.php?unitid=' . $unitid . '&tab=rap']);
+    }
 }

@@ -125,11 +125,13 @@ final class policy {
         action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [target::UNIT],
         action::ASSIGNMENT_MANAGE_TEAM => [target::UNIT],
         action::TEAM_VIEW => [target::UNIT],
+        action::REFERENT_VIEW => [target::UNIT],
+        action::REFERENT_EDIT => [target::UNIT],
         // Simple catalogue elements and revisions of a RAI (S2, HU-PRO-07 and 08).
         action::CATALOG_MANAGE => ['catalog_item', 'outcome_rev'],
         action::CATALOG_VERIFY => ['catalog_item', 'outcome_rev'],
-        action::OUTCOME_EDIT => ['outcome_rev'],
-        action::OUTCOME_APPROVE => ['outcome_rev'],
+        action::OUTCOME_EDIT => [target::OUTCOME_REVISION],
+        action::OUTCOME_APPROVE => [target::OUTCOME_REVISION],
         action::PLAN_EDIT => ['plan_rev'],
         action::PLAN_APPROVE => ['plan_rev'],
         action::PLAN_VERIFY => ['plan_rev'],
@@ -168,7 +170,9 @@ final class policy {
     ];
 
     /**
-     * Rules per action. Keys: institutional (capability => capacity), roles, authority, unittypes, states, inputrule.
+     * Rules per action. Keys: institutional (capability => capacity), roles, authority, unittypes, states, inputrule and
+     * rolestates (role => states, which replace the states of the action for that role) and unitwide (an assignment
+     * to a subject or delivery of the unit covers the whole unit: only for reading what the unit shares, D-077).
      *
      * @return array[]
      */
@@ -195,6 +199,15 @@ final class policy {
             action::TEAM_VIEW => ['roles' => $lead, 'institutional' => $gc],
             action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => self::CAPACITY_TECHADMIN]],
             action::CATALOG_VERIFY => ['institutional' => $gc],
+            // Referents of the formal programme (D-042): every role of the unit reads them from the header (RN-PRO-18,
+            // CA-PRO-09.4); only the academic lead records them, and only while the unit is active (CA-PRO-05.3).
+            action::REFERENT_VIEW => [
+                'roles' => array_merge($lead, [$su, self::ROLE_DEANERY, $cc, $ci]),
+                'institutional' => $gc + $cr,
+                'unittypes' => $program,
+                'unitwide' => true,
+            ],
+            action::REFERENT_EDIT => ['roles' => $lead, 'unittypes' => $program, 'states' => [target::STATUS_ACTIVE]],
             action::OUTCOME_EDIT => ['roles' => $lead, 'unittypes' => $program],
             action::OUTCOME_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             action::PLAN_EDIT => ['roles' => $lead, 'unittypes' => $program],
@@ -205,7 +218,12 @@ final class policy {
             action::CONTRIBUTION_CONFIRM => ['roles' => $lead, 'unittypes' => $program],
             action::SUBJECTREQUEST_CREATE => ['roles' => $lead, 'unittypes' => $program],
             action::SUBJECTREQUEST_ATTEND => ['roles' => $lead, 'unittypes' => ['department']],
-            action::SYLLABUS_VIEW => ['roles' => array_merge($lead, [$su, $cc, $ci]), 'institutional' => $cr],
+            // The inputs collaborator reads the complete applicable syllabus, never drafts of others (RN-EQU-18, CA-EQU-04.2).
+            action::SYLLABUS_VIEW => [
+                'roles' => array_merge($lead, [$su, $cc, $ci]),
+                'institutional' => $cr,
+                'rolestates' => [$ci => ['current', 'historic']],
+            ],
             action::SYLLABUS_EDIT => ['roles' => array_merge($lead, [$cc]), 'states' => ['draft']],
             action::SYLLABUS_SUBMIT => ['roles' => array_merge($lead, [$cc]), 'states' => ['draft']],
             action::SYLLABUS_WITHDRAW => ['roles' => array_merge($lead, [$cc]), 'states' => ['pending']],
@@ -243,7 +261,8 @@ final class policy {
      *
      * @param string $action One of the constants of action.
      * @return array{institutional: array<string, string>, roles: string[], authority: bool, unittypes: string[],
-     *               states: string[], inputrule: bool, targets: string[]|null}
+     *               states: string[], inputrule: bool, rolestates: array<string, string[]>, unitwide: bool,
+     *               targets: string[]|null}
      * @throws \coding_exception If the action is unknown or has no expected target type.
      */
     public static function rule(string $action): array {
@@ -260,6 +279,8 @@ final class policy {
             'unittypes' => [],
             'states' => [],
             'inputrule' => false,
+            'rolestates' => [],
+            'unitwide' => false,
         ];
     }
 

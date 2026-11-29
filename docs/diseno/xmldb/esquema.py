@@ -37,7 +37,17 @@ tables=[
  ('verificationnote',T,None,False,None,'Solo RAI: observación de la devolución.',None)]+[STD[0],STD[1],('usermodified',I,10,True,'0','Último usuario que modificó el enunciado; la verificación no lo cambia.','user')],[('outcomeid','revnum')],[]),
 ('Catálogos y referentes','outcome_link','Correspondencia RAI-RAP fijada en la revisión del RAP.','N:M entre revisiones (HU-PRO-11).',[
  ('raprevid',I,10,True,None,'Revisión del RAP.','outcome_rev'),
- ('rairevid',I,10,True,None,'Revisión del RAI.','outcome_rev')]+TC,[('raprevid','rairevid')],[]),
+ ('rairevid',I,10,True,None,'Revisión del RAI.','outcome_rev'),
+ ('sourcedoc',C,255,False,None,'Documento curricular citado al aprobar la correspondencia (D-023, Q-45, D-077).',None)]+[TC[0],('usermodified',I,10,True,'0','Responsable académico que aprobó la correspondencia (CA-PRO-11.1).','user')],[('raprevid','rairevid')],[]),
+('Catálogos y referentes','referent_rev','Revisión inmutable de los referentes curriculares de un programa formal: perfil de egreso, propósito formativo y documento curricular de referencia.','Cada actualización crea una revisión nueva y las usadas se conservan (HU-PRO-09, RN-PRO-12, RN-PRO-16, D-077). La unidad guarda una copia de la última para la cabecera.',[
+ ('unitid',I,10,True,None,'Programa académico formal (D-042).','unit'),
+ ('revnum',I,10,True,'1','Número de revisión.',None),
+ ('graduateprofile',T,None,True,None,'Perfil de egreso.',None),
+ ('purpose',T,None,True,None,'Propósito formativo.',None),
+ ('curriculardoc',C,255,True,None,'Nombre del documento curricular de referencia.',None),
+ ('docdate',I,10,True,'0','Fecha del documento (epoch del día en America/Bogota).',None),
+ ('provenance',C,255,True,None,'Procedencia: instancia o acto que lo expidió.',None),
+ ('applicability',C,255,False,None,'Planes de estudio a los que aplica; texto hasta que existan los planes (S5).',None)]+[TC[0],('usermodified',I,10,True,'0','Responsable académico que registró la revisión.','user')],[('unitid','revnum')],[]),
 ('Unidades','unit','Unidad: programa académico, departamento o programa de educación continua (D-042).','Unidad de gestión y responsabilidad; los campos formales son nulos fuera del programa.',[
  ('unittype',C,10,True,None,'program, department, continuing.',None),
  ('code',C,3,True,None,'Código de unidad de 3 dígitos desde 101 (D-018, Q-43).',None),

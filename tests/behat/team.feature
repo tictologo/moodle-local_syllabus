@@ -100,7 +100,7 @@ Feature: Academic team of a unit
       | pilot_carlos | inputcollab    | 104  | 10402   | 0     | 20  |
     And I log in as "pilot_carlos"
     And I visit "/local/syllabus/index.php"
-    And I should not see "Programmes and departments"
+    And I should not see "Programmes"
     And I should not see "Academic team"
     When I follow "My work"
     Then I should see "Expired" in the "10106 Gestión de proyectos" "table_row"

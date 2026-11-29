@@ -38,6 +38,11 @@
         "modules": [
             {"url": "#", "name": "Programmes and departments", "description": "Units and their codes.", "icon": "i/programa"}
         ],
+        "contexts": [
+            {"label": "101 · Business Administration", "url": "#", "landing": true, "soon": "Coming",
+             "header": [{"name": "Curricular referents", "url": "#"}, {"name": "Approvals"}],
+             "modules": [{"name": "Syllabi", "description": "Syllabi of the subjects.", "icon": "i/carta"}]}
+        ],
         "alerts": [
             {"text": "The unit 101 Business Administration has no academic lead now."}
         ]
@@ -61,10 +66,38 @@
         {{/modules}}
     </ul>
     {{/modules.0}}
+    {{#contexts}}
+    <section class="sy-contexto card mb-3" aria-label="{{label}}">
+        <div class="card-body">
+            <h2 class="h5 sy-contexto-titulo">{{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</h2>
+            {{#header.0}}
+            <ul class="sy-cabecera list-inline mb-2">
+                {{#header}}
+                <li class="list-inline-item">
+                    {{#url}}<a href="{{url}}" class="sy-cabecera-enlace">{{name}}</a>{{/url}}
+                    {{^url}}<span class="sy-cabecera-enlace text-muted">{{name}}</span> <span class="badge bg-secondary text-white">{{soon}}</span>{{/url}}
+                </li>
+                {{/header}}
+            </ul>
+            {{/header.0}}
+            <ul class="sy-modulos list-unstyled mb-0">
+                {{#modules}}
+                <li class="sy-modulo">
+                    <span class="sy-icono" aria-hidden="true">{{#pix}} {{icon}}, local_syllabus {{/pix}}</span>
+                    <span class="sy-modulo-nombre">{{name}}</span> <span class="badge bg-secondary text-white">{{soon}}</span>
+                    <p class="sy-modulo-desc mb-0">{{description}}</p>
+                </li>
+                {{/modules}}
+            </ul>
+        </div>
+    </section>
+    {{/contexts}}
     {{^modules.0}}
+    {{^contexts.0}}
     <div class="sy-vacio" role="status">
         <span class="sy-icono lg" aria-hidden="true">{{#pix}} i/carta, local_syllabus {{/pix}}</span>
         <p class="mb-0">{{emptystate}}</p>
     </div>
+    {{/contexts.0}}
     {{/modules.0}}
 </div>

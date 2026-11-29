@@ -46,6 +46,9 @@ final class target {
     /** @var string Entity type of a delivery of academic inputs. */
     public const DELIVERY = 'delivery';
 
+    /** @var string Entity type of a revision of a RAI or RAP (HU-PRO-10). */
+    public const OUTCOME_REVISION = 'outcome_rev';
+
     /**
      * Builds a target from values already loaded from the database.
      *
@@ -181,5 +184,48 @@ final class target {
             (int) $record->id,
             $record->status
         );
+    }
+
+    /**
+     * Revision of a RAP, loaded from the server with its programme and state (HU-PRO-10, 11).
+     *
+     * A RAI has no owner unit (unitid 0): its revisions are catalogue targets, not of this loader.
+     *
+     * @param int $revisionid Revision id.
+     * @return self
+     * @throws access_denied_exception If the revision does not exist or is not of a RAP.
+     */
+    public static function outcome_revision(int $revisionid): self {
+        global $DB;
+        $sql = "SELECT r.id, r.status, u.id AS unitid, u.unittype
+                  FROM {local_syllabus_outcome_rev} r
+                  JOIN {local_syllabus_outcome} o ON o.id = r.outcomeid
+                  JOIN {local_syllabus_unit} u ON u.id = o.unitid
+                 WHERE r.id = :id AND o.kind = :kind";
+        $record = $DB->get_record_sql($sql, ['id' => $revisionid, 'kind' => 'rap']);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        return new self(
+            self::OUTCOME_REVISION,
+            (int) $record->id,
+            (int) $record->unitid,
+            $record->unittype,
+            0,
+            0,
+            $record->status
+        );
+    }
+
+    /**
+     * Target of a RAP of a programme that is being registered (entity id 0).
+     *
+     * @param int $unitid Programme.
+     * @return self
+     * @throws access_denied_exception If the unit does not exist.
+     */
+    public static function new_outcome(int $unitid): self {
+        $unit = self::unit($unitid);
+        return new self(self::OUTCOME_REVISION, 0, $unit->unitid, $unit->unittype, 0, 0, null);
     }
 }

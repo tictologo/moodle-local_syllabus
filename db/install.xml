@@ -84,15 +84,41 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="raprevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del RAP."/>
         <FIELD NAME="rairevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión del RAI."/>
+        <FIELD NAME="sourcedoc" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Documento curricular citado al aprobar la correspondencia (D-023, Q-45, D-077)."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Responsable académico que aprobó la correspondencia (CA-PRO-11.1)."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="raprevid" TYPE="foreign" FIELDS="raprevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
         <KEY NAME="rairevid" TYPE="foreign" FIELDS="rairevid" REFTABLE="local_syllabus_outcome_rev" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="raprevid-rairevid" UNIQUE="true" FIELDS="raprevid, rairevid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_referent_rev" COMMENT="Revisión inmutable de los referentes curriculares de un programa formal: perfil de egreso, propósito formativo y documento curricular de referencia.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Programa académico formal (D-042)."/>
+        <FIELD NAME="revnum" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Número de revisión."/>
+        <FIELD NAME="graduateprofile" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Perfil de egreso."/>
+        <FIELD NAME="purpose" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Propósito formativo."/>
+        <FIELD NAME="curriculardoc" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Nombre del documento curricular de referencia."/>
+        <FIELD NAME="docdate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha del documento (epoch del día en America/Bogota)."/>
+        <FIELD NAME="provenance" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Procedencia: instancia o acto que lo expidió."/>
+        <FIELD NAME="applicability" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Planes de estudio a los que aplica; texto hasta que existan los planes (S5)."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Responsable académico que registró la revisión."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="unitid-revnum" UNIQUE="true" FIELDS="unitid, revnum"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_unit" COMMENT="Unidad: programa académico, departamento o programa de educación continua (D-042).">
