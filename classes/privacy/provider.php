@@ -150,6 +150,9 @@ final class provider implements
             $records = [];
             $rs = $DB->get_recordset_select('local_syllabus_' . $table, $select, $params, 'id');
             foreach ($rs as $record) {
+                if ($table === 'history') {
+                    $record = self::history_for_export($record);
+                }
                 $records[] = self::transform_record($record);
             }
             $rs->close();
@@ -249,6 +252,30 @@ final class provider implements
             $params['user' . $i] = $userid;
         }
         return [implode(' OR ', $conditions), $params];
+    }
+
+    /**
+     * Entry of the history as the actor receives it in the export.
+     *
+     * The history keeps the whole evidence (D-038). A denied attempt, however, may point to a record
+     * the actor could not see: the export keeps only the actor's own attempt (what was attempted, on
+     * which type of record and when) and leaves out ids, unit, state, hashes and internal reason.
+     *
+     * @param \stdClass $record Row of local_syllabus_history.
+     * @return \stdClass
+     */
+    private static function history_for_export(\stdClass $record): \stdClass {
+        if ($record->action !== \local_syllabus\local\access\permission_service::HISTORY_DENIED) {
+            return $record;
+        }
+        $details = json_decode((string) $record->details, true);
+        return (object) [
+            'action' => $record->action,
+            'entitytype' => $record->entitytype,
+            'attempted' => is_array($details) ? ($details['attempted'] ?? null) : null,
+            'actorid' => $record->actorid,
+            'timecreated' => $record->timecreated,
+        ];
     }
 
     /**

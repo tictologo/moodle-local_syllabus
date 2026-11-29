@@ -86,3 +86,4 @@ $string['syllabus:view'] = 'Ver Syllabus';
 $string['syllabus:viewindicators'] = 'Ver indicadores operativos';
 $string['timezone:bogota'] = 'hora de Colombia (America/Bogota)';
 $string['timezone:institutional'] = 'hora institucional ({$a})';
+$string['upgrade:managecatalogskept'] = 'El rol {$a} conserva local/syllabus:managecatalogs porque la concesión no se escribió al instalar Syllabus y puede ser deliberada. Revísela en Administración del sitio, Usuarios, Definir roles (D-070).';

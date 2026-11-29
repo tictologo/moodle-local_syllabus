@@ -54,6 +54,12 @@ final class decision {
     /** @var string The state of the record does not admit the action. */
     public const REASON_STATE = 'state';
 
+    /** @var string The target is not of the entity type that the action expects (a programming error). */
+    public const REASON_TARGET = 'target';
+
+    /** @var string The record does not exist. The user gets the same generic denial as for any other reason. */
+    public const REASON_NOTFOUND = 'notfound';
+
     /**
      * Constructor.
      *
