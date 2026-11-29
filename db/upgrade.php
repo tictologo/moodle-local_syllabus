@@ -123,5 +123,31 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112905, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026112910) {
+        // Editor of the syllabus (S7): declared absence of special conditions and locators of a source in a topic.
+        $fields = [
+            'local_syllabus_syllabus_rev' => [
+                ['nospecialcond', XMLDB_TYPE_INTEGER, '1', XMLDB_NOTNULL, '0', 'specialconditions'],
+            ],
+            'local_syllabus_syllabus_rel' => [
+                ['chapters', XMLDB_TYPE_CHAR, '255', null, null, 'outcomerevid'],
+                ['pages', XMLDB_TYPE_CHAR, '255', null, null, 'chapters'],
+                ['parts', XMLDB_TYPE_CHAR, '255', null, null, 'pages'],
+                ['notes', XMLDB_TYPE_TEXT, null, null, null, 'parts'],
+            ],
+        ];
+        foreach ($fields as $tablename => $definitions) {
+            $table = new xmldb_table($tablename);
+            foreach ($definitions as [$name, $type, $length, $notnull, $default, $previous]) {
+                $field = new xmldb_field($name, $type, $length, null, $notnull, null, $default, $previous);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026112910, 'local', 'syllabus');
+    }
+
     return true;
 }

@@ -108,6 +108,9 @@ final class action {
     /** @var string Action subjectrequest_attend. */
     public const SUBJECTREQUEST_ATTEND = 'subjectrequest_attend';
 
+    /** @var string Action syllabus_create: create the syllabus of a subject of the owner unit (HU-CAR-01). */
+    public const SYLLABUS_CREATE = 'syllabus_create';
+
     /** @var string Action syllabus_view. */
     public const SYLLABUS_VIEW = 'syllabus_view';
 
@@ -215,6 +218,7 @@ final class action {
             self::CONTRIBUTION_CONFIRM,
             self::SUBJECTREQUEST_CREATE,
             self::SUBJECTREQUEST_ATTEND,
+            self::SYLLABUS_CREATE,
             self::SYLLABUS_VIEW,
             self::SYLLABUS_EDIT,
             self::SYLLABUS_SUBMIT,

@@ -201,7 +201,7 @@ final class target {
      */
     public static function syllabus_revision(int $revisionid): self {
         global $DB;
-        $sql = "SELECT r.id, r.status, s.id AS subjectid, s.unitid, u.unittype
+        $sql = "SELECT r.id, r.status, s.id AS subjectid, s.unitid, s.status AS subjectstatus, u.unittype, u.status AS unitstatus
                   FROM {local_syllabus_syllabus_rev} r
                   JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
                   JOIN {local_syllabus_subject} s ON s.id = y.subjectid
@@ -211,6 +211,10 @@ final class target {
         if (!$record) {
             throw new access_denied_exception();
         }
+        // An archived unit or subject is read only: the revisions of its syllabus keep their state for reading, but a
+        // working revision is not written (CA-PRO-05.3, RN-PLA-16).
+        $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
+        $status = $writable || $record->status !== 'draft' ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::SYLLABUS_REVISION,
             (int) $record->id,
@@ -218,7 +222,7 @@ final class target {
             $record->unittype,
             (int) $record->subjectid,
             0,
-            $record->status
+            $status
         );
     }
 

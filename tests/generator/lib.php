@@ -275,6 +275,16 @@ class local_syllabus_generator extends component_generator_base {
                 'semestres' => 'Semestres (ficticio)',
                 'niveles' => 'Niveles (ficticio)',
             ],
+            // Strategies and typologies of competences of the syllabus (HU-EVA-02, HU-CAR-03): fictitious (D-005).
+            $service::TYPE_EVALSTRATEGY => [
+                'est-01' => 'Estudio de caso (ficticio)',
+                'est-02' => 'Proyecto aplicado (ficticio)',
+                'est-03' => 'Prueba escrita (ficticio)',
+            ],
+            $service::TYPE_COMPETENCETYPE => [
+                'generica' => 'Competencia genérica (ficticia)',
+                'especifica' => 'Competencia específica (ficticia)',
+            ],
         ];
         foreach ($extra as $type => $elements) {
             foreach ($elements as $code => $name) {
@@ -286,6 +296,43 @@ class local_syllabus_generator extends component_generator_base {
             $catalogs[$item->catalogtype][$item->code] = $item;
         }
         return $catalogs;
+    }
+
+    /**
+     * Creates a learning outcome with an approved revision: a verified RAI of the catalogue (unitid 0) or an approved
+     * RAP of a programme, current (HU-PRO-07, HU-PRO-10). Fictitious (D-005).
+     *
+     * @param string $kind rai or rap.
+     * @param string $code Stable code, for example RAP-3.
+     * @param int $unitid Programme of a RAP; 0 for a RAI.
+     * @param string $text Statement.
+     * @return stdClass The revision, with outcomeid and code.
+     */
+    public function create_outcome(string $kind, string $code, int $unitid = 0, string $text = ''): stdClass {
+        global $DB;
+        $now = institutional_clock::now();
+        $outcomeid = $DB->insert_record('local_syllabus_outcome', (object) [
+            'kind' => $kind,
+            'unitid' => $kind === 'rai' ? 0 : $unitid,
+            'code' => $code,
+            'currentrevid' => 0,
+            'status' => 1,
+            'timecreated' => $now,
+        ]);
+        $revid = $DB->insert_record('local_syllabus_outcome_rev', (object) [
+            'outcomeid' => $outcomeid,
+            'revnum' => 1,
+            'description' => $text !== '' ? $text : 'Resultado ficticio ' . $code . ' (D-005)',
+            'sourcedoc' => 'Documento curricular ficticio (D-005)',
+            'status' => 'approved',
+            'verification' => $kind === 'rai' ? 1 : 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $DB->set_field('local_syllabus_outcome', 'currentrevid', $revid, ['id' => $outcomeid]);
+        $revision = $DB->get_record('local_syllabus_outcome_rev', ['id' => $revid]);
+        $revision->code = $code;
+        return $revision;
     }
 
     /**

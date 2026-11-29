@@ -1,0 +1,539 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\syllabus;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
+use local_syllabus\local\catalog\catalog_service;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\referent\referent_service;
+use local_syllabus\local\subject\subject_service;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\code_generator;
+use local_syllabus\local\unit\unit_service;
+use local_syllabus\local\validation_exception;
+use local_syllabus\local\workflow\hasher;
+
+/**
+ * Syllabus of a subject and its working revision: creation and sections of single value (HU-CAR-01, 02, 03, 06, 17;
+ * HU-EVA-01).
+ *
+ * The syllabus belongs to the identity of the subject, never to a plan (RN-CAR-01, RN-CAR-04). It is created with its
+ * first working revision in draft, identified provisionally as «<code>A r1». The editor has 12 sections in four groups
+ * (contracts §03); each one is saved on its own and a draft is always saved, even with blocking errors (RN-CAR-45):
+ * the validator lists them (validator). Credits and hours are read from the identity of the subject and never written
+ * here (RN-CAR-02, D-011). Only a revision in draft changes: pending, current and historic ones are fixed (RN-CAR-38).
+ *
+ * Every write runs under the lock of the decision engine (code_generator::with_lock, ADR-005), so that a submission
+ * (S8) never fingerprints a content that is changing.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class syllabus_service {
+    /** @var string Table of syllabi. */
+    public const TABLE = 'local_syllabus_syllabus';
+
+    /** @var string Table of revisions. */
+    public const REVISIONS = 'local_syllabus_syllabus_rev';
+
+    /** @var string Entity type of a revision in the history. */
+    public const ENTITY = 'syllabus_rev';
+
+    /** @var string Status of a working revision. */
+    public const DRAFT = 'draft';
+
+    /** @var string Status of a submitted revision: its content is fixed (RN-APR-10). */
+    public const PENDING = 'pending';
+
+    /** @var string Status of the approved revision that rules. */
+    public const CURRENT = 'current';
+
+    /** @var string Status of an approved revision replaced by another. */
+    public const HISTORIC = 'historic';
+
+    /** @var string Curricular version of the first revision (D-018). */
+    public const FIRST_LETTER = 'A';
+
+    /**
+     * Sections of the editor in their groups and order (contracts §03, CA-CAR-01.2).
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const GROUPS = [
+        'identification' => [1 => 'identification'],
+        'purposes' => [2 => 'justification', 3 => 'objectives', 4 => 'competences', 5 => 'outcomes'],
+        'contents' => [6 => 'topics', 7 => 'methodology', 8 => 'evaluation', 9 => 'bibliography'],
+        'review' => [10 => 'alignment', 11 => 'history', 12 => 'consolidated'],
+    ];
+
+    /**
+     * Fields of single value that each section writes. Section 1 writes only the breakdown of direct accompaniment of
+     * a virtual subject (D-058); credits and hours of the identity are never among them (CA-CAR-02.2).
+     *
+     * @var array<int, string[]>
+     */
+    public const SECTION_FIELDS = [
+        1 => ['hourssync', 'hoursasync'],
+        2 => ['justification'],
+        7 => ['methodology', 'specialconditions', 'nospecialcond'],
+        8 => ['evalhorizon'],
+    ];
+
+    /** @var int Longest text of a section, in characters (bounded input). */
+    public const MAX_TEXT = 20000;
+
+    /**
+     * Sections in their order, numbered from 1 to 12.
+     *
+     * @return array<int, string> Key of each section by number.
+     */
+    public static function sections(): array {
+        $sections = [];
+        foreach (self::GROUPS as $members) {
+            $sections += $members;
+        }
+        return $sections;
+    }
+
+    /**
+     * Group of a section.
+     *
+     * @param int $section Number from 1 to 12.
+     * @return string
+     */
+    public static function group_of(int $section): string {
+        foreach (self::GROUPS as $group => $members) {
+            if (isset($members[$section])) {
+                return $group;
+            }
+        }
+        throw new \coding_exception('Unknown section of the syllabus: ' . $section);
+    }
+
+    /**
+     * Creates the syllabus of a subject from scratch, with its first working revision in draft (CA-CAR-01.1).
+     *
+     * @param int $userid Academic lead of the owner unit.
+     * @param int $subjectid Subject.
+     * @return int Id of the working revision.
+     * @throws access_denied_exception If the subject is missing or the user may not create its syllabus.
+     * @throws validation_exception If the subject already has a syllabus (CA-CAR-01.5).
+     */
+    public static function create(int $userid, int $subjectid): int {
+        global $DB;
+        return code_generator::with_lock(function () use ($DB, $userid, $subjectid): int {
+            $target = permission_service::require_access_by_id($userid, action::SYLLABUS_CREATE, target::SUBJECT, $subjectid);
+            $decision = permission_service::require_access($userid, action::SYLLABUS_CREATE, $target);
+            if ($DB->record_exists(self::TABLE, ['subjectid' => $subjectid])) {
+                // One syllabus per subject; a new revision is opened from the current one (HU-CAR-12, S8).
+                throw new validation_exception(['subjectid' => get_string('error:syllabusexists', 'local_syllabus')]);
+            }
+            $subject = subject_service::get($subjectid);
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $syllabusid = (int) $DB->insert_record(self::TABLE, (object) [
+                'subjectid' => $subjectid,
+                'currentrevid' => 0,
+                'copiedfromrevid' => 0,
+                'timecreated' => $now,
+            ]);
+            $revid = (int) $DB->insert_record(self::REVISIONS, (object) [
+                'syllabusid' => $syllabusid,
+                'letter' => self::FIRST_LETTER,
+                'revnum' => 1,
+                'status' => self::DRAFT,
+                'classification' => 'initial',
+                'nospecialcond' => 0,
+                'baserevid' => 0,
+                'hashversion' => hasher::VERSION,
+                'lockversion' => 0,
+                'timeapproved' => 0,
+                'timecreated' => $now,
+                'timemodified' => $now,
+                'usermodified' => $userid,
+            ]);
+            $label = self::label((object) ['letter' => self::FIRST_LETTER, 'revnum' => 1], $subject->code);
+            recorder::record(self::ENTITY, $revid, $target->unitid, 'syllabus_create', $userid, $decision->capacity, [
+                'subjectid' => $subjectid,
+                'code' => $subject->code,
+                'revision' => $label,
+            ] + $decision->history_details());
+            \local_syllabus\event\syllabus_revision_created::create([
+                'context' => \core\context\system::instance(),
+                'objectid' => $revid,
+                'userid' => $userid,
+                'other' => [
+                    'syllabusid' => $syllabusid,
+                    'subjectid' => $subjectid,
+                    'unitid' => $target->unitid,
+                    'code' => (string) $subject->code,
+                    'letter' => self::FIRST_LETTER,
+                    'revnum' => 1,
+                ],
+            ])->trigger();
+            $transaction->allow_commit();
+            return $revid;
+        });
+    }
+
+    /**
+     * Saves the fields of single value of one section of a working revision (CA-CAR-01.3, CA-EVA-01.1).
+     *
+     * Only the fields of that section are written; any other value received, such as credits or hours, is ignored and
+     * the identity of the subject does not change (CA-CAR-02.2). Empty texts are saved as such: the validator reports
+     * what is missing (CA-CAR-01.4).
+     *
+     * @param int $userid Academic lead or syllabus collaborator.
+     * @param int $revid Working revision.
+     * @param int $section Section of SECTION_FIELDS.
+     * @param array $data Values received.
+     * @throws access_denied_exception If the revision is missing, is not a draft or the user may not edit it.
+     * @throws validation_exception If a value is rejected.
+     */
+    public static function save_section(int $userid, int $revid, int $section, array $data): void {
+        global $DB;
+        if (!isset(self::SECTION_FIELDS[$section])) {
+            throw new \coding_exception('The section has no fields of single value: ' . $section);
+        }
+        code_generator::with_lock(function () use ($DB, $userid, $revid, $section, $data): void {
+            $decision = self::require_edit($userid, $revid);
+            $revision = self::get_revision($revid);
+            $values = self::clean_section($revision, $section, $data);
+            $changed = [];
+            foreach ($values as $field => $value) {
+                if ((string) $revision->$field !== (string) $value || ($revision->$field === null) !== ($value === null)) {
+                    $changed[] = $field;
+                }
+            }
+            if (!$changed) {
+                return;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::REVISIONS, (object) (['id' => $revid] + $values));
+            self::touch($revid, $userid);
+            recorder::record(self::ENTITY, $revid, (int) $revision->unitid, 'syllabus_section', $userid, $decision->capacity, [
+                'section' => $section,
+                'fields' => $changed,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Requires the edition of a revision received by id (CA-CAR-16.1, CA-CAR-17.2).
+     *
+     * @param int $userid User who acts.
+     * @param int $revid Revision.
+     * @return decision
+     * @throws access_denied_exception If the revision is missing, is not a draft or the user may not edit it.
+     */
+    public static function require_edit(int $userid, int $revid): decision {
+        $target = permission_service::require_access_by_id($userid, action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, $revid);
+        $decision = permission_service::require_access($userid, action::SYLLABUS_EDIT, $target);
+        if ($target->status !== self::DRAFT) {
+            // The permission matrix already allows drafts only: this guards any caller that skips it (CA-CAR-17.2).
+            throw new access_denied_exception();
+        }
+        return $decision;
+    }
+
+    /**
+     * Requires the reading of a revision received by id.
+     *
+     * @param int $userid User who acts.
+     * @param int $revid Revision.
+     * @return target
+     * @throws access_denied_exception If the revision is missing or the user may not read it (CA-CAR-07.7).
+     */
+    public static function require_view(int $userid, int $revid): target {
+        return permission_service::require_access_by_id($userid, action::SYLLABUS_VIEW, target::SYLLABUS_REVISION, $revid);
+    }
+
+    /**
+     * Records a change of a working revision: modification time, author and optimistic version.
+     *
+     * Call it inside the transaction of the change. A submission compares the version it validated (S8).
+     *
+     * @param int $revid Revision.
+     * @param int $userid Author of the change.
+     */
+    public static function touch(int $revid, int $userid): void {
+        global $DB;
+        $DB->execute(
+            'UPDATE {' . self::REVISIONS . '} SET lockversion = lockversion + 1, timemodified = :now, usermodified = :userid
+              WHERE id = :id',
+            ['now' => institutional_clock::now(), 'userid' => $userid, 'id' => $revid]
+        );
+    }
+
+    /**
+     * One revision with its syllabus, subject and owner unit.
+     *
+     * @param int $revid Revision.
+     * @return \stdClass Revision fields plus subjectid, code, subjectname, unitid and unittype.
+     */
+    public static function get_revision(int $revid): \stdClass {
+        global $DB;
+        $sql = "SELECT r.*, y.subjectid, y.currentrevid, s.code, s.name AS subjectname, s.unitid, u.unittype
+                  FROM {local_syllabus_syllabus_rev} r
+                  JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
+                  JOIN {local_syllabus_subject} s ON s.id = y.subjectid
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE r.id = :id";
+        return $DB->get_record_sql($sql, ['id' => $revid], MUST_EXIST);
+    }
+
+    /**
+     * Syllabus of a subject, if it has one.
+     *
+     * @param int $subjectid Subject.
+     * @return \stdClass|null
+     */
+    public static function for_subject(int $subjectid): ?\stdClass {
+        global $DB;
+        return $DB->get_record(self::TABLE, ['subjectid' => $subjectid]) ?: null;
+    }
+
+    /**
+     * Revision shown for a subject: the working one if any, otherwise the current one.
+     *
+     * @param int $subjectid Subject.
+     * @return \stdClass|null Revision record, or null without syllabus.
+     */
+    public static function shown_revision(int $subjectid): ?\stdClass {
+        global $DB;
+        $syllabus = self::for_subject($subjectid);
+        if (!$syllabus) {
+            return null;
+        }
+        $revisions = $DB->get_records(self::REVISIONS, ['syllabusid' => $syllabus->id], 'letter DESC, revnum DESC', '*', 0, 1);
+        $latest = $revisions ? reset($revisions) : null;
+        if ($latest && $latest->status === self::HISTORIC && (int) $syllabus->currentrevid) {
+            return $DB->get_record(self::REVISIONS, ['id' => $syllabus->currentrevid]) ?: $latest;
+        }
+        return $latest;
+    }
+
+    /**
+     * Identifier of a revision: code, curricular version and revision, for instance «10106A r1» (CA-CAR-01.1).
+     *
+     * @param \stdClass $revision Revision with letter and revnum.
+     * @param string $code Code of the subject.
+     * @return string
+     */
+    public static function label(\stdClass $revision, string $code): string {
+        return $code . $revision->letter . ' r' . (int) $revision->revnum;
+    }
+
+    /**
+     * Identification of a revision, read from the identity of the subject and never stored again (HU-CAR-02).
+     *
+     * @param int $revid Revision, already authorised for reading.
+     * @return \stdClass code, name, sui, unit, coursetype, modality, virtual, credits, hoursdirect, hoursindep, total,
+     *                   hourssync, hoursasync, plans (code, name, level of each participation) and graduateprofile
+     *                   (only in a formal programme, D-042).
+     */
+    public static function identification(int $revid): \stdClass {
+        global $DB;
+        $revision = self::get_revision($revid);
+        $subject = subject_service::get((int) $revision->subjectid);
+        $unit = $DB->get_record('local_syllabus_unit', ['id' => $subject->unitid], 'id, code, name, unittype', MUST_EXIST);
+        $names = $DB->get_records_list(
+            'local_syllabus_catalog_item',
+            'id',
+            array_filter([(int) $subject->coursetypeid, (int) $subject->modalityid]),
+            '',
+            'id, code, name'
+        );
+        $modality = $names[(int) $subject->modalityid] ?? null;
+        $sql = "SELECT pa.id, p.code, p.name, e.planlevel, e.mandatory
+                  FROM {local_syllabus_participation} pa
+                  JOIN {local_syllabus_plan} p ON p.id = pa.planid
+             LEFT JOIN {local_syllabus_plan_rev} r ON r.id = p.currentrevid
+             LEFT JOIN {local_syllabus_plan_entry} e ON e.planrevid = r.id AND e.participationid = pa.id
+                 WHERE pa.subjectid = :subjectid AND p.unitid = :unitid
+              ORDER BY p.code";
+        $plans = array_values($DB->get_records_sql($sql, ['subjectid' => $subject->id, 'unitid' => $unit->id]));
+        $profile = null;
+        if ($unit->unittype === unit_service::TYPE_PROGRAM) {
+            $referents = referent_service::current((int) $unit->id);
+            $profile = $referents ? $referents->graduateprofile : null;
+        }
+        $credits = $subject->credits === null ? null : (int) $subject->credits;
+        return (object) [
+            'code' => $subject->code,
+            'name' => $subject->name,
+            'sui' => $subject->institutionalcode,
+            'unit' => $unit,
+            'coursetype' => $names[(int) $subject->coursetypeid]->name ?? null,
+            'modality' => $modality->name ?? null,
+            'virtual' => $modality && $modality->code === catalog_service::MODALITY_VIRTUAL,
+            'credits' => $credits,
+            'hoursdirect' => (int) $subject->hoursdirect,
+            'hoursindep' => (int) $subject->hoursindep,
+            'total' => $credits === null ? (int) $subject->totalhours : (int) $subject->hoursdirect + (int) $subject->hoursindep,
+            'hourssync' => $revision->hourssync === null ? null : (int) $revision->hourssync,
+            'hoursasync' => $revision->hoursasync === null ? null : (int) $revision->hoursasync,
+            'plans' => $plans,
+            'graduateprofile' => $profile,
+        ];
+    }
+
+    /**
+     * Canonical content of a revision for its fingerprint (RN-CAR-48, CA-CAR-17.3): logical keys, never row ids.
+     *
+     * It includes the dedication of the identity it was elaborated with, so that an approved revision reproduces it.
+     *
+     * @param int $revid Revision.
+     * @return array
+     */
+    public static function content(int $revid): array {
+        global $DB;
+        $revision = self::get_revision($revid);
+        $subject = subject_service::get((int) $revision->subjectid);
+        $items = $DB->get_records(item_service::TABLE, ['revid' => $revid], 'id');
+        $keys = array_map(fn(\stdClass $item): string => $item->logicalkey, $items);
+        $components = [];
+        foreach ($items as $item) {
+            $components[$item->logicalkey] = [
+                'kind' => $item->kind,
+                'parent' => (int) $item->parentid ? ($keys[$item->parentid] ?? null) : null,
+                'sortorder' => (int) $item->sortorder,
+                'essential' => (int) $item->essential,
+                'cognitivelevel' => $item->cognitivelevel,
+                'title' => $item->title,
+                'description' => $item->description,
+                'catalogitemid' => (int) $item->catalogitemid,
+                'url' => $item->url,
+            ];
+        }
+        $relations = [];
+        foreach ($DB->get_records(item_service::RELATIONS, ['revid' => $revid]) as $rel) {
+            $relations[] = [
+                'kind' => $rel->kind,
+                'from' => $keys[$rel->fromitemid] ?? null,
+                'to' => (int) $rel->toitemid ? ($keys[$rel->toitemid] ?? null) : null,
+                'outcomerevid' => (int) $rel->outcomerevid,
+                'chapters' => $rel->chapters,
+                'pages' => $rel->pages,
+                'parts' => $rel->parts,
+                'notes' => $rel->notes,
+            ];
+        }
+        usort($relations, fn(array $a, array $b): int => strcmp(hasher::canonical($a), hasher::canonical($b)));
+        return [
+            'subject' => [
+                'code' => $subject->code,
+                'credits' => $subject->credits === null ? null : (int) $subject->credits,
+                'hoursdirect' => (int) $subject->hoursdirect,
+                'hoursindep' => (int) $subject->hoursindep,
+                'totalhours' => $subject->totalhours === null ? null : (int) $subject->totalhours,
+            ],
+            'revision' => [
+                'letter' => $revision->letter,
+                'revnum' => (int) $revision->revnum,
+                'justification' => $revision->justification,
+                'methodology' => $revision->methodology,
+                'specialconditions' => $revision->specialconditions,
+                'nospecialcond' => (int) $revision->nospecialcond,
+                'evalhorizon' => $revision->evalhorizon,
+                'hourssync' => $revision->hourssync === null ? null : (int) $revision->hourssync,
+                'hoursasync' => $revision->hoursasync === null ? null : (int) $revision->hoursasync,
+            ],
+            'components' => $components,
+            'relations' => $relations,
+        ];
+    }
+
+    /**
+     * Fingerprint of the content of a revision (RN-CAR-48).
+     *
+     * @param int $revid Revision.
+     * @return string
+     */
+    public static function fingerprint(int $revid): string {
+        return hasher::hash(self::content($revid));
+    }
+
+    /**
+     * Values of a section taken from the data received, validated on the server.
+     *
+     * @param \stdClass $revision Revision with its subject.
+     * @param int $section Section.
+     * @param array $data Values received.
+     * @return array<string, mixed> Only the fields of the section that the data carries.
+     * @throws validation_exception If a value is rejected.
+     */
+    private static function clean_section(\stdClass $revision, int $section, array $data): array {
+        $values = [];
+        $errors = [];
+        foreach (self::SECTION_FIELDS[$section] as $field) {
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+            $value = $data[$field];
+            if ($field === 'nospecialcond') {
+                $values[$field] = empty($value) ? 0 : 1;
+            } else if ($field === 'hourssync' || $field === 'hoursasync') {
+                $values[$field] = self::clean_hours($value, $field, $errors);
+            } else {
+                $text = trim((string) $value);
+                if (\core_text::strlen($text) > self::MAX_TEXT) {
+                    $errors[$field] = get_string('maximumchars', '', self::MAX_TEXT);
+                }
+                $values[$field] = $text === '' ? null : $text;
+            }
+        }
+        if ($section === 1 && $values && !self::identification((int) $revision->id)->virtual) {
+            // Only a virtual subject breaks down its direct accompaniment (D-058, D-069 d).
+            $errors['hourssync'] = get_string('error:syllabusnotvirtual', 'local_syllabus');
+        }
+        $declared = $values['nospecialcond'] ?? (int) $revision->nospecialcond;
+        $conditions = array_key_exists('specialconditions', $values) ? $values['specialconditions'] : $revision->specialconditions;
+        if ($section === 7 && $declared && $conditions !== null && $conditions !== '') {
+            // Either the conditions are described or their absence is declared (RN-CAR-54).
+            $errors['nospecialcond'] = get_string('error:syllabusconditionsboth', 'local_syllabus');
+        }
+        validation_exception::throw_if($errors);
+        return $values;
+    }
+
+    /**
+     * Hours received for the breakdown: a whole number within bounds, or null when left empty.
+     *
+     * @param mixed $value Value received.
+     * @param string $field Field.
+     * @param array $errors Errors, by reference.
+     * @return int|null
+     */
+    private static function clean_hours(mixed $value, string $field, array &$errors): ?int {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+        $text = trim((string) $value);
+        if (!ctype_digit($text) || (int) $text > subject_service::MAX_HOURS) {
+            $errors[$field] = get_string('error:subjecthours', 'local_syllabus', subject_service::MAX_HOURS);
+            return null;
+        }
+        return (int) $text;
+    }
+}

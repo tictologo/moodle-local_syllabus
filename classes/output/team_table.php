@@ -70,7 +70,7 @@ final class team_table {
             $cells = [
                 $team ? s($row->fullname) : s($row->unitcode . ' ' . $row->unitname),
                 s($role),
-                $row->subjectcode !== null ? s($row->subjectcode . ' ' . $row->subjectname) : '—',
+                self::subject_cell($row, $team),
                 $day((int) $row->timestart),
                 (int) $row->timeend === 0 ? get_string('assignment:open', 'local_syllabus') : $day((int) $row->timeend),
                 page::badge(get_string('state:' . $row->state, 'local_syllabus'), self::VARIANTS[$row->state]),
@@ -96,5 +96,23 @@ final class team_table {
             $table->data[] = $cells;
         }
         return \html_writer::table($table);
+    }
+
+    /**
+     * Cell of the subject; in «My work», a syllabus collaborator opens the syllabus of the subject from it (HU-CAR-03).
+     *
+     * @param \stdClass $row Row with role, subjectid, subjectcode and subjectname.
+     * @param bool $team Whether it is the team view.
+     * @return string HTML.
+     */
+    private static function subject_cell(\stdClass $row, bool $team): string {
+        if ($row->subjectcode === null) {
+            return '—';
+        }
+        $label = s($row->subjectcode . ' ' . $row->subjectname);
+        if ($team || $row->role !== \local_syllabus\local\access\policy::ROLE_SYLLABUSCOLLAB || empty($row->subjectid)) {
+            return $label;
+        }
+        return \html_writer::link(new \core\url('/local/syllabus/syllabus.php', ['subjectid' => $row->subjectid]), $label);
     }
 }
