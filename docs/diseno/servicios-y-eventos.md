@@ -9,7 +9,7 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 | Servicio | Responsabilidad | Historias |
 | --- | --- | --- |
 | `access\permission_service` | Permiso efectivo (capabilities.md). | HU-GEN-01, 02, 03; HU-EQU-08, 14 |
-| `access\assignment_service` | Asignaciones, suplencias, decanatura, ampliaciones y retiros; cálculo de vigencia. | HU-EQU-01 a 11 |
+| `assignment\assignment_service` (S3; la vigencia la calcula `access\validity_calculator`) | Asignaciones, suplencias, decanatura, ampliaciones y retiros; vacancia y «Mi trabajo». | HU-EQU-01 a 11 |
 | `unit\unit_service`, `unit\code_generator`, `unit\registration` | Unidades por tipo (D-042, D-047), oferta, registro calificado como referencia; códigos atómicos con bloqueo `code-unit` e índice único, sin reutilizar los de unidades archivadas ni los retirados al borrar (`local_syllabus_retired_code`, ADR-006). | HU-PRO-01 a 06, 12 a 16 |
 | `catalog\catalog_service`, `outcome\outcome_service` | Catálogos, verificación, RAI/RAP y correspondencias. | HU-PRO-07 a 11; HU-EVA-02 |
 | `plan\plan_service`, `plan\participation_service` | Planes con revisiones, participaciones, requisitos, adopción y contribuciones; solicitud de asignatura nueva. | HU-PLA-01 a 16 |
@@ -19,7 +19,7 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 | `workflow\decision_service`, `workflow\hasher` | Remisión, retiro, devolución, aprobación, acta, acuse, rúbrica, cola por vacancia (ADR-005). | HU-APR-01 a 12 |
 | `request\request_service`, `request\checklist`, `request\package_builder` | Solicitudes, lista de chequeo por tipo, excepción, envío, admisibilidad, paquete (ADR-009). | HU-SOL-01 a 12; HU-GEN-09 |
 | `tracking\tracking_service`, `tracking\simulated_provider` | Consulta de estados por hook, rótulo de origen, adopción de paquete actualizado. | HU-SEG-01 a 13 |
-| `notification\dispatcher` | Resolución de destinatarios y envío N1–N10. | HU-GEN-06 |
+| `notification\dispatcher`, `notification\assignment_notifier` (S3: N9) | Resolución de destinatarios y envío N1–N10. | HU-GEN-06 |
 | `history\recorder` | Historial inmutable. | HU-GEN-04 |
 
 ## 2. API pública para Virtualización (`classes/api/`)

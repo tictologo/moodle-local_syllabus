@@ -64,6 +64,9 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(s($unit->code . ' · ' . $unit->name));
 if ($archived) {
     echo $OUTPUT->notification(get_string('unit:archivednotice', 'local_syllabus'), 'warning', false);
+} else if (\local_syllabus\local\assignment\assignment_service::is_vacant($id)) {
+    // Unit without academic authority: approvals and sendings wait until one is registered (D-017).
+    echo $OUTPUT->notification(get_string('vacancy:alert', 'local_syllabus', s($unit->code . ' ' . $unit->name)), 'warning', false);
 }
 
 // Actions of the curriculum manager; the operation itself checks the permission again.
@@ -77,6 +80,15 @@ if (page::can(action::UNIT_MANAGE, $target)) {
             'get'
         );
     }
+}
+// Academic team: for the academic lead and the curriculum manager, not for the supervisor (CA-EQU-12.1, 12.4).
+if (page::can(action::TEAM_VIEW, $target)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/team.php', ['unitid' => $id]),
+        get_string('team', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
 }
 if (page::can(action::UNIT_REACTIVATE, $target)) {
     $buttons .= $OUTPUT->single_button(

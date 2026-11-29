@@ -665,6 +665,7 @@ final class permission_service_test extends \advanced_testcase {
             action::UNIT_MANAGE => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_TEAM => [$unit, ['RA']],
+            action::TEAM_VIEW => [$unit, ['RA', 'GC']],
             action::CATALOG_MANAGE => [fn(): target => $this->catalogue(), ['AT']],
             action::CATALOG_VERIFY => [fn(): target => $this->catalogue(), ['GC']],
             action::SUBJECT_CREATE => [$unit, ['RA']],

@@ -1,6 +1,6 @@
 # Hoja de ruta · Syllabus MVP
 
-Actualizada: 29 nov 2026 (S2 fusionada, PR #31) · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
+Actualizada: 29 nov 2026 (S2 fusionada, PR #31; S3 lista para fusión, PR #34) · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
 
 Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
 
@@ -36,7 +36,7 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: su revisión de seguridad se hace al cerrar S2 | Hecha |
 | 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios; al cerrar, revisión de seguridad de S1 y S2 con la indicación lista | Hecha |
-| 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Pendiente |
+| 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Lista para fusión (PR #34; «Hecha» al fusionar) |
 | 2 · 1 dic | S4 · Inicio y programas | Entrada según el ámbito; lista y ficha de la unidad; referentes, RAP y correspondencias RAI-RAP | PRO-09 a 12; GEN-11 | Sonnet, medio | Antigravity: recorrido por roles | Pendiente |
 | 3 · 2 dic | S5 · Planes y asignaturas | Plan en borrador con malla, asignaturas propias y comunes, 48 h por crédito, archivo de asignaturas | PLA-01, 02, 05, 06, 07, 09, 15, 16 | Sonnet, medio | Antigravity: contraste con la maqueta | Pendiente |
 | 3 · 2 dic | S6 · Aprobaciones | Bandeja; remitir, aprobar con acta PDF, devolver, retirar; cola en vacancia; control de concurrencia por huella; aprobación del plan | APR-01 a 07, 09 a 12; PLA-03, 04 | Opus, alto | Codex: concurrencia | Pendiente |
@@ -108,7 +108,8 @@ Lo más reciente primero.
 
 | Fecha | Qué se hizo | Qué quedó pendiente |
 | --- | --- | --- |
-| 29 nov 2026 | **S2 · correcciones de la revisión de seguridad de Codex (0.2.1, 2026112903), en el PR #32 sin fusionar.** Seis hallazgos mayores y dos menores, ninguno de control de acceso. Corregidos: bloqueo común de escrituras de unidades y catálogos, referencias archivadas solo donde ya estaban, límite de 20 ofertas, denegaciones uniformes para ids inexistentes, híbrida con componente virtual (D-074) y registros migrados «sin dato» (D-075). Detalle en `docs/revisiones/codex/respuesta-seguridad-s1-s2.md`. Local en 4.5: PHPUnit 158 pruebas y 1368 aserciones, Behat 18 escenarios y 198 pasos, phpcs y PHPDoc sin avisos, actualización real a 2026112903 correcta | Batería en CI (4 combinaciones) y aprobación de Alejandro para fusionar el PR #32 |
+| 29 nov 2026 | **S3 · Equipo académico, lista para fusión (PR #34) (0.3.0, 2026112904).** Servicio `assignment_service` (responsable, suplente, decanatura, supervisores y colaboradores con fechas; ampliar, acortar y retirar con historial; vacancia con alerta), eventos `assignment_*`, aviso N9 con `db/messages.php`, tarea diaria de recordatorios (7 y 1 días, sin duplicados) y las páginas Equipo académico, Asignar, Ampliar o retirar y Mi trabajo. Acción nueva `team_view`; las dos acciones de gestión solo en unidades activas. Local en 4.5 (PostgreSQL 16, PHP 8.3): PHPUnit 183 pruebas y 1566 aserciones, Behat 24 escenarios y 278 pasos, phpcs sin avisos. D-076 aprobada por Alejandro el 29 nov. Prueba de cierre: `test_closing_collaborator_with_deadline` y escenario Behat de «Mi trabajo» | CI verde en las 4 combinaciones (informado por quien cierra la sesión; no verificable desde el repositorio local). Pendiente la aprobación de Alejandro para fusionar. Criterios sin prueba de las historias de S3: EQU-03 (03.1, 03.3), EQU-04 (04.2, 04.4, 04.5), EQU-07 (07.2 a 07.4), EQU-09 (09.4, 09.7), EQU-10 (10.2, 10.4), EQU-11 (11.4), EQU-12 (12.2, 12.3). Después: avisos N1 a N8 y N10, EQU-13; revisores en S10 |
+| 29 nov 2026 | **S2 · correcciones de la revisión de seguridad de Codex (0.2.1, 2026112903), PR #32, fusionado.** Seis hallazgos mayores y dos menores, ninguno de control de acceso. Corregidos: bloqueo común de escrituras de unidades y catálogos, referencias archivadas solo donde ya estaban, límite de 20 ofertas, denegaciones uniformes para ids inexistentes, híbrida con componente virtual (D-074) y registros migrados «sin dato» (D-075). Detalle en `docs/revisiones/codex/respuesta-seguridad-s1-s2.md`. Local en 4.5: PHPUnit 158 pruebas y 1368 aserciones, Behat 18 escenarios y 198 pasos, phpcs y PHPDoc sin avisos, actualización real a 2026112903 correcta. Fusionado el 29 nov con la aprobación de Alejandro (squash d882908) | — |
 | 29 nov 2026 | **S2 · Catálogos y unidades, «Hecha» (PR #31 fusionado, squash c8a039d, aprobado por Alejandro).** Versión 0.2.0 (2026112902), 37 tablas, cabeza 5a537a9. La batería completa pasó en las cuatro combinaciones ([corrida 46213314044](https://github.com/tictologo/moodle-local_syllabus/actions/runs/46213314044)): 4.5 (PHP 8.1 con PostgreSQL y PHP 8.3 con MariaDB) y 5.3 (PHP 8.3 con PostgreSQL y PHP 8.4 con MariaDB). Local (Moodle 4.5.16, PHP 8.3, PostgreSQL 16): 150 pruebas PHPUnit con 1354 aserciones y 18 escenarios Behat con 198 pasos; phpcs y PHPDoc sin avisos; la actualización real de 0.1.1 a 0.2.0 queda sin diferencias de esquema. Criterios PRO con prueba: 49 de 86 (revisados en `tests/`). Sin prueba o parcial: CA-PRO-02.2, 02.4, 05.3 (una unidad archivada debe bloquear planes, asignaturas y solicitudes: llega con esos módulos), 07.6, 16.4 y 16.5; CA-PRO-16.3 solo tiene prueba Behat. Total del proyecto: 79 de 835 | D-072 y D-073 aprobadas por Alejandro el 29 nov (A11 resuelta; A12 sin cambios en las listas). A13 y A14 resueltas el 29 nov: los campos de vigencia y los tres estados se mantienen (`docs/requisitos/cotejo-normativo-fase2.md`). Revisión de seguridad de Codex sobre S1 y S2: indicación lista en `docs/revisiones/codex/indicacion-revision-seguridad-s1-s2.md`. Pendientes técnicos de la revisión de calidad: rendimiento de `visible_units` e `is_item_in_use` (S6); decidir si la sede administrativa se distingue de otros lugares del catálogo; historial de denegaciones visible al responsable (ADR-010); complejidad de phpmd en `unit_service::validate` |
 | 29 nov 2026 | Codex revisó S1 (dos hallazgos mayores y dos menores). Se corrigen en la versión 0.1.3: se retira el permiso de catálogos que el rol de gestor heredó en instalaciones anteriores; la exportación de privacidad ya no revela datos de registros ajenos; también quedan registrados los intentos sobre registros inexistentes, y cada acción solo acepta su tipo de registro | Aprobación de Alejandro del PR de correcciones. D-071 y el aviso sobre concesiones deliberadas, aprobados por Alejandro el 29 nov |
 | 29 nov 2026 | Alejandro decidió que los catálogos los gestiona el administrador de la plataforma (D-070): el rol de gestor ya no los administra por defecto. La revisión de seguridad de Codex pasa al cierre de S2 y cubre S1 y S2 | S2 cierra entregando la indicación para Codex (borrador en `docs/revisiones/codex/`) |
@@ -130,9 +131,9 @@ Lo más reciente primero.
 
 | Bloque | Criterios | Con prueba |
 | --- | --- | --- |
-| GEN | 71 | 19 |
+| GEN | 71 | 20 |
 | PRO | 86 | 49 |
-| EQU | 68 | 11 |
+| EQU | 68 | 43 |
 | PLA | 107 | 0 |
 | CAR | 122 | 0 |
 | EVA | 38 | 0 |
@@ -140,4 +141,4 @@ Lo más reciente primero.
 | APR | 63 | 0 |
 | SOL | 102 | 0 |
 | SEG | 71 | 0 |
-| **Total** | **835** | **79** |
+| **Total** | **835** | **112** |
