@@ -56,14 +56,24 @@ class syllabus_item_form extends \moodleform {
         $multiple = ['multiple' => true, 'noselectionstring' => get_string('syl:nolinks', 'local_syllabus')];
 
         if ($kind === item_service::OUTCOME) {
-            $mform->addElement('select', 'outcomerevid', get_string('syl:outcome', 'local_syllabus'), $choose + $options['outcomes']);
+            $mform->addElement(
+                'select',
+                'outcomerevid',
+                get_string('syl:outcome', 'local_syllabus'),
+                $choose + $options['outcomes']
+            );
             $mform->addRule('outcomerevid', null, 'required', null, 'client');
             $mform->addHelpButton('outcomerevid', 'syl:outcome', 'local_syllabus');
             $this->add_action_buttons(true, get_string('savechanges'));
             return;
         }
         if (in_array($kind, [item_service::OBJECTIVE, item_service::COMPETENCE, item_service::TOPIC], true)) {
-            $mform->addElement('textarea', 'title', get_string('syl:title:' . $kind, 'local_syllabus'), ['rows' => 3, 'cols' => 80]);
+            $mform->addElement(
+                'textarea',
+                'title',
+                get_string('syl:title:' . $kind, 'local_syllabus'),
+                ['rows' => 3, 'cols' => 80]
+            );
             $mform->setType('title', PARAM_TEXT);
             $mform->addRule('title', null, 'required', null, 'client');
         }
@@ -78,7 +88,12 @@ class syllabus_item_form extends \moodleform {
                 foreach (item_service::COGNITIVE_LEVELS as $level) {
                     $levels[$level] = get_string('syl:level:' . $level, 'local_syllabus');
                 }
-                $mform->addElement('select', 'cognitivelevel', get_string('syl:cognitivelevel', 'local_syllabus'), $choose + $levels);
+                $mform->addElement(
+                    'select',
+                    'cognitivelevel',
+                    get_string('syl:cognitivelevel', 'local_syllabus'),
+                    $choose + $levels
+                );
                 $mform->addHelpButton('cognitivelevel', 'syl:cognitivelevel', 'local_syllabus');
                 break;
             case item_service::COMPETENCE:
@@ -87,7 +102,12 @@ class syllabus_item_form extends \moodleform {
                 $mform->addElement('select', 'catalogitemid', $label, $choose + $options['catalogue']);
                 $mform->addRule('catalogitemid', null, 'required', null, 'client');
                 if ($kind === item_service::STRATEGY) {
-                    $mform->addElement('textarea', 'description', get_string('syl:strategynote', 'local_syllabus'), ['rows' => 3, 'cols' => 80]);
+                    $mform->addElement(
+                        'textarea',
+                        'description',
+                        get_string('syl:strategynote', 'local_syllabus'),
+                        ['rows' => 3, 'cols' => 80]
+                    );
                     $mform->setType('description', PARAM_TEXT);
                 }
                 break;
@@ -98,7 +118,12 @@ class syllabus_item_form extends \moodleform {
                 }
                 break;
             case item_service::SOURCE:
-                $mform->addElement('textarea', 'description', get_string('syl:citation', 'local_syllabus'), ['rows' => 3, 'cols' => 80]);
+                $mform->addElement(
+                    'textarea',
+                    'description',
+                    get_string('syl:citation', 'local_syllabus'),
+                    ['rows' => 3, 'cols' => 80]
+                );
                 $mform->setType('description', PARAM_TEXT);
                 $mform->addRule('description', null, 'required', null, 'client');
                 $mform->addElement('select', 'classification', get_string('syl:classification', 'local_syllabus'), $choose + [
@@ -112,7 +137,13 @@ class syllabus_item_form extends \moodleform {
         }
         foreach (item_service::LINKS[$kind] ?? [] as $link => $relation) {
             $choices = $options[$link] ?? [];
-            $mform->addElement('autocomplete', 'link_' . $link, get_string('syl:link:' . $link, 'local_syllabus'), $choices, $multiple);
+            $mform->addElement(
+                'autocomplete',
+                'link_' . $link,
+                get_string('syl:link:' . $link, 'local_syllabus'),
+                $choices,
+                $multiple
+            );
             $mform->setType('link_' . $link, PARAM_INT);
         }
         $this->add_action_buttons(true, get_string('savechanges'));

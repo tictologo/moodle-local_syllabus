@@ -49,8 +49,12 @@ $userid = (int) $USER->id;
 function local_syllabus_syllabus_run(callable $operation, \core\url $back): never {
     try {
         $result = $operation();
-        redirect($result instanceof \core\url ? $result : $back, get_string('changessaved'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            $result instanceof \core\url ? $result : $back,
+            get_string('changessaved'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (validation_exception $e) {
         redirect($back, implode(' ', $e->errors), null, \core\output\notification::NOTIFY_ERROR);
     } catch (access_denied_exception $e) {

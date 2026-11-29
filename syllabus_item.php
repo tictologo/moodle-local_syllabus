@@ -81,13 +81,18 @@ $objectives = [];
 foreach (item_service::items($revid, item_service::OBJECTIVE) as $objectiveid => $objective) {
     $objectives[$objectiveid] = shorten_text($objective->title, 80);
 }
-$selected = array_map(fn(\stdClass $o): string => $o->code . ' · ' . shorten_text($o->description, 70), item_service::selected_outcomes($revid));
+$selected = array_map(
+    fn(\stdClass $o): string => $o->code . ' · ' . shorten_text($o->description, 70),
+    item_service::selected_outcomes($revid)
+);
 $options = [
     'objectives' => $objectives,
     'topics' => $topics,
     'parents' => [0 => get_string('syl:root', 'local_syllabus')] + $topics,
     item_service::LINK_OUTCOMES => $selected,
-    'outcomes' => $kind === item_service::OUTCOME ? array_diff_key(item_service::selectable_outcomes($revision), $selected) : $selected,
+    'outcomes' => $kind === item_service::OUTCOME
+        ? array_diff_key(item_service::selectable_outcomes($revision), $selected)
+        : $selected,
     'catalogue' => [],
 ];
 if ($kind === item_service::COMPETENCE || $kind === item_service::STRATEGY) {

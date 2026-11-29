@@ -46,7 +46,10 @@ page::require_by_id(action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, (int) $sou
 $revision = syllabus_service::get_revision((int) $source->revid);
 $rel = null;
 if ($relid) {
-    $rel = $DB->get_record(item_service::RELATIONS, ['id' => $relid, 'fromitemid' => $sourceid, 'kind' => item_service::REL_SOURCE_TOPIC]);
+    $rel = $DB->get_record(
+        item_service::RELATIONS,
+        ['id' => $relid, 'fromitemid' => $sourceid, 'kind' => item_service::REL_SOURCE_TOPIC]
+    );
     if (!$rel) {
         throw new \moodle_exception('error:accessdenied', 'local_syllabus');
     }

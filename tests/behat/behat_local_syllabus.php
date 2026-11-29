@@ -124,6 +124,18 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Opens the syllabus of a subject, found by its code: the revision shown or the offer to create it.
+     *
+     * @Given /^I am on the Syllabus syllabus of "(?P<code>\d{5})"$/
+     * @param string $code Code of the subject.
+     */
+    public function i_am_on_the_syllabus_syllabus_of(string $code): void {
+        global $DB;
+        $subjectid = $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/syllabus.php?subjectid=' . $subjectid]);
+    }
+
+    /**
      * Opens the RAP tab of the referents of a programme, found by its code.
      *
      * @Given /^I am on the Syllabus RAP tab of "(?P<code>\d{3})"$/

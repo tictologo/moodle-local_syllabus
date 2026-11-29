@@ -152,7 +152,9 @@ final class item_service {
             $decision = syllabus_service::require_edit($userid, $revid);
             $revision = syllabus_service::get_revision($revid);
             if ($DB->count_records(self::TABLE, ['revid' => $revid, 'kind' => $kind]) >= self::MAX_PER_KIND) {
-                throw new validation_exception(['title' => get_string('error:syllabustoomany', 'local_syllabus', self::MAX_PER_KIND)]);
+                throw new validation_exception(
+                    ['title' => get_string('error:syllabustoomany', 'local_syllabus', self::MAX_PER_KIND)]
+                );
             }
             $fields = self::clean($revision, $kind, $data, null);
             $outcomerevid = 0;
@@ -646,11 +648,22 @@ final class item_service {
                 }
                 if ($kind === self::STRATEGY && !isset($errors['catalogitemid'])) {
                     $select = 'revid = :revid AND kind = :kind AND catalogitemid = :catalogitemid AND id <> :id';
-                    $params = ['revid' => $revision->id, 'kind' => $kind, 'catalogitemid' => $catalogitemid, 'id' => $item->id ?? 0];
+                    $params = [
+                        'revid' => $revision->id,
+                        'kind' => $kind,
+                        'catalogitemid' => $catalogitemid,
+                        'id' => $item->id ?? 0,
+                    ];
                     if ($DB->record_exists_select(self::TABLE, $select, $params)) {
                         $errors['catalogitemid'] = get_string('error:syllabusduplicate', 'local_syllabus');
                     }
-                    $fields['description'] = self::clean_text($data['description'] ?? '', syllabus_service::MAX_TEXT, 'description', $errors, false);
+                    $fields['description'] = self::clean_text(
+                        $data['description'] ?? '',
+                        syllabus_service::MAX_TEXT,
+                        'description',
+                        $errors,
+                        false
+                    );
                 }
                 $fields['catalogitemid'] = $catalogitemid;
                 break;
@@ -665,7 +678,13 @@ final class item_service {
                 }
                 break;
             case self::SOURCE:
-                $fields['description'] = self::clean_text($data['description'] ?? '', syllabus_service::MAX_TEXT, 'description', $errors, true);
+                $fields['description'] = self::clean_text(
+                    $data['description'] ?? '',
+                    syllabus_service::MAX_TEXT,
+                    'description',
+                    $errors,
+                    true
+                );
                 $classification = (string) ($data['classification'] ?? '');
                 if (!in_array($classification, [self::BASIC, self::COMPLEMENTARY], true)) {
                     // A source without its classification is not saved (CA-CAR-06.4).
@@ -764,7 +783,12 @@ final class item_service {
         if ($item->kind === self::OUTCOME) {
             $own = $DB->get_field(self::RELATIONS, 'outcomerevid', ['fromitemid' => $itemid, 'kind' => self::REL_ITEM_OUTCOME]);
             $select = 'revid = :revid AND kind = :kind AND outcomerevid = :outcomerevid AND fromitemid <> :itemid';
-            $params = ['revid' => $item->revid, 'kind' => self::REL_ITEM_OUTCOME, 'outcomerevid' => (int) $own, 'itemid' => $itemid];
+            $params = [
+                'revid' => $item->revid,
+                'kind' => self::REL_ITEM_OUTCOME,
+                'outcomerevid' => (int) $own,
+                'itemid' => $itemid,
+            ];
             foreach ($DB->get_records_select(self::RELATIONS, $select, $params) as $rel) {
                 $others[] = (int) $rel->fromitemid;
             }
@@ -776,7 +800,9 @@ final class item_service {
         $labels = [];
         $fields = 'id, kind, title, description, catalogitemid';
         foreach ($DB->get_records_list(self::TABLE, 'id', $others, 'kind, sortorder', $fields) as $other) {
-            $name = $other->kind === self::STRATEGY ? validator::strategy_name($other) : (string) ($other->title ?? $other->description);
+            $name = $other->kind === self::STRATEGY
+                ? validator::strategy_name($other)
+                : (string) ($other->title ?? $other->description);
             $labels[] = get_string('syl:kind:' . $other->kind, 'local_syllabus') . ' «' . shorten_text($name, 60) . '»';
         }
         return $labels;

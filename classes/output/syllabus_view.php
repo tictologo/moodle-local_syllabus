@@ -106,7 +106,11 @@ final class syllabus_view {
      */
     public function section(int $section): string {
         $key = syllabus_service::sections()[$section];
-        $heading = html_writer::tag('h3', s($section . '. ' . get_string('syl:section:' . $key, 'local_syllabus')), ['class' => 'h4']);
+        $heading = html_writer::tag(
+            'h3',
+            s($section . '. ' . get_string('syl:section:' . $key, 'local_syllabus')),
+            ['class' => 'h4']
+        );
         return $heading . $this->{'render_' . $key}();
     }
 
@@ -138,7 +142,8 @@ final class syllabus_view {
         $rows[get_string('syl:hourstotal', 'local_syllabus')] = (int) $id->total;
         $plans = [];
         foreach ($id->plans as $plan) {
-            $plans[] = s($plan->code . ' · ' . $plan->name) . ($plan->planlevel ? ' · ' . get_string('participation:level', 'local_syllabus')
+            $plans[] = s($plan->code . ' · ' . $plan->name)
+                . ($plan->planlevel ? ' · ' . get_string('participation:level', 'local_syllabus')
                 . ' ' . (int) $plan->planlevel : '');
         }
         $rows[get_string('syl:context', 'local_syllabus')] = $plans ? implode('<br>', $plans) : s($na);
@@ -356,7 +361,10 @@ final class syllabus_view {
                         get_string('edit'),
                         ['class' => bootstrap::margin_end(1)]
                     ) . html_writer::link(
-                        new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'unlink', 'relid' => $rel->id, 'sesskey' => sesskey()]),
+                        new \core\url(
+                            '/local/syllabus/syllabus_action.php',
+                            ['do' => 'unlink', 'relid' => $rel->id, 'sesskey' => sesskey()]
+                        ),
                         get_string('syl:unlink', 'local_syllabus')
                     );
                 }
@@ -403,7 +411,10 @@ final class syllabus_view {
         foreach ($findings as $finding) {
             $key = syllabus_service::sections()[$finding->section];
             $rows[] = [
-                page::badge(get_string('validation:severity:' . $finding->severity, 'local_syllabus'), $variants[$finding->severity]),
+                page::badge(
+                    get_string('validation:severity:' . $finding->severity, 'local_syllabus'),
+                    $variants[$finding->severity]
+                ),
                 html_writer::link(
                     new \core\url('/local/syllabus/syllabus.php', ['id' => $this->revision->id, 'section' => $finding->section]),
                     s($finding->section . '. ' . get_string('syl:section:' . $key, 'local_syllabus'))
@@ -431,12 +442,17 @@ final class syllabus_view {
     private function render_history(): string {
         global $DB;
         $entries = recorder::get_for_entity(syllabus_service::ENTITY, (int) $this->revision->id, 0, 200);
-        $entries = array_filter($entries, fn(\stdClass $e): bool => $e->action !== \local_syllabus\local\access\permission_service::HISTORY_DENIED);
+        $entries = array_filter(
+            $entries,
+            fn(\stdClass $e): bool => $e->action !== \local_syllabus\local\access\permission_service::HISTORY_DENIED
+        );
         if (!$entries) {
             return html_writer::tag('p', s(get_string('syl:nohistory', 'local_syllabus')));
         }
         $actors = array_unique(array_map(fn(\stdClass $e): int => (int) $e->actorid, $entries));
-        $users = $DB->get_records_list('user', 'id', $actors, '', \core_user\fields::for_name()->get_sql('', false, '', '', false)->selects . ', id');
+        // The id goes first: it is the key of the records returned.
+        $names = \core_user\fields::for_name()->get_sql('', false, '', '', false)->selects;
+        $users = $DB->get_records_list('user', 'id', $actors, '', 'id, ' . $names);
         $rows = [];
         foreach ($entries as $entry) {
             $rows[] = [
@@ -485,12 +501,18 @@ final class syllabus_view {
         }
         $links = [];
         if ($editable) {
-            $links[] = html_writer::link(new \core\url('/local/syllabus/syllabus_item.php', ['id' => $item->id]), get_string('edit'));
+            $links[] = html_writer::link(
+                new \core\url('/local/syllabus/syllabus_item.php', ['id' => $item->id]),
+                get_string('edit')
+            );
         }
         if ($item->kind !== item_service::OUTCOME) {
             foreach (['up' => 'moveup', 'down' => 'movedown'] as $do => $label) {
                 $links[] = html_writer::link(
-                    new \core\url('/local/syllabus/syllabus_action.php', ['do' => $do, 'itemid' => $item->id, 'sesskey' => sesskey()]),
+                    new \core\url(
+                        '/local/syllabus/syllabus_action.php',
+                        ['do' => $do, 'itemid' => $item->id, 'sesskey' => sesskey()]
+                    ),
                     get_string($label)
                 );
             }

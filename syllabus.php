@@ -82,8 +82,10 @@ $PAGE->navbar->add($label);
 $view = new syllabus_view($id, $canedit);
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($label . ' · ' . $revision->subjectname));
-$status = page::badge(get_string('syl:status:' . $revision->status, 'local_syllabus'),
-    $revision->status === syllabus_service::CURRENT ? 'success' : 'secondary');
+$status = page::badge(
+    get_string('syl:status:' . $revision->status, 'local_syllabus'),
+    $revision->status === syllabus_service::CURRENT ? 'success' : 'secondary'
+);
 $findings = $revision->status === syllabus_service::DRAFT ? validator::findings($id) : [];
 $summary = '';
 if ($findings) {

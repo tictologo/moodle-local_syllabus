@@ -114,7 +114,8 @@ final class validator {
         }
         $identification = syllabus_service::identification($revid);
         $hourssync = $identification->hourssync;
-        if ($identification->virtual && !dedication::breakdown_is_complete($identification->hoursdirect, $hourssync, $identification->hoursasync)) {
+        $hoursasync = $identification->hoursasync;
+        if ($identification->virtual && !dedication::breakdown_is_complete($identification->hoursdirect, $hourssync, $hoursasync)) {
             $add(self::BLOCKING, 1, 'breakdown', 0, (string) $identification->hoursdirect);
         }
 
@@ -213,7 +214,10 @@ final class validator {
         }
 
         $order = array_flip(self::SEVERITIES);
-        usort($findings, fn(\stdClass $a, \stdClass $b): int => [$order[$a->severity], $a->section] <=> [$order[$b->severity], $b->section]);
+        usort(
+            $findings,
+            fn(\stdClass $a, \stdClass $b): int => [$order[$a->severity], $a->section] <=> [$order[$b->severity], $b->section]
+        );
         return $findings;
     }
 

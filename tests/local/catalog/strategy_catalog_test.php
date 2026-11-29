@@ -94,16 +94,27 @@ final class strategy_catalog_test extends \advanced_testcase {
     public function test_strategy_has_a_stable_key_and_source(): void {
         $id = catalog_service::create_item($this->techadmin, catalog_service::TYPE_EVALSTRATEGY, $this->data());
         $item = catalog_service::get_item($id);
-        $this->assertSame(['est-01', 'Estudio de caso (ficticio)', 'Lineamientos de evaluación ficticios, 2026'],
-            [$item->code, $item->name, $item->sourcedoc]);
+        $this->assertSame(
+            ['est-01', 'Estudio de caso (ficticio)', 'Lineamientos de evaluación ficticios, 2026'],
+            [$item->code, $item->name, $item->sourcedoc]
+        );
         $this->assertSame($this->techadmin, (int) $item->usermodified);
         $this->assertGreaterThan(0, (int) $item->timecreated);
 
-        $this->assert_rejected('code', fn() => catalog_service::create_item($this->techadmin, catalog_service::TYPE_EVALSTRATEGY,
-            $this->data(['name' => 'Otro'])));
-        $this->assert_rejected('code', fn() => catalog_service::update_item($this->techadmin, $id, $this->data(['code' => 'est-99'])));
-        $this->assert_rejected('sourcedoc', fn() => catalog_service::create_item($this->techadmin, catalog_service::TYPE_EVALSTRATEGY,
-            $this->data(['code' => 'est-02', 'sourcedoc' => ''])));
+        $this->assert_rejected('code', fn() => catalog_service::create_item(
+            $this->techadmin,
+            catalog_service::TYPE_EVALSTRATEGY,
+            $this->data(['name' => 'Otro'])
+        ));
+        $this->assert_rejected(
+            'code',
+            fn() => catalog_service::update_item($this->techadmin, $id, $this->data(['code' => 'est-99']))
+        );
+        $this->assert_rejected('sourcedoc', fn() => catalog_service::create_item(
+            $this->techadmin,
+            catalog_service::TYPE_EVALSTRATEGY,
+            $this->data(['code' => 'est-02', 'sourcedoc' => ''])
+        ));
         // The name can still be corrected while the strategy is not in use.
         catalog_service::update_item($this->techadmin, $id, $this->data(['name' => 'Estudio de casos (ficticio)']));
         $this->assertSame('est-01', catalog_service::get_item($id)->code);
@@ -136,7 +147,12 @@ final class strategy_catalog_test extends \advanced_testcase {
             'name' => 'Prueba escrita (ficticio)']));
         catalog_service::verify_item((int) $this->pilot['users']['sofia']->id, $id);
         $revid = (int) $this->pilot['revisions']['10106']->id;
-        $itemid = item_service::add((int) $this->pilot['users']['laura']->id, $revid, item_service::STRATEGY, ['catalogitemid' => $id]);
+        $itemid = item_service::add(
+            (int) $this->pilot['users']['laura']->id,
+            $revid,
+            item_service::STRATEGY,
+            ['catalogitemid' => $id]
+        );
         $DB->set_field('local_syllabus_syllabus_rev', 'status', 'current', ['id' => $revid]);
         catalog_service::archive_item($this->techadmin, $id);
         $strategy = $DB->get_record('local_syllabus_syllabus_item', ['id' => $itemid]);
@@ -159,7 +175,11 @@ final class strategy_catalog_test extends \advanced_testcase {
             'subjectid' => $this->pilot['subjects']['10106']->id, 'startdate' => '2026-12-01', 'enddate' => '2026-12-15']);
         foreach ([(int) $this->pilot['users']['laura']->id, $collab] as $userid) {
             $calls = [
-                fn() => catalog_service::create_item($userid, catalog_service::TYPE_EVALSTRATEGY, $this->data(['code' => 'est-05'])),
+                fn() => catalog_service::create_item(
+                    $userid,
+                    catalog_service::TYPE_EVALSTRATEGY,
+                    $this->data(['code' => 'est-05'])
+                ),
                 fn() => catalog_service::update_item($userid, $id, $this->data(['name' => 'Cambio'])),
                 fn() => catalog_service::archive_item($userid, $id),
             ];

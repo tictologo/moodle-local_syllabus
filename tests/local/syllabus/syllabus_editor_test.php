@@ -151,7 +151,10 @@ final class syllabus_editor_test extends \advanced_testcase {
      * @param string $citation Citation.
      * @return int
      */
-    private function source(int $revid, string $citation = 'Autor ficticio (2020). Gestión de proyectos. Editorial ficticia.'): int {
+    private function source(
+        int $revid,
+        string $citation = 'Autor ficticio (2020). Gestión de proyectos. Editorial ficticia.'
+    ): int {
         return item_service::add($this->user('laura'), $revid, item_service::SOURCE, [
             'description' => $citation,
             'classification' => item_service::BASIC,
@@ -443,7 +446,12 @@ final class syllabus_editor_test extends \advanced_testcase {
         $revid = $this->rev('10106');
         $laura = $this->user('laura');
         $generic = $this->cat(catalog_service::TYPE_COMPETENCETYPE, 'generica');
-        $id = item_service::add($laura, $revid, item_service::COMPETENCE, ['title' => 'Trabajo en equipo', 'catalogitemid' => $generic]);
+        $id = item_service::add(
+            $laura,
+            $revid,
+            item_service::COMPETENCE,
+            ['title' => 'Trabajo en equipo', 'catalogitemid' => $generic]
+        );
         $this->assertSame($generic, (int) item_service::items($revid)[$id]->catalogitemid);
         $strategy = $this->cat(catalog_service::TYPE_EVALSTRATEGY, 'est-01');
         $this->assert_rejected('catalogitemid', fn() => item_service::add($laura, $revid, item_service::COMPETENCE, [
@@ -686,7 +694,12 @@ final class syllabus_editor_test extends \advanced_testcase {
         foreach (['methodology', 'specialconditions', 'nosources'] as $code) {
             $this->assertContains($code, $blocking);
         }
-        syllabus_service::save_section($laura, $revid, 7, ['methodology' => 'Taller', 'specialconditions' => 'Laboratorio de cómputo']);
+        syllabus_service::save_section(
+            $laura,
+            $revid,
+            7,
+            ['methodology' => 'Taller', 'specialconditions' => 'Laboratorio de cómputo']
+        );
         $this->assertNotContains('specialconditions', $this->codes($revid));
         $this->assert_rejected('nospecialcond', fn() => syllabus_service::save_section($laura, $revid, 7, ['nospecialcond' => 1]));
         syllabus_service::save_section($laura, $revid, 7, ['specialconditions' => '', 'nospecialcond' => 1]);
@@ -715,7 +728,12 @@ final class syllabus_editor_test extends \advanced_testcase {
         $this->assertContains('sourcenotopic', $this->codes($revid, validator::BLOCKING));
         $this->assertContains('topicnosource', $this->codes($revid, validator::WARNING));
         $this->assertNotContains('topicnosource', $this->codes($revid, validator::BLOCKING));
-        item_service::link_source($laura, $s1, $t1, ['chapters' => '1', 'pages' => '10-20', 'parts' => '1.2', 'notes' => 'Lectura previa']);
+        item_service::link_source(
+            $laura,
+            $s1,
+            $t1,
+            ['chapters' => '1', 'pages' => '10-20', 'parts' => '1.2', 'notes' => 'Lectura previa']
+        );
         item_service::link_source($laura, $s1, $t2, ['pages' => '30']);
         item_service::link_source($laura, $s2, $t1, []);
         item_service::link_source($laura, $s2, $t2, ['notes' => 'Caso']);
@@ -759,7 +777,10 @@ final class syllabus_editor_test extends \advanced_testcase {
             $this->assertContains($finding->severity, validator::SEVERITIES);
             $this->assertArrayHasKey($finding->section, syllabus_service::sections());
             $this->assertNotSame('', $finding->message);
-            $this->assertDoesNotMatchRegularExpression('/percent|porcentaje|weight|ponderaci/i', $finding->code . $finding->message);
+            $this->assertDoesNotMatchRegularExpression(
+                '/percent|porcentaje|weight|ponderaci/i',
+                $finding->code . $finding->message
+            );
         }
         $stranger = (int) $this->getDataGenerator()->create_user()->id;
         $this->assert_denied(fn() => validator::validate($stranger, $ids['revid']));
@@ -826,8 +847,14 @@ final class syllabus_editor_test extends \advanced_testcase {
 
         $foreign = item_service::add($this->user('andres'), $this->rev('10402'), item_service::OBJECTIVE, ['title' => 'Ajeno',
             'objectivetype' => 'essential', 'cognitivelevel' => 'apply']);
-        $this->assert_rejected('objectives', fn() => item_service::set_links($laura, $est1, item_service::LINK_OBJECTIVES, [$foreign]));
-        $this->assert_rejected('objectives', fn() => item_service::set_links($laura, $topic, item_service::LINK_OBJECTIVES, [$foreign]));
+        $this->assert_rejected(
+            'objectives',
+            fn() => item_service::set_links($laura, $est1, item_service::LINK_OBJECTIVES, [$foreign])
+        );
+        $this->assert_rejected(
+            'objectives',
+            fn() => item_service::set_links($laura, $topic, item_service::LINK_OBJECTIVES, [$foreign])
+        );
     }
 
     /**
@@ -870,9 +897,16 @@ final class syllabus_editor_test extends \advanced_testcase {
         $other = $this->generator->create_subject(['unitid' => $this->pilot['units']['adm']->id, 'code' => '10109']);
         $otherrev = syllabus_service::create($laura, (int) $other->id);
         $foreign = $this->objective($otherrev, 'De otra revisión');
-        $this->assert_rejected('objectives', fn() => item_service::set_links($laura, $ids['schedule'], item_service::LINK_OBJECTIVES,
-            [$foreign]));
-        $this->assert_rejected('topicid', fn() => item_service::link_source($laura, $ids['source'], $this->topic($otherrev, 'Ajeno'), []));
+        $this->assert_rejected('objectives', fn() => item_service::set_links(
+            $laura,
+            $ids['schedule'],
+            item_service::LINK_OBJECTIVES,
+            [$foreign]
+        ));
+        $this->assert_rejected(
+            'topicid',
+            fn() => item_service::link_source($laura, $ids['source'], $this->topic($otherrev, 'Ajeno'), [])
+        );
 
         $hash = syllabus_service::fingerprint($ids['revid']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
