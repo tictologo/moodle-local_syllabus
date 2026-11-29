@@ -117,11 +117,16 @@ final class policy {
      * A target of another type is denied with the reason target (ADR-003).
      */
     private const TARGETS = [
+        action::UNIT_CREATE => [target::UNIT],
         action::UNIT_MANAGE => [target::UNIT],
+        action::UNIT_REACTIVATE => [target::UNIT],
+        action::UNIT_VIEW => [target::UNIT],
+        action::UNIT_CODE_ASSIGN => [target::UNIT],
         action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [target::UNIT],
         action::ASSIGNMENT_MANAGE_TEAM => [target::UNIT],
-        action::CATALOG_MANAGE => ['catalog_item'],
-        action::CATALOG_VERIFY => ['catalog_item'],
+        // Simple catalogue elements and revisions of a RAI (S2, HU-PRO-07 and 08).
+        action::CATALOG_MANAGE => ['catalog_item', 'outcome_rev'],
+        action::CATALOG_VERIFY => ['catalog_item', 'outcome_rev'],
         action::OUTCOME_EDIT => ['outcome_rev'],
         action::OUTCOME_APPROVE => ['outcome_rev'],
         action::PLAN_EDIT => ['plan_rev'],
@@ -177,7 +182,11 @@ final class policy {
         $program = ['program'];
 
         return [
-            action::UNIT_MANAGE => ['institutional' => $gc],
+            action::UNIT_CREATE => ['institutional' => $gc],
+            action::UNIT_MANAGE => ['institutional' => $gc, 'states' => [target::STATUS_ACTIVE]],
+            action::UNIT_REACTIVATE => ['institutional' => $gc, 'states' => [target::STATUS_ARCHIVED]],
+            action::UNIT_VIEW => ['roles' => array_merge($lead, [$su, self::ROLE_DEANERY]), 'institutional' => $gc + $cr],
+            action::UNIT_CODE_ASSIGN => ['institutional' => ['local/syllabus:setunitcode' => 'manager']],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => ['institutional' => $gc],
             action::ASSIGNMENT_MANAGE_TEAM => ['roles' => $lead, 'authority' => true],
             action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => self::CAPACITY_TECHADMIN]],

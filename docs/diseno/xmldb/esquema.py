@@ -13,8 +13,11 @@ tables=[
  ('derivedlevel',C,10,False,None,'Solo programtype: undergrad o postgrad (D-037).',None),
  ('sourcedoc',C,255,False,None,'Documento institucional de origen (D-023).',None),
  ('verification',I,2,True,'0','0 sin verificar, 1 verificada, 2 con observaciones (Q-44).',None),
+ ('verifiedby',I,10,True,'0','Gestor curricular que verificó o devolvió; distinto de quien cargó o modificó el elemento (D-023, CA-PRO-08.3). 0 sin verificar.','user'),
+ ('timeverified',I,10,True,'0','Fecha de la verificación o de la devolución.',None),
+ ('verificationnote',T,None,False,None,'Observación de la devolución al administrador técnico (HU-PRO-08).',None),
  ('status',I,2,True,'1','1 activo, 0 archivado.',None),
- ('sortorder',I,10,True,'0','Orden.',None)]+STD,[('catalogtype','code')],[('catalogtype','status')]),
+ ('sortorder',I,10,True,'0','Orden.',None)]+[STD[0],STD[1],('usermodified',I,10,True,'0','Último usuario que cargó o modificó el contenido; la verificación no lo cambia (D-023).','user')],[('catalogtype','code')],[('catalogtype','status')]),
 ('Catálogos y referentes','outcome','Identidad de un resultado de aprendizaje: RAI institucional o RAP de un programa.','RAI y RAP tienen revisiones y relaciones (ADR-004, D-023).',[
  ('kind',C,3,True,None,'rai o rap.',None),
  ('unitid',I,10,True,'0','Programa dueño del RAP; 0 en RAI.','unit'),
@@ -27,7 +30,11 @@ tables=[
  ('description',T,None,True,None,'Enunciado.',None),
  ('sourcedoc',C,255,False,None,'Documento curricular citado (D-023, Q-45).',None),
  ('status',C,10,True,'draft','draft, pending, approved, superseded.',None),
- ('contenthash',C,64,False,None,'Huella al remitir (ADR-005).',None)]+STD,[('outcomeid','revnum')],[]),
+ ('contenthash',C,64,False,None,'Huella al remitir (ADR-005).',None),
+ ('verification',I,2,True,'0','Solo RAI: 0 sin verificar, 1 verificada, 2 con observaciones (HU-PRO-08). Cada revisión se verifica.',None),
+ ('verifiedby',I,10,True,'0','Solo RAI: gestor curricular que verificó o devolvió la revisión. 0 sin verificar.','user'),
+ ('timeverified',I,10,True,'0','Solo RAI: fecha de la verificación o de la devolución.',None),
+ ('verificationnote',T,None,False,None,'Solo RAI: observación de la devolución.',None)]+[STD[0],STD[1],('usermodified',I,10,True,'0','Último usuario que modificó el enunciado; la verificación no lo cambia.','user')],[('outcomeid','revnum')],[]),
 ('Catálogos y referentes','outcome_link','Correspondencia RAI-RAP fijada en la revisión del RAP.','N:M entre revisiones (HU-PRO-11).',[
  ('raprevid',I,10,True,None,'Revisión del RAP.','outcome_rev'),
  ('rairevid',I,10,True,None,'Revisión del RAI.','outcome_rev')]+TC,[('raprevid','rairevid')],[]),
@@ -47,6 +54,7 @@ tables=[
  ('ratioindep',I,3,False,None,'Proporción de referencia, parte de trabajo independiente (D-044 a).',None),
  ('continuingcategoryid',I,10,True,'0','Solo educación continua: categoría parametrizable (Q-54 a, D-047).','catalog_item'),
  ('usescredits',I,1,True,'1','0 si un programa de educación continua registra solo horas totales (Q-54 b).',None),
+ ('description',T,None,False,None,'Solo educación continua: descripción (HU-PRO-16).',None),
  ('status',I,2,True,'1','1 activa, 0 archivada.',None)]+STD,[('code',)],[('unittype','status'),('snies',)]),
 ('Unidades','unit_offer','Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo.','Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024).',[
  ('unitid',I,10,True,None,'Programa.','unit'),
@@ -58,9 +66,15 @@ tables=[
 ('Unidades','registration','Registro calificado de un programa, como referencia.','Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15).',[
  ('unitid',I,10,True,None,'Programa.','unit'),
  ('resolution',C,100,True,None,'Número del acto administrativo.',None),
- ('resolutiondate',I,10,True,None,'Fecha de ejecutoria.',None),
- ('expirydate',I,10,True,None,'Fecha de vencimiento (7 años, art. 2.5.3.2.2.2).',None),
+ ('resolutiondate',I,10,True,None,'Fecha de la resolución (inicio del día, America/Bogota).',None),
+ ('startdate',I,10,True,'0','Fecha inicial de vigencia registrada (inicio del día, America/Bogota).',None),
+ ('expirydate',I,10,True,None,'Fecha final de vigencia registrada (inicio del día; vigente hasta su final, America/Bogota). Dato de referencia, no verificado con el MEN (RN-PRO-10).',None),
+ ('sniesstatus',C,10,True,'active','Estado SNIES registrado: active, inprocess, inactive. Distinto del estado de gestión de la unidad (RN-PRO-11).',None),
+ ('degreetitle',C,255,False,None,'Título que otorga.',None),
  ('notes',T,None,False,None,'Observaciones.',None)]+STD,[],[('unitid',),('expirydate',)]),
+('Unidades','retired_code','Código de unidad retirado al eliminar una unidad sin dependencias.','Un código eliminado no se reutiliza (RN-PRO-04, CA-PRO-03.3, CA-PRO-05.1); quién lo retiró queda en el historial.',[
+ ('code',C,3,True,None,'Código de unidad retirado.',None),
+ ('formerunitid',I,10,True,'0','Id que tuvo la unidad eliminada; solo referencia, sin clave foránea.',None)]+TC,[('code',)],[]),
 ('Planes y asignaturas','subject','Identidad de una asignatura (código de 5 dígitos, D-010).','Separada de su participación en planes (ADR-05 del maestro).',[
  ('unitid',I,10,True,None,'Unidad propietaria.','unit'),
  ('code',C,5,True,None,'Código de unidad + consecutivo (RN-PLA-19).',None),

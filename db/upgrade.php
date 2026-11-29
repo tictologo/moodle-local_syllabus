@@ -33,7 +33,9 @@ require_once(__DIR__ . '/upgradelib.php');
  * @return bool
  */
 function xmldb_local_syllabus_upgrade($oldversion) {
-    global $OUTPUT;
+    global $DB, $OUTPUT;
+
+    $dbman = $DB->get_manager();
 
     if ($oldversion < 2026112901.01) {
         // D-070: the manager archetype no longer holds managecatalogs. Moodle does not withdraw a grant
@@ -43,6 +45,64 @@ function xmldb_local_syllabus_upgrade($oldversion) {
             echo $OUTPUT->notification(get_string('upgrade:managecatalogskept', 'local_syllabus', $role), 'notifywarning');
         }
         upgrade_plugin_savepoint(true, 2026112901.01, 'local', 'syllabus');
+    }
+
+    if ($oldversion < 2026112902) {
+        // S2: verification of catalogues (HU-PRO-08), registration data (HU-PRO-06), description of
+        // continuing programmes (HU-PRO-16) and retired unit codes (RN-PRO-04).
+        $fields = [
+            'local_syllabus_catalog_item' => [
+                ['verifiedby', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verification'],
+                ['timeverified', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verifiedby'],
+                ['verificationnote', XMLDB_TYPE_TEXT, null, null, null, 'timeverified'],
+            ],
+            'local_syllabus_outcome_rev' => [
+                ['verification', XMLDB_TYPE_INTEGER, '2', XMLDB_NOTNULL, '0', 'contenthash'],
+                ['verifiedby', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verification'],
+                ['timeverified', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'verifiedby'],
+                ['verificationnote', XMLDB_TYPE_TEXT, null, null, null, 'timeverified'],
+            ],
+            'local_syllabus_unit' => [
+                ['description', XMLDB_TYPE_TEXT, null, null, null, 'usescredits'],
+            ],
+            'local_syllabus_registration' => [
+                ['startdate', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, '0', 'resolutiondate'],
+                ['sniesstatus', XMLDB_TYPE_CHAR, '10', XMLDB_NOTNULL, 'active', 'expirydate'],
+                ['degreetitle', XMLDB_TYPE_CHAR, '255', null, null, 'sniesstatus'],
+            ],
+        ];
+        foreach ($fields as $tablename => $definitions) {
+            $table = new xmldb_table($tablename);
+            foreach ($definitions as [$name, $type, $length, $notnull, $default, $previous]) {
+                $field = new xmldb_field($name, $type, $length, null, $notnull, null, $default, $previous);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        foreach (['local_syllabus_catalog_item', 'local_syllabus_outcome_rev'] as $tablename) {
+            $table = new xmldb_table($tablename);
+            // A foreign key is backed by an index; checking it keeps the step repeatable.
+            if (!$dbman->index_exists($table, new xmldb_index('verifiedby', XMLDB_INDEX_NOTUNIQUE, ['verifiedby']))) {
+                $dbman->add_key($table, new xmldb_key('verifiedby', XMLDB_KEY_FOREIGN, ['verifiedby'], 'user', ['id']));
+            }
+        }
+
+        $table = new xmldb_table('local_syllabus_retired_code');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('code', XMLDB_TYPE_CHAR, '3', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('formerunitid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('code', XMLDB_INDEX_UNIQUE, ['code']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Default catalogues of the installation (CA-PRO-07.1, CA-PRO-07.7), without touching existing elements.
+        \local_syllabus\local\catalog\defaults::install();
+
+        upgrade_plugin_savepoint(true, 2026112902, 'local', 'syllabus');
     }
 
     return true;

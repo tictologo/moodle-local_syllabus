@@ -27,8 +27,20 @@ namespace local_syllabus\local\access;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class action {
-    /** @var string Action unit_manage. */
+    /** @var string Action unit_create: register a programme, department or continuing programme (HU-PRO-01, 02, 16). */
+    public const UNIT_CREATE = 'unit_create';
+
+    /** @var string Action unit_manage: edit, archive or delete an active unit and its registration (HU-PRO-04 to 06). */
     public const UNIT_MANAGE = 'unit_manage';
+
+    /** @var string Action unit_reactivate: reactivate an archived unit, with a reason (CA-PRO-05.5). */
+    public const UNIT_REACTIVATE = 'unit_reactivate';
+
+    /** @var string Action unit_view: read the record of a unit, archived ones included (CA-PRO-05.3, CA-PRO-06.4). */
+    public const UNIT_VIEW = 'unit_view';
+
+    /** @var string Action unit_code_assign: give a unit a manual code (CA-PRO-03.4, CA-PRO-03.6). */
+    public const UNIT_CODE_ASSIGN = 'unit_code_assign';
 
     /** @var string Action assignment_manage_institutional. */
     public const ASSIGNMENT_MANAGE_INSTITUTIONAL = 'assignment_manage_institutional';

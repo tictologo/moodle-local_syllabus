@@ -6,7 +6,7 @@ Diseño de `local_syllabus` para la Puerta 3 (28 nov 2026). Alejandro aprobó el
 | --- | --- |
 | [adr/](adr/) | 15 decisiones de arquitectura (ADR-001 a ADR-015). |
 | [erd.md](erd.md) | Diagrama entidad-relación por grupo (Mermaid). |
-| [diccionario-datos.md](diccionario-datos.md) | 36 tablas con campos, tipos, claves e índices, y la justificación de cada tabla. |
+| [diccionario-datos.md](diccionario-datos.md) | 37 tablas con campos, tipos, claves e índices, y la justificación de cada tabla. |
 | [../../db/install.xml](../../db/install.xml) | XMLDB del plugin (fase 4). Lo genera `xmldb/generar.py` directamente en `db/`; `tests/install_test.php` lo verifica contra cada motor. |
 | [xmldb/esquema.py](xmldb/esquema.py) | Fuente única del modelo. `python3 xmldb/generar.py .` (desde `docs/diseno/`) regenera el diccionario, el ERD y `db/install.xml`. |
 | [notas-bd-produccion.md](notas-bd-produccion.md) | Notas abiertas para la revisión de la base de datos en producción (índices, crecimiento, MUC, motores). |

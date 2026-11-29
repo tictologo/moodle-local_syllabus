@@ -31,6 +31,12 @@ final class target {
     /** @var string Entity type of a unit. */
     public const UNIT = 'unit';
 
+    /** @var string State of an active unit or catalogue element. */
+    public const STATUS_ACTIVE = 'active';
+
+    /** @var string State of an archived unit or catalogue element: read only (CA-PRO-04.5, CA-PRO-05.3). */
+    public const STATUS_ARCHIVED = 'archived';
+
     /** @var string Entity type of a subject. */
     public const SUBJECT = 'subject';
 
@@ -72,7 +78,7 @@ final class target {
     }
 
     /**
-     * Target for a unit.
+     * Target for a unit, with its management state: active or archived (RN-PRO-11).
      *
      * @param int $unitid Unit id.
      * @return self
@@ -80,11 +86,22 @@ final class target {
      */
     public static function unit(int $unitid): self {
         global $DB;
-        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, unittype');
+        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, unittype, status');
         if (!$unit) {
             throw new access_denied_exception();
         }
-        return new self(self::UNIT, (int) $unit->id, (int) $unit->id, $unit->unittype);
+        $status = (int) $unit->status === 1 ? self::STATUS_ACTIVE : self::STATUS_ARCHIVED;
+        return new self(self::UNIT, (int) $unit->id, (int) $unit->id, $unit->unittype, 0, 0, $status);
+    }
+
+    /**
+     * Target for a unit that does not exist yet.
+     *
+     * @param string $unittype Type of the new unit: program, department or continuing.
+     * @return self
+     */
+    public static function new_unit(string $unittype): self {
+        return new self(self::UNIT, 0, 0, $unittype);
     }
 
     /**

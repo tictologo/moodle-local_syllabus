@@ -78,6 +78,16 @@ $capabilities = [
         ],
     ],
 
+    // Curriculum manager: give a unit a manual code instead of the next automatic one (HU-PRO-03, D-072).
+    'local/syllabus:setunitcode' => [
+        'riskbitmask' => RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     // Technical administrator: load and archive catalogue items, institutional outcomes included.
     // No default archetype: site administrators hold it, and another role only if granted explicitly (D-070).
     'local/syllabus:managecatalogs' => [

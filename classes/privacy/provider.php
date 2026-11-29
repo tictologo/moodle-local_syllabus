@@ -49,8 +49,8 @@ final class provider implements
      * Must match the foreign keys to the user table in db/install.xml (checked by provider_test).
      */
     public const USER_FIELDS = [
-        'catalog_item' => ['usermodified'],
-        'outcome_rev' => ['usermodified'],
+        'catalog_item' => ['verifiedby', 'usermodified'],
+        'outcome_rev' => ['verifiedby', 'usermodified'],
         'unit' => ['usermodified'],
         'registration' => ['usermodified'],
         'subject' => ['usermodified'],

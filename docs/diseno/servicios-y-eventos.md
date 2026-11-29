@@ -10,7 +10,7 @@ Cada servicio es la única puerta de escritura de su módulo. Todos reciben el a
 | --- | --- | --- |
 | `access\permission_service` | Permiso efectivo (capabilities.md). | HU-GEN-01, 02, 03; HU-EQU-08, 14 |
 | `access\assignment_service` | Asignaciones, suplencias, decanatura, ampliaciones y retiros; cálculo de vigencia. | HU-EQU-01 a 11 |
-| `unit\unit_service`, `unit\code_generator` | Unidades por tipo (D-042), oferta, registro calificado; códigos atómicos (ADR-006). | HU-PRO-01 a 06, 12 a 16 |
+| `unit\unit_service`, `unit\code_generator`, `unit\registration` | Unidades por tipo (D-042, D-047), oferta, registro calificado como referencia; códigos atómicos con bloqueo `code-unit` e índice único, sin reutilizar los de unidades archivadas ni los retirados al borrar (`local_syllabus_retired_code`, ADR-006). | HU-PRO-01 a 06, 12 a 16 |
 | `catalog\catalog_service`, `outcome\outcome_service` | Catálogos, verificación, RAI/RAP y correspondencias. | HU-PRO-07 a 11; HU-EVA-02 |
 | `plan\plan_service`, `plan\participation_service` | Planes con revisiones, participaciones, requisitos, adopción y contribuciones; solicitud de asignatura nueva. | HU-PLA-01 a 16 |
 | `subject\subject_service` | Identidad, dedicación (48 h, D-021, D-044 a), archivo. | HU-PLA-05, 06, 15 |
@@ -51,7 +51,7 @@ Todos extienden `\core\event\base`, contexto de sistema, `edulevel = LEVEL_OTHER
 
 | Evento | Se dispara | Consumidores |
 | --- | --- | --- |
-| `unit_created`, `unit_updated`, `unit_archived` | Gestión de unidades | Registro |
+| `unit_created`, `unit_updated`, `unit_archived`, `unit_reactivated`, `unit_deleted` | Gestión de unidades (S2) | Registro |
 | `assignment_created`, `assignment_updated`, `assignment_revoked` | Equipo académico, suplencias y decanatura | N9 |
 | `plan_revision_submitted`, `plan_revision_approved`, `plan_revision_returned` | Planes | N1, N2 |
 | `participation_adopted` **P** | Adopción de revisión por un plan | Registro, Virtualización |

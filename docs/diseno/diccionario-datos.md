@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**36 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**37 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -18,6 +18,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Unidades | [`local_syllabus_unit_offer`](#local_syllabus_unit_offer) | Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. | Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024). |
 | Unidades | [`local_syllabus_unit_offer_component`](#local_syllabus_unit_offer_component) | Modalidades que combina una modalidad híbrida autorizada. | La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual. |
 | Unidades | [`local_syllabus_registration`](#local_syllabus_registration) | Registro calificado de un programa, como referencia. | Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15). |
+| Unidades | [`local_syllabus_retired_code`](#local_syllabus_retired_code) | Código de unidad retirado al eliminar una unidad sin dependencias. | Un código eliminado no se reutiliza (RN-PRO-04, CA-PRO-03.3, CA-PRO-05.1); quién lo retiró queda en el historial. |
 | Planes y asignaturas | [`local_syllabus_subject`](#local_syllabus_subject) | Identidad de una asignatura (código de 5 dígitos, D-010). | Separada de su participación en planes (ADR-05 del maestro). |
 | Planes y asignaturas | [`local_syllabus_subject_request`](#local_syllabus_subject_request) | Solicitud de un programa a un departamento por una asignatura nueva. | Q-39 (HU-PLA-10). |
 | Planes y asignaturas | [`local_syllabus_plan`](#local_syllabus_plan) | Identidad de un plan de estudios de un programa. | RN-PLA-01 a 05; clasificación separada de la aprobación (D-020). |
@@ -63,11 +64,14 @@ Elemento de un catálogo institucional simple. Agrupa nueve listas de igual form
 | derivedlevel | char(10) | sí | — | Solo programtype: undergrad o postgrad (D-037). |
 | sourcedoc | char(255) | sí | — | Documento institucional de origen (D-023). |
 | verification | int(2) | no | 0 | 0 sin verificar, 1 verificada, 2 con observaciones (Q-44). |
+| verifiedby | int(10) | no | 0 | Gestor curricular que verificó o devolvió; distinto de quien cargó o modificó el elemento (D-023, CA-PRO-08.3). 0 sin verificar. → `user` |
+| timeverified | int(10) | no | 0 | Fecha de la verificación o de la devolución. |
+| verificationnote | text | sí | — | Observación de la devolución al administrador técnico (HU-PRO-08). |
 | status | int(2) | no | 1 | 1 activo, 0 archivado. |
 | sortorder | int(10) | no | 0 | Orden. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
-| usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
+| usermodified | int(10) | no | 0 | Último usuario que cargó o modificó el contenido; la verificación no lo cambia (D-023). → `user` |
 
 Únicos: (catalogtype, code).
 
@@ -102,9 +106,13 @@ Revisión inmutable de un RAI o RAP una vez aprobada. Cartas y participaciones c
 | sourcedoc | char(255) | sí | — | Documento curricular citado (D-023, Q-45). |
 | status | char(10) | no | draft | draft, pending, approved, superseded. |
 | contenthash | char(64) | sí | — | Huella al remitir (ADR-005). |
+| verification | int(2) | no | 0 | Solo RAI: 0 sin verificar, 1 verificada, 2 con observaciones (HU-PRO-08). Cada revisión se verifica. |
+| verifiedby | int(10) | no | 0 | Solo RAI: gestor curricular que verificó o devolvió la revisión. 0 sin verificar. → `user` |
+| timeverified | int(10) | no | 0 | Solo RAI: fecha de la verificación o de la devolución. |
+| verificationnote | text | sí | — | Solo RAI: observación de la devolución. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
-| usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
+| usermodified | int(10) | no | 0 | Último usuario que modificó el enunciado; la verificación no lo cambia. → `user` |
 
 Únicos: (outcomeid, revnum).
 
@@ -145,6 +153,7 @@ Unidad: programa académico, departamento o programa de educación continua (D-0
 | ratioindep | int(3) | sí | — | Proporción de referencia, parte de trabajo independiente (D-044 a). |
 | continuingcategoryid | int(10) | no | 0 | Solo educación continua: categoría parametrizable (Q-54 a, D-047). → `local_syllabus_catalog_item` |
 | usescredits | int(1) | no | 1 | 0 si un programa de educación continua registra solo horas totales (Q-54 b). |
+| description | text | sí | — | Solo educación continua: descripción (HU-PRO-16). |
 | status | int(2) | no | 1 | 1 activa, 0 archivada. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
@@ -190,14 +199,30 @@ Registro calificado de un programa, como referencia. Historial de registros y ba
 | id | int(10) | no | secuencia | Clave primaria. |
 | unitid | int(10) | no | — | Programa. → `local_syllabus_unit` |
 | resolution | char(100) | no | — | Número del acto administrativo. |
-| resolutiondate | int(10) | no | — | Fecha de ejecutoria. |
-| expirydate | int(10) | no | — | Fecha de vencimiento (7 años, art. 2.5.3.2.2.2). |
+| resolutiondate | int(10) | no | — | Fecha de la resolución (inicio del día, America/Bogota). |
+| startdate | int(10) | no | 0 | Fecha inicial de vigencia registrada (inicio del día, America/Bogota). |
+| expirydate | int(10) | no | — | Fecha final de vigencia registrada (inicio del día; vigente hasta su final, America/Bogota). Dato de referencia, no verificado con el MEN (RN-PRO-10). |
+| sniesstatus | char(10) | no | active | Estado SNIES registrado: active, inprocess, inactive. Distinto del estado de gestión de la unidad (RN-PRO-11). |
+| degreetitle | char(255) | sí | — | Título que otorga. |
 | notes | text | sí | — | Observaciones. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
 
 Índices: (unitid); (expirydate).
+
+### local_syllabus_retired_code
+
+Código de unidad retirado al eliminar una unidad sin dependencias. Un código eliminado no se reutiliza (RN-PRO-04, CA-PRO-03.3, CA-PRO-05.1); quién lo retiró queda en el historial.
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| code | char(3) | no | — | Código de unidad retirado. |
+| formerunitid | int(10) | no | 0 | Id que tuvo la unidad eliminada; solo referencia, sin clave foránea. |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+
+Únicos: (code).
 
 ## Planes y asignaturas
 
