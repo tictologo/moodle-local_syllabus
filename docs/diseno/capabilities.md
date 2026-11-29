@@ -7,7 +7,7 @@ Diseño de la autorización híbrida (ADR-003). Estado: **aprobado (D-046)**. Fu
 `permission_service::require($userid, $action, $target)` decide en este orden y se detiene en el primer rechazo:
 
 1. **Usuario activo:** existe, no está suspendido ni borrado, y su autenticación no es `nologin`.
-2. **Capability de entrada** de la acción (tabla 2), en el contexto de sistema, con `has_capability($cap, $syscontext, $userid, false)`. El cuarto argumento (`doanything = false`) impide que el administrador del sitio pase sin la capability concedida.
+2. **Capability de entrada** de la acción (tabla 2), en el contexto de sistema, con `has_capability($cap, $syscontext, $userid, false)`. El cuarto argumento (`doanything = false`) impide que el administrador del sitio pase sin la capability concedida. Única excepción: `managecatalogs`, que el administrador del sitio tiene sin rol porque es configuración técnica sin autoridad académica (D-070).
 3. **Ámbito:** una asignación vigente (tabla 3) cuyo ámbito cubre el objetivo (unidad, asignatura o entrega). La vigencia se calcula al instante en America/Bogota con fechas inclusivas: programada antes de `timestart`, activa entre `timestart` y el final del día de `timeend`, vencida después, retirada si `timerevoked > 0` (HU-EQU-06). Las acciones de capability institucional (gestor curricular, Recepción CREA, administrador técnico) no exigen asignación.
 4. **Reglas de autoridad:** durante una suplencia vigente el principal pierde aprobar, enviar, asignar y ampliar, y conserva la lectura (D-015, Q-50); sin responsable académico vigente las acciones de aprobación y envío no se ejecutan y el registro queda pendiente (D-017); en asignaturas comunes solo actúa la unidad propietaria, y el receptor solo sigue el estado y registra su contribución a RAP (D-012, Q-40).
 5. **Estado del registro:** la acción debe estar permitida en el estado actual (`estados.md`).
@@ -27,7 +27,7 @@ Todas en `CONTEXT_SYSTEM`. Las cuatro primeras se conceden por defecto al arquet
 | `local/syllabus:contribute` | write | — | user | Colaboradores de cartas e insumos, revisor disciplinar | Editar, remitir o comentar dentro de su asignación. |
 | `local/syllabus:supervise` | read | — | user | Supervisor académico, decanatura | Lectura completa de su unidad (supervisor) o de sus alertas (decanatura). |
 | `local/syllabus:manageunits` | write | RISK_PERSONAL, RISK_CONFIG | manager | Gestor curricular | Unidades, registro calificado, responsables, supervisores, decanatura, suplencias, verificación de planes y del respaldo de catálogos. |
-| `local/syllabus:managecatalogs` | write | RISK_CONFIG | manager | Administrador técnico | Cargar y archivar elementos de catálogo, RAI incluidos (D-023). |
+| `local/syllabus:managecatalogs` | write | RISK_CONFIG | ninguno (los administradores del sitio la tienen sin rol, D-070) | Administrador técnico | Cargar y archivar elementos de catálogo, RAI incluidos (D-023). El gestor curricular no la recibe. |
 | `local/syllabus:receive` | write | RISK_PERSONAL | ninguno | Recepción CREA | Lectura transversal (RN-EQU-29) y decisión de admisibilidad. |
 | `local/syllabus:grantexception` | write | RISK_CONFIG | ninguno | Administrador técnico | Excepción manual a la lista de chequeo (D-029). Sin autoridad académica. |
 | `local/syllabus:viewindicators` | read | — | ninguno | Recepción CREA, gestor curricular | Indicadores operativos (HU-SEG-13, «Podría»). |

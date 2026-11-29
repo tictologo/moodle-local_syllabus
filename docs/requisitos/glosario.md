@@ -24,7 +24,7 @@ Términos canónicos del proyecto. Historias, RN depuradas, código y strings us
 | Revisor disciplinar | Persona asignada temporalmente para leer y comentar una entrega de insumos concreta, sin editarla ni decidir sobre ella (D-028). | apoyo disciplinar |
 | Recepción CREA | Capacidad que admite o devuelve solicitudes. | CREA / recepción |
 | Diseñador instruccional (DI) | Trabaja la mediación en Virtualización; no recibe solicitudes por defecto. | experto en mediación |
-| Administrador técnico | Configura Moodle y catálogos; sin autoridad académica. | administrador Moodle |
+| Administrador técnico | Configura Moodle y catálogos; sin autoridad académica. Los administradores del sitio Moodle gestionan los catálogos sin rol adicional (D-070). | administrador Moodle, administrador de la plataforma |
 
 ## Estructura curricular
 

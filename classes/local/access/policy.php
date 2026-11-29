@@ -69,6 +69,15 @@ final class policy {
     /** @var string Capability of CREA reception. */
     private const CAP_RECEIVE = 'local/syllabus:receive';
 
+    /** @var string Capacity of the technical administrator, recorded in the history. */
+    public const CAPACITY_TECHADMIN = 'techadmin';
+
+    /**
+     * @var string[] Technical capabilities that Moodle site administrators hold without a role (D-070).
+     * Every other capability, academic or not, is checked with doanything = false (ADR-003, T-02).
+     */
+    public const SITEADMIN_CAPABILITIES = ['local/syllabus:managecatalogs'];
+
     /**
      * Roles of an assignment: entry capability, scope and capacity recorded in the history.
      *
@@ -119,7 +128,7 @@ final class policy {
             action::UNIT_MANAGE => ['institutional' => $gc],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => ['institutional' => $gc],
             action::ASSIGNMENT_MANAGE_TEAM => ['roles' => $lead, 'authority' => true],
-            action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => 'techadmin']],
+            action::CATALOG_MANAGE => ['institutional' => ['local/syllabus:managecatalogs' => self::CAPACITY_TECHADMIN]],
             action::CATALOG_VERIFY => ['institutional' => $gc],
             action::OUTCOME_EDIT => ['roles' => $lead, 'unittypes' => $program],
             action::OUTCOME_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
@@ -150,7 +159,7 @@ final class policy {
             action::REQUEST_WITHDRAW => ['roles' => $lead, 'states' => ['sent']],
             action::REQUEST_CANCEL => ['roles' => $lead, 'states' => ['draft', 'returned']],
             action::REQUEST_EXCEPTION => [
-                'institutional' => ['local/syllabus:grantexception' => 'techadmin'],
+                'institutional' => ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
                 'states' => ['draft'],
             ],
             action::REQUEST_DECIDE => ['institutional' => $cr, 'states' => ['sent', 'admitted']],

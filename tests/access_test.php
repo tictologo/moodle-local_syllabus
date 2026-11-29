@@ -38,11 +38,11 @@ final class access_test extends \advanced_testcase {
     /** @var string[] Capabilities granted to the manager archetype. */
     private const MANAGER_CAPABILITIES = [
         'local/syllabus:manageunits',
-        'local/syllabus:managecatalogs',
     ];
 
-    /** @var string[] Capabilities without a default archetype. */
+    /** @var string[] Capabilities without a default archetype (managecatalogs: D-070). */
     private const UNGRANTED_CAPABILITIES = [
+        'local/syllabus:managecatalogs',
         'local/syllabus:receive',
         'local/syllabus:grantexception',
         'local/syllabus:viewindicators',
@@ -109,6 +109,7 @@ final class access_test extends \advanced_testcase {
             $this->assertTrue(has_capability($capability, $context, $user, false), $capability);
         }
         $this->assertFalse(has_capability('local/syllabus:receive', $context, $user, false));
+        $this->assertFalse(has_capability('local/syllabus:managecatalogs', $context, $user, false));
     }
 
     /**

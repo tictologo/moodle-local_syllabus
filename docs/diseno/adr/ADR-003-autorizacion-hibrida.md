@@ -11,7 +11,7 @@ ADR-09 y ADR-18 del maestro: la autoridad académica nace de la asignación expl
 - Todas las capabilities viven en el contexto de sistema (`capabilities.md`). Son puertas de entrada por tipo de actor, no conceden ámbito.
 - El ámbito lo dan las asignaciones (`local_syllabus_assignment`): responsable académico, suplente, decanatura, supervisor, colaborador de cartas, colaborador de insumos y revisor disciplinar.
 - Un único servicio `\local_syllabus\local\access\permission_service::require(int $userid, string $action, object $target)` resuelve: usuario activo y no suspendido → capability de la acción con `doanything = false` → asignaciones vigentes del usuario sobre el ámbito del objetivo (unidad, asignatura o entrega), calculadas al instante en America/Bogota (HU-EQU-06) → estado del registro → reglas especiales (suplencia desplaza al principal; vacancia deja en cola; Recepción CREA solo lee). Lanza `required_capability_exception` o una excepción propia con motivo traducible.
-- `doanything = false` en todas las comprobaciones académicas: el administrador del sitio no aprueba, no recibe solicitudes ni supervisa sin asignación o capability concedida (HU-EQU-14).
+- `doanything = false` en todas las comprobaciones académicas: el administrador del sitio no aprueba, no recibe solicitudes ni supervisa sin asignación o capability concedida (HU-EQU-14). La única capability que se evalúa con `doanything = true` es `managecatalogs`, técnica y sin autoridad académica (D-070).
 - La unión de permisos de un usuario con varios roles se calcula por ámbito, sin elevación global.
 
 ## Alternativas descartadas

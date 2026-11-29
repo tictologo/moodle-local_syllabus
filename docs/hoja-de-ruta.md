@@ -1,6 +1,6 @@
 # Hoja de ruta · Syllabus MVP
 
-Actualizada: 28 nov 2026 · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
+Actualizada: 29 nov 2026 · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
 
 Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
 
@@ -22,7 +22,7 @@ Una sesión está terminada cuando:
 
 1. **Se puede ver:** funciona en el Moodle 4.5 local con los datos ficticios del caso piloto (Administración de Empresas y departamento de Ciencias Básicas, D-005).
 2. **Pasa la batería oficial** de moodle-plugin-ci en 4.5 y 5.3 con PostgreSQL y MariaDB, incluidas las pruebas propias de cada historia y las negativas de permisos.
-3. **Tiene revisión de calidad:** agente `control-calidad` y, como segunda opinión, Codex.
+3. **Tiene revisión de calidad:** agente `control-calidad` y, como segunda opinión, Codex. La revisión de Codex empieza al cerrar S2 y cubre también S1; cada sesión cierra entregando la indicación para Codex en `docs/revisiones/codex/`.
 4. **Alejandro aprueba la fusión** a `main`.
 5. **Se actualiza esta hoja de ruta** (agente `seguimiento`), el documento enlazado y el traspaso para la sesión siguiente.
 
@@ -34,8 +34,8 @@ Fechas tentativas desde el lunes 30 nov 2026. Historias sin el prefijo HU (PRO-0
 
 | Día | Sesión | Qué queda funcionando | Historias | Modelo y esfuerzo | Apoyo externo | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: segunda revisión de seguridad | Hecha |
-| 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios | Pendiente |
+| 1 · 30 nov | S1 · Cimientos de seguridad | Permiso efectivo en servidor (usuario, capability, asignación vigente, ámbito, acción, estado); historial inmutable; zona horaria de Bogotá; generador de datos ficticios del piloto | GEN-01, 02, 03, 04, 07; EQU-06, 08, 14 | Opus, alto | Codex: su revisión de seguridad se hace al cerrar S2 | Hecha |
+| 1 · 30 nov | S2 · Catálogos y unidades | Catálogos institucionales; programas, departamentos y programas de educación continua con código atómico y registro calificado | PRO-01 a 08, 16 | Sonnet, medio | Codex: strings y formularios; al cerrar, revisión de seguridad de S1 y S2 con la indicación lista | Pendiente |
 | 2 · 1 dic | S3 · Equipo académico | Responsable, supervisores y colaboradores con plazos; suplencias, vacancia y «Mi trabajo»; base de notificaciones | EQU-01 a 04, 07, 09 a 12; GEN-06 (base) | Sonnet, alto | Codex: reglas de vigencia | Pendiente |
 | 2 · 1 dic | S4 · Inicio y programas | Entrada según el ámbito; lista y ficha de la unidad; referentes, RAP y correspondencias RAI-RAP | PRO-09 a 12; GEN-11 | Sonnet, medio | Antigravity: recorrido por roles | Pendiente |
 | 3 · 2 dic | S5 · Planes y asignaturas | Plan en borrador con malla, asignaturas propias y comunes, 48 h por crédito, archivo de asignaturas | PLA-01, 02, 05, 06, 07, 09, 15, 16 | Sonnet, medio | Antigravity: contraste con la maqueta | Pendiente |
@@ -106,6 +106,7 @@ Lo más reciente primero.
 
 | Fecha | Qué se hizo | Qué quedó pendiente |
 | --- | --- | --- |
+| 29 nov 2026 | Alejandro decidió que los catálogos los gestiona el administrador de la plataforma (D-070): el rol de gestor ya no los administra por defecto. La revisión de seguridad de Codex pasa al cierre de S2 y cubre S1 y S2 | S2 cierra entregando la indicación para Codex (borrador en `docs/revisiones/codex/`) |
 | 28 nov 2026 | Alejandro aprobó y se fusionó el PR #26: S1 queda «Hecha» | Empezar S2 · Catálogos y unidades |
 | 28 nov 2026 | **S1 · Cimientos de seguridad, lista para fusión (PR #26).** Funciona el permiso efectivo en servidor, el historial inmutable, la zona horaria de Bogotá y el generador de datos ficticios. La batería completa pasó en el commit bdd0942: 4.5 (PHP 8.1 con PostgreSQL y PHP 8.3 con MariaDB) y 5.3 (PHP 8.3 con PostgreSQL y PHP 8.4 con MariaDB), con 79 pruebas PHPUnit y 7 escenarios Behat. Prueba de cierre: `test_closing_expired_collaborator_is_denied_and_recorded` (tests/local/access/permission_service_test.php) muestra que un colaborador con la asignación vencida no puede editar y el intento queda en el historial (CA-EQU-08.1, CA-GEN-01.4). Criterios con prueba: 30 de 835; del alcance de S1 (47 criterios) quedan 17 sin prueba: GEN-01.9 y .10; GEN-02.1, .2, .3, .5 y .6; GEN-03.1, .4 y .5; GEN-04.1, .2 y .4; GEN-07.3 y .6; EQU-08.3 y .4. | Fusión del PR #26 por Alejandro. Pasan a otras sesiones: acciones de consulta (ver planes, solicitudes, asignaturas, cartas) antes de S4 y S5; decisión de Alejandro sobre si el rol de gestor de Moodle (arquetipo manager) debe traer por defecto la capacidad de administrar catálogos (el §4 de capabilities dice «—»); rendimiento de la verificación de permisos (2 a 4 consultas por verificación; verificar varias a la vez o guardar el resultado por petición, en S6); segunda revisión de seguridad por Codex (aún no hecha); decidir en qué sesión se cubren los 17 criterios restantes. |
 | 28 nov 2026 | Alejandro aprobó el plan de 14 sesiones, la hoja de ruta y el agente `seguimiento` (PR #25) | Empezar S1 · Cimientos de seguridad |

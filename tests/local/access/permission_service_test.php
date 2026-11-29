@@ -638,12 +638,12 @@ final class permission_service_test extends \advanced_testcase {
         $del = fn(string $status): \Closure => fn(): target => $this->delivery($status);
         $req = fn(string $status): \Closure => fn(): target => $this->request($status);
 
-        // The manager archetype holds manageunits and managecatalogs, so Sofía also loads catalogues.
+        // Sofía holds the manager archetype: manageunits, but not managecatalogs (D-070).
         $matrix = [
             action::UNIT_MANAGE => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_INSTITUTIONAL => [$unit, ['GC']],
             action::ASSIGNMENT_MANAGE_TEAM => [$unit, ['RA']],
-            action::CATALOG_MANAGE => [$unit, ['GC', 'AT']],
+            action::CATALOG_MANAGE => [$unit, ['AT']],
             action::CATALOG_VERIFY => [$unit, ['GC']],
             action::SUBJECT_CREATE => [$unit, ['RA']],
             action::SUBJECTREQUEST_ATTEND => [$unit, ['RA']],
@@ -689,5 +689,30 @@ final class permission_service_test extends \advanced_testcase {
                 $this->assertSame(in_array($column, $allowed, true), $decision->allowed, "$action / $column: " . $decision->reason);
             }
         }
+    }
+
+    /**
+     * Site administrators manage catalogues without a role, and nothing else without one (D-070).
+     *
+     * The curriculum manager (manager archetype) no longer manages catalogues by default.
+     * The catalogue service of S2 adds the criteria of HU-PRO-07 on top of this grant.
+     */
+    public function test_site_administrator_holds_only_the_catalogue_grant(): void {
+        $admin = (int) get_admin()->id;
+        $unit = target::unit((int) $this->pilot['units']['cba']->id);
+
+        $catalogue = permission_service::check($admin, action::CATALOG_MANAGE, $unit);
+        $this->assertTrue($catalogue->allowed);
+        $this->assertSame(policy::CAPACITY_TECHADMIN, $catalogue->capacity);
+        $this->assert_check(decision::REASON_CAPABILITY, $admin, action::REQUEST_EXCEPTION, $this->request('draft'));
+
+        foreach ([action::UNIT_MANAGE, action::CATALOG_VERIFY, action::ASSIGNMENT_MANAGE_TEAM] as $action) {
+            $this->assertFalse(permission_service::check($admin, $action, $unit)->allowed, $action);
+        }
+        foreach ([action::SYLLABUS_VIEW, action::SYLLABUS_EDIT, action::SYLLABUS_DECIDE, action::HISTORY_VIEW] as $action) {
+            $this->assertFalse(permission_service::check($admin, $action, $this->revision('10401'))->allowed, $action);
+        }
+
+        $this->assert_check(decision::REASON_CAPABILITY, $this->user('sofia'), action::CATALOG_MANAGE, $unit);
     }
 }

@@ -63,9 +63,11 @@ final class permission_service {
         }
 
         // Entry capability: institutional grants first, then the roles that could act by assignment.
+        // Only the catalogue capability lets site administrators through without a role (D-070).
         $context = \core\context\system::instance();
         foreach ($rule['institutional'] as $capability => $capacity) {
-            if (has_capability($capability, $context, $userid, false)) {
+            $doanything = in_array($capability, policy::SITEADMIN_CAPABILITIES, true);
+            if (has_capability($capability, $context, $userid, $doanything)) {
                 return self::check_state($rule, $target, $capacity);
             }
         }
