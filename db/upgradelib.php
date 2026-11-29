@@ -91,8 +91,10 @@ function local_syllabus_installation_window(): ?array {
  * Adds the table of revisions of the curricular referents and the citation fields of the correspondences RAI-RAP (S4, D-077).
  *
  * Safe to run again: each piece is created only when it does not exist.
+ *
+ * @return int Correspondences without cited document nor approver, kept as legacy without evidence.
  */
-function local_syllabus_add_referent_revisions(): void {
+function local_syllabus_add_referent_revisions(): int {
     global $DB;
     $dbman = $DB->get_manager();
 
@@ -124,7 +126,14 @@ function local_syllabus_add_referent_revisions(): void {
     $field = new xmldb_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timecreated');
     if (!$dbman->field_exists($table, $field)) {
         $dbman->add_field($table, $field);
-        // The foreign key to user is declared in install.xml and carries its index.
+    }
+    // The foreign key to user is declared in install.xml and carries its index. Checked apart from the field, so
+    // an upgrade interrupted after adding the field still creates it when it runs again.
+    if (!$dbman->index_exists($table, new xmldb_index('usermodified', XMLDB_INDEX_NOTUNIQUE, ['usermodified']))) {
         $dbman->add_key($table, new xmldb_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']));
     }
+
+    // Correspondences recorded before 0.4.0 have no cited document nor approver. They are not attributed to anybody:
+    // the interface shows them as legacy without evidence (sourcedoc null and usermodified 0).
+    return $DB->count_records_select('local_syllabus_outcome_link', 'sourcedoc IS NULL AND usermodified = 0');
 }

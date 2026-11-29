@@ -36,6 +36,7 @@ require_login(null, false);
 $unitid = required_param('unitid', PARAM_INT);
 $tab = optional_param('tab', 'referents', PARAM_ALPHA);
 $tab = $tab === 'rap' ? 'rap' : 'referents';
+$page = optional_param('page', 0, PARAM_INT);
 
 $title = get_string('referents', 'local_syllabus');
 $url = page::setup('/referents.php', ['unitid' => $unitid, 'tab' => $tab], $title);
@@ -51,13 +52,6 @@ $userdate = fn(int $time): string => $time ? userdate(
     get_string('strftimedate', 'langconfig'),
     \local_syllabus\local\time\institutional_clock::timezone()->getName()
 ) : '—';
-$author = function (int $userid): string {
-    global $DB;
-    $fields = implode(',', \core_user\fields::get_name_fields()) . ', id';
-    $user = $userid ? $DB->get_record('user', ['id' => $userid], $fields) : null;
-    return $user ? s(fullname($user)) : '—';
-};
-
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($unit->code . ' · ' . $unit->name));
 echo $OUTPUT->render(new \core\output\tabtree([
@@ -74,13 +68,12 @@ if ($tab === 'referents') {
             ['type' => \core\output\single_button::BUTTON_PRIMARY]
         ), 'sy-acciones mb-3');
     }
-    $revisions = referent_service::revisions($unitid);
-    if (!$revisions) {
+    $current = referent_service::current($unitid);
+    if (!$current) {
         echo $OUTPUT->notification(get_string('referent:none', 'local_syllabus'), 'info', false);
         echo $OUTPUT->footer();
         exit;
     }
-    $current = $revisions[0];
     echo $OUTPUT->heading(get_string('referent:revision', 'local_syllabus', $current->revnum), 3);
     $rows = [
         'graduateprofile' => format_text($current->graduateprofile, FORMAT_PLAIN),
@@ -105,15 +98,27 @@ if ($tab === 'referents') {
         get_string('referent:recorded', 'local_syllabus'),
         get_string('referent:author', 'local_syllabus'),
     ];
+    // One page of the history and its authors in one query, so the cost does not grow with the history.
+    $revisions = referent_service::revisions($unitid, $page);
+    $fields = implode(', ', \core_user\fields::get_name_fields());
+    $authorids = array_filter(array_unique(array_map(fn($revision) => (int) $revision->usermodified, $revisions)));
+    $authors = $authorids ? $DB->get_records_list('user', 'id', $authorids, '', 'id, ' . $fields) : [];
     foreach ($revisions as $revision) {
+        $author = $authors[(int) $revision->usermodified] ?? null;
         $table->data[] = [
             (int) $revision->revnum,
             s($revision->curriculardoc),
             $userdate((int) $revision->timecreated),
-            $author((int) $revision->usermodified),
+            $author ? s(fullname($author)) : '—',
         ];
     }
     echo html_writer::table($table);
+    echo $OUTPUT->paging_bar(
+        referent_service::count_revisions($unitid),
+        $page,
+        referent_service::MAX_PAGE,
+        new \core\url($url, ['tab' => 'referents'])
+    );
     echo $OUTPUT->footer();
     exit;
 }
