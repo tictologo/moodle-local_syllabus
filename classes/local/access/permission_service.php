@@ -229,6 +229,21 @@ final class permission_service {
     }
 
     /**
+     * Denies an attempt of a user who holds no assignment where the action applies, such as an inbox (CA-APR-01.4).
+     *
+     * No record is involved: the history keeps the attempted action with the scope reason.
+     *
+     * @param int $userid User who acted.
+     * @param string $action Attempted action.
+     * @param string $entitytype Type of the records the action is about.
+     * @throws access_denied_exception Always.
+     */
+    public static function deny_without_scope(int $userid, string $action, string $entitytype): never {
+        self::record_denial($userid, $action, new target($entitytype, 0, 0, ''), decision::REASON_SCOPE);
+        throw new access_denied_exception();
+    }
+
+    /**
      * Writes a denied attempt to the history, with the precise reason (never shown to the user).
      *
      * @param int $userid User who acted; nothing is written for the guest or a visitor (0).

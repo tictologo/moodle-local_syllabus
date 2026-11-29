@@ -42,7 +42,12 @@ final class file_access {
             if (!$decision) {
                 permission_service::deny_not_found($userid, 'act_download', 'decision', $decisionid);
             }
-            $adapter = decision_service::adapter($decision->targettype);
+            try {
+                $adapter = decision_service::adapter($decision->targettype);
+            } catch (\coding_exception $e) {
+                // A type this release does not know: the same uniform answer as a missing file.
+                permission_service::deny_not_found($userid, 'act_download', 'decision', $decisionid);
+            }
             $record = $adapter->load((int) $decision->targetid);
             if (!$record) {
                 permission_service::deny_not_found($userid, 'act_download', $adapter->entity(), (int) $decision->targetid);

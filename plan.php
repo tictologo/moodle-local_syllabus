@@ -33,6 +33,7 @@ use local_syllabus\local\subject\dedication;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\plan_revision_target;
+use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -167,7 +168,7 @@ foreach ($entries as $entry) {
         $actions .= html_writer::link(
             new \core\url('/local/syllabus/participation_edit.php', ['id' => $entry->participationid]),
             get_string('edit'),
-            ['class' => 'me-2 mr-2']
+            ['class' => bootstrap::margin_end(2)]
         );
         $actions .= html_writer::link(
             new \core\url(

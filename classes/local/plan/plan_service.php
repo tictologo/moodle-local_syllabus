@@ -264,6 +264,8 @@ final class plan_service {
         global $DB;
         code_generator::with_lock(function () use ($DB, $userid, $planid, $classification, $reason): void {
             $decision = self::require_edit($userid, $planid);
+            // A pending revision is approved or withdrawn before the plan leaves the current state (D-020).
+            self::require_no_pending($planid, 'classification');
             $plan = $DB->get_record(self::TABLE, ['id' => $planid], '*', MUST_EXIST);
             $errors = [];
             $from = array_search($plan->classification, self::CLASSIFICATIONS, true);
@@ -373,11 +375,12 @@ final class plan_service {
      * Call it under the lock of the plan service, before opening the transaction.
      *
      * @param int $planid Plan.
+     * @param string $field Form field that shows the error.
      * @throws validation_exception If a revision is pending.
      */
-    public static function require_no_pending(int $planid): void {
+    public static function require_no_pending(int $planid, string $field = 'planlevel'): void {
         if (self::pending_revision($planid)) {
-            throw new validation_exception(['planlevel' => get_string('error:planpending', 'local_syllabus')]);
+            throw new validation_exception([$field => get_string('error:planpending', 'local_syllabus')]);
         }
     }
 

@@ -91,7 +91,6 @@ class plan_revision_target implements workflow_target {
      * @return \stdClass|null
      */
     public function load(int $id): ?\stdClass {
-        global $DB;
         $records = $this->select('r.id = :id', ['id' => $id]);
         return $records ? reset($records) : null;
     }
@@ -181,6 +180,10 @@ class plan_revision_target implements workflow_target {
      * @return string[]
      */
     public function blockers(\stdClass $record): array {
+        if (!plan_service::allows((string) $record->classification, plan_service::OP_PARTICIPATION)) {
+            // A plan in transition or historic receives no change of its structure (D-020).
+            return [get_string('error:planclassified', 'local_syllabus')];
+        }
         $entries = $this->entries($record);
         if (!$entries) {
             return [get_string('error:planempty', 'local_syllabus')];

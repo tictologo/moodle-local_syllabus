@@ -23,3 +23,6 @@ Cartas, planes, entregas de insumos, RAP y solicitudes comparten el ciclo borrad
 
 - Reglas comunes (retiro, acuse, acta, suplencia) se prueban una vez.
 - La serialización canónica es contrato interno: cambiarla invalida huellas pendientes, así que se versiona (`hashversion`).
+- **Nota de implementación (S6, 29 nov 2026).** El adaptador de la revisión del plan usa el mismo bloqueo que todos los servicios de estructura (`code_generator::LOCK_RESOURCE`) en lugar de `<tipo>-<id>`: así una decisión no se cruza con un cambio del plan o de una asignatura. El bloqueo serializa las escrituras del plugin y no es reentrante: ninguna operación que ya lo tenga puede llamar al motor (la aprobación agrupada de HU-APR-08, fuera del MVP, tendrá que tomarlo una vez y decidir dentro). Revisar en S14 si conviene un bloqueo por unidad.
+- El contenido de una revisión pendiente queda fijo en todos los servicios (RN-APR-10): no cambian la estructura ni la clasificación del plan, ni los créditos y horas de sus asignaturas, propias o comunes. Un plan que dejó de estar vigente no recibe aprobación (D-020).
+- El evento y las notificaciones corren después del commit; si fallan, la decisión queda guardada y el fallo se registra con `debugging`, sin error para el usuario.

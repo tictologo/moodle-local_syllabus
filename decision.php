@@ -130,6 +130,11 @@ if ($data = $form->get_data()) {
         }
         redirect($back, get_string('decision:' . $do . 'done', 'local_syllabus'), null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {
+        if (isset($e->errors['status'])) {
+            // The record changed or was decided meanwhile: a fresh page shows it as it is now, with its new
+            // fingerprint, instead of posting again what the user saw before (HU-APR-10).
+            redirect($url, $e->errors['status'], null, \core\output\notification::NOTIFY_ERROR);
+        }
         \core\notification::error(implode(' ', array_map('s', $e->errors)));
     } catch (access_denied_exception $e) {
         throw new \moodle_exception('error:accessdenied', 'local_syllabus');

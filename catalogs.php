@@ -26,6 +26,7 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\catalog\catalog_service;
+use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -79,7 +80,7 @@ $verification = function (int $state, ?string $note): string {
     return $html;
 };
 $link = fn(string $path, array $params, string $label): string =>
-    html_writer::link(new \core\url('/local/syllabus/' . $path, $params), $label, ['class' => 'me-2 mr-2']);
+    html_writer::link(new \core\url('/local/syllabus/' . $path, $params), $label, ['class' => bootstrap::margin_end(2)]);
 
 $table = new html_table();
 $table->attributes['class'] = 'generaltable sy-tabla';
@@ -139,7 +140,7 @@ if ($type === catalog_service::TYPE_RAI) {
             $actions .= html_writer::link(
                 new \core\url('/local/syllabus/catalog_edit.php', ['type' => $type, 'id' => $item->id]),
                 get_string('edit'),
-                ['class' => 'me-2 mr-2']
+                ['class' => bootstrap::margin_end(2)]
             );
             $actions .= $link(
                 'catalog_verify.php',

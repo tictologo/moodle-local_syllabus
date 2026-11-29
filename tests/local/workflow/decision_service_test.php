@@ -21,6 +21,7 @@ use local_syllabus\local\access\policy;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\validation_exception;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -247,7 +248,7 @@ final class decision_service_test extends \advanced_testcase {
      * @param int $revid Revision.
      * @return string
      */
-    private function status(int $revid): string {
+    private function revision_status(int $revid): string {
         global $DB;
         return (string) $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $revid]);
     }
@@ -288,7 +289,7 @@ final class decision_service_test extends \advanced_testcase {
     public function test_submit_fixes_the_fingerprint(): void {
         global $DB;
         [$planid, $revid] = $this->plan();
-        $this->assertSame('draft', $this->status($revid));
+        $this->assertSame('draft', $this->revision_status($revid));
         $this->assertSame(0, (int) plan_service::get($planid)->currentrevid);
 
         $decisionid = decision_service::submit($this->user('laura'), self::TYPE, $revid);
@@ -331,7 +332,27 @@ final class decision_service_test extends \advanced_testcase {
             'structureid' => (int) $this->cat['planstructure']['semestres']->id,
             'levels' => 10,
         ]));
+        // The plan does not leave the current state while a revision waits for a decision (D-020).
+        $this->assert_rejected('classification', fn() => plan_service::classify($laura, $planid, 'transition', 'Motivo ficticio'));
+        // The credits and hours of a subject under decision do not change, for the own and the common subject.
+        $changed = [
+            'name' => 'Gestión de proyectos', 'institutionalcode' => 'ADM 106',
+            'coursetypeid' => (int) $this->cat['coursetype']['regular']->id,
+            'credits' => 4, 'hoursdirect' => 64, 'hoursindep' => 128,
+        ];
+        $own = (int) $this->pilot['subjects']['10106']->id;
+        $this->assert_rejected('credits', fn() => subject_service::update($laura, $own, $changed));
+        $common = (int) $this->pilot['subjects']['10401']->id;
+        $andres = $this->user('andres');
+        $this->assert_rejected('credits', fn() => subject_service::update(
+            $andres,
+            $common,
+            ['name' => 'Matemáticas básicas', 'institutionalcode' => 'CBA 401'] + $changed
+        ));
         $this->assertSame($hash, $DB->get_field(plan_service::REVISIONS, 'contenthash', ['id' => $revid]));
+        $this->assertSame($hash, hasher::hash(decision_service::adapter(self::TYPE)->content(
+            decision_service::adapter(self::TYPE)->load($revid)
+        )));
         $this->assertCount(2, $DB->get_records(participation_service::TABLE, ['planid' => $planid]));
         // A submission twice is rejected (HU-APR-02 E1).
         $this->assert_rejected('status', fn() => decision_service::submit($laura, self::TYPE, $revid));
@@ -353,7 +374,7 @@ final class decision_service_test extends \advanced_testcase {
         } catch (validation_exception $e) {
             $this->assertStringContainsString('10106', $e->errors['blockers']);
         }
-        $this->assertSame('draft', $this->status($revid));
+        $this->assertSame('draft', $this->revision_status($revid));
         $this->assertSame(0, $this->decisions($revid));
 
         // Fixed, it is submitted; if it breaks again before the decision, the approval is blocked too.
@@ -367,7 +388,7 @@ final class decision_service_test extends \advanced_testcase {
             $this->seen($revid),
             $this->options($this->user('laura'))
         ));
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
 
         $empty = plan_service::create($this->user('laura'), $this->unit('adm'), [
             'code' => 'ADM-P9',
@@ -399,7 +420,7 @@ final class decision_service_test extends \advanced_testcase {
         $other = $this->draft($this->user('andres'));
         $this->assert_rejected('act', fn() => $approve(['selfapproval' => true, 'actdraftitemid' => $other]));
 
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
         $this->assertSame(0, (int) plan_service::get($planid)->currentrevid);
         $this->assertSame(1, $this->decisions($revid));
     }
@@ -415,7 +436,7 @@ final class decision_service_test extends \advanced_testcase {
         $laura = $this->user('laura');
         $submitted = $DB->get_field(plan_service::REVISIONS, 'contenthash', ['id' => $revid]);
         // Nothing approves by itself while nobody decides (RN-APR-20).
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
 
         $decisionid = decision_service::approve($laura, self::TYPE, $revid, $this->seen($revid), $this->options($laura, [
             'note' => 'Aprobado en comité (ficticio)',
@@ -427,7 +448,7 @@ final class decision_service_test extends \advanced_testcase {
         $this->assertSame($submitted, $decision->contenthash);
         $this->assertSame('Aprobado en comité (ficticio)', $decision->reason);
         $this->assertEquals($revid, $decision->targetid);
-        $this->assertSame('approved', $this->status($revid));
+        $this->assertSame('approved', $this->revision_status($revid));
         $this->assertEquals($revid, $plan->currentrevid);
         $this->assertSame('current', $plan->classification);
         $this->assertEquals(6, $DB->get_field(plan_service::REVISIONS, 'totalcredits', ['id' => $revid]));
@@ -488,7 +509,7 @@ final class decision_service_test extends \advanced_testcase {
         $this->approve_as($laura, $revid);
         $this->assert_rejected('status', fn() => decision_service::withdraw($laura, self::TYPE, $revid, 'Reabrir'));
         $this->assert_rejected('status', fn() => $this->return_as($laura, $revid, 'Reabrir'));
-        $this->assertSame('approved', $this->status($revid));
+        $this->assertSame('approved', $this->revision_status($revid));
     }
 
     /**
@@ -519,7 +540,7 @@ final class decision_service_test extends \advanced_testcase {
             $this->assert_denied(fn() => decision_service::withdraw($userid, self::TYPE, $revid, 'No (ficticio)'));
         }
         $this->assertSame(1, $this->decisions($revid));
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
         $this->assertGreaterThanOrEqual(15, $DB->count_records('local_syllabus_history', ['action' => 'access_denied']));
     }
 
@@ -541,7 +562,7 @@ final class decision_service_test extends \advanced_testcase {
         $this->clock->set_to($this->bogota('2027-06-01 00:00:01'));
         $this->assert_denied(fn() => decision_service::approve($laura, self::TYPE, $revid, $seen, $options));
         $this->assert_denied(fn() => decision_service::withdraw($laura, self::TYPE, $revid, 'Ajustar (ficticio)'));
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
 
         $this->clock->set_to($this->bogota('2027-05-31 23:59:59'));
         decision_service::withdraw($laura, self::TYPE, $revid, 'Ajustar (ficticio)');
@@ -563,7 +584,7 @@ final class decision_service_test extends \advanced_testcase {
         $decision = $DB->get_record(decision_service::TABLE, ['id' => $decisionid]);
         $this->assertSame('return', $decision->action);
         $this->assertSame('Reformular el nivel 5 (ficticio)', $decision->reason);
-        $this->assertSame('draft', $this->status($revid));
+        $this->assertSame('draft', $this->revision_status($revid));
         participation_service::add($laura, $planid, (int) $this->pilot['subjects']['10402']->id, 2, true);
         $this->assertCount(3, participation_service::entries($revid, $this->unit('adm')));
     }
@@ -579,7 +600,7 @@ final class decision_service_test extends \advanced_testcase {
         $this->assert_rejected('reason', fn() => decision_service::withdraw($laura, self::TYPE, $revid, ''));
         $this->assertCount(1, decision_service::inbox($laura));
         decision_service::withdraw($laura, self::TYPE, $revid, 'Falta una asignatura (ficticio)');
-        $this->assertSame('draft', $this->status($revid));
+        $this->assertSame('draft', $this->revision_status($revid));
         $this->assertCount(0, decision_service::inbox($laura));
         $entries = array_values(array_filter(
             recorder::get_for_entity('plan_rev', $revid),
@@ -621,7 +642,7 @@ final class decision_service_test extends \advanced_testcase {
         decision_service::submit($laura, self::TYPE, $revid);
         $this->assert_rejected('status', fn() => $this->approve_as($laura, $revid, $old));
         $this->assert_rejected('status', fn() => decision_service::approve($laura, self::TYPE, $revid, [], $this->options($laura)));
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
     }
 
     /**
@@ -642,8 +663,8 @@ final class decision_service_test extends \advanced_testcase {
         decision_service::submit($laura, self::TYPE, $second);
         $this->approve_as($laura, $second);
 
-        $this->assertSame('superseded', $this->status($first));
-        $this->assertSame('approved', $this->status($second));
+        $this->assertSame('superseded', $this->revision_status($first));
+        $this->assertSame('approved', $this->revision_status($second));
         $this->assertSame(1, $DB->count_records(plan_service::REVISIONS, ['planid' => $planid, 'status' => 'approved']));
         $this->assertEquals($second, plan_service::get($planid)->currentrevid);
         $this->assertEquals($before, $DB->get_records(decision_service::TABLE, ['targetid' => $first], 'id'));
@@ -735,7 +756,7 @@ final class decision_service_test extends \advanced_testcase {
             $userid = $this->user($name);
             $this->assert_denied(fn() => $this->approve_as($userid, $revid));
         }
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
 
         $dean = $this->getDataGenerator()->create_user(['firstname' => 'Decana', 'lastname' => 'Ficticia']);
         $this->getDataGenerator()->get_plugin_generator('local_syllabus')->create_assignment([
@@ -749,7 +770,7 @@ final class decision_service_test extends \advanced_testcase {
         $this->assertCount(1, $inbox);
         $this->assertSame($revid, $inbox[0]->id);
         $this->assertTrue($inbox[0]->candecide);
-        $this->assertSame('pending', $this->status($revid));
+        $this->assertSame('pending', $this->revision_status($revid));
         $approval = $DB->get_record(decision_service::TABLE, ['targetid' => $first, 'action' => 'approve']);
         $this->assertEquals($laura, $approval->actorid);
     }
@@ -760,6 +781,7 @@ final class decision_service_test extends \advanced_testcase {
      * Criterios: CA-APR-01.1, CA-APR-01.2, CA-APR-01.4
      */
     public function test_inbox_of_the_unit(): void {
+        global $DB;
         [, $revid] = $this->submitted();
         $inbox = decision_service::inbox($this->user('laura'));
         $this->assertCount(1, $inbox);
@@ -774,7 +796,28 @@ final class decision_service_test extends \advanced_testcase {
         foreach (['marta', 'carlos', 'sofia'] as $name) {
             $userid = $this->user($name);
             $this->assert_denied(fn() => decision_service::inbox($userid));
+            // The denied attempt stays in the history (CA-APR-01.4).
+            $this->assertTrue($DB->record_exists('local_syllabus_history', [
+                'actorid' => $userid, 'action' => 'access_denied', 'entitytype' => 'plan_rev',
+            ]));
         }
+        // The assignment alone is not enough: a suspended lead sees nothing of the queue.
+        $DB->set_field('user', 'suspended', 1, ['id' => $this->user('laura')]);
+        $this->assertSame([], decision_service::inbox($this->user('laura')));
+    }
+
+    /**
+     * A revision of a plan that left the current state is not approved (D-020).
+     *
+     * Criterios: CA-PLA-02.1, CA-PLA-02.2
+     */
+    public function test_classified_plan_is_not_approved(): void {
+        global $DB;
+        [$planid, $revid] = $this->submitted();
+        // A state reached outside the services, as an older release could leave it.
+        $DB->set_field(plan_service::TABLE, 'classification', 'transition', ['id' => $planid]);
+        $this->assert_rejected('blockers', fn() => $this->approve_as($this->user('laura'), $revid));
+        $this->assertSame('pending', $this->revision_status($revid));
     }
 
     /**

@@ -253,6 +253,11 @@ final class subject_service {
             if (array_intersect(array_keys($changed), self::DEDICATION_FIELDS) && self::has_approved_syllabus($subjectid)) {
                 throw new validation_exception(['credits' => get_string('error:subjectdedicationlocked', 'local_syllabus')]);
             }
+            if (array_intersect(array_keys($changed), self::DEDICATION_FIELDS) && ($plans = self::pending_plans($subjectid))) {
+                // The content under decision does not change (RN-APR-10): the decider would no longer see it.
+                $message = get_string('error:subjectinpendingplan', 'local_syllabus', implode(', ', $plans));
+                throw new validation_exception(['credits' => $message]);
+            }
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
             $DB->update_record(self::TABLE, (object) ($fields + [
@@ -371,6 +376,23 @@ final class subject_service {
                   JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
                  WHERE y.subjectid = :subjectid AND r.status IN ('current', 'historic')";
         return $DB->record_exists_sql($sql, ['subjectid' => $subjectid]);
+    }
+
+    /**
+     * Codes of the plans where the subject takes part and whose revision waits for a decision (RN-APR-10).
+     *
+     * @param int $subjectid Subject.
+     * @return string[]
+     */
+    public static function pending_plans(int $subjectid): array {
+        global $DB;
+        $sql = "SELECT DISTINCT p.code
+                  FROM {local_syllabus_participation} pa
+                  JOIN {local_syllabus_plan} p ON p.id = pa.planid
+                  JOIN {local_syllabus_plan_rev} r ON r.planid = p.id
+                 WHERE pa.subjectid = :subjectid AND r.status = :pending
+              ORDER BY p.code";
+        return $DB->get_fieldset_sql($sql, ['subjectid' => $subjectid, 'pending' => 'pending']);
     }
 
     /**

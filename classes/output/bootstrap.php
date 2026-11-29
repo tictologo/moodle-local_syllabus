@@ -39,4 +39,19 @@ final class bootstrap {
         $branch = $branch ?? (int) $CFG->branch;
         return $branch >= 500 ? 'data-bs-' : 'data-';
     }
+
+    /**
+     * Utility class for an end margin, which Bootstrap 5 renamed from mr-* to me-*.
+     *
+     * Moodle 5.x flags mr-* as deprecated, so the class is chosen per branch instead of writing both.
+     *
+     * @param int $size Spacing size, 0 to 5.
+     * @param int|null $branch Moodle branch, for example 405 or 503; null for the running site.
+     * @return string 'mr-N' on Moodle 4.x, 'me-N' on Moodle 5.0 and later.
+     */
+    public static function margin_end(int $size, ?int $branch = null): string {
+        global $CFG;
+        $branch = $branch ?? (int) $CFG->branch;
+        return ($branch >= 500 ? 'me-' : 'mr-') . $size;
+    }
 }

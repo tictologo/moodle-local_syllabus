@@ -26,6 +26,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\subject\dedication;
 use local_syllabus\local\subject\subject_service;
+use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -91,7 +92,7 @@ foreach ($subjects as $subject) {
             ['/local/syllabus/subject_action.php', ['id' => $subject->id, 'do' => 'delete'], get_string('delete')],
         ];
         foreach ($links as [$path, $params, $label]) {
-            $actions .= html_writer::link(new \core\url($path, $params), $label, ['class' => 'me-2 mr-2']);
+            $actions .= html_writer::link(new \core\url($path, $params), $label, ['class' => bootstrap::margin_end(2)]);
         }
     }
     $table->data[] = [

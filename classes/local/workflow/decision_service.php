@@ -20,6 +20,7 @@ use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\policy;
+use local_syllabus\local\access\target;
 use local_syllabus\local\access\validity_calculator;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\notification\approval_notifier;
@@ -74,6 +75,9 @@ final class decision_service {
 
     /** @var int Most rows of the inbox. */
     public const MAX_INBOX = 200;
+
+    /** @var string Action recorded when a user without lead assignment opens the inbox (CA-APR-01.4). */
+    public const INBOX_ACTION = 'approval_inbox';
 
     /** @var array<string, string> Adapter class of each type of record. */
     private const ADAPTERS = [
@@ -192,7 +196,7 @@ final class decision_service {
             }
             return [
                 'hash' => $record->contenthash,
-                'reason' => trim((string) ($options['note'] ?? '')) ?: null,
+                'reason' => trim((string) ($options['note'] ?? '')) !== '' ? trim((string) $options['note']) : null,
                 'warnings' => $list,
                 'selfapproval' => $self,
                 'act' => $act,
@@ -282,18 +286,25 @@ final class decision_service {
     public static function inbox(int $userid): array {
         $units = self::lead_units($userid);
         if (!$units) {
-            throw new access_denied_exception();
+            permission_service::deny_without_scope($userid, self::INBOX_ACTION, target::PLAN_REVISION);
         }
         $rows = [];
         foreach (array_keys(self::ADAPTERS) as $type) {
             $adapter = self::adapter($type);
+            $visible = [];
             $allowed = [];
             foreach ($adapter->pending(array_keys($units)) as $record) {
                 $unitid = (int) $record->unitid;
-                if (!isset($allowed[$unitid])) {
-                    // The authority is the same for every pending record of a unit: one check per unit and type.
+                if (!isset($visible[$unitid])) {
+                    // The effective permission is the same for every pending record of a unit: one check per unit
+                    // and type. Reading needs an active user with the capability, not only the assignment.
+                    [$action, $target] = $adapter->access($record, self::VIEW);
+                    $visible[$unitid] = permission_service::check($userid, $action, $target)->allowed;
                     [$action, $target] = $adapter->access($record, self::APPROVE);
                     $allowed[$unitid] = permission_service::check($userid, $action, $target);
+                }
+                if (!$visible[$unitid]) {
+                    continue;
                 }
                 $submission = self::last_submission($type, (int) $record->id);
                 $rows[] = (object) [
@@ -310,13 +321,11 @@ final class decision_service {
                     'capacity' => $allowed[$unitid]->allowed ? $allowed[$unitid]->capacity : $units[$unitid],
                     'url' => $adapter->url($record),
                 ];
-                if (count($rows) >= self::MAX_INBOX) {
-                    break 2;
-                }
             }
         }
+        // Oldest first across every type, then the bound: the oldest are never left out (HU-APR-01).
         usort($rows, fn($a, $b) => [$a->timesubmitted, $a->id] <=> [$b->timesubmitted, $b->id]);
-        return $rows;
+        return array_slice($rows, 0, self::MAX_INBOX);
     }
 
     /**
@@ -384,6 +393,9 @@ final class decision_service {
         try {
             // Read again under the lock: another decision may have run meanwhile (HU-APR-10).
             $record = $adapter->load($id);
+            if (!$record) {
+                permission_service::deny_not_found($userid, $adapter->entity() . '_' . $operation, $adapter->entity(), $id);
+            }
             [$action, $target] = $adapter->access($record, $operation);
             $decision = permission_service::check($userid, $action, $target);
             if ($decision->reason === decision::REASON_STATE) {
@@ -405,15 +417,22 @@ final class decision_service {
             $lock->release();
         }
 
-        $event = $adapter->event($record, $operation, $decisionid, $userid);
-        if ($event) {
-            $event->trigger();
-        }
         $saved = $DB->get_record(self::TABLE, ['id' => $decisionid], '*', MUST_EXIST);
-        if ($saved->action === self::APPROVEWARN) {
-            \local_syllabus\event\approval_with_warnings::create_from_decision($saved)->trigger();
+        try {
+            // The decision is already committed: a failure of an observer or of a message output does not undo it,
+            // and the user must not see an error that invites to decide again.
+            $event = $adapter->event($record, $operation, $decisionid, $userid);
+            if ($event) {
+                $event->trigger();
+            }
+            if ($saved->action === self::APPROVEWARN) {
+                \local_syllabus\event\approval_with_warnings::create_from_decision($saved)->trigger();
+            }
+            approval_notifier::notify($adapter, $record, $saved);
+        } catch (\Throwable $e) {
+            $message = 'Decision ' . $decisionid . ' saved; its event or notifications failed: ' . $e->getMessage();
+            debugging($message, DEBUG_DEVELOPER);
         }
-        approval_notifier::notify($adapter, $record, $saved);
         return $decisionid;
     }
 
