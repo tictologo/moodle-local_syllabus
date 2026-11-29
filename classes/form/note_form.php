@@ -24,7 +24,7 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * Confirmation with a text: reason of an archive or reactivation, or observation of a return.
  *
  * Custom data: message (HTML already escaped), label, required (bool), submit (label of the button),
- * hidden (fields to keep, name => value).
+ * hidden (fields to keep, name => value) and, optionally, choices (value => label of a required choice).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -41,6 +41,11 @@ class note_form extends \moodleform {
             $mform->setType($name, is_int($value) ? PARAM_INT : PARAM_ALPHANUMEXT);
         }
         $mform->addElement('html', $this->_customdata['message']);
+        if (!empty($this->_customdata['choices'])) {
+            $label = $this->_customdata['choiceslabel'] ?? get_string('choose');
+            $mform->addElement('select', 'choice', $label, $this->_customdata['choices']);
+            $mform->setType('choice', PARAM_ALPHA);
+        }
         if (!empty($this->_customdata['label'])) {
             $mform->addElement('textarea', 'note', $this->_customdata['label'], ['rows' => 3, 'cols' => 60]);
             $mform->setType('note', PARAM_TEXT);

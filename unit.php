@@ -98,6 +98,22 @@ if ($isprogram && page::can(action::REFERENT_VIEW, $target)) {
         'get'
     );
 }
+// Study plans of programmes and continuing programmes, and the subjects owned by any unit (S5).
+$plantarget = new \local_syllabus\local\access\target(\local_syllabus\local\access\target::PLAN, 0, $id, $unit->unittype);
+if (page::can(action::PLAN_VIEW, $plantarget)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/plans.php', ['unitid' => $id]),
+        get_string('plans', 'local_syllabus'),
+        'get'
+    );
+}
+if (page::can(action::UNIT_VIEW, $target)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/subjects.php', ['unitid' => $id]),
+        get_string('subjects', 'local_syllabus'),
+        'get'
+    );
+}
 if (page::can(action::UNIT_REACTIVATE, $target)) {
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/unit_action.php', ['id' => $id, 'do' => 'reactivate']),

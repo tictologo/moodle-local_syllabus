@@ -132,10 +132,13 @@ final class policy {
         action::CATALOG_VERIFY => ['catalog_item', 'outcome_rev'],
         action::OUTCOME_EDIT => [target::OUTCOME_REVISION],
         action::OUTCOME_APPROVE => [target::OUTCOME_REVISION],
-        action::PLAN_EDIT => ['plan_rev'],
+        action::PLAN_VIEW => [target::PLAN],
+        action::PLAN_EDIT => [target::PLAN],
         action::PLAN_APPROVE => ['plan_rev'],
         action::PLAN_VERIFY => ['plan_rev'],
         action::SUBJECT_CREATE => [target::UNIT],
+        action::SUBJECT_VIEW => [target::SUBJECT],
+        action::SUBJECT_MANAGE => [target::SUBJECT],
         action::PARTICIPATION_ADOPT => ['participation'],
         action::CONTRIBUTION_CONFIRM => ['contribution'],
         action::SUBJECTREQUEST_CREATE => ['subject_request'],
@@ -185,6 +188,7 @@ final class policy {
         $gc = [self::CAP_MANAGEUNITS => 'manager'];
         $cr = [self::CAP_RECEIVE => 'crea'];
         $program = ['program'];
+        $planunits = ['program', 'continuing'];
 
         return [
             action::UNIT_CREATE => ['institutional' => $gc],
@@ -217,10 +221,32 @@ final class policy {
             ],
             action::OUTCOME_EDIT => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             action::OUTCOME_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
-            action::PLAN_EDIT => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
+            // Plans exist in programmes and in continuing programmes, never in departments (CA-PLA-01.4, CA-PLA-01.7).
+            // Every role of the unit reads them; the operations allowed by the classification are checked by the
+            // plan service with the table of D-020.
+            action::PLAN_VIEW => [
+                'roles' => array_merge($lead, [$su, self::ROLE_DEANERY, $cc, $ci]),
+                'institutional' => $gc + $cr,
+                'unittypes' => $planunits,
+                'unitwide' => true,
+            ],
+            action::PLAN_EDIT => [
+                'roles' => $lead,
+                'authority' => true,
+                'unittypes' => $planunits,
+                'states' => [target::STATUS_ACTIVE, 'current', 'transition'],
+            ],
             action::PLAN_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             action::PLAN_VERIFY => ['institutional' => $gc, 'unittypes' => $program],
-            action::SUBJECT_CREATE => ['roles' => $lead, 'authority' => true],
+            action::SUBJECT_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
+            // The identity of a subject is read by every role of its unit and by the curriculum manager; a programme
+            // that takes a common subject reads it through its plan (D-012). Only the owner unit manages it (D-001).
+            action::SUBJECT_VIEW => [
+                'roles' => array_merge($lead, [$su, self::ROLE_DEANERY, $cc, $ci, $rd]),
+                'institutional' => $gc + $cr,
+                'unitwide' => true,
+            ],
+            action::SUBJECT_MANAGE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             action::PARTICIPATION_ADOPT => ['roles' => $lead, 'unittypes' => $program],
             action::CONTRIBUTION_CONFIRM => ['roles' => $lead, 'unittypes' => $program],
             action::SUBJECTREQUEST_CREATE => ['roles' => $lead, 'unittypes' => $program],

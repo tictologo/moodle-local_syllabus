@@ -81,6 +81,28 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Ends yesterday the current assignments of a user in a unit, as if their final date had passed (D-017).
+     *
+     * @Given /^the Syllabus assignments of "(?P<username>[^"]+)" in "(?P<code>\d{3})" ended yesterday$/
+     * @param string $username Username.
+     * @param string $code Code of the unit.
+     */
+    public function the_syllabus_assignments_ended_yesterday(string $username, string $code): void {
+        global $DB;
+        $clock = \local_syllabus\local\time\institutional_clock::class;
+        $today = (new \DateTimeImmutable('@' . $clock::now()))->setTimezone($clock::timezone())->setTime(0, 0, 0);
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        foreach ($DB->get_records('local_syllabus_assignment', ['userid' => $userid, 'unitid' => $unitid]) as $assignment) {
+            $DB->update_record('local_syllabus_assignment', (object) [
+                'id' => $assignment->id,
+                'timestart' => $today->modify('-60 days')->getTimestamp(),
+                'timeend' => $today->modify('-1 day')->getTimestamp(),
+            ]);
+        }
+    }
+
+    /**
      * Creates an institutional learning outcome whose revision 1 is verified, as if the technical administrator had
      * loaded it and the curriculum manager had verified it (HU-PRO-07, HU-PRO-08).
      *
@@ -111,5 +133,19 @@ class behat_local_syllabus extends behat_base {
         global $DB;
         $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
         $this->execute('behat_general::i_visit', ['/local/syllabus/referents.php?unitid=' . $unitid . '&tab=rap']);
+    }
+
+    /**
+     * Opens a page of a unit found by its code: the unit, its study plans or its subjects.
+     *
+     * @Given /^I am on the Syllabus (?P<page>unit|plans|subjects) page of "(?P<code>\d{3})"$/
+     * @param string $page unit, plans or subjects.
+     * @param string $code Code of the unit.
+     */
+    public function i_am_on_the_syllabus_page_of(string $page, string $code): void {
+        global $DB;
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        $path = $page === 'unit' ? '/local/syllabus/unit.php?id=' . $unitid : '/local/syllabus/' . $page . '.php?unitid=' . $unitid;
+        $this->execute('behat_general::i_visit', [$path]);
     }
 }

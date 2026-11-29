@@ -1,0 +1,99 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Classifies an approved plan with a reason, or removes a participation from its working revision (HU-PLA-02, 07).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_syllabus\form\note_form;
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\target;
+use local_syllabus\local\plan\participation_service;
+use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\validation_exception;
+use local_syllabus\output\page;
+
+require_once(__DIR__ . '/../../config.php');
+require_login(null, false);
+
+$id = required_param('id', PARAM_INT);
+$do = required_param('do', PARAM_ALPHA);
+$participationid = optional_param('participationid', 0, PARAM_INT);
+if (!in_array($do, ['classify', 'remove'], true)) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$params = ['id' => $id, 'do' => $do] + ($participationid ? ['participationid' => $participationid] : []);
+$url = page::setup('/plan_action.php', $params, get_string('plans', 'local_syllabus'));
+page::require_by_id(action::PLAN_EDIT, target::PLAN, $id);
+$plan = plan_service::get($id);
+$back = new \core\url('/local/syllabus/plan.php', ['id' => $id]);
+$title = get_string($do === 'classify' ? 'plan:classify' : 'participation:remove', 'local_syllabus');
+$PAGE->set_title($plan->code . ' · ' . $title);
+$PAGE->navbar->add($plan->code, $back);
+$PAGE->navbar->add($title);
+
+$custom = [
+    'hidden' => $params,
+    'submit' => $title,
+];
+if ($do === 'classify') {
+    $position = array_search($plan->classification, plan_service::CLASSIFICATIONS, true);
+    $next = array_slice(plan_service::CLASSIFICATIONS, $position + 1);
+    if (!$next) {
+        redirect($back, get_string('error:planclassification', 'local_syllabus'), null, \core\output\notification::NOTIFY_WARNING);
+    }
+    $custom += [
+        'message' => html_writer::tag('p', get_string('plan:classifyconfirm', 'local_syllabus', s($plan->code))),
+        'label' => get_string('plan:reason', 'local_syllabus'),
+        'required' => true,
+        'choiceslabel' => get_string('plan:classification', 'local_syllabus'),
+        'choices' => array_combine($next, array_map(fn($c) => get_string('plan:' . $c, 'local_syllabus'), $next)),
+    ];
+} else {
+    $custom += [
+        'message' => html_writer::tag('p', get_string('participation:removeconfirm', 'local_syllabus')),
+        'label' => '',
+        'required' => false,
+    ];
+}
+$form = new note_form($url, $custom);
+if ($form->is_cancelled()) {
+    redirect($back);
+}
+if ($data = $form->get_data()) {
+    try {
+        if ($do === 'classify') {
+            plan_service::classify((int) $USER->id, $id, (string) $data->choice, (string) $data->note);
+        } else {
+            participation_service::remove((int) $USER->id, $participationid);
+        }
+        redirect($back, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+    } catch (validation_exception $e) {
+        \core\notification::error(implode(' ', $e->errors));
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(s($plan->code . ' · ' . $title));
+$form->display();
+echo $OUTPUT->footer();

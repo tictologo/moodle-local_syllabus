@@ -494,7 +494,11 @@ final class permission_service_test extends \advanced_testcase {
             action::CONTRIBUTION_CONFIRM,
             action::SUBJECTREQUEST_CREATE,
         ];
-        $in = fn(string $action, string $unit): target => $this->scoped(policy::rule($action)['targets'][0], $unit);
+        $in = fn(string $action, string $unit): target => $this->scoped(
+            policy::rule($action)['targets'][0],
+            $unit,
+            policy::rule($action)['states'][0] ?? null
+        );
         foreach ($programmeactions as $action) {
             $this->assertTrue(permission_service::check($laura, $action, $in($action, 'adm'))->allowed, $action);
             $this->assert_check(decision::REASON_UNITTYPE, $andres, $action, $in($action, 'cba'));
@@ -606,7 +610,7 @@ final class permission_service_test extends \advanced_testcase {
 
         $subject = target::subject((int) $this->pilot['subjects']['10106']->id);
         $this->assertSame('program', $subject->unittype);
-        $this->assertNull($subject->status);
+        $this->assertSame(target::STATUS_ACTIVE, $subject->status);
     }
 
     /**
@@ -669,6 +673,8 @@ final class permission_service_test extends \advanced_testcase {
             action::CATALOG_MANAGE => [fn(): target => $this->catalogue(), ['AT']],
             action::CATALOG_VERIFY => [fn(): target => $this->catalogue(), ['GC']],
             action::SUBJECT_CREATE => [$unit, ['RA']],
+            action::SUBJECT_VIEW => [$subject, ['RA', 'SU', 'DE', 'CC', 'CI', 'RD', 'CR', 'GC']],
+            action::SUBJECT_MANAGE => [$subject, ['RA']],
             action::SUBJECTREQUEST_ATTEND => [fn(): target => $this->scoped('subject_request', 'cba'), ['RA']],
             // The inputs collaborator reads the applicable syllabus, not drafts (RN-EQU-18): see test_inputs_collaborator_*.
             action::SYLLABUS_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CR']],
@@ -701,8 +707,8 @@ final class permission_service_test extends \advanced_testcase {
         ];
 
         $programmeonly = [
-            action::OUTCOME_EDIT, action::OUTCOME_APPROVE, action::PLAN_EDIT, action::PLAN_APPROVE, action::PLAN_VERIFY,
-            action::PARTICIPATION_ADOPT, action::CONTRIBUTION_CONFIRM, action::SUBJECTREQUEST_CREATE,
+            action::OUTCOME_EDIT, action::OUTCOME_APPROVE, action::PLAN_VIEW, action::PLAN_EDIT, action::PLAN_APPROVE,
+            action::PLAN_VERIFY, action::PARTICIPATION_ADOPT, action::CONTRIBUTION_CONFIRM, action::SUBJECTREQUEST_CREATE,
         ];
         $this->assertEqualsCanonicalizing(action::all(), array_merge(array_keys($matrix), $programmeonly));
 

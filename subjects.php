@@ -1,0 +1,108 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Subjects owned by a unit, with their code, SUI code, dedication and state (HU-PLA-05, 06, 15).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\target;
+use local_syllabus\local\subject\dedication;
+use local_syllabus\local\subject\subject_service;
+use local_syllabus\output\page;
+
+require_once(__DIR__ . '/../../config.php');
+require_login(null, false);
+
+$unitid = required_param('unitid', PARAM_INT);
+$title = get_string('subjects', 'local_syllabus');
+$url = page::setup('/subjects.php', ['unitid' => $unitid], $title);
+$target = page::require_unit_action(action::UNIT_VIEW, $unitid);
+$unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);
+$PAGE->set_title($unit->code . ' · ' . $title);
+$PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+$PAGE->navbar->add($unit->code, new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+$PAGE->navbar->add($title);
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(s($unit->code . ' · ' . $unit->name . ' · ' . $title));
+if (page::can(action::SUBJECT_CREATE, $target)) {
+    echo html_writer::div($OUTPUT->single_button(
+        new \core\url('/local/syllabus/subject_edit.php', ['unitid' => $unitid]),
+        get_string('subject:new', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    ), 'sy-acciones mb-3');
+}
+
+$subjects = subject_service::unit_subjects($unitid);
+if (!$subjects) {
+    echo $OUTPUT->notification(get_string('subject:none', 'local_syllabus'), 'info', false);
+    echo $OUTPUT->footer();
+    exit;
+}
+$table = new html_table();
+$table->caption = $title;
+$table->head = [
+    get_string('subject:code', 'local_syllabus'),
+    get_string('subject:institutionalcode', 'local_syllabus'),
+    get_string('subject:name', 'local_syllabus'),
+    get_string('subject:credits', 'local_syllabus'),
+    get_string('subject:hours', 'local_syllabus'),
+    get_string('status'),
+    get_string('actions'),
+];
+foreach ($subjects as $subject) {
+    $hours = $subject->credits === null ? (int) $subject->totalhours
+        : (int) $subject->hoursdirect . ' + ' . (int) $subject->hoursindep;
+    $state = (int) $subject->status === subject_service::ACTIVE
+        ? page::badge(get_string('subject:active', 'local_syllabus'), 'success')
+        : page::badge(get_string('subject:archived', 'local_syllabus'));
+    if ($subject->credits !== null && !dedication::subject_is_consistent($subject)) {
+        // The inconsistency stays visible until the hours match (CA-PLA-06.3).
+        $state .= ' ' . page::badge(get_string('subject:inconsistent', 'local_syllabus'), 'warning');
+    }
+    $actions = '';
+    if (page::can(action::SUBJECT_MANAGE, target::subject((int) $subject->id))) {
+        $links = [
+            ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit')],
+            [
+                '/local/syllabus/subject_action.php',
+                ['id' => $subject->id, 'do' => 'archive'],
+                get_string('subject:archive', 'local_syllabus'),
+            ],
+            ['/local/syllabus/subject_action.php', ['id' => $subject->id, 'do' => 'delete'], get_string('delete')],
+        ];
+        foreach ($links as [$path, $params, $label]) {
+            $actions .= html_writer::link(new \core\url($path, $params), $label, ['class' => 'me-2 mr-2']);
+        }
+    }
+    $table->data[] = [
+        s($subject->code),
+        s($subject->institutionalcode),
+        s($subject->name),
+        $subject->credits === null ? '—' : (int) $subject->credits,
+        $hours,
+        $state,
+        $actions,
+    ];
+}
+echo html_writer::table($table);
+echo $OUTPUT->footer();

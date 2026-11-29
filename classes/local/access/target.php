@@ -49,6 +49,9 @@ final class target {
     /** @var string Entity type of a revision of a RAI or RAP (HU-PRO-10). */
     public const OUTCOME_REVISION = 'outcome_rev';
 
+    /** @var string Entity type of a study plan; its status is the classification (D-020). */
+    public const PLAN = 'plan';
+
     /**
      * Builds a target from values already loaded from the database.
      *
@@ -116,7 +119,7 @@ final class target {
      */
     public static function subject(int $subjectid): self {
         global $DB;
-        $sql = "SELECT s.id, s.unitid, u.unittype
+        $sql = "SELECT s.id, s.unitid, s.status, u.unittype, u.status AS unitstatus
                   FROM {local_syllabus_subject} s
                   JOIN {local_syllabus_unit} u ON u.id = s.unitid
                  WHERE s.id = :id";
@@ -124,7 +127,42 @@ final class target {
         if (!$record) {
             throw new access_denied_exception();
         }
-        return new self(self::SUBJECT, (int) $record->id, (int) $record->unitid, $record->unittype, (int) $record->id);
+        $status = (int) $record->status === 1 && (int) $record->unitstatus === 1 ? self::STATUS_ACTIVE : self::STATUS_ARCHIVED;
+        return new self(self::SUBJECT, (int) $record->id, (int) $record->unitid, $record->unittype, (int) $record->id, 0, $status);
+    }
+
+    /**
+     * Target of a study plan, with its classification as status (D-020).
+     *
+     * @param int $planid Plan.
+     * @return self
+     * @throws access_denied_exception If the plan does not exist.
+     */
+    public static function plan(int $planid): self {
+        global $DB;
+        $sql = "SELECT p.id, p.unitid, p.classification, u.unittype, u.status AS unitstatus
+                  FROM {local_syllabus_plan} p
+                  JOIN {local_syllabus_unit} u ON u.id = p.unitid
+                 WHERE p.id = :id";
+        $record = $DB->get_record_sql($sql, ['id' => $planid]);
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        // An archived programme is read only: its plans too (CA-PRO-05.3).
+        $status = (int) $record->unitstatus === 1 ? $record->classification : self::STATUS_ARCHIVED;
+        return new self(self::PLAN, (int) $record->id, (int) $record->unitid, $record->unittype, 0, 0, $status);
+    }
+
+    /**
+     * Target of a plan not yet created in a unit.
+     *
+     * @param int $unitid Unit.
+     * @return self
+     * @throws access_denied_exception If the unit does not exist.
+     */
+    public static function new_plan(int $unitid): self {
+        $unit = self::unit($unitid);
+        return new self(self::PLAN, 0, $unit->unitid, $unit->unittype, 0, 0, $unit->status);
     }
 
     /**
