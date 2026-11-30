@@ -25,6 +25,24 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['align:competence'] = 'Competencia';
+$string['align:coverage'] = 'Cobertura estrategia → RAP (derivada)';
+$string['align:none'] = 'Sin relaciones registradas.';
+$string['align:norap'] = 'Objetivos sin RAP: {$a}';
+$string['align:noraps'] = 'No hay RAP seleccionados.';
+$string['align:nostrategy'] = 'Sin estrategia de evaluación derivada';
+$string['align:notapplicable'] = 'No aplica: esta unidad no tiene RAP de programa.';
+$string['align:notopic'] = 'Objetivos sin temática: {$a}';
+$string['align:objective'] = 'Objetivo';
+$string['align:pairs:competence_rap'] = 'Competencias y RAP: {$a}';
+$string['align:pairs:objective_rap'] = 'Objetivos y RAP: {$a}';
+$string['align:pairs:objective_topic'] = 'Objetivos y temáticas: {$a}';
+$string['align:pairs:strategy_objective'] = 'Estrategias y objetivos: {$a}';
+$string['align:rap'] = 'RAP';
+$string['align:strategiesapprove'] = 'Estrategias de evaluación con sus objetivos y temáticas, para valorar su pertinencia';
+$string['align:strategy'] = 'Estrategia de evaluación';
+$string['align:summary'] = 'Resumen de alineación';
+$string['align:topic'] = 'Temática';
 $string['approvals:assubstitute'] = 'en calidad de suplente';
 $string['approvals:author'] = 'Remitido por';
 $string['approvals:caption'] = 'Registros pendientes de aprobación';

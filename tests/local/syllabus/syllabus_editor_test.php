@@ -725,6 +725,74 @@ final class syllabus_editor_test extends \advanced_testcase {
     }
 
     /**
+     * The alignment summary and the derived coverage strategy → RAP are computed read only from the relations of the
+     * revision; outside a programme the RAP do not apply (HU-CAR-15, HU-EVA-05, HU-EVA-04).
+     *
+     * Criterios: CA-CAR-15.2, CA-EVA-05.1, CA-EVA-05.2, CA-EVA-05.3, CA-EVA-05.6, CA-EVA-05.7, CA-EVA-04.4, CA-EVA-04.5
+     */
+    public function test_alignment_and_derived_coverage(): void {
+        global $DB;
+        $revid = $this->rev('10106');
+        $laura = $this->user('laura');
+        $unitid = (int) $this->pilot['units']['adm']->id;
+        $raps = [];
+        foreach (['RAP-2', 'RAP-3', 'RAP-4'] as $code) {
+            $raps[$code] = (int) $this->generator->create_outcome('rap', $code, $unitid)->id;
+            item_service::add($laura, $revid, item_service::OUTCOME, ['outcomerevid' => $raps[$code]]);
+        }
+        $o1 = $this->objective($revid, 'O1');
+        $o2 = $this->objective($revid, 'O2', false);
+        $o3 = $this->objective($revid, 'O3');
+        $topic = $this->topic($revid, 'Planeación');
+        item_service::set_links($laura, $topic, item_service::LINK_OBJECTIVES, [$o1]);
+        item_service::set_links($laura, $o1, item_service::LINK_OUTCOMES, [$raps['RAP-2']]);
+        item_service::set_links($laura, $o2, item_service::LINK_OUTCOMES, [$raps['RAP-2'], $raps['RAP-3']]);
+        $e1 = $this->strategy($revid, 'est-01');
+        $e2 = $this->strategy($revid, 'est-02');
+        item_service::set_links($laura, $e1, item_service::LINK_OBJECTIVES, [$o1]);
+        item_service::set_links($laura, $e2, item_service::LINK_OBJECTIVES, [$o2]);
+        item_service::set_links($laura, $e2, item_service::LINK_TOPICS, [$topic]);
+
+        $tables = ['local_syllabus_syllabus_item', 'local_syllabus_syllabus_rel', 'local_syllabus_history'];
+        $before = array_map(fn($table) => $DB->count_records($table), $tables);
+        $summary = alignment::for_user($laura, $revid);
+        $this->assertSame($before, array_map(fn($table) => $DB->count_records($table), $tables));
+
+        $this->assertTrue($summary['applies']);
+        $this->assertCount(1, $summary['pairs']['objective_topic']);
+        $this->assertCount(3, $summary['pairs']['objective_rap']);
+        $this->assertCount(2, $summary['pairs']['strategy_objective']);
+        $this->assertSame(['O2', 'O3'], $summary['notopic']);
+        $this->assertSame(['O3'], $summary['norap']);
+        $name = fn(string $code) => validator::strategy_name((object) [
+            'catalogitemid' => $this->cat(catalog_service::TYPE_EVALSTRATEGY, $code),
+        ]);
+        $this->assertEqualsCanonicalizing([$name('est-01'), $name('est-02')], $summary['coverage']['RAP-2']);
+        $this->assertSame([$name('est-02')], $summary['coverage']['RAP-3']);
+        $this->assertSame(['RAP-4'], $summary['uncovered']);
+
+        // A change of a relation shows in the next reading, with no other step.
+        item_service::set_links($laura, $o3, item_service::LINK_OUTCOMES, [$raps['RAP-4']]);
+        item_service::set_links($laura, $e1, item_service::LINK_OBJECTIVES, [$o1, $o3]);
+        $this->assertSame([], alignment::compute($revid)['uncovered']);
+
+        // The approver sees each strategy with its objectives and topics; there is no percentage anywhere.
+        $strategies = alignment::strategies($revid);
+        $this->assertSame([$name('est-02'), ['O2'], ['Planeación']], $strategies[1]);
+        $this->assertNotContains('weights', $this->codes($revid));
+
+        // A department has no programme RAP: not applicable, and no derived coverage.
+        $department = alignment::compute($this->rev('10401'));
+        $this->assertFalse($department['applies']);
+        $this->assertSame([], $department['coverage']);
+
+        // Somebody who may not read the syllabus does not get the coverage.
+        $nobody = (int) $this->getDataGenerator()->create_user()->id;
+        $this->expectException(access_denied_exception::class);
+        alignment::for_user($nobody, $revid);
+    }
+
+    /**
      * A component with active relations is not deleted; the relations are listed and, once withdrawn, it is deleted.
      *
      * Criterios: CA-CAR-05.6, CA-CAR-06.7

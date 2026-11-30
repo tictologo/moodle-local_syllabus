@@ -25,6 +25,24 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['align:competence'] = 'Competence';
+$string['align:coverage'] = 'Coverage strategy → RAP (derived)';
+$string['align:none'] = 'No relations recorded.';
+$string['align:norap'] = 'Objectives without a RAP: {$a}';
+$string['align:noraps'] = 'No RAP selected.';
+$string['align:nostrategy'] = 'No derived assessment strategy';
+$string['align:notapplicable'] = 'Not applicable: this unit has no programme RAP.';
+$string['align:notopic'] = 'Objectives without a topic: {$a}';
+$string['align:objective'] = 'Objective';
+$string['align:pairs:competence_rap'] = 'Competences and RAP: {$a}';
+$string['align:pairs:objective_rap'] = 'Objectives and RAP: {$a}';
+$string['align:pairs:objective_topic'] = 'Objectives and topics: {$a}';
+$string['align:pairs:strategy_objective'] = 'Strategies and objectives: {$a}';
+$string['align:rap'] = 'RAP';
+$string['align:strategiesapprove'] = 'Assessment strategies with their objectives and topics, to judge their pertinence';
+$string['align:strategy'] = 'Assessment strategy';
+$string['align:summary'] = 'Alignment summary';
+$string['align:topic'] = 'Topic';
 $string['approvals:assubstitute'] = 'as substitute';
 $string['approvals:author'] = 'Submitted by';
 $string['approvals:caption'] = 'Records pending approval';

@@ -18,6 +18,7 @@ namespace local_syllabus\output;
 
 use html_writer;
 use local_syllabus\local\history\recorder;
+use local_syllabus\local\syllabus\alignment;
 use local_syllabus\local\syllabus\item_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\syllabus\validator;
@@ -402,6 +403,60 @@ final class syllabus_view {
      * @return string
      */
     private function render_alignment(): string {
+        $summary = alignment::compute((int) $this->revision->id);
+        $out = html_writer::tag('h4', s(get_string('align:summary', 'local_syllabus')), ['class' => 'h6']);
+        foreach ($summary['pairs'] as $relation => $pairs) {
+            if (!$summary['applies'] && str_ends_with($relation, '_rap')) {
+                continue;
+            }
+            [$from, $to] = explode('_', $relation);
+            $out .= $this->plain_table(
+                [get_string('align:' . $from, 'local_syllabus'), get_string('align:' . $to, 'local_syllabus')],
+                array_map(fn(array $pair): array => [s($pair[0]), s($pair[1])], $pairs),
+                'align:none',
+                get_string('align:pairs:' . $relation, 'local_syllabus', count($pairs))
+            );
+        }
+        $lists = ['notopic' => $summary['notopic']] + ($summary['applies'] ? ['norap' => $summary['norap']] : []);
+        foreach ($lists as $key => $labels) {
+            if ($labels) {
+                $out .= html_writer::tag('p', s(get_string('align:' . $key, 'local_syllabus', implode('; ', $labels))));
+            }
+        }
+        return $out . $this->render_findings();
+    }
+
+    /**
+     * Derived coverage strategy → RAP, read only (HU-EVA-05); «no aplica» outside a programme (CA-EVA-05.7).
+     *
+     * @return string
+     */
+    private function render_coverage(): string {
+        $summary = alignment::compute((int) $this->revision->id);
+        $out = html_writer::tag('h4', s(get_string('align:coverage', 'local_syllabus')), ['class' => 'h6']);
+        if (!$summary['applies']) {
+            return $out . html_writer::tag('p', s(get_string('align:notapplicable', 'local_syllabus')));
+        }
+        $rows = [];
+        foreach ($summary['coverage'] as $code => $strategies) {
+            $rows[] = [
+                s((string) $code),
+                $strategies ? s(implode('; ', $strategies)) : s(get_string('align:nostrategy', 'local_syllabus')),
+            ];
+        }
+        return $out . $this->plain_table(
+            [get_string('align:rap', 'local_syllabus'), get_string('align:strategy', 'local_syllabus')],
+            $rows,
+            'align:noraps'
+        );
+    }
+
+    /**
+     * Findings of the structural validations, by severity, with their section (CA-CAR-07.5).
+     *
+     * @return string
+     */
+    private function render_findings(): string {
         $findings = validator::findings((int) $this->revision->id);
         if (!$findings) {
             return html_writer::tag('p', s(get_string('validation:none', 'local_syllabus')));
@@ -485,7 +540,7 @@ final class syllabus_view {
             $out .= html_writer::div($this->section($number), 'mb-4 sy-consolidada');
         }
         $this->canedit = $canedit;
-        return $out;
+        return $out . $this->render_coverage();
     }
 
     /**
@@ -612,6 +667,27 @@ final class syllabus_view {
             $table->data[] = $row;
         }
         return html_writer::table($table);
+    }
+
+    /**
+     * Read-only table with an optional caption, or a notice when it has no rows.
+     *
+     * @param string[] $head Headers.
+     * @param array $rows Rows of escaped cells.
+     * @param string $none String shown when there are no rows.
+     * @param string|null $caption Caption.
+     * @return string
+     */
+    private function plain_table(array $head, array $rows, string $none, ?string $caption = null): string {
+        $out = $caption !== null ? html_writer::tag('p', s($caption), ['class' => 'mb-1 fw-bold font-weight-bold']) : '';
+        if (!$rows) {
+            return $out . html_writer::tag('p', s(get_string($none, 'local_syllabus')), ['class' => 'text-muted']);
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable sy-tabla';
+        $table->head = $head;
+        $table->data = $rows;
+        return $out . html_writer::table($table);
     }
 
     /**

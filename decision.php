@@ -145,5 +145,20 @@ if ($data = $form->get_data()) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($label . ' · ' . $title));
+if ($type === \local_syllabus\local\workflow\syllabus_revision_target::TYPE && $do === 'approve') {
+    // The approver judges the pertinence of each strategy with its objectives and topics (CA-EVA-04.4).
+    $table = new \html_table();
+    $table->attributes['class'] = 'generaltable sy-tabla';
+    $table->caption = get_string('align:strategiesapprove', 'local_syllabus');
+    $table->head = [
+        get_string('align:strategy', 'local_syllabus'),
+        get_string('align:objective', 'local_syllabus'),
+        get_string('align:topic', 'local_syllabus'),
+    ];
+    foreach (\local_syllabus\local\syllabus\alignment::strategies($id) as [$strategy, $objectives, $topics]) {
+        $table->data[] = [s($strategy), s(implode('; ', $objectives) ?: '—'), s(implode('; ', $topics) ?: '—')];
+    }
+    echo html_writer::table($table);
+}
 $form->display();
 echo $OUTPUT->footer();
