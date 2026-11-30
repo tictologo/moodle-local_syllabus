@@ -41,8 +41,11 @@ final class delivery_review {
         global $OUTPUT;
         $out = $OUTPUT->heading(s(get_string('ins:returned', 'local_syllabus')), 3);
         $cause = rubric::principal_cause($return->rubric);
-        $out .= html_writer::tag('p', s(get_string('ins:cause', 'local_syllabus',
-            get_string('ins:cause:' . $cause, 'local_syllabus'))) . ' · '
+        $out .= html_writer::tag('p', s(get_string(
+            'ins:cause',
+            'local_syllabus',
+            get_string('ins:cause:' . $cause, 'local_syllabus')
+        )) . ' · '
             . s(institutional_clock::format((int) $return->timecreated, 'Y-m-d H:i')));
         $out .= html_writer::tag('p', nl2br(s((string) $return->reason)));
         $out .= self::rubric_table($return->rubric, $topicmenu);
@@ -127,7 +130,10 @@ final class delivery_review {
             $options = [0 => get_string('ins:comments:general', 'local_syllabus')] + $topicmenu;
             $fields .= html_writer::div(
                 html_writer::label(get_string('ins:comments:where', 'local_syllabus'), 'sy-comment-topic')
-                . html_writer::select($options, 'topic', 0, false, ['id' => 'sy-comment-topic', 'class' => 'custom-select form-select']),
+                . html_writer::select($options, 'topic', 0, false, [
+                    'id' => 'sy-comment-topic',
+                    'class' => 'custom-select form-select',
+                ]),
                 'mb-2'
             );
             $fields .= html_writer::div(

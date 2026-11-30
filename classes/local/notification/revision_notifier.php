@@ -76,7 +76,8 @@ final class revision_notifier {
                 assignment_service::current_users((int) $delivery->unitid, policy::ROLE_INPUTCOLLAB, (int) $delivery->subjectid)
             ));
             foreach ($recipients as $userid) {
-                if (dispatcher::send(dispatcher::PROVIDER_NEWREVISION, (int) $userid, $key . ':subject', $key . ':body', $a, $url)) {
+                $subject = $key . ':subject';
+                if (dispatcher::send(dispatcher::PROVIDER_NEWREVISION, (int) $userid, $subject, $key . ':body', $a, $url)) {
                     $sent++;
                 }
             }

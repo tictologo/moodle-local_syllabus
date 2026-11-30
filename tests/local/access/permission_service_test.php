@@ -693,6 +693,8 @@ final class permission_service_test extends \advanced_testcase {
             // The lead withdraws even with a current inputs collaborator: D-034 prevails over note 13 of the matrix.
             action::DELIVERY_WITHDRAW => [$del('pending'), ['RA', 'CI']],
             action::DELIVERY_DECIDE => [$del('pending'), ['RA']],
+            action::DELIVERY_MIGRATE => [$del('approved'), ['RA', 'CI']],
+            action::DELIVERY_RELINK => [$del('approved'), ['RA']],
             action::FILE_DOWNLOAD => [$del('approved'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::REQUEST_EDIT => [$req('draft'), ['RA']],
             action::REQUEST_SEND => [$req('draft'), ['RA']],

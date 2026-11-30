@@ -79,8 +79,10 @@ $status = page::badge(
 );
 if ((int) $delivery->originid) {
     // Where it comes from: a new delivery of an approved one or a migration (CA-INS-11.1, CA-INS-13.2).
-    $origin = html_writer::link(new \core\url('/local/syllabus/delivery.php', ['id' => $delivery->originid]),
-        s(get_string('ins:origin', 'local_syllabus', (int) $delivery->originid)));
+    $origin = html_writer::link(
+        new \core\url('/local/syllabus/delivery.php', ['id' => $delivery->originid]),
+        s(get_string('ins:origin', 'local_syllabus', (int) $delivery->originid))
+    );
     $status .= ' ' . html_writer::span($origin, 'small');
 }
 if ((int) $delivery->syllabusrevid !== (int) $delivery->currentrevid) {

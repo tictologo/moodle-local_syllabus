@@ -76,8 +76,10 @@ final class comment_service {
         if (\core_text::strlen($content) > self::MAX_TEXT) {
             throw new validation_exception(['content' => get_string('ins:error:toolong', 'local_syllabus', self::MAX_TEXT)]);
         }
-        if ($deliverytopicid && !$DB->record_exists(delivery_service::TOPICS, ['id' => $deliverytopicid,
-                'deliveryid' => $deliveryid])) {
+        if (
+            $deliverytopicid && !$DB->record_exists(delivery_service::TOPICS, ['id' => $deliverytopicid,
+                'deliveryid' => $deliveryid])
+        ) {
             throw new validation_exception(['topic' => get_string('ins:error:notfinal', 'local_syllabus')]);
         }
         $transaction = $DB->start_delegated_transaction();
@@ -90,8 +92,15 @@ final class comment_service {
             'timecreated' => institutional_clock::now(),
         ]);
         // The history keeps who, when and where; the text stays in the comment.
-        recorder::record(delivery_service::ENTITY, $deliveryid, $target->unitid, 'delivery_comment', $userid,
-            $decision->capacity, ['commentid' => $id, 'deliverytopicid' => $deliverytopicid] + $decision->history_details());
+        recorder::record(
+            delivery_service::ENTITY,
+            $deliveryid,
+            $target->unitid,
+            'delivery_comment',
+            $userid,
+            $decision->capacity,
+            ['commentid' => $id, 'deliverytopicid' => $deliverytopicid] + $decision->history_details()
+        );
         $transaction->allow_commit();
         return $id;
     }

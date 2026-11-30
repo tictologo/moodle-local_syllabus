@@ -455,17 +455,29 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame(['coverage', 'rigor'], rubric::CRITICAL);
         [$id, $topics] = $this->pending_delivery();
 
-        $this->assert_rejected('rubric', fn() => decision_service::approve($this->andres, delivery_target::TYPE, $id,
-            $this->seen($id), ['rubric' => $this->rubric(['intention' => rubric::PARTIAL])]));
-        $this->assert_rejected('rubric_grounding', fn() => decision_service::approve($this->andres, delivery_target::TYPE,
-            $id, $this->seen($id), ['rubric' => $this->rubric(['grounding' => ['rating' => null]])]));
+        $this->assert_rejected('rubric', fn() => decision_service::approve(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            $this->seen($id),
+            ['rubric' => $this->rubric(['intention' => rubric::PARTIAL])]
+        ));
+        $this->assert_rejected('rubric_grounding', fn() => decision_service::approve(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            $this->seen($id),
+            ['rubric' => $this->rubric(['grounding' => ['rating' => null]])]
+        ));
         // A full rubric without the approval leaves it pending (RN-INS-46).
         $this->assertSame(delivery_service::PENDING, $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));
 
         $sink = $this->redirectEvents();
         $decisionid = $this->approve($id);
-        $events = array_values(array_filter($sink->get_events(),
-            fn($e) => $e instanceof \local_syllabus\event\delivery_approved));
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\delivery_approved
+        ));
         $sink->close();
         $this->assertCount(1, $events);
         $this->assertSame('pending', $events[0]->other['from']);
@@ -529,10 +541,21 @@ final class delivery_review_test extends \advanced_testcase {
         [$id] = $this->pending_delivery();
         $seen = $this->seen($id);
         foreach ([$this->laura, $this->marta, $this->julian] as $userid) {
-            $this->assert_denied(fn() => decision_service::approve($userid, delivery_target::TYPE, $id, $seen,
-                ['rubric' => $this->rubric()]));
-            $this->assert_denied(fn() => decision_service::send_back($userid, delivery_target::TYPE, $id, 'Motivo', $seen,
-                ['rubric' => $this->rubric()]));
+            $this->assert_denied(fn() => decision_service::approve(
+                $userid,
+                delivery_target::TYPE,
+                $id,
+                $seen,
+                ['rubric' => $this->rubric()]
+            ));
+            $this->assert_denied(fn() => decision_service::send_back(
+                $userid,
+                delivery_target::TYPE,
+                $id,
+                'Motivo',
+                $seen,
+                ['rubric' => $this->rubric()]
+            ));
         }
         // A substitute from 2027-03-01 to 2027-03-10: the principal does not decide on 2027-03-05, the substitute does.
         $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
@@ -544,8 +567,13 @@ final class delivery_review_test extends \advanced_testcase {
         $decisionid = decision_service::approve($this->elena, delivery_target::TYPE, $id, $seen, ['rubric' => $this->rubric()]);
         $this->assertSame('substitute', $DB->get_field(decision_service::TABLE, 'capacity', ['id' => $decisionid]));
         // The second approval of the same content finds it decided.
-        $this->assert_rejected('status', fn() => decision_service::approve($this->elena, delivery_target::TYPE, $id, $seen,
-            ['rubric' => $this->rubric()]));
+        $this->assert_rejected('status', fn() => decision_service::approve(
+            $this->elena,
+            delivery_target::TYPE,
+            $id,
+            $seen,
+            ['rubric' => $this->rubric()]
+        ));
         $this->assertSame(1, $DB->count_records(decision_service::TABLE, ['targettype' => delivery_target::TYPE,
             'targetid' => $id, 'action' => decision_service::APPROVE]));
     }
@@ -561,22 +589,48 @@ final class delivery_review_test extends \advanced_testcase {
         [$id, $topics] = $this->pending_delivery();
         $dtid = (int) end($topics);
         $partial = ['rigor' => ['rating' => rubric::PARTIAL, 'topics' => []]];
-        $this->assert_rejected('rubric_rigor', fn() => decision_service::send_back($this->andres, delivery_target::TYPE, $id,
-            'Ajustar (ficticio).', $this->seen($id), ['rubric' => $this->rubric($partial)]));
-        $this->assert_rejected('rubric_rigor', fn() => decision_service::send_back($this->andres, delivery_target::TYPE, $id,
-            'Ajustar (ficticio).', $this->seen($id), ['rubric' => $this->rubric(['rigor' => ['rating' => rubric::PARTIAL,
-            'topics' => [999999]]])]));
+        $this->assert_rejected('rubric_rigor', fn() => decision_service::send_back(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            'Ajustar (ficticio).',
+            $this->seen($id),
+            ['rubric' => $this->rubric($partial)]
+        ));
+        $this->assert_rejected('rubric_rigor', fn() => decision_service::send_back(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            'Ajustar (ficticio).',
+            $this->seen($id),
+            ['rubric' => $this->rubric(['rigor' => ['rating' => rubric::PARTIAL,
+            'topics' => [999999]]])]
+        ));
         // Every criterion in sufficient still needs an observation of the reason.
-        $this->assert_rejected('reason', fn() => decision_service::send_back($this->andres, delivery_target::TYPE, $id, '  ',
-            $this->seen($id), ['rubric' => $this->rubric()]));
+        $this->assert_rejected('reason', fn() => decision_service::send_back(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            '  ',
+            $this->seen($id),
+            ['rubric' => $this->rubric()]
+        ));
 
         $sink = $this->redirectEvents();
         $mails = $this->redirectMessages();
-        $decisionid = decision_service::send_back($this->andres, delivery_target::TYPE, $id, 'Profundizar 1.2 (ficticio).',
-            $this->seen($id), ['rubric' => $this->rubric(['rigor' => ['rating' => rubric::PARTIAL, 'topics' => [$dtid],
-            'notes' => 'Faltan fuentes (ficticio).']])]);
-        $returned = array_values(array_filter($sink->get_events(),
-            fn($e) => $e instanceof \local_syllabus\event\delivery_returned));
+        $decisionid = decision_service::send_back(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            'Profundizar 1.2 (ficticio).',
+            $this->seen($id),
+            ['rubric' => $this->rubric(['rigor' => ['rating' => rubric::PARTIAL, 'topics' => [$dtid],
+            'notes' => 'Faltan fuentes (ficticio).']])]
+        );
+        $returned = array_values(array_filter(
+            $sink->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\delivery_returned
+        ));
         $sink->close();
         $messages = $mails->get_messages();
         $mails->close();
@@ -599,8 +653,14 @@ final class delivery_review_test extends \advanced_testcase {
 
         // A second return only for a non-critical criterion, without topics.
         decision_service::submit($this->julian, delivery_target::TYPE, $id);
-        $second = decision_service::send_back($this->andres, delivery_target::TYPE, $id, 'Coherencia (ficticio).',
-            $this->seen($id), ['rubric' => $this->rubric(['coherence' => rubric::INSUFFICIENT])]);
+        $second = decision_service::send_back(
+            $this->andres,
+            delivery_target::TYPE,
+            $id,
+            'Coherencia (ficticio).',
+            $this->seen($id),
+            ['rubric' => $this->rubric(['coherence' => rubric::INSUFFICIENT])]
+        );
         $this->assertSame('coherence', rubric::principal_cause(rubric::of_decisions([$second])[$second]));
         $counts = rubric::indicators((int) $this->pilot['units']['cba']->id);
         $this->assertSame(['coverage' => 0, 'rigor' => 1, 'noncritical' => 1, 'none' => 0], $counts);
@@ -619,19 +679,31 @@ final class delivery_review_test extends \advanced_testcase {
         $dtid = (int) reset($topics);
         $start = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('America/Bogota')))->getTimestamp();
         $end = (new \DateTimeImmutable('2027-03-20', new \DateTimeZone('America/Bogota')))->getTimestamp();
-        $this->assert_rejected('timeend', fn() => assignment_service::assign_reviewer($this->andres, $id,
-            ['userids' => [$this->elena], 'timestart' => $start]));
-        $this->assert_denied(fn() => assignment_service::assign_reviewer($this->laura, $id,
-            ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]));
-        $assignmentid = assignment_service::assign_reviewer($this->andres, $id,
-            ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]);
+        $this->assert_rejected('timeend', fn() => assignment_service::assign_reviewer(
+            $this->andres,
+            $id,
+            ['userids' => [$this->elena], 'timestart' => $start]
+        ));
+        $this->assert_denied(fn() => assignment_service::assign_reviewer(
+            $this->laura,
+            $id,
+            ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]
+        ));
+        $assignmentid = assignment_service::assign_reviewer(
+            $this->andres,
+            $id,
+            ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]
+        );
         $this->assertSame($id, (int) $DB->get_field('local_syllabus_assignment', 'deliveryid', ['id' => $assignmentid]));
 
         // Reads the delivery, its files and its exact revision of the syllabus.
         $this->assertTrue(permission_service::check($this->elena, action::DELIVERY_VIEW, target::delivery($id))->allowed);
         $this->assertTrue(permission_service::check($this->elena, action::FILE_DOWNLOAD, target::delivery($id))->allowed);
-        $this->assertTrue(permission_service::check($this->elena, action::SYLLABUS_VIEW,
-            target::syllabus_revision($this->revid))->allowed);
+        $this->assertTrue(permission_service::check(
+            $this->elena,
+            action::SYLLABUS_VIEW,
+            target::syllabus_revision($this->revid)
+        )->allowed);
         $commentid = comment_service::add($this->elena, $id, $dtid, 'Revisar la definición formal (ficticio).');
         $comment = $DB->get_record(comment_service::TABLE, ['id' => $commentid]);
         $this->assertSame($this->elena, (int) $comment->userid);
@@ -644,10 +716,21 @@ final class delivery_review_test extends \advanced_testcase {
         // Never edits, values, decides nor withdraws.
         $this->assert_denied(fn() => delivery_service::save_topic($this->elena, $dtid, ['example' => 'x'], $this->version($dtid)));
         $this->assert_denied(fn() => resource_service::save($this->elena, $id, 0, $this->resource(), [$dtid]));
-        $this->assert_denied(fn() => decision_service::approve($this->elena, delivery_target::TYPE, $id, $this->seen($id),
-            ['rubric' => $this->rubric()]));
-        $this->assert_denied(fn() => decision_service::send_back($this->elena, delivery_target::TYPE, $id, 'x', $this->seen($id),
-            ['rubric' => $this->rubric()]));
+        $this->assert_denied(fn() => decision_service::approve(
+            $this->elena,
+            delivery_target::TYPE,
+            $id,
+            $this->seen($id),
+            ['rubric' => $this->rubric()]
+        ));
+        $this->assert_denied(fn() => decision_service::send_back(
+            $this->elena,
+            delivery_target::TYPE,
+            $id,
+            'x',
+            $this->seen($id),
+            ['rubric' => $this->rubric()]
+        ));
         $this->assert_denied(fn() => decision_service::withdraw($this->elena, delivery_target::TYPE, $id, 'x'));
 
         // Another delivery of the same subject is not in its scope.
@@ -707,8 +790,10 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame($this->revid, (int) $new->syllabusrevid);
         $this->assertSame(2, $DB->count_records(delivery_service::TOPICS, ['deliveryid' => $newid]));
         $this->assertSame(1, $DB->count_records(resource_service::TABLE, ['deliveryid' => $newid]));
-        $this->assertCount(0, rubric::of_decisions(array_keys($DB->get_records(decision_service::TABLE,
-            ['targettype' => delivery_target::TYPE, 'targetid' => $newid]))));
+        $this->assertCount(0, rubric::of_decisions(array_keys($DB->get_records(
+            decision_service::TABLE,
+            ['targettype' => delivery_target::TYPE, 'targetid' => $newid]
+        ))));
         $this->assert_rejected('origin', fn() => migration_service::derive($this->andres, $id));
 
         // Editing the new one leaves the approved one as it was.
@@ -739,8 +824,10 @@ final class delivery_review_test extends \advanced_testcase {
         $r2 = $this->new_revision('formal');
         $messages = $mails->get_messages();
         $mails->close();
-        $recipients = array_map(fn($m) => (int) $m->useridto, array_filter($messages,
-            fn($m) => str_contains((string) $m->subject, '10401A r1')));
+        $recipients = array_map(fn($m) => (int) $m->useridto, array_filter(
+            $messages,
+            fn($m) => str_contains((string) $m->subject, '10401A r1')
+        ));
         $this->assertEqualsCanonicalizing([$this->andres, $this->julian], array_values(array_unique($recipients)));
 
         // Nothing moved by itself.
@@ -855,12 +942,26 @@ final class delivery_review_test extends \advanced_testcase {
      * Criterios: CA-INS-15.2, CA-INS-15.3, CA-INS-15.4
      */
     public function test_package_of_approved_delivery(): void {
-        $id = delivery_service::start($this->andres, $this->subjectid, $this->revid, delivery_service::PARTIAL,
-            [$this->finals[0]]);
-        $topics = array_map('intval', $GLOBALS['DB']->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $id], '',
-            'topicid, id'));
-        resource_service::save($this->julian, $id, 0, ['usecondition' => resource_service::PENDING] + $this->resource(),
-            [reset($topics)]);
+        $id = delivery_service::start(
+            $this->andres,
+            $this->subjectid,
+            $this->revid,
+            delivery_service::PARTIAL,
+            [$this->finals[0]]
+        );
+        $topics = array_map('intval', $GLOBALS['DB']->get_records_menu(
+            delivery_service::TOPICS,
+            ['deliveryid' => $id],
+            '',
+            'topicid, id'
+        ));
+        resource_service::save(
+            $this->julian,
+            $id,
+            0,
+            ['usecondition' => resource_service::PENDING] + $this->resource(),
+            [reset($topics)]
+        );
         $this->develop_all($topics);
         $this->assert_rejected('status', fn() => delivery_service::package($id));
         decision_service::submit($this->julian, delivery_target::TYPE, $id);

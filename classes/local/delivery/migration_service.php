@@ -76,8 +76,12 @@ final class migration_service {
         global $DB;
         $origin = self::origin($userid, $originid, action::DELIVERY_START);
         return code_generator::with_lock(function () use ($DB, $userid, $origin): int {
-            $target = permission_service::require_access_by_id($userid, action::DELIVERY_START, target::SUBJECT,
-                (int) $origin->subjectid);
+            $target = permission_service::require_access_by_id(
+                $userid,
+                action::DELIVERY_START,
+                target::SUBJECT,
+                (int) $origin->subjectid
+            );
             $decision = permission_service::require_access($userid, action::DELIVERY_START, $target);
             $origin = delivery_service::get((int) $origin->id);
             if ($origin->status !== delivery_service::APPROVED) {
@@ -105,8 +109,15 @@ final class migration_service {
             }
             self::copy_resources((int) $origin->id, $newid, $map, $userid, $now);
             self::copy_sources($map, null);
-            recorder::record(delivery_service::ENTITY, $newid, $target->unitid, 'delivery_derive', $userid,
-                $decision->capacity, ['originid' => (int) $origin->id, 'topics' => count($map)] + $decision->history_details());
+            recorder::record(
+                delivery_service::ENTITY,
+                $newid,
+                $target->unitid,
+                'delivery_derive',
+                $userid,
+                $decision->capacity,
+                ['originid' => (int) $origin->id, 'topics' => count($map)] + $decision->history_details()
+            );
             $transaction->allow_commit();
             return $newid;
         });
@@ -147,8 +158,12 @@ final class migration_service {
         global $DB;
         $origin = self::origin($userid, $originid, action::DELIVERY_MIGRATE);
         $newid = code_generator::with_lock(function () use ($DB, $userid, $origin): int {
-            $target = permission_service::require_access_by_id($userid, action::DELIVERY_MIGRATE, target::DELIVERY,
-                (int) $origin->id);
+            $target = permission_service::require_access_by_id(
+                $userid,
+                action::DELIVERY_MIGRATE,
+                target::DELIVERY,
+                (int) $origin->id
+            );
             $decision = permission_service::require_access($userid, action::DELIVERY_MIGRATE, $target);
             $origin = delivery_service::get((int) $origin->id);
             self::require_other_version($origin);
@@ -180,8 +195,15 @@ final class migration_service {
             foreach ($carried as $entry) {
                 $review = $entry['class'] === self::COINCIDENT ? 0 : 1;
                 if (!$entry['origintopic']) {
-                    self::copy_topic(null, $newid, (int) $entry['topicid'], delivery_service::TOPIC_PENDING, $review, $userid,
-                        $now);
+                    self::copy_topic(
+                        null,
+                        $newid,
+                        (int) $entry['topicid'],
+                        delivery_service::TOPIC_PENDING,
+                        $review,
+                        $userid,
+                        $now
+                    );
                     continue;
                 }
                 $row = $rows[$entry['origintopic']];
@@ -197,13 +219,21 @@ final class migration_service {
                 $summary[$class] = array_map(fn(array $entry): string => $entry['number'] . ' ' . $entry['title'], $entries);
             }
             $revision = syllabus_service::get_revision($current);
-            recorder::record(delivery_service::ENTITY, $newid, $target->unitid, 'delivery_migrate', $userid,
-                $decision->capacity, [
-                    'originid' => (int) $origin->id,
-                    'from' => $origin->code . $origin->letter . ' r' . (int) $origin->revnum,
-                    'to' => syllabus_service::label($revision, (string) $revision->code),
-                    'classes' => $summary,
-                ] + $decision->history_details());
+            $details = [
+                'originid' => (int) $origin->id,
+                'from' => $origin->code . $origin->letter . ' r' . (int) $origin->revnum,
+                'to' => syllabus_service::label($revision, (string) $revision->code),
+                'classes' => $summary,
+            ];
+            recorder::record(
+                delivery_service::ENTITY,
+                $newid,
+                $target->unitid,
+                'delivery_migrate',
+                $userid,
+                $decision->capacity,
+                $details + $decision->history_details()
+            );
             $transaction->allow_commit();
             return $newid;
         });
@@ -229,8 +259,12 @@ final class migration_service {
         global $DB;
         $delivery = self::origin($userid, $deliveryid, action::DELIVERY_RELINK);
         code_generator::with_lock(function () use ($DB, $userid, $delivery, $note): void {
-            $target = permission_service::require_access_by_id($userid, action::DELIVERY_RELINK, target::DELIVERY,
-                (int) $delivery->id);
+            $target = permission_service::require_access_by_id(
+                $userid,
+                action::DELIVERY_RELINK,
+                target::DELIVERY,
+                (int) $delivery->id
+            );
             $decision = permission_service::require_access($userid, action::DELIVERY_RELINK, $target);
             $delivery = delivery_service::get((int) $delivery->id);
             $current = (int) $delivery->currentrevid;
@@ -284,15 +318,25 @@ final class migration_service {
                 $update->contenthash = hasher::hash(delivery_service::content((int) $delivery->id));
                 $DB->set_field(delivery_service::TABLE, 'contenthash', $update->contenthash, ['id' => $delivery->id]);
             }
-            recorder::record(delivery_service::ENTITY, (int) $delivery->id, $target->unitid, 'delivery_relink', $userid,
-                $decision->capacity, [
-                    'from' => $delivery->code . $delivery->letter . ' r' . (int) $delivery->revnum,
-                    'fromrevid' => (int) $delivery->syllabusrevid,
-                    'to' => syllabus_service::label($revision, (string) $revision->code),
-                    'torevid' => $current,
-                    'note' => $note === '' ? null : $note,
-                    'droppedsources' => $dropped,
-                ] + $decision->history_details(), $oldhash, $update->contenthash ?? $oldhash);
+            $details = [
+                'from' => $delivery->code . $delivery->letter . ' r' . (int) $delivery->revnum,
+                'fromrevid' => (int) $delivery->syllabusrevid,
+                'to' => syllabus_service::label($revision, (string) $revision->code),
+                'torevid' => $current,
+                'note' => $note === '' ? null : $note,
+                'droppedsources' => $dropped,
+            ];
+            recorder::record(
+                delivery_service::ENTITY,
+                (int) $delivery->id,
+                $target->unitid,
+                'delivery_relink',
+                $userid,
+                $decision->capacity,
+                $details + $decision->history_details(),
+                $oldhash,
+                $update->contenthash ?? $oldhash
+            );
             $transaction->allow_commit();
         });
     }
@@ -362,7 +406,8 @@ final class migration_service {
             1
         );
         if ($existing) {
-            throw new validation_exception(['origin' => get_string('ins:error:derived', 'local_syllabus', (int) reset($existing)->id)]);
+            $other = (int) reset($existing)->id;
+            throw new validation_exception(['origin' => get_string('ins:error:derived', 'local_syllabus', $other)]);
         }
     }
 
@@ -435,8 +480,13 @@ final class migration_service {
         global $DB;
         $items = $DB->get_records(item_service::TABLE, ['revid' => $revid], '', 'id, kind, logicalkey, parentid, sortorder, title');
         $objectives = [];
-        foreach ($DB->get_records(item_service::RELATIONS, ['revid' => $revid, 'kind' => item_service::REL_TOPIC_OBJECTIVE],
-                '', 'id, fromitemid, toitemid') as $rel) {
+        $relations = $DB->get_records(
+            item_service::RELATIONS,
+            ['revid' => $revid, 'kind' => item_service::REL_TOPIC_OBJECTIVE],
+            '',
+            'id, fromitemid, toitemid'
+        );
+        foreach ($relations as $rel) {
             $objectives[(int) $rel->fromitemid][] = $items[(int) $rel->toitemid]->logicalkey ?? '';
         }
         $signatures = [];
@@ -468,8 +518,8 @@ final class migration_service {
         global $DB;
         $to = $DB->get_records_menu(item_service::TABLE, ['revid' => $torevid, 'kind' => $kind], '', 'logicalkey, id');
         $map = [];
-        foreach ($DB->get_records_menu(item_service::TABLE, ['revid' => $fromrevid, 'kind' => $kind], '', 'id, logicalkey')
-                as $id => $key) {
+        $from = $DB->get_records_menu(item_service::TABLE, ['revid' => $fromrevid, 'kind' => $kind], '', 'id, logicalkey');
+        foreach ($from as $id => $key) {
             if (isset($to[$key])) {
                 $map[(int) $id] = (int) $to[$key];
             }
@@ -514,8 +564,15 @@ final class migration_service {
      * @param int $now Instant.
      * @return int New topic of the delivery.
      */
-    private static function copy_topic(?\stdClass $row, int $deliveryid, int $topicid, string $status, int $review,
-            int $userid, int $now): int {
+    private static function copy_topic(
+        ?\stdClass $row,
+        int $deliveryid,
+        int $topicid,
+        string $status,
+        int $review,
+        int $userid,
+        int $now
+    ): int {
         global $DB;
         $record = (object) [
             'deliveryid' => $deliveryid,
