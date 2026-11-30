@@ -242,17 +242,18 @@ final class delivery_service {
      *
      * @param int $revid Revision.
      * @param int[] $topicids Topics asked for.
+     * @param int $exceptid Delivery left out of the check, 0 for none.
      * @return string Numbers separated by commas; empty when none overlaps.
      */
-    private static function in_progress_overlap(int $revid, array $topicids): string {
+    public static function in_progress_overlap(int $revid, array $topicids, int $exceptid = 0): string {
         global $DB;
         [$states, $params] = $DB->get_in_or_equal(self::IN_PROGRESS, SQL_PARAMS_NAMED, 'st');
         [$topics, $tparams] = $DB->get_in_or_equal($topicids, SQL_PARAMS_NAMED, 'tp');
         $sql = "SELECT DISTINCT t.topicid
                   FROM {" . self::TOPICS . "} t
                   JOIN {" . self::TABLE . "} d ON d.id = t.deliveryid
-                 WHERE d.syllabusrevid = :revid AND d.status {$states} AND t.topicid {$topics}";
-        $taken = $DB->get_fieldset_sql($sql, ['revid' => $revid] + $params + $tparams);
+                 WHERE d.syllabusrevid = :revid AND d.status {$states} AND t.topicid {$topics} AND d.id <> :exceptid";
+        $taken = $DB->get_fieldset_sql($sql, ['revid' => $revid, 'exceptid' => $exceptid] + $params + $tparams);
         if (!$taken) {
             return '';
         }
@@ -312,7 +313,12 @@ final class delivery_service {
      */
     public static function topics(int $deliveryid, int $revid): array {
         global $DB;
-        $rows = $DB->get_records(self::TOPICS, ['deliveryid' => $deliveryid], '', 'id, topicid, status, lockversion, timemodified');
+        $rows = $DB->get_records(
+            self::TOPICS,
+            ['deliveryid' => $deliveryid],
+            '',
+            'id, topicid, status, needsreview, lockversion, timemodified'
+        );
         $bytopic = [];
         foreach ($rows as $row) {
             $bytopic[(int) $row->topicid] = $row;
@@ -724,6 +730,77 @@ final class delivery_service {
             'topics' => $topics,
             'resources' => resource_service::content($deliveryid, $keys),
             'sources' => source_service::content($deliveryid, $keys),
+        ];
+    }
+
+    /**
+     * Inputs block of the academic package: an approved delivery with the exact revision, the scope, the developments
+     * of its topics and its resources with their condition of use and authorship (HU-INS-15, contrato-virtualizacion.md
+     * section 4). For the public API of the package (S11), which checks package_view first: never the tables.
+     *
+     * @param int $deliveryid Delivery.
+     * @return array deliveryid, syllabusrevid, code, letter, revnum, scope, partial, approved (decision id, actor, time),
+     *               topics (logical key, number, title and the six texts) and resources (name, authorship, use condition,
+     *               pending verification, url, file name and logical keys of the topics).
+     * @throws validation_exception If the delivery is not approved (CA-INS-15.4).
+     */
+    public static function package(int $deliveryid): array {
+        global $DB;
+        $delivery = self::get($deliveryid);
+        if ($delivery->status !== self::APPROVED) {
+            throw new validation_exception(['status' => get_string('ins:error:notapproved', 'local_syllabus')]);
+        }
+        $approval = $DB->get_records_select(
+            \local_syllabus\local\workflow\decision_service::TABLE,
+            "targettype = 'delivery' AND targetid = :id AND action IN ('approve', 'approvewarn')",
+            ['id' => $deliveryid],
+            'id DESC',
+            'id, actorid, capacity, timecreated',
+            0,
+            1
+        );
+        $approval = $approval ? reset($approval) : null;
+        $finals = self::final_topics((int) $delivery->syllabusrevid);
+        $topics = [];
+        $keys = [];
+        foreach ($DB->get_records(self::TOPICS, ['deliveryid' => $deliveryid], 'id') as $row) {
+            $final = $finals[(int) $row->topicid] ?? null;
+            $keys[(int) $row->id] = $final ? $final->logicalkey : '';
+            $entry = ['logicalkey' => $final->logicalkey ?? '', 'number' => $final->number ?? '', 'title' => $final->title ?? ''];
+            foreach (self::TOPIC_FIELDS as $field) {
+                $entry[$field] = $row->$field;
+            }
+            $topics[] = $entry;
+        }
+        usort($topics, fn(array $a, array $b): int => strnatcmp($a['number'], $b['number']));
+        $resources = [];
+        $list = resource_service::for_delivery($deliveryid);
+        $files = resource_service::files(array_keys($list));
+        foreach ($list as $resource) {
+            $file = $files[(int) $resource->id] ?? null;
+            $resources[] = [
+                'name' => (string) $resource->name,
+                'authorship' => (string) $resource->authorship,
+                'usecondition' => (string) $resource->usecondition,
+                // Explicit, so that the checklist of the request treats it (D-029, CA-INS-15.3).
+                'pendingverification' => $resource->usecondition === resource_service::PENDING,
+                'url' => $resource->url,
+                'filename' => $file ? $file->get_filename() : null,
+                'topics' => array_values(array_map(fn(int $dtid): string => $keys[$dtid] ?? '', $resource->topics)),
+            ];
+        }
+        return [
+            'deliveryid' => (int) $delivery->id,
+            'syllabusrevid' => (int) $delivery->syllabusrevid,
+            'code' => (string) $delivery->code,
+            'letter' => (string) $delivery->letter,
+            'revnum' => (int) $delivery->revnum,
+            'scope' => (string) $delivery->scope,
+            'partial' => $delivery->scope === self::PARTIAL,
+            'approved' => $approval ? ['decisionid' => (int) $approval->id, 'actorid' => (int) $approval->actorid,
+                'capacity' => (string) $approval->capacity, 'time' => (int) $approval->timecreated] : null,
+            'topics' => $topics,
+            'resources' => $resources,
         ];
     }
 }

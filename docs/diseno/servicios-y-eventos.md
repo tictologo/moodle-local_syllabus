@@ -59,7 +59,8 @@ Todos extienden `\core\event\base`, contexto de sistema, `edulevel = LEVEL_OTHER
 | `syllabus_revision_approved` **P** | Carta vigente nueva | N5 a receptores, Virtualización |
 | `approval_with_warnings` | Aprobación con advertencias | N4 |
 | `delivery_submitted`, `delivery_withdrawn`, `delivery_returned` | Insumos | N1, N2, N3 |
-| `delivery_approved` **P** | Entrega aprobada | Virtualización |
+| `delivery_approved` **P** | Entrega aprobada con la rúbrica (S10); `other` lleva `from`, `to` y `apiversion`, como el resto de decisiones de entregas | Virtualización |
+| `delivery_migrated` | Entrega nueva creada por el asistente de migración (S10); la clasificación de temáticas queda en el historial (`delivery_migrate`) | Registro |
 | `file_downloaded` | Descarga por Recepción CREA | Registro (RN-EQU-29) |
 | `request_sent` **P**, `request_withdrawn` **P**, `request_cancelled` **P** | Solicitudes | N7, Virtualización |
 | `request_exception_granted` | Excepción manual | N6 |

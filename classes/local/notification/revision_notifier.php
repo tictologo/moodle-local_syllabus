@@ -16,6 +16,7 @@
 
 namespace local_syllabus\local\notification;
 
+use local_syllabus\local\access\policy;
 use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\plan\participation_service;
 
@@ -40,6 +41,50 @@ final class revision_notifier {
             (string) $event->other['letter'],
             (int) $event->other['revnum']
         );
+        self::notify_deliveries((int) $event->objectid);
+    }
+
+    /**
+     * Tells the academic lead and the inputs collaborators of the subject which deliveries stay on an earlier revision
+     * when a new one rules, and that the correspondence or the assistant of migration awaits them (CA-INS-12.2). The
+     * deliveries themselves do not change (D-013).
+     *
+     * @param int $revid Revision that has just become current.
+     * @return int Messages handed to the Messaging API.
+     */
+    public static function notify_deliveries(int $revid): int {
+        global $DB;
+        $sql = "SELECT d.id, d.subjectid, d.scope, r.letter, r.revnum, s.code, s.name AS subjectname, s.unitid,
+                       n.letter AS newletter, n.revnum AS newrevnum
+                  FROM {local_syllabus_syllabus_rev} n
+                  JOIN {local_syllabus_syllabus_rev} r ON r.syllabusid = n.syllabusid AND r.id <> n.id
+                  JOIN {local_syllabus_delivery} d ON d.syllabusrevid = r.id
+                  JOIN {local_syllabus_subject} s ON s.id = d.subjectid
+                 WHERE n.id = :revid AND d.status IN ('draft', 'pending', 'approved')
+              ORDER BY d.id";
+        $sent = 0;
+        $recipients = null;
+        foreach ($DB->get_records_sql($sql, ['revid' => $revid], 0, 200) as $delivery) {
+            $a = (object) [
+                'record' => \local_syllabus\local\workflow\delivery_target::label_of($delivery),
+                'from' => $delivery->code . $delivery->letter . ' r' . (int) $delivery->revnum,
+                'to' => $delivery->code . $delivery->newletter . ' r' . (int) $delivery->newrevnum,
+            ];
+            $key = $delivery->letter === $delivery->newletter ? 'notify:deliveryrelink' : 'notify:deliverymigrate';
+            $url = new \core\url('/local/syllabus/delivery.php', ['id' => $delivery->id]);
+            // Every delivery of a syllabus is of the same subject and unit: the recipients are found once.
+            $recipients ??= array_unique(array_merge(
+                assignment_service::current_authorities((int) $delivery->unitid),
+                assignment_service::current_users((int) $delivery->unitid, policy::ROLE_INPUTCOLLAB, (int) $delivery->subjectid)
+            ));
+            foreach ($recipients as $userid) {
+                $subject = $key . ':subject';
+                if (dispatcher::send(dispatcher::PROVIDER_NEWREVISION, (int) $userid, $subject, $key . ':body', $a, $url)) {
+                    $sent++;
+                }
+            }
+        }
+        return $sent;
     }
 
     /**

@@ -22,6 +22,7 @@ use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\policy;
 use local_syllabus\local\access\target;
 use local_syllabus\local\access\validity_calculator;
+use local_syllabus\local\delivery\rubric;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\notification\approval_notifier;
 use local_syllabus\local\time\institutional_clock;
@@ -152,20 +153,29 @@ final class decision_service {
      * @param int $id Record.
      * @param string $observations Observations (required, RN-APR-12).
      * @param array $seen contenthash and lockversion the decider saw (HU-APR-10).
+     * @param array $options rubric: required for a delivery (rubric::normalise(), HU-INS-09).
      * @return int Decision row.
      * @throws access_denied_exception If the user may not decide on it.
-     * @throws validation_exception If the record is not pending, changed or the observations are missing.
+     * @throws validation_exception If the record is not pending, changed, the observations are missing or the rubric of
+     *                              a delivery is incomplete.
      */
-    public static function send_back(int $userid, string $type, int $id, string $observations, array $seen): int {
-        $work = function (workflow_target $adapter, \stdClass $record) use ($observations, $seen): array {
-            if ($adapter instanceof delivery_target) {
-                // Returning a delivery asks for its principal cause (HU-INS-09), which S10 brings: no route opens it
-                // before, not even a hand-written URL (D-085 g, CA-INS-14.1).
-                throw new validation_exception(['operation' => get_string('ins:error:returnlater', 'local_syllabus')]);
-            }
+    public static function send_back(
+        int $userid,
+        string $type,
+        int $id,
+        string $observations,
+        array $seen,
+        array $options = []
+    ): int {
+        $work = function (workflow_target $adapter, \stdClass $record) use ($observations, $seen, $options): array {
             self::require_status($record, self::PENDING);
             self::require_seen($adapter, $record, $seen);
-            return ['hash' => $record->contenthash, 'reason' => self::required_text($observations)];
+            $reason = self::required_text($observations);
+            // A delivery is returned with its rubric: the affected topics of a critical criterion and the principal
+            // cause (HU-INS-09, D-027).
+            $rubric = $adapter instanceof delivery_target
+                ? rubric::normalise((array) ($options['rubric'] ?? []), (int) $record->id, self::SENDBACK) : [];
+            return ['hash' => $record->contenthash, 'reason' => $reason, 'rubric' => $rubric];
         };
         return self::run($userid, $type, $id, self::SENDBACK, $work);
     }
@@ -174,7 +184,8 @@ final class decision_service {
      * Approves the exact content that was submitted (HU-APR-03, 04, 05).
      *
      * Options: acknowledged (keys of the warnings marked as reviewed), actdraftitemid (draft area of the user with the
-     * PDF of the act), selfapproval (explicit confirmation when the decider is the author, RN-APR-03) and note.
+     * PDF of the act), selfapproval (explicit confirmation when the decider is the author, RN-APR-03), note and, for a
+     * delivery, rubric (the five criteria in sufficient, rubric::normalise(), D-027).
      *
      * @param int $userid Academic lead or current substitute.
      * @param string $type Type of record.
@@ -218,6 +229,15 @@ final class decision_service {
                     $act = null;
                 }
             }
+            $rubric = [];
+            if ($adapter instanceof delivery_target) {
+                // Explicit approval with the five criteria in sufficient (D-027, RN-INS-46).
+                try {
+                    $rubric = rubric::normalise((array) ($options['rubric'] ?? []), (int) $record->id, self::APPROVE);
+                } catch (validation_exception $e) {
+                    $errors += $e->errors;
+                }
+            }
             validation_exception::throw_if($errors);
             $list = [];
             foreach ($warnings as $key => $text) {
@@ -229,6 +249,7 @@ final class decision_service {
                 'warnings' => $list,
                 'selfapproval' => $self,
                 'act' => $act,
+                'rubric' => $rubric,
             ];
         };
         return self::run($userid, $type, $id, self::APPROVE, $work);
@@ -519,7 +540,7 @@ final class decision_service {
             }
             $decision = permission_service::require_access($userid, $action, $target);
             $result = $check($adapter, $record, $decision, [$action, $target])
-                + ['reason' => null, 'warnings' => [], 'selfapproval' => false];
+                + ['reason' => null, 'warnings' => [], 'selfapproval' => false, 'rubric' => []];
             $now = institutional_clock::now();
 
             $transaction = $DB->start_delegated_transaction();
@@ -616,6 +637,10 @@ final class decision_service {
         }
         if ($result['selfapproval']) {
             $details['selfapproval'] = 1;
+        }
+        if ($result['rubric']) {
+            rubric::save($decisionid, $result['rubric']);
+            $details['rubric'] = rubric::summary($result['rubric']);
         }
         if (!empty($result['act'])) {
             // Name, size, who and when: Syllabus keeps the act and never validates its content (CA-PLA-03.4).

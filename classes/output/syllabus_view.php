@@ -159,6 +159,13 @@ final class syllabus_view {
         }
         $rows[get_string('syl:hoursindep', 'local_syllabus')] = (int) $id->hoursindep;
         $rows[get_string('syl:hourstotal', 'local_syllabus')] = (int) $id->total;
+        $requisites = [];
+        foreach ($id->requisites as $requisite) {
+            $requisites[] = s($requisite['plan'] . ' · ' . get_string('syl:requisite:' . $requisite['kind'], 'local_syllabus')
+                . ' · ' . $requisite['code'] . ' ' . $requisite['name']);
+        }
+        $rows[get_string('syl:requisites', 'local_syllabus')] = $requisites ? implode('<br>', $requisites)
+            : s(get_string('syl:norequisites', 'local_syllabus'));
         $plans = [];
         foreach ($id->plans as $plan) {
             $plans[] = s($plan->code . ' · ' . $plan->name)
@@ -170,7 +177,8 @@ final class syllabus_view {
             $rows[get_string('syl:graduateprofile', 'local_syllabus')] = nl2br(s($id->graduateprofile));
         }
         $out = self::fields($rows);
-        $out .= html_writer::tag('p', s(get_string('syl:identificationnote', 'local_syllabus')), ['class' => 'text-muted']);
+        $note = $id->fixed ? 'syl:identificationfixed' : 'syl:identificationnote';
+        $out .= html_writer::tag('p', s(get_string($note, 'local_syllabus')), ['class' => 'text-muted']);
         if ($id->virtual) {
             $out .= $this->edit_section_button(1, get_string('syl:editbreakdown', 'local_syllabus'));
         }

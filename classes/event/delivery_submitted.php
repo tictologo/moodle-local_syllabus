@@ -27,6 +27,9 @@ class delivery_submitted extends delivery_decision_base {
     /** @var string Verb of the description. */
     protected const VERB = 'submitted for review';
 
+    /** @var string State after the transition. */
+    protected const TO = 'pending';
+
     /**
      * Name of the event.
      *

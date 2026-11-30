@@ -200,6 +200,9 @@ class syllabus_revision_target implements workflow_target {
             ]);
         }
         $DB->set_field(syllabus_service::REVISIONS, 'timeapproved', $now, ['id' => $record->id]);
+        // The approval fixes code, name, credits, hours, course type, modality and requisites (D-086 d).
+        $snapshot = json_encode(syllabus_service::snapshot_of((int) $record->id), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $DB->set_field(syllabus_service::REVISIONS, 'snapshot', $snapshot, ['id' => $record->id]);
         $DB->set_field(syllabus_service::TABLE, 'currentrevid', (int) $record->id, ['id' => $record->syllabusid]);
     }
 

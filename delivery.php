@@ -15,8 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * A delivery of academic inputs: its topics, the content of the one chosen, its resources, its sources and its
- * decisions (HU-INS-02 to HU-INS-07, CA-INS-14).
+ * A delivery of academic inputs: its topics, the content of the one chosen, its resources, its sources, the last
+ * return with its rubric, the comments of the disciplinary review and its decisions (HU-INS-02 to HU-INS-13, CA-INS-14).
  *
  * The three progress figures stay apart: elaboration, approval and sufficiency (CA-INS-06.6). The buttons are a guide
  * only: every operation checks the permission and the state again.
@@ -29,12 +29,15 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\delivery\migration_service;
 use local_syllabus\local\delivery\resource_service;
+use local_syllabus\local\delivery\rubric;
 use local_syllabus\local\delivery\source_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\delivery_target;
+use local_syllabus\output\delivery_review;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -74,11 +77,36 @@ $status = page::badge(
     get_string('ins:status:' . $delivery->status, 'local_syllabus'),
     $delivery->status === delivery_service::APPROVED ? 'success' : 'secondary'
 );
+if ((int) $delivery->originid) {
+    // Where it comes from: a new delivery of an approved one or a migration (CA-INS-11.1, CA-INS-13.2).
+    $origin = html_writer::link(
+        new \core\url('/local/syllabus/delivery.php', ['id' => $delivery->originid]),
+        s(get_string('ins:origin', 'local_syllabus', (int) $delivery->originid))
+    );
+    $status .= ' ' . html_writer::span($origin, 'small');
+}
 if ((int) $delivery->syllabusrevid !== (int) $delivery->currentrevid) {
     // A delivery on a version that is no longer current is kept but neither submitted nor approved (Q-48).
     $status .= ' ' . page::badge(get_string('ins:revnotcurrent', 'local_syllabus'), 'warning');
 }
 echo html_writer::tag('p', $status, ['class' => 'sy-estado']);
+if (in_array($delivery->status, [delivery_service::APPROVED, delivery_service::SUPERSEDED], true)) {
+    // The academic approval does not replace the pedagogical and didactic validation of CREA (RN-INS-40, CA-INS-08.7).
+    echo $OUTPUT->notification(s(get_string('ins:approvalscope', 'local_syllabus')), 'info', false);
+}
+$topicmenu = [];
+foreach ($topics as $dtid => $row) {
+    $topicmenu[$dtid] = $row->number . ' ' . $row->title;
+}
+$return = $delivery->status === delivery_service::DRAFT ? rubric::last_return($id) : null;
+$affected = [];
+if ($return) {
+    foreach ($return->rubric as $entry) {
+        foreach ($entry['topics'] as $dtid) {
+            $affected[$dtid] = true;
+        }
+    }
+}
 
 // Three figures that do not mix (CA-INS-06.5, 06.6).
 $progress = delivery_service::progress($id);
@@ -88,7 +116,15 @@ $figures = [
         $delivery->status === delivery_service::APPROVED ? 'ins:approved' : 'ins:notapproved',
         'local_syllabus'
     ),
-    get_string('ins:sufficiency', 'local_syllabus') => get_string('ins:notassessed', 'local_syllabus'),
+    get_string('ins:sufficiency', 'local_syllabus') => match (true) {
+        in_array($delivery->status, [delivery_service::APPROVED, delivery_service::SUPERSEDED], true)
+            => get_string('ins:sufficient', 'local_syllabus'),
+        $return !== null => get_string('ins:cause', 'local_syllabus', get_string(
+            'ins:cause:' . rubric::principal_cause($return->rubric),
+            'local_syllabus'
+        )),
+        default => get_string('ins:notassessed', 'local_syllabus'),
+    },
 ];
 $pending = resource_service::pending_count($id);
 if ($pending) {
@@ -114,6 +150,16 @@ if ($delivery->status === delivery_service::DRAFT && page::can(action::DELIVERY_
         ['type' => \core\output\single_button::BUTTON_PRIMARY]
     );
 }
+if ($delivery->status === delivery_service::PENDING && page::can(action::DELIVERY_DECIDE, $target)) {
+    // Approve or return with the rubric of sufficiency (HU-INS-08, HU-INS-09).
+    $buttons .= $OUTPUT->single_button(
+        $decisionurl('approve'),
+        get_string('decision:approve', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
+    $buttons .= $OUTPUT->single_button($decisionurl('return'), get_string('decision:return', 'local_syllabus'), 'get');
+}
 if (decision_service::can_withdraw((int) $USER->id, delivery_target::TYPE, $id)) {
     $buttons .= $OUTPUT->single_button($decisionurl('withdraw'), get_string('decision:withdraw', 'local_syllabus'), 'get');
 }
@@ -121,6 +167,32 @@ if ($canedit) {
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/delivery_resource.php', ['deliveryid' => $id]),
         get_string('ins:res:add', 'local_syllabus'),
+        'get'
+    );
+}
+$actionurl = fn(string $do): \core\url => new \core\url('/local/syllabus/delivery_action.php', ['do' => $do, 'id' => $id]);
+$offer = migration_service::offer($delivery);
+if (
+    $delivery->status === delivery_service::APPROVED && $offer === ''
+    && page::can(action::DELIVERY_START, target::subject((int) $delivery->subjectid))
+) {
+    $buttons .= $OUTPUT->single_button($actionurl('derive'), get_string('ins:derive', 'local_syllabus'), 'get');
+}
+if ($offer === 'migrate' && page::can(action::DELIVERY_MIGRATE, $target)) {
+    $buttons .= $OUTPUT->single_button($actionurl('migrate'), get_string('ins:migrate', 'local_syllabus'), 'get');
+}
+if ($offer === 'relink' && page::can(action::DELIVERY_RELINK, $target)) {
+    $buttons .= $OUTPUT->single_button($actionurl('relink'), get_string('ins:relink', 'local_syllabus'), 'get');
+}
+if (
+    in_array($delivery->status, delivery_service::IN_PROGRESS, true)
+    && page::can(action::ASSIGNMENT_MANAGE_TEAM, target::unit((int) $delivery->unitid))
+) {
+    // A disciplinary reviewer on this very delivery (HU-EQU-05).
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/assignment_edit.php', ['unitid' => $delivery->unitid, 'kind' => 'reviewer',
+            'deliveryid' => $id]),
+        get_string('assignment:addreviewer', 'local_syllabus'),
         'get'
     );
 }
@@ -136,6 +208,9 @@ if ($buttons) {
 }
 if ($delivery->status === delivery_service::DRAFT && !$canedit) {
     echo $OUTPUT->notification(get_string('ins:readonly', 'local_syllabus'), 'info', false);
+}
+if ($return) {
+    echo delivery_review::returned($return, $topicmenu);
 }
 
 // Topics: those of the scope, and the other final topics of the revision greyed out, so that the full structure stays
@@ -156,6 +231,14 @@ foreach (delivery_service::final_topics((int) $delivery->syllabusrevid) as $fina
         continue;
     }
     $pill = page::badge(get_string('ins:topic:' . $row->status, 'local_syllabus'), $variants[$row->status]);
+    if (!empty($row->needsreview)) {
+        // Affected or new after a migration (CA-INS-13.2).
+        $pill .= ' ' . page::badge(get_string('ins:needsreview', 'local_syllabus'), 'info');
+    }
+    if (isset($affected[(int) $row->id])) {
+        // Named by the last return (CA-INS-09.5).
+        $pill .= ' ' . page::badge(get_string('ins:affected', 'local_syllabus'), 'warning');
+    }
     $link = html_writer::link(new \core\url('/local/syllabus/delivery.php', ['id' => $id, 'topic' => $row->id]), $text);
     $nav .= html_writer::tag('li', $link . '<br>' . $pill, [
         'class' => 'list-group-item' . ((int) $row->id === $topicid ? ' font-weight-bold fw-bold' : ''),
@@ -333,6 +416,8 @@ if (!$resources) {
 }
 
 // Decisions on the delivery (HU-INS-07).
+echo delivery_review::comments($id, (int) $USER->id, $topicmenu);
+
 $decisions = decision_service::decisions_of(delivery_target::TYPE, [$id], 100);
 if ($decisions) {
     $actors = $DB->get_records_list('user', 'id', array_unique(array_column($decisions, 'actorid')));

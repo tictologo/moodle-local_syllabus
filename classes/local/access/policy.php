@@ -170,6 +170,8 @@ final class policy {
         action::DELIVERY_SUBMIT => [target::DELIVERY],
         action::DELIVERY_WITHDRAW => [target::DELIVERY],
         action::DELIVERY_DECIDE => [target::DELIVERY],
+        action::DELIVERY_MIGRATE => [target::DELIVERY],
+        action::DELIVERY_RELINK => [target::DELIVERY],
         action::FILE_DOWNLOAD => [target::DELIVERY],
         action::REQUEST_EDIT => ['request'],
         action::REQUEST_SEND => ['request'],
@@ -286,10 +288,11 @@ final class policy {
             action::SYLLABUS_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             // The inputs collaborator reads the complete applicable syllabus, never drafts of others (RN-EQU-18, CA-EQU-04.2).
             // The curriculum manager reads by capability (matrix of HU-CAR-16); CREA reads drafts too (D-002).
+            // The disciplinary reviewer reads only the revision linked to its delivery (CA-INS-10.1).
             action::SYLLABUS_VIEW => [
-                'roles' => array_merge($lead, [$su, $cc, $ci]),
+                'roles' => array_merge($lead, [$su, $cc, $ci, $rd]),
                 'institutional' => $cr + $gc,
-                'rolestates' => [$ci => ['current', 'historic']],
+                'rolestates' => [$ci => ['current', 'historic'], $rd => ['current', 'historic']],
             ],
             // Only a working revision in draft changes; pending, current and historic ones are fixed (CA-CAR-17.2). The
             // principal lead displaced by a substitute only reads (D-078); the collaborator writes within the dates of
@@ -314,7 +317,12 @@ final class policy {
                 'states' => ['draft'],
                 'inputrule' => true,
             ],
-            action::DELIVERY_COMMENT => ['roles' => array_merge($lead, [$rd]), 'states' => ['draft', 'pending']],
+            // The principal displaced by a substitute only reads the comments (D-078); the authority rule binds only principals.
+            action::DELIVERY_COMMENT => [
+                'roles' => array_merge($lead, [$rd]),
+                'authority' => true,
+                'states' => ['draft', 'pending'],
+            ],
             action::DELIVERY_SUBMIT => [
                 'roles' => array_merge($lead, [$ci]),
                 'authority' => true,
@@ -325,6 +333,15 @@ final class policy {
             // the subject has an inputs collaborator; the engine checks the authorship of a collaborator.
             action::DELIVERY_WITHDRAW => ['roles' => array_merge($lead, [$ci]), 'authority' => true, 'states' => ['pending']],
             action::DELIVERY_DECIDE => ['roles' => $lead, 'authority' => true, 'states' => ['pending']],
+            // The academic lead, or the inputs collaborator with a current assignment, migrates a delivery of an earlier
+            // curricular version in any state (QN-INS-5, CA-INS-13.8); only the lead confirms the correspondence with a
+            // formal correction (CA-INS-12.6). An archived subject or unit does neither.
+            action::DELIVERY_MIGRATE => [
+                'roles' => array_merge($lead, [$ci]),
+                'authority' => true,
+                'states' => ['draft', 'pending', 'approved', 'superseded'],
+            ],
+            action::DELIVERY_RELINK => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'approved']],
             action::FILE_DOWNLOAD => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
             action::REQUEST_EDIT => ['roles' => $lead, 'states' => ['draft', 'returned']],
             action::REQUEST_SEND => ['roles' => $lead, 'authority' => true, 'states' => ['draft']],

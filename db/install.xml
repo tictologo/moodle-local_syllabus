@@ -459,6 +459,7 @@
         <FIELD NAME="hashversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión de la serialización canónica."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timeapproved" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de aprobación."/>
+        <FIELD NAME="snapshot" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de la fotografía fijada al aprobar: código, nombre, créditos, horas, tipo de curso, modalidad y requisitos (D-086 d)."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
@@ -556,6 +557,7 @@
         <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Entrega."/>
         <FIELD NAME="topicid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Temática final de la revisión."/>
         <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, inprogress, developed."/>
+        <FIELD NAME="needsreview" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si la migración la marcó para revisión: afectada o nueva (CA-INS-13.2)."/>
         <FIELD NAME="guidingquestion" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Pregunta orientadora."/>
         <FIELD NAME="development" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Desarrollo disciplinar (editor; área topicdev)."/>
         <FIELD NAME="contextualization" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Contextualización."/>
@@ -718,6 +720,7 @@
         <FIELD NAME="criterion" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="coverage, rigor, coherence, intention, grounding."/>
         <FIELD NAME="rating" TYPE="int" LENGTH="1" NOTNULL="true" SEQUENCE="false" COMMENT="2 suficiente, 1 parcial, 0 insuficiente."/>
         <FIELD NAME="topics" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de temáticas afectadas (criterio crítico no suficiente)."/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Observaciones del criterio."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
