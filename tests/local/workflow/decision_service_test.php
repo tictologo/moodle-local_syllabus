@@ -17,7 +17,10 @@
 namespace local_syllabus\local\workflow;
 
 use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\policy;
+use local_syllabus\local\access\target;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
@@ -980,6 +983,39 @@ final class decision_service_test extends \advanced_testcase {
         $this->assertNull(file_access::act($laura, $decisionid + 1000, 'acta-ficticia.pdf'));
         $denied = $DB->count_records('local_syllabus_history', ['action' => 'access_denied', 'actorid' => $this->user('carlos')]);
         $this->assertSame(1, $denied);
+    }
+
+    /**
+     * A collaborator of one subject and the deanery neither read the plans of the unit nor download their acts
+     * (review of S5 to S7, finding 1; D-082).
+     *
+     * Criterios: CA-PLA-14.1, CA-PLA-16.4, CA-APR-04.6
+     */
+    public function test_collaborators_and_deanery_do_not_read_plans(): void {
+        [$planid, $revid] = $this->submitted();
+        $decisionid = $this->approve_as($this->user('laura'), $revid);
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $roles = [
+            policy::ROLE_SYLLABUSCOLLAB => (int) $this->pilot['subjects']['10106']->id,
+            policy::ROLE_INPUTCOLLAB => (int) $this->pilot['subjects']['10106']->id,
+            policy::ROLE_DEANERY => 0,
+        ];
+        foreach ($roles as $role => $subjectid) {
+            $userid = (int) $this->getDataGenerator()->create_user()->id;
+            $generator->create_assignment([
+                'userid' => $userid, 'role' => $role, 'unitid' => $this->unit('adm'),
+                'subjectid' => $subjectid, 'startdate' => '2026-01-01',
+            ]);
+            $this->assertFalse(permission_service::check($userid, action::PLAN_VIEW, target::plan($planid))->allowed, $role);
+            $this->assertNull(file_access::act($userid, $decisionid, 'acta-ficticia.pdf'), $role);
+        }
+        // The supervisor of the unit keeps reading (capabilities.md §4).
+        $supervisor = (int) $this->getDataGenerator()->create_user()->id;
+        $generator->create_assignment([
+            'userid' => $supervisor, 'role' => policy::ROLE_SUPERVISOR, 'unitid' => $this->unit('adm'),
+            'startdate' => '2026-01-01',
+        ]);
+        $this->assertNotNull(file_access::act($supervisor, $decisionid, 'acta-ficticia.pdf'));
     }
 
     /**

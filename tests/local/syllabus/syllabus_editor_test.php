@@ -20,6 +20,7 @@ use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\policy;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\validation_exception;
+use local_syllabus\output\page;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(syllabus_service::class)]
@@ -653,6 +654,74 @@ final class syllabus_editor_test extends \advanced_testcase {
         ));
         item_service::move_topic($laura, $schedule, 0);
         $this->assertTrue(item_service::topic_tree($revid)[$planning]->final);
+    }
+
+    /**
+     * One edit of a component is saved whole or not at all: a rejected second group of links leaves neither the
+     * fields nor the first group, nor a new component (review of S5 to S7, finding 2).
+     *
+     * Criterios: CA-CAR-17.1, CA-CAR-05.4
+     */
+    public function test_one_edit_is_saved_whole_or_not_at_all(): void {
+        global $DB;
+        // A real transaction, so that the rollback of the service is what the test sees.
+        $this->preventResetByRollback();
+        $laura = $this->user('laura');
+        $revid = $this->rev('10106');
+        $objective = $this->objective($revid, 'Analizar casos ficticios de gestión');
+        $topic = $this->topic($revid, 'Planeación');
+        $before = (int) $DB->get_field('local_syllabus_syllabus_rev', 'lockversion', ['id' => $revid]);
+        $links = [item_service::LINK_OBJECTIVES => [$objective], item_service::LINK_OUTCOMES => [999999]];
+
+        $edit = ['title' => 'Planeación estratégica', 'parentid' => 0];
+        $this->assert_rejected(
+            item_service::LINK_OUTCOMES,
+            fn() => item_service::save($laura, $revid, $topic, item_service::TOPIC, $edit, $links)
+        );
+        $this->assertSame('Planeación', $DB->get_field(item_service::TABLE, 'title', ['id' => $topic]));
+        $this->assertSame(0, $DB->count_records(item_service::RELATIONS, ['fromitemid' => $topic]));
+        $this->assertSame($before, (int) $DB->get_field('local_syllabus_syllabus_rev', 'lockversion', ['id' => $revid]));
+
+        $count = $DB->count_records(item_service::TABLE, ['revid' => $revid, 'kind' => item_service::TOPIC]);
+        $this->assert_rejected(
+            item_service::LINK_OUTCOMES,
+            fn() => item_service::save($laura, $revid, 0, item_service::TOPIC, ['title' => 'Control', 'parentid' => 0], $links)
+        );
+        $this->assertSame($count, $DB->count_records(item_service::TABLE, ['revid' => $revid, 'kind' => item_service::TOPIC]));
+
+        // A valid edit applies the fields and every group together.
+        $links[item_service::LINK_OUTCOMES] = [];
+        item_service::save($laura, $revid, $topic, item_service::TOPIC, $edit, $links);
+        $this->assertSame('Planeación estratégica', $DB->get_field(item_service::TABLE, 'title', ['id' => $topic]));
+        $this->assertSame(1, $DB->count_records(item_service::RELATIONS, ['fromitemid' => $topic]));
+    }
+
+    /**
+     * A missing component and one of another unit get the same answer and the same trace, not attributed to the
+     * real record (review of S5 to S7, finding 3).
+     *
+     * Criterios: CA-GEN-02.4, CA-CAR-17.1
+     */
+    public function test_missing_and_foreign_components_leave_the_same_trace(): void {
+        global $DB;
+        $objective = $this->objective($this->rev('10106'), 'Analizar casos ficticios de gestión');
+        $andres = $this->user('andres');
+        $this->setUser($andres);
+        foreach ([$objective, $objective + 100000] as $id) {
+            try {
+                page::require_component(item_service::TABLE, ['id' => $id], 'syllabus_item');
+                $this->fail('Expected the generic denial for ' . $id);
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error:accessdenied', $e->errorcode);
+            }
+        }
+        $entries = $DB->get_records('local_syllabus_history', ['action' => 'access_denied', 'actorid' => $andres], 'id');
+        $this->assertCount(2, $entries);
+        foreach ($entries as $entry) {
+            $this->assertEquals(0, $entry->entityid);
+            $this->assertEquals(0, $entry->unitid);
+            $this->assertSame('notfound', json_decode($entry->details)->reason);
+        }
     }
 
     /**

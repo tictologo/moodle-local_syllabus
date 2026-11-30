@@ -144,49 +144,60 @@ final class item_service {
      * @throws validation_exception If the data is rejected.
      */
     public static function add(int $userid, int $revid, string $kind, array $data): int {
-        global $DB;
         if (!in_array($kind, self::KINDS, true)) {
             throw new \coding_exception('Unknown kind of component: ' . $kind);
         }
-        return code_generator::with_lock(function () use ($DB, $userid, $revid, $kind, $data): int {
-            $decision = syllabus_service::require_edit($userid, $revid);
-            $revision = syllabus_service::get_revision($revid);
-            if ($DB->count_records(self::TABLE, ['revid' => $revid, 'kind' => $kind]) >= self::MAX_PER_KIND) {
-                throw new validation_exception(
-                    ['title' => get_string('error:syllabustoomany', 'local_syllabus', self::MAX_PER_KIND)]
-                );
-            }
-            $fields = self::clean($revision, $kind, $data, null);
-            $outcomerevid = 0;
-            if ($kind === self::OUTCOME) {
-                $outcomerevid = (int) $fields['outcomerevid'];
-                unset($fields['outcomerevid']);
-            }
-            $parentid = (int) ($fields['parentid'] ?? 0);
-            $fields += [
-                'revid' => $revid,
-                'kind' => $kind,
-                'logicalkey' => \core\uuid::generate(),
-                'parentid' => 0,
-                'sortorder' => self::next_sortorder($revid, $kind, $parentid),
-                'essential' => 0,
-                'catalogitemid' => 0,
-                'timecreated' => \local_syllabus\local\time\institutional_clock::now(),
-            ];
-            $transaction = $DB->start_delegated_transaction();
-            $itemid = (int) $DB->insert_record(self::TABLE, (object) $fields);
-            if ($outcomerevid) {
-                self::insert_relation($revid, self::REL_ITEM_OUTCOME, $itemid, 0, $outcomerevid);
-            }
-            syllabus_service::touch($revid, $userid);
-            self::record($revision, 'syllabus_item_add', $userid, $decision, [
-                'kind' => $kind,
-                'itemid' => $itemid,
-                'logicalkey' => $fields['logicalkey'],
-            ] + ($outcomerevid ? ['outcomerevid' => $outcomerevid] : []));
-            $transaction->allow_commit();
-            return $itemid;
-        });
+        return code_generator::with_lock(fn(): int => self::add_locked($userid, $revid, $kind, $data));
+    }
+
+    /**
+     * Body of add() for a caller that already holds the lock.
+     *
+     * @param int $userid Academic lead or syllabus collaborator.
+     * @param int $revid Working revision.
+     * @param string $kind One of KINDS.
+     * @param array $data See add().
+     * @return int Id of the component.
+     */
+    private static function add_locked(int $userid, int $revid, string $kind, array $data): int {
+        global $DB;
+        $decision = syllabus_service::require_edit($userid, $revid);
+        $revision = syllabus_service::get_revision($revid);
+        if ($DB->count_records(self::TABLE, ['revid' => $revid, 'kind' => $kind]) >= self::MAX_PER_KIND) {
+            throw new validation_exception(
+                ['title' => get_string('error:syllabustoomany', 'local_syllabus', self::MAX_PER_KIND)]
+            );
+        }
+        $fields = self::clean($revision, $kind, $data, null);
+        $outcomerevid = 0;
+        if ($kind === self::OUTCOME) {
+            $outcomerevid = (int) $fields['outcomerevid'];
+            unset($fields['outcomerevid']);
+        }
+        $parentid = (int) ($fields['parentid'] ?? 0);
+        $fields += [
+            'revid' => $revid,
+            'kind' => $kind,
+            'logicalkey' => \core\uuid::generate(),
+            'parentid' => 0,
+            'sortorder' => self::next_sortorder($revid, $kind, $parentid),
+            'essential' => 0,
+            'catalogitemid' => 0,
+            'timecreated' => \local_syllabus\local\time\institutional_clock::now(),
+        ];
+        $transaction = $DB->start_delegated_transaction();
+        $itemid = (int) $DB->insert_record(self::TABLE, (object) $fields);
+        if ($outcomerevid) {
+            self::insert_relation($revid, self::REL_ITEM_OUTCOME, $itemid, 0, $outcomerevid);
+        }
+        syllabus_service::touch($revid, $userid);
+        self::record($revision, 'syllabus_item_add', $userid, $decision, [
+            'kind' => $kind,
+            'itemid' => $itemid,
+            'logicalkey' => $fields['logicalkey'],
+        ] + ($outcomerevid ? ['outcomerevid' => $outcomerevid] : []));
+        $transaction->allow_commit();
+        return $itemid;
     }
 
     /**
@@ -201,33 +212,42 @@ final class item_service {
      * @throws validation_exception If the data is rejected.
      */
     public static function update(int $userid, int $itemid, array $data): void {
+        code_generator::with_lock(fn() => self::update_locked($userid, $itemid, $data));
+    }
+
+    /**
+     * Body of update() for a caller that already holds the lock.
+     *
+     * @param int $userid Academic lead or syllabus collaborator.
+     * @param int $itemid Component.
+     * @param array $data See add().
+     */
+    private static function update_locked(int $userid, int $itemid, array $data): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $itemid, $data): void {
-            [$item, $revision, $decision] = self::require_item($userid, $itemid);
-            if ($item->kind === self::OUTCOME) {
-                throw new validation_exception(['outcomerevid' => get_string('error:syllabusoutcomefixed', 'local_syllabus')]);
+        [$item, $revision, $decision] = self::require_item($userid, $itemid);
+        if ($item->kind === self::OUTCOME) {
+            throw new validation_exception(['outcomerevid' => get_string('error:syllabusoutcomefixed', 'local_syllabus')]);
+        }
+        $fields = self::clean($revision, $item->kind, $data, $item);
+        unset($fields['parentid']);
+        $changed = [];
+        foreach ($fields as $field => $value) {
+            if ((string) $item->$field !== (string) $value || ($item->$field === null) !== ($value === null)) {
+                $changed[] = $field;
             }
-            $fields = self::clean($revision, $item->kind, $data, $item);
-            unset($fields['parentid']);
-            $changed = [];
-            foreach ($fields as $field => $value) {
-                if ((string) $item->$field !== (string) $value || ($item->$field === null) !== ($value === null)) {
-                    $changed[] = $field;
-                }
-            }
-            if (!$changed) {
-                return;
-            }
-            $transaction = $DB->start_delegated_transaction();
-            $DB->update_record(self::TABLE, (object) (['id' => $itemid] + $fields));
-            syllabus_service::touch((int) $revision->id, $userid);
-            self::record($revision, 'syllabus_item_update', $userid, $decision, [
-                'kind' => $item->kind,
-                'itemid' => $itemid,
-                'fields' => $changed,
-            ]);
-            $transaction->allow_commit();
-        });
+        }
+        if (!$changed) {
+            return;
+        }
+        $transaction = $DB->start_delegated_transaction();
+        $DB->update_record(self::TABLE, (object) (['id' => $itemid] + $fields));
+        syllabus_service::touch((int) $revision->id, $userid);
+        self::record($revision, 'syllabus_item_update', $userid, $decision, [
+            'kind' => $item->kind,
+            'itemid' => $itemid,
+            'fields' => $changed,
+        ]);
+        $transaction->allow_commit();
     }
 
     /**
@@ -276,53 +296,105 @@ final class item_service {
      * @throws validation_exception If the link is not allowed or a target is rejected.
      */
     public static function set_links(int $userid, int $itemid, string $link, array $targetids): void {
+        code_generator::with_lock(fn() => self::set_links_locked($userid, $itemid, $link, $targetids));
+    }
+
+    /**
+     * Saves a component and every group of its links as one edit: one lock and one transaction, so a request is
+     * applied whole or not at all, and no submission or other edit can come in between (review of S5 to S7,
+     * finding 2).
+     *
+     * @param int $userid Academic lead or syllabus collaborator.
+     * @param int $revid Working revision, for a new component.
+     * @param int $itemid Component to change, or 0 to add one of $kind.
+     * @param string $kind One of KINDS, for a new component.
+     * @param array $data See add().
+     * @param array $links Target ids by LINK_ constant; every link allowed for the kind is replaced.
+     * @return int Id of the component.
+     * @throws access_denied_exception If the revision or component is missing or may not be edited.
+     * @throws validation_exception If the data or a target is rejected; nothing is saved then.
+     */
+    public static function save(int $userid, int $revid, int $itemid, string $kind, array $data, array $links): int {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $itemid, $link, $targetids): void {
-            [$item, $revision, $decision] = self::require_item($userid, $itemid);
-            $relkind = self::LINKS[$item->kind][$link] ?? null;
-            if ($relkind === null) {
-                throw new validation_exception([$link => get_string('error:syllabuslink', 'local_syllabus')]);
-            }
-            $targetids = array_values(array_unique(array_map('intval', $targetids)));
-            $outcomes = $link === self::LINK_OUTCOMES;
-            if ($outcomes) {
-                $allowed = self::selected_outcomes((int) $revision->id);
-            } else {
-                $kind = $link === self::LINK_OBJECTIVES ? self::OBJECTIVE : self::TOPIC;
-                $allowed = $DB->get_records_menu(self::TABLE, ['revid' => $revision->id, 'kind' => $kind], '', 'id, logicalkey');
-            }
-            foreach ($targetids as $targetid) {
-                if (!isset($allowed[$targetid])) {
-                    // Another revision, another kind or an outcome not selected here (CA-CAR-17.1, CA-CAR-04.2).
-                    throw new validation_exception([$link => get_string('error:syllabuslinktarget', 'local_syllabus')]);
-                }
-            }
-            $field = $outcomes ? 'outcomerevid' : 'toitemid';
-            $current = $DB->get_records_menu(self::RELATIONS, ['fromitemid' => $itemid, 'kind' => $relkind], '', 'id, ' . $field);
-            $current = array_map('intval', $current);
-            $added = array_values(array_diff($targetids, $current));
-            $removed = array_values(array_diff($current, $targetids));
-            if (!$added && !$removed) {
-                return;
-            }
+        if (!$itemid && !in_array($kind, self::KINDS, true)) {
+            throw new \coding_exception('Unknown kind of component: ' . $kind);
+        }
+        return code_generator::with_lock(function () use ($DB, $userid, $revid, $itemid, $kind, $data, $links): int {
             $transaction = $DB->start_delegated_transaction();
-            foreach ($current as $relid => $targetid) {
-                if (in_array($targetid, $removed, true)) {
-                    $DB->delete_records(self::RELATIONS, ['id' => $relid]);
+            try {
+                if ($itemid) {
+                    self::update_locked($userid, $itemid, $data);
+                } else {
+                    $itemid = self::add_locked($userid, $revid, $kind, $data);
                 }
+                $kind = (string) $DB->get_field(self::TABLE, 'kind', ['id' => $itemid], MUST_EXIST);
+                foreach (array_keys(self::LINKS[$kind] ?? []) as $link) {
+                    $targets = $links[$link] ?? [];
+                    self::set_links_locked($userid, $itemid, $link, is_array($targets) ? $targets : []);
+                }
+            } catch (\Throwable $e) {
+                // Undo every part already written; rollback() throws $e again.
+                $transaction->rollback($e);
             }
-            foreach ($added as $targetid) {
-                self::insert_relation((int) $revision->id, $relkind, $itemid, $outcomes ? 0 : $targetid, $outcomes ? $targetid : 0);
-            }
-            syllabus_service::touch((int) $revision->id, $userid);
-            self::record($revision, 'syllabus_links', $userid, $decision, [
-                'itemid' => $itemid,
-                'relation' => $relkind,
-                'added' => $added,
-                'removed' => $removed,
-            ]);
             $transaction->allow_commit();
+            return $itemid;
         });
+    }
+
+    /**
+     * Body of set_links() for a caller that already holds the lock.
+     *
+     * @param int $userid Academic lead or syllabus collaborator.
+     * @param int $itemid Component of origin.
+     * @param string $link One of the LINK_ constants allowed for its kind.
+     * @param int[] $targetids See set_links().
+     */
+    private static function set_links_locked(int $userid, int $itemid, string $link, array $targetids): void {
+        global $DB;
+        [$item, $revision, $decision] = self::require_item($userid, $itemid);
+        $relkind = self::LINKS[$item->kind][$link] ?? null;
+        if ($relkind === null) {
+            throw new validation_exception([$link => get_string('error:syllabuslink', 'local_syllabus')]);
+        }
+        $targetids = array_values(array_unique(array_map('intval', $targetids)));
+        $outcomes = $link === self::LINK_OUTCOMES;
+        if ($outcomes) {
+            $allowed = self::selected_outcomes((int) $revision->id);
+        } else {
+            $kind = $link === self::LINK_OBJECTIVES ? self::OBJECTIVE : self::TOPIC;
+            $allowed = $DB->get_records_menu(self::TABLE, ['revid' => $revision->id, 'kind' => $kind], '', 'id, logicalkey');
+        }
+        foreach ($targetids as $targetid) {
+            if (!isset($allowed[$targetid])) {
+                // Another revision, another kind or an outcome not selected here (CA-CAR-17.1, CA-CAR-04.2).
+                throw new validation_exception([$link => get_string('error:syllabuslinktarget', 'local_syllabus')]);
+            }
+        }
+        $field = $outcomes ? 'outcomerevid' : 'toitemid';
+        $current = $DB->get_records_menu(self::RELATIONS, ['fromitemid' => $itemid, 'kind' => $relkind], '', 'id, ' . $field);
+        $current = array_map('intval', $current);
+        $added = array_values(array_diff($targetids, $current));
+        $removed = array_values(array_diff($current, $targetids));
+        if (!$added && !$removed) {
+            return;
+        }
+        $transaction = $DB->start_delegated_transaction();
+        foreach ($current as $relid => $targetid) {
+            if (in_array($targetid, $removed, true)) {
+                $DB->delete_records(self::RELATIONS, ['id' => $relid]);
+            }
+        }
+        foreach ($added as $targetid) {
+            self::insert_relation((int) $revision->id, $relkind, $itemid, $outcomes ? 0 : $targetid, $outcomes ? $targetid : 0);
+        }
+        syllabus_service::touch((int) $revision->id, $userid);
+        self::record($revision, 'syllabus_links', $userid, $decision, [
+            'itemid' => $itemid,
+            'relation' => $relkind,
+            'added' => $added,
+            'removed' => $removed,
+        ]);
+        $transaction->allow_commit();
     }
 
     /**

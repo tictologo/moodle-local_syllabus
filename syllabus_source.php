@@ -36,23 +36,18 @@ require_login(null, false);
 
 $sourceid = required_param('sourceid', PARAM_INT);
 $relid = optional_param('relid', 0, PARAM_INT);
-$source = $DB->get_record(item_service::TABLE, ['id' => $sourceid, 'kind' => item_service::SOURCE]);
-if (!$source) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-}
+$source = page::require_component(item_service::TABLE, ['id' => $sourceid, 'kind' => item_service::SOURCE], 'syllabus_item');
 $title = get_string('syl:linktopic', 'local_syllabus');
 $url = page::setup('/syllabus_source.php', ['sourceid' => $sourceid, 'relid' => $relid], $title);
 page::require_by_id(action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, (int) $source->revid);
 $revision = syllabus_service::get_revision((int) $source->revid);
 $rel = null;
 if ($relid) {
-    $rel = $DB->get_record(
+    $rel = page::require_component(
         item_service::RELATIONS,
-        ['id' => $relid, 'fromitemid' => $sourceid, 'kind' => item_service::REL_SOURCE_TOPIC]
+        ['id' => $relid, 'fromitemid' => $sourceid, 'kind' => item_service::REL_SOURCE_TOPIC],
+        'syllabus_rel'
     );
-    if (!$rel) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-    }
 }
 $back = new \core\url('/local/syllabus/syllabus.php', ['id' => $revision->id, 'section' => 9]);
 $label = syllabus_service::label($revision, $revision->code);

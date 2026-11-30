@@ -38,10 +38,7 @@ require_login(null, false);
 $id = optional_param('id', 0, PARAM_INT);
 $item = null;
 if ($id) {
-    $item = $DB->get_record(item_service::TABLE, ['id' => $id]);
-    if (!$item) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-    }
+    $item = page::require_component(item_service::TABLE, ['id' => $id], 'syllabus_item');
     $revid = (int) $item->revid;
     $kind = $item->kind;
 } else {
@@ -122,15 +119,12 @@ if ($form->is_cancelled()) {
 if ($data = $form->get_data()) {
     $received = (array) $data;
     try {
-        if ($item) {
-            item_service::update((int) $USER->id, $id, $received);
-        } else {
-            $id = item_service::add((int) $USER->id, $revid, $kind, $received);
+        // One edit, one operation: fields and every group of links together (review of S5 to S7, finding 2).
+        $links = [];
+        foreach (array_keys(item_service::LINKS[$kind] ?? []) as $link) {
+            $links[$link] = $received['link_' . $link] ?? [];
         }
-        foreach (item_service::LINKS[$kind] ?? [] as $link => $relation) {
-            $targets = $received['link_' . $link] ?? [];
-            item_service::set_links((int) $USER->id, $id, $link, is_array($targets) ? $targets : []);
-        }
+        $id = item_service::save((int) $USER->id, $revid, $item ? $id : 0, $kind, $received, $links);
         redirect($back, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {
         \core\notification::error(implode(' ', $e->errors));

@@ -17,6 +17,8 @@
 namespace local_syllabus\output;
 
 use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 
@@ -119,6 +121,38 @@ final class page {
         global $USER;
         try {
             return permission_service::require_access_by_id((int) $USER->id, $action, $entitytype, $entityid);
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /**
+     * Loads a component or relation of a syllabus received by id, before any other use of it.
+     *
+     * A missing id, one of another kind and one outside the scope of the user get the same answer and the same trace:
+     * a denial for «notfound» not attributed to the real record (review of S5 to S7, finding 3; CA-GEN-02.4). Any
+     * other refusal, such as the state of the revision, is left to the call that requires the action.
+     *
+     * @param string $table Table of the record.
+     * @param array $conditions Conditions with its id, and its kind when it is fixed.
+     * @param string $entitytype Entity type for the history.
+     * @return \stdClass The record, with its revid.
+     * @throws \moodle_exception With the generic message when it is not found or outside the scope.
+     */
+    public static function require_component(string $table, array $conditions, string $entitytype): \stdClass {
+        global $DB, $USER;
+        $userid = (int) $USER->id;
+        $id = (int) $conditions['id'];
+        try {
+            $record = $DB->get_record($table, $conditions);
+            if (!$record) {
+                permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
+            }
+            $decision = permission_service::check($userid, action::SYLLABUS_EDIT, target::syllabus_revision((int) $record->revid));
+            if (!$decision->allowed && $decision->reason === decision::REASON_SCOPE) {
+                permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
+            }
+            return $record;
         } catch (access_denied_exception $e) {
             throw new \moodle_exception('error:accessdenied', 'local_syllabus');
         }

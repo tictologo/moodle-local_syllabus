@@ -223,10 +223,12 @@ final class policy {
             action::OUTCOME_EDIT => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             action::OUTCOME_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             // Plans exist in programmes and in continuing programmes, never in departments (CA-PLA-01.4, CA-PLA-01.7).
-            // Every role of the unit reads them; the operations allowed by the classification are checked by the
-            // plan service with the table of D-020.
+            // Only the actors of the approved matrix read them (capabilities.md §4, HU-PLA-14): the lead or substitute,
+            // the supervisor and the institutional readers. A collaborator of one subject or the deanery does not read
+            // every plan of the unit nor its acts (review of S5 to S7, finding 1). The operations allowed by the
+            // classification are checked by the plan service with the table of D-020.
             action::PLAN_VIEW => [
-                'roles' => array_merge($lead, [$su, self::ROLE_DEANERY, $cc, $ci]),
+                'roles' => array_merge($lead, [$su]),
                 'institutional' => $gc + $cr,
                 'unittypes' => $planunits,
                 'unitwide' => true,
