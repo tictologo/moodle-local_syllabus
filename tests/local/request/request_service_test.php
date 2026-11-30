@@ -555,7 +555,8 @@ final class request_service_test extends \advanced_testcase {
      * that blocks only the submission; departments and continuing programmes never warn; the request never changes the
      * authorised modalities.
      *
-     * Criterios: CA-SOL-04.1, CA-SOL-04.2, CA-SOL-04.3, CA-SOL-04.5, CA-SOL-04.6, CA-SOL-04.7, CA-SOL-04.8, CA-SOL-04.9
+     * Criterios: CA-SOL-04.1, CA-SOL-04.2, CA-SOL-04.3, CA-SOL-04.4, CA-SOL-04.5, CA-SOL-04.6, CA-SOL-04.7, CA-SOL-04.8,
+     * CA-SOL-04.9
      */
     public function test_modality_warning(): void {
         global $DB;
@@ -731,6 +732,42 @@ final class request_service_test extends \advanced_testcase {
         ));
         $this->assert_denied(fn() => request_service::set_contexts($this->andres, $id, [], $this->version($id)));
         $this->assert_denied(fn() => request_service::cancel($this->andres, $id, 'Motivo (ficticio).'));
+    }
+
+    /**
+     * A returned request is sent again with a new confirmation, the full check and a new package version; the first
+     * version does not change (RN-SOL-16, RN-SOL-20). The return itself is CREA's (S12): here it is simulated.
+     *
+     * Criterios: CA-SOL-06.7
+     */
+    public function test_resend(): void {
+        global $DB;
+        $deliveryid = $this->approved_delivery();
+        $id = $this->draft();
+        $first = $this->send($id);
+        $before = package_builder::read((int) $first->id);
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+
+        // Corrected: the returned request goes back to draft for the lead to send it again.
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $this->assertSame(request_service::DRAFT, request_service::get($id)->status);
+        $this->assert_rejected('confirm', fn() => submission::send($this->andres, $id, $this->version($id), false));
+        // The full check runs again: without the approved delivery it is refused and stays returned.
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::SUPERSEDED, ['id' => $deliveryid]);
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+        $this->assertSame(request_service::DRAFT, request_service::get($id)->status);
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::APPROVED, ['id' => $deliveryid]);
+
+        $second = $this->send($id);
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+        $this->assertSame(2, (int) $second->version);
+        $read = package_builder::read((int) $second->id);
+        $this->assertSame(get_string('sol:package:resend', 'local_syllabus'), $read['reason']);
+        $this->assertEquals($before, package_builder::read((int) $first->id));
+        $this->assertSame('10401A', request_service::item($id)->code);
+        $actions = array_column(recorder::get_for_entity(request_service::ENTITY, $id), 'action');
+        $this->assertContains('request_send', $actions);
+        $this->assertContains('request_resend', $actions);
     }
 
     /**
