@@ -193,6 +193,58 @@ final class contribution_service {
     }
 
     /**
+     * Contributions of a participation on its adopted revision, for whoever reads the plan: the objectives of that
+     * revision, read only, with the RAP each one contributes to and whether it is confirmed (HU-PLA-11, CA-PLA-11.1).
+     *
+     * @param int $userid User who reads.
+     * @param int $participationid Participation.
+     * @return array Keys: participation, revision (null without an adopted one), objectives (id => record with
+     *               title, code and raps: raprevid => status) and pending (number of proposed relations).
+     * @throws access_denied_exception If the participation is missing or the user may not read its plan.
+     */
+    public static function for_participation(int $userid, int $participationid): array {
+        global $DB;
+        $participation = $DB->get_record(participation_service::TABLE, ['id' => $participationid]);
+        if (!$participation) {
+            permission_service::deny_not_found($userid, action::PLAN_VIEW, participation_service::ENTITY, $participationid);
+        }
+        permission_service::require_access_by_id(
+            $userid,
+            action::PLAN_VIEW,
+            \local_syllabus\local\access\target::PLAN,
+            (int) $participation->planid
+        );
+        $revid = (int) $participation->adoptedrevid;
+        $objectives = [];
+        $pending = 0;
+        if ($revid) {
+            $records = $DB->get_records(
+                item_service::TABLE,
+                ['revid' => $revid, 'kind' => item_service::OBJECTIVE],
+                'sortorder, id',
+                'id, title, sortorder'
+            );
+            foreach ($records as $record) {
+                $record->raps = [];
+                $objectives[(int) $record->id] = $record;
+            }
+            $rows = $DB->get_records(self::TABLE, ['participationid' => $participationid, 'syllabusrevid' => $revid]);
+            foreach ($rows as $row) {
+                if (isset($objectives[(int) $row->objectiveid])) {
+                    $objectives[(int) $row->objectiveid]->raps[(int) $row->raprevid] = $row->status;
+                    $pending += $row->status === self::PROPOSED ? 1 : 0;
+                }
+            }
+        }
+        return [
+            'participation' => $participation,
+            'revision' => $revid ? \local_syllabus\local\syllabus\syllabus_service::get_revision($revid) : null,
+            'objectives' => $objectives,
+            'pending' => $pending,
+        ];
+    }
+
+    /**
      * Articulation matrix of a plan: for each RAP of its programme, the subjects that contribute to it by confirmed
      * contributions on their adopted revision; no levels are asked (CA-PLA-11.2).
      *

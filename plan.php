@@ -27,6 +27,7 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
+use local_syllabus\local\plan\contribution_service;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
 use local_syllabus\local\subject\dedication;
@@ -189,6 +190,14 @@ foreach ($entries as $entry) {
     $owner = $entry->common ? page::badge(get_string('subject:common', 'local_syllabus') . ' · ' . $entry->subjectunitcode, 'info')
         : s($entry->subjectunitcode);
     $actions = '';
+    if ((int) $entry->adoptedrevid) {
+        // Objectives of the adopted revision and their contribution to the RAP of the programme (HU-PLA-11).
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/contribution.php', ['participationid' => $entry->participationid]),
+            'i/alineacion',
+            get_string('contribution:open', 'local_syllabus') . ' · ' . $entry->code
+        );
+    }
     if ($writable) {
         $actions .= page::row_action(
             new \core\url('/local/syllabus/participation_edit.php', ['id' => $entry->participationid]),
@@ -217,6 +226,21 @@ foreach ($entries as $entry) {
 }
 if ($entries) {
     echo html_writer::table($table);
+}
+
+// Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
+echo $OUTPUT->heading(get_string('contribution:matrix', 'local_syllabus'), 3);
+$matrix = contribution_service::matrix((int) $USER->id, $id);
+if (!$matrix) {
+    echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
+} else {
+    $articulation = new html_table();
+    $articulation->attributes['class'] = 'generaltable sy-tabla';
+    $articulation->head = [get_string('rap:plural', 'local_syllabus'), get_string('contribution:matrixsubjects', 'local_syllabus')];
+    foreach ($matrix as $rapcode => $subjectcodes) {
+        $articulation->data[] = [s($rapcode), s(implode(', ', $subjectcodes))];
+    }
+    echo html_writer::table($articulation);
 }
 
 // Decisions on every revision of the plan, with the act of each approval (HU-APR-11, CA-APR-04.6, CA-PLA-03.4).

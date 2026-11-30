@@ -195,6 +195,39 @@ final class revision_adoption_test extends \advanced_testcase {
     }
 
     /**
+     * The page of the contribution reads the objectives of the adopted revision with the state of each relation;
+     * a user who may not read the plan is denied.
+     *
+     * Criterios: CA-PLA-11.1, CA-PLA-11.4
+     */
+    public function test_reading_of_the_contribution_of_a_participation(): void {
+        global $DB;
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        [$participationid, $first] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $objective = (int) $DB->insert_record(\local_syllabus\local\syllabus\item_service::TABLE, (object) [
+            'revid' => $first, 'kind' => 'objective', 'logicalkey' => \core\uuid::generate(), 'title' => 'O1 (ficticio)',
+            'objectivetype' => 'essential', 'cognitivelevel' => 'apply', 'parentid' => 0, 'sortorder' => 1,
+            'essential' => 0, 'catalogitemid' => 0, 'timecreated' => 0,
+        ]);
+        $rap = (int) $generator->create_outcome('rap', 'RAP-3', (int) $this->pilot['units']['adm']->id)->id;
+        contribution_service::relate($laura, $participationid, $objective, [$rap]);
+
+        $data = contribution_service::for_participation($laura, $participationid);
+        $this->assertEquals($first, $data['revision']->id);
+        $this->assertSame([$rap => contribution_service::PROPOSED], $data['objectives'][$objective]->raps);
+        $this->assertSame(1, $data['pending']);
+        contribution_service::confirm($laura, $participationid);
+        $data = contribution_service::for_participation($laura, $participationid);
+        $this->assertSame([$rap => contribution_service::CONFIRMED], $data['objectives'][$objective]->raps);
+        $this->assertSame(0, $data['pending']);
+
+        $stranger = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assert_denied(fn() => contribution_service::for_participation($stranger, $participationid));
+        $this->assert_denied(fn() => contribution_service::for_participation($laura, 999999));
+    }
+
+    /**
      * Asserts that a call is rejected by validation on a field.
      *
      * @param string $field Field.
