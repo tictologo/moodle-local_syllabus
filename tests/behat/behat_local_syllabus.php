@@ -490,4 +490,33 @@ class behat_local_syllabus extends behat_base {
         $requestid = $DB->get_field('local_syllabus_request_item', 'requestid', ['code' => $code], MUST_EXIST);
         $this->execute('behat_general::i_visit', ['/local/syllabus/request.php?id=' . $requestid]);
     }
+
+    /**
+     * Checks that the public API serves an admitted request to a service user of Virtualización (D-052, HU-SOL-10).
+     *
+     * @Then /^the Syllabus public API (?P<should>should|should not) serve the admitted request "(?P<code>[0-9A-Z-]+)"$/
+     * @param string $should should or should not.
+     * @param string $code Project code of the request.
+     */
+    public function the_syllabus_public_api_serves_the_admitted_request(string $should, string $code): void {
+        global $DB;
+        $user = $DB->get_record('user', ['username' => 'syllabus_service']);
+        if (!$user) {
+            $generator = \testing_util::get_data_generator();
+            $user = $generator->create_user(['username' => 'syllabus_service']);
+            $roleid = $generator->create_role(['shortname' => 'syllabusservice']);
+            assign_capability('local/syllabus:readadmitted', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
+            role_assign($roleid, $user->id, \context_system::instance()->id);
+        }
+        $codes = array_map(
+            fn(\local_syllabus\api\dto\request_summary $summary): string => $summary->requestcode,
+            \local_syllabus\api\request::get_admitted(0, (int) $user->id)
+        );
+        if (in_array($code, $codes, true) !== ($should === 'should')) {
+            throw new \Behat\Mink\Exception\ExpectationException(
+                "The public API {$should} serve {$code}; it serves: " . implode(', ', $codes),
+                $this->getSession()
+            );
+        }
+    }
 }

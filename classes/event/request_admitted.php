@@ -17,7 +17,9 @@
 namespace local_syllabus\event;
 
 /**
- * Event: Request admitted by CREA reception (HU-SOL-09, HU-SOL-10): other carries timereceived and packageversion (docs/diseno/servicios-y-eventos.md section 4).
+ * Event: Request admitted by CREA reception (HU-SOL-09, HU-SOL-10; docs/diseno/servicios-y-eventos.md section 4).
+ *
+ * Besides the data of every request event, other carries timereceived and packageversion.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó

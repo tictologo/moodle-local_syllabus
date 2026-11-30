@@ -58,7 +58,14 @@ final class reception {
      * @throws access_denied_exception If the user is not CREA reception or the request is not sent.
      * @throws validation_exception If a verification or the confirmation is missing or the request changed meanwhile.
      */
-    public static function admit(int $userid, int $requestid, int $seen, array $checks, bool $confirmnonew, string $note = ''): void {
+    public static function admit(
+        int $userid,
+        int $requestid,
+        int $seen,
+        array $checks,
+        bool $confirmnonew,
+        string $note = ''
+    ): void {
         global $DB;
         [$request, $item, $timereceived, $version] = code_generator::with_lock(
             function () use ($DB, $userid, $requestid, $seen, $checks, $confirmnonew, $note): array {
@@ -93,7 +100,8 @@ final class reception {
                 ]);
                 $versions = package_builder::versions((int) $item->id);
                 $package = reset($versions);
-                recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_admit', $userid, $decision->capacity, [
+                $entity = request_service::ENTITY;
+                recorder::record($entity, $requestid, $target->unitid, 'request_admit', $userid, $decision->capacity, [
                     'code' => (string) $item->code,
                     'from' => request_service::SENT,
                     'to' => request_service::ADMITTED,
@@ -149,7 +157,8 @@ final class reception {
                     'timemodified' => $now,
                     'usermodified' => $userid,
                 ]);
-                recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_return', $userid, $decision->capacity, [
+                $entity = request_service::ENTITY;
+                recorder::record($entity, $requestid, $target->unitid, 'request_return', $userid, $decision->capacity, [
                     'code' => (string) $item->code,
                     'from' => request_service::SENT,
                     'to' => request_service::RETURNED,
@@ -181,7 +190,8 @@ final class reception {
             $reason = self::text($reason, true);
             $transaction = $DB->start_delegated_transaction();
             request_service::touch($request, $userid, ['status' => request_service::CANCELLED]);
-            recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_close', $userid, $decision->capacity, [
+            $entity = request_service::ENTITY;
+            recorder::record($entity, $requestid, $target->unitid, 'request_close', $userid, $decision->capacity, [
                 'code' => (string) $item->code,
                 'from' => request_service::ADMITTED,
                 'to' => request_service::CANCELLED,
