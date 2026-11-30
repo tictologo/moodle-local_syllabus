@@ -456,6 +456,7 @@
         <FIELD NAME="evalhorizon" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Horizonte metodológico de evaluación (HU-EVA-01)."/>
         <FIELD NAME="baserevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de la que se copió."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="hashformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de la huella con que se remitió (revisión Codex S9-S10)."/>
         <FIELD NAME="hashversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión de la serialización canónica."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timeapproved" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de aprobación."/>
@@ -535,6 +536,7 @@
         <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
         <FIELD NAME="originid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega de origen (migración D-013 o modificación de una aprobada)."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="hashformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de la huella con que se remitió (revisión Codex S9-S10)."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>

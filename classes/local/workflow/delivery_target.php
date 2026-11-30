@@ -192,6 +192,11 @@ class delivery_target implements workflow_target {
      */
     public function transition(\stdClass $record, string $operation, int $userid, int $now): void {
         global $DB;
+        if ($operation === decision_service::SUBMIT) {
+            // The fingerprint just taken is of the current format: the decision recomputes it in the same one.
+            $DB->set_field(delivery_service::TABLE, 'hashformat', delivery_service::HASH_FORMAT, ['id' => $record->id]);
+            return;
+        }
         if ($operation !== decision_service::APPROVE || !(int) $record->originid) {
             return;
         }

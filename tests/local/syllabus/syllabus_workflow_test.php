@@ -222,6 +222,18 @@ final class syllabus_workflow_test extends \advanced_testcase {
             ['id' => $revid]
         ));
         $this->assert_denied(fn() => syllabus_service::save_section($this->laura, $revid, 2, ['justification' => 'Otra.']));
+        $this->assertSame(syllabus_service::HASH_FORMAT, (int) $DB->get_field(
+            syllabus_service::REVISIONS,
+            'hashformat',
+            ['id' => $revid]
+        ));
+
+        // The name that the approval fixes changes while pending: the decider must look again (Codex S9-S10, 4).
+        $subjectid = (int) $this->pilot['subjects']['10106']->id;
+        $name = $DB->get_field('local_syllabus_subject', 'name', ['id' => $subjectid]);
+        $DB->set_field('local_syllabus_subject', 'name', 'Otro nombre (ficticio)', ['id' => $subjectid]);
+        $this->assert_rejected('status', fn() => $this->approve($revid));
+        $DB->set_field('local_syllabus_subject', 'name', $name, ['id' => $subjectid]);
 
         $sink = $this->redirectEvents();
         $decisionid = $this->approve($revid);
@@ -239,6 +251,12 @@ final class syllabus_workflow_test extends \advanced_testcase {
         $decision = $DB->get_record('local_syllabus_decision', ['id' => $decisionid]);
         $this->assertSame('initial', $decision->classification);
         $this->assertNotNull(decision_service::act_file($decisionid));
+        // Approved, the fingerprint is reproduced from the fixed snapshot.
+        $this->assertSame(syllabus_service::fingerprint($revid), $DB->get_field(
+            syllabus_service::REVISIONS,
+            'contenthash',
+            ['id' => $revid]
+        ));
     }
 
     /**

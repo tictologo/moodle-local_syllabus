@@ -202,5 +202,19 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026113004, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026113005) {
+        // Versioned fingerprints (review of Codex S9-S10, findings 1 and 4): what was submitted before keeps format 1;
+        // a new submission uses format 2, which adds the images of the topics and the fixed identity of the syllabus.
+        foreach (['local_syllabus_syllabus_rev', 'local_syllabus_delivery'] as $name) {
+            $table = new xmldb_table($name);
+            $field = new xmldb_field('hashformat', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '1', 'contenthash');
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026113005, 'local', 'syllabus');
+    }
+
     return true;
 }

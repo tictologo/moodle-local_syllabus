@@ -24,6 +24,7 @@ use local_syllabus\local\validation_exception;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\delivery_target;
 use local_syllabus\local\workflow\file_access;
+use local_syllabus\local\workflow\hasher;
 use local_syllabus\local\workflow\syllabus_revision_target;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -634,6 +635,25 @@ final class delivery_service_test extends \advanced_testcase {
         ], $this->version($dtid));
         $this->assertNotNull($get($this->julian, delivery_service::DEVAREA, $dtid, 'grafica.png'));
         $this->assertNull($get($this->laura, delivery_service::DEVAREA, $dtid, 'grafica.png'));
+
+        // Another image with the same name and the same text is an edit and changes the fingerprint (Codex S9-S10, 1).
+        $html = '<p><img src="@@PLUGINFILE@@/grafica.png" alt="Gráfica"></p>';
+        $before = hasher::hash(delivery_service::content($id));
+        $version = $this->version($dtid);
+        $this->assertTrue(delivery_service::save_topic($this->julian, $dtid, [
+            'development' => $html,
+            'developmentdraft' => $this->draft_file($this->julian, 'grafica.png', 'otra png ficticia'),
+        ], $version));
+        $this->assertSame($version + 1, $this->version($dtid));
+        $this->assertNotSame($before, hasher::hash(delivery_service::content($id)));
+        // The page that showed the earlier image is stale now.
+        $this->assert_rejected('lockversion', fn() => delivery_service::save_topic($this->julian, $dtid, [
+            'development' => $html,
+            'developmentdraft' => $this->draft_file($this->julian, 'grafica.png', 'png ficticio'),
+        ], $version));
+        // Format 1 (a delivery submitted before 0.8.3) does not see the images.
+        $old = delivery_service::content($id, 1)['topics'];
+        $this->assertArrayNotHasKey('images', reset($old));
 
         // The link picker of the editor takes any file: an HTML page or an SVG never reaches the area (stored XSS).
         $unsafe = ['pagina.html' => '<script>alert(1)</script>', 'dibujo.svg' => '<svg xmlns="http://www.w3.org/2000/svg"/>'];
