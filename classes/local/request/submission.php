@@ -78,7 +78,7 @@ final class submission {
                 $item = request_service::item($requestid);
                 $criteria = checklist::evaluate($requestid);
                 $unmet = checklist::unmet($criteria);
-                $covered = (int) $request->exceptionby ? (array) json_decode((string) $request->exceptioncriteria, true) : [];
+                $covered = self::covered($request);
                 $exception = $unmet && !array_diff($unmet, $covered);
                 if ($unmet && !$exception) {
                     $labels = array_map(fn(string $key): string => $criteria[$key]->label, array_diff($unmet, $covered));
@@ -100,14 +100,19 @@ final class submission {
                 $resend = (int) $request->timesent > 0;
                 $deliveries = checklist::deliveries($requestid);
                 $transaction = $DB->start_delegated_transaction();
-                $DB->update_record(request_service::TABLE, (object) [
+                $fields = [
                     'id' => $request->id,
                     'status' => request_service::SENT,
                     'timesent' => $now,
                     'lockversion' => (int) $request->lockversion + 1,
                     'timemodified' => $now,
                     'usermodified' => $userid,
-                ]);
+                ];
+                if (!$exception) {
+                    // An exception that this submission does not use is spent: nothing is marked (D-088 f).
+                    $fields += ['exceptionby' => 0, 'exceptionreason' => null, 'exceptioncriteria' => null];
+                }
+                $DB->update_record(request_service::TABLE, (object) $fields);
                 $DB->update_record(request_service::ITEMS, (object) [
                     'id' => $item->id,
                     'deliveryid' => $deliveries ? (int) reset($deliveries) : 0,
@@ -148,12 +153,13 @@ final class submission {
      * @param int $userid Technical administrator with the capability of exception.
      * @param int $requestid Request in draft or returned.
      * @param string $reason Reason, required.
+     * @param int $seen Version of the request the page was built on: the criteria shown are the criteria covered.
      * @throws access_denied_exception If the user lacks the capability.
-     * @throws validation_exception If the reason is empty or every criterion is met.
+     * @throws validation_exception If the reason is empty, the request changed meanwhile or every criterion is met.
      */
-    public static function grant_exception(int $userid, int $requestid, string $reason): void {
+    public static function grant_exception(int $userid, int $requestid, string $reason, int $seen): void {
         global $DB;
-        [$request, $item, $unmet] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason): array {
+        [$request, $item, $unmet] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason, $seen): array {
             $target = permission_service::require_access_by_id(
                 $userid,
                 action::REQUEST_EXCEPTION,
@@ -168,12 +174,15 @@ final class submission {
             if (\core_text::strlen($reason) > request_service::MAX_TEXT) {
                 throw new validation_exception(['reason' => get_string('maximumchars', '', request_service::MAX_TEXT)]);
             }
+            $request = request_service::get($requestid);
+            if ((int) $request->lockversion !== $seen) {
+                throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
+            }
             $criteria = checklist::evaluate($requestid);
             $unmet = checklist::unmet($criteria);
             if (!$unmet) {
                 throw new validation_exception(['reason' => get_string('sol:error:nothingunmet', 'local_syllabus')]);
             }
-            $request = request_service::get($requestid);
             $transaction = $DB->start_delegated_transaction();
             // The exception does not edit the request: its version stays, so the page of the lead stays valid.
             $DB->update_record(request_service::TABLE, (object) [
@@ -217,6 +226,34 @@ final class submission {
                 debugging('Syllabus N6 not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
         }
+    }
+
+    /**
+     * Criteria that the exception of a request covers: only an exception granted after its last submission counts, so
+     * an exception serves one submission and a resend after a return needs a new one (D-088 f).
+     *
+     * @param \stdClass $request Request.
+     * @return string[] Keys of the criteria covered.
+     */
+    private static function covered(\stdClass $request): array {
+        global $DB;
+        if (!(int) $request->exceptionby) {
+            return [];
+        }
+        $last = $DB->get_records_select(
+            'local_syllabus_history',
+            "entitytype = :entity AND entityid = :id AND action IN ('request_exception', 'request_send', 'request_resend')",
+            ['entity' => request_service::ENTITY, 'id' => $request->id],
+            'id DESC',
+            'id, action',
+            0,
+            1
+        );
+        $last = reset($last);
+        if (!$last || $last->action !== 'request_exception') {
+            return [];
+        }
+        return (array) json_decode((string) $request->exceptioncriteria, true);
     }
 
     /**

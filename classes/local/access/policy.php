@@ -360,7 +360,8 @@ final class policy {
             action::REQUEST_CANCEL => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
             action::REQUEST_EXCEPTION => [
                 'institutional' => ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
-                'states' => ['draft', 'returned'],
+                // Only on a draft (capabilities.md, note 10): a returned request goes back to draft when corrected.
+                'states' => ['draft'],
             ],
             action::REQUEST_DECIDE => ['institutional' => $cr, 'states' => ['sent', 'admitted']],
             action::PACKAGE_VIEW => ['roles' => array_merge($lead, [$su]), 'institutional' => $cr],

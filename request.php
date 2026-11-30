@@ -147,10 +147,12 @@ if (!$contexts) {
         get_string('sol:context:justification', 'local_syllabus')];
     foreach ($contexts as $context) {
         $use = $context->modalityname === null ? '—' : format_string($context->modalityname);
-        if ((int) $context->modalitywarning) {
+        $authorised = (int) $context->usemodalityid
+            ? request_service::modality_warning($context, (int) $context->usemodalityid) : null;
+        if ($authorised !== null) {
             $use .= html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
-                'program' => format_string($context->programname),
-                'authorised' => (string) request_service::modality_warning($context, (int) $context->usemodalityid),
+                'program' => format_string($context->programname, true, ['escape' => false]),
+                'authorised' => $authorised,
             ])), 'sy-aviso small');
         }
         $table->data[] = [

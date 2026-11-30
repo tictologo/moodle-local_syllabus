@@ -89,8 +89,18 @@ echo $OUTPUT->heading(s($package['traceability']['requestcode'] . ' · ' . $titl
     . get_string('sol:package:version', 'local_syllabus', $read['version'])));
 if (!empty($package['request']['exception'])) {
     // The mark is visible at the top of the package (CA-SOL-07.5).
+    $exception = $package['request']['exception'];
+    $by = core_user::get_user((int) $exception['by']);
+    $detail = get_string('sol:exception:detail', 'local_syllabus', (object) [
+        'by' => $by ? fullname($by) : '—',
+        'time' => $exception['time'] ? userdate((int) $exception['time']) : '—',
+        'criteria' => implode('; ', array_map(
+            fn(string $key): string => get_string('sol:check:' . $key, 'local_syllabus'),
+            (array) $exception['criteria']
+        )),
+    ]);
     echo $OUTPUT->notification(s(get_string('sol:exception:mark', 'local_syllabus') . ': '
-        . $package['request']['exception']['reason']), 'warning', false);
+        . $exception['reason'] . ' ' . $detail), 'warning', false);
 }
 echo html_writer::div(page::badge(get_string(
     $read['intact'] ? 'sol:package:intact' : 'sol:package:altered',

@@ -882,6 +882,7 @@ $string['sol:error:topics'] = 'Only final topics of the fixed revision.';
 $string['sol:error:type'] = 'Invalid type of intervention.';
 $string['sol:error:working'] = 'A working revision cannot be fixed: only the current one, or one that is not current with an approved delivery.';
 $string['sol:exception'] = 'Grant exception';
+$string['sol:exception:detail'] = 'Granted by {$a->by} on {$a->time}. Criteria covered: {$a->criteria}.';
 $string['sol:exception:granted'] = 'Exception granted. The decision to send is still the academic lead\'s.';
 $string['sol:exception:mark'] = 'Sent by exception';
 $string['sol:exception:reason'] = 'Reason for the exception';

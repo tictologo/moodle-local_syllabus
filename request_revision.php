@@ -46,6 +46,9 @@ $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
 $syllabus = syllabus_service::for_subject((int) $item->subjectid);
+if (!$syllabus) {
+    redirect($back);
+}
 $revisions = [];
 $records = $DB->get_records_select(
     syllabus_service::REVISIONS,

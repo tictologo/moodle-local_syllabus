@@ -30,10 +30,9 @@ use local_syllabus\local\workflow\hasher;
  * Academic package of an item of a request, fixed at the submission (HU-SOL-08, ADR-009, contratos §05).
  *
  * The package has the seven blocks of the contract: context, syllabus, relations, evaluation, inputs, request and
- * traceability. Following ADR-009 the row keeps the identifiers of the immutable revisions plus a copy of what may still
- * change: the contexts of use and the contributions of the receivers, the inputs (an approved delivery may be linked
- * again by a formal correction, HU-INS-12), the fields of the request and the traceability. The blocks of the syllabus,
- * relations and evaluation are read again from the approved revision, which never changes (ADR-004). The fingerprint is
+ * traceability. The row keeps the identifiers of the immutable revisions (ADR-009) and a copy of the seven blocks: the
+ * blocks of the syllabus are built from the approved revision, but they also name elements of catalogues (strategies,
+ * course type, modality) that may still be renamed, so they are copied too (D-088 c, review of S11). The fingerprint is
  * taken over the whole package, so that reading it again proves that nothing moved (CA-GEN-08.1, CA-SOL-08.7).
  *
  * A package is never updated: only an explicit adoption creates the next version and keeps the earlier one (RN-SOL-20,
@@ -49,9 +48,6 @@ final class package_builder {
 
     /** @var int Version of the schema of the package. */
     public const SCHEMA = 1;
-
-    /** @var string[] Blocks rebuilt from the approved revision of the syllabus. */
-    public const SYLLABUS_BLOCKS = ['syllabus', 'relations', 'evaluation'];
 
     /** @var string[] The seven blocks of contratos §05, in their order. */
     public const BLOCKS = ['context', 'syllabus', 'relations', 'evaluation', 'inputs', 'request', 'traceability'];
@@ -73,12 +69,11 @@ final class package_builder {
         );
         $package = self::build($requestid, $version, $userid);
         $hash = hasher::hash($package);
-        $snapshot = array_diff_key($package, array_flip(self::SYLLABUS_BLOCKS));
         $row = (object) [
             'requestitemid' => (int) $item->id,
             'version' => $version,
             'schemaversion' => self::SCHEMA,
-            'snapshot' => json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'snapshot' => json_encode($package, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'contenthash' => $hash,
             'reason' => $reason,
             'createdby' => $userid,
@@ -89,7 +84,7 @@ final class package_builder {
     }
 
     /**
-     * The complete package of a stored version: the snapshot plus the blocks of the approved revision.
+     * The complete package of a stored version, as it was fixed.
      *
      * @param int $packageid Package, already authorised.
      * @return array The seven blocks, plus intact (whether the fingerprint matches) and the row data.
@@ -98,11 +93,9 @@ final class package_builder {
         global $DB;
         $row = $DB->get_record(self::TABLE, ['id' => $packageid], '*', MUST_EXIST);
         $snapshot = json_decode((string) $row->snapshot, true, 512, JSON_THROW_ON_ERROR);
-        $revid = (int) $snapshot['traceability']['syllabusrevid'];
         $package = [];
-        $blocks = self::syllabus_blocks($revid);
         foreach (self::BLOCKS as $block) {
-            $package[$block] = $blocks[$block] ?? $snapshot[$block];
+            $package[$block] = $snapshot[$block] ?? null;
         }
         return [
             'package' => $package,
@@ -315,7 +308,8 @@ final class package_builder {
             $adopted = (int) $context->adoptedrevid ? syllabus_service::get_revision((int) $context->adoptedrevid) : null;
             $formal = $context->programtype === unit_service::TYPE_PROGRAM;
             $referents = $formal ? referent_service::current((int) $context->programid) : null;
-            $warning = (int) $context->modalitywarning ? request_service::modality_warning(
+            // Computed at the submission, as the checklist did (D-030).
+            $warning = (int) $context->usemodalityid ? request_service::modality_warning(
                 $context,
                 (int) $context->usemodalityid
             ) : null;
@@ -331,14 +325,14 @@ final class package_builder {
                 'adoptedrevision' => $adopted ? syllabus_service::label($adopted, (string) $adopted->code) : null,
                 'usemodality' => $context->modalityname === null ? null : (string) $context->modalityname,
                 'authorisedmodalities' => $formal ? request_service::modality_names(array_map('intval', $offers)) : null,
-                'warning' => (bool) (int) $context->modalitywarning,
-                'warningtext' => (int) $context->modalitywarning ? get_string('sol:warning', 'local_syllabus', (object) [
-                    'program' => format_string($context->programname),
+                'warning' => $warning !== null,
+                'warningtext' => $warning !== null ? get_string('sol:warning', 'local_syllabus', (object) [
+                    'program' => format_string($context->programname, true, ['escape' => false]),
                     'authorised' => (string) $warning,
                 ]) : null,
                 'justification' => $context->justification,
-                'justifiedby' => (int) $context->modalitywarning && $justified ? (int) $justified->actorid : null,
-                'timejustified' => (int) $context->modalitywarning && $justified ? (int) $justified->timecreated : null,
+                'justifiedby' => $warning !== null && $justified ? (int) $justified->actorid : null,
+                'timejustified' => $warning !== null && $justified ? (int) $justified->timecreated : null,
                 // Graduate profile, purpose and RAP only in a formal programme (D-042).
                 'graduateprofile' => $referents ? $referents->graduateprofile : null,
                 'purpose' => $referents ? $referents->purpose : null,

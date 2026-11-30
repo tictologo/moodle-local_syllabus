@@ -378,12 +378,13 @@ final class request_service {
      * @param int $userid Academic lead.
      * @param int $requestid Request.
      * @param string $reason Reason, required.
+     * @param int $seen Version of the request the page was built on.
      * @throws access_denied_exception If the user may not cancel the request.
-     * @throws validation_exception If the reason is empty.
+     * @throws validation_exception If the reason is empty or the request changed meanwhile.
      */
-    public static function cancel(int $userid, int $requestid, string $reason): void {
+    public static function cancel(int $userid, int $requestid, string $reason, int $seen): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason): void {
+        code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason, $seen): void {
             $target = permission_service::require_access_by_id($userid, action::REQUEST_CANCEL, target::REQUEST, $requestid);
             $decision = permission_service::require_access($userid, action::REQUEST_CANCEL, $target);
             $reason = trim($reason);
@@ -394,6 +395,9 @@ final class request_service {
                 throw new validation_exception(['reason' => get_string('maximumchars', '', self::MAX_TEXT)]);
             }
             $request = self::get($requestid);
+            if ((int) $request->lockversion !== $seen) {
+                throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
+            }
             $item = self::item($requestid);
             $transaction = $DB->start_delegated_transaction();
             self::touch($request, $userid, ['status' => self::CANCELLED]);
@@ -560,7 +564,11 @@ final class request_service {
             return '';
         }
         $names = $DB->get_records_list('local_syllabus_catalog_item', 'id', $ids, 'name', 'id, name');
-        return implode(', ', array_map(fn(\stdClass $item): string => format_string($item->name), $names));
+        // Plain text, escaped once where it is shown.
+        return implode(', ', array_map(
+            fn(\stdClass $item): string => format_string($item->name, true, ['escape' => false]),
+            $names
+        ));
     }
 
     /**

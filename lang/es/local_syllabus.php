@@ -882,6 +882,7 @@ $string['sol:error:topics'] = 'Solo temáticas finales de la revisión fijada.';
 $string['sol:error:type'] = 'Tipo de intervención no válido.';
 $string['sol:error:working'] = 'Una revisión de trabajo no se puede fijar: solo la vigente o una no vigente con entrega aprobada.';
 $string['sol:exception'] = 'Conceder excepción';
+$string['sol:exception:detail'] = 'Concedida por {$a->by} el {$a->time}. Criterios cubiertos: {$a->criteria}.';
 $string['sol:exception:granted'] = 'Excepción concedida. La decisión de enviar sigue siendo del responsable académico.';
 $string['sol:exception:mark'] = 'Enviada por excepción';
 $string['sol:exception:reason'] = 'Motivo de la excepción';

@@ -615,7 +615,7 @@ final class request_service_test extends \advanced_testcase {
             $id = $this->draft($type);
             $this->assertFalse(checklist::evaluate($id)[checklist::INPUTS]->met, $type);
             $this->assert_rejected('checklist', fn() => $this->send($id));
-            request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+            request_service::cancel($this->andres, $id, 'Prueba (ficticia).', $this->version($id));
         }
 
         // A partial update with disciplinary change: each affected topic needs approved inputs.
@@ -637,7 +637,7 @@ final class request_service_test extends \advanced_testcase {
             'authorship' => 'Autor ficticio', 'usecondition' => resource_service::PENDING, 'intention' => 'Ficticia.',
             'timecreated' => time(), 'timemodified' => time(), 'usermodified' => $this->andres]);
         $this->assertFalse(checklist::evaluate($id)[checklist::RESOURCES]->met);
-        request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+        request_service::cancel($this->andres, $id, 'Prueba (ficticia).', $this->version($id));
 
         // Without new inputs: a ticked box is not enough; met, it awaits CREA.
         $id = $this->draft(request_service::TYPE_TECHNICAL, ['PADM' => ['presencial', '']], ['nonewinputs' => 1]);
@@ -647,7 +647,7 @@ final class request_service_test extends \advanced_testcase {
         $criterion = checklist::evaluate($id)[checklist::INPUTS];
         $this->assertTrue($criterion->met);
         $this->assertTrue($criterion->pendingcrea);
-        request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+        request_service::cancel($this->andres, $id, 'Prueba (ficticia).', $this->version($id));
 
         // A reuse needs the origin material, the correspondence and the adaptations.
         $id = $this->draft(request_service::TYPE_REUSE, ['PADM' => ['presencial', '']], ['nonewinputs' => 1,
@@ -696,6 +696,13 @@ final class request_service_test extends \advanced_testcase {
         }
         $this->assert_rejected('confirm', fn() => submission::send($this->andres, $id, $this->version($id), false));
 
+        // The plan of a context became historic after it was chosen: checked again, refused (CA-SOL-02.2).
+        $planid = (int) $DB->get_field('local_syllabus_participation', 'planid', ['id' => $this->part['PADM']]);
+        $DB->set_field('local_syllabus_plan', 'classification', 'historic', ['id' => $planid]);
+        $this->assertFalse(checklist::evaluate($id)[checklist::CONTEXTS]->met);
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+        $DB->set_field('local_syllabus_plan', 'classification', 'current', ['id' => $planid]);
+
         // Something changed between the page and the submission: refused, still a draft (RN-SOL-11).
         $DB->set_field(delivery_service::TABLE, 'status', delivery_service::SUPERSEDED, ['id' => $deliveryid]);
         $this->assert_rejected('checklist', fn() => $this->send($id));
@@ -731,7 +738,7 @@ final class request_service_test extends \advanced_testcase {
             $this->version($id)
         ));
         $this->assert_denied(fn() => request_service::set_contexts($this->andres, $id, [], $this->version($id)));
-        $this->assert_denied(fn() => request_service::cancel($this->andres, $id, 'Motivo (ficticio).'));
+        $this->assert_denied(fn() => request_service::cancel($this->andres, $id, 'Motivo (ficticio).', $this->version($id)));
     }
 
     /**
@@ -803,7 +810,7 @@ final class request_service_test extends \advanced_testcase {
             request_service::TYPE_REDESIGN
         ));
         $this->assertSame($first, (int) request_service::active_for($this->subjectid, 'A')->requestid);
-        request_service::cancel($this->andres, $first, 'Se replantea el alcance (ficticio).');
+        request_service::cancel($this->andres, $first, 'Se replantea el alcance (ficticio).', $this->version($first));
         $second = $this->draft();
         $this->assertSame('10401A-2', request_service::item($second)->code);
         $this->assertSame('10401A', request_service::item($first)->code);
@@ -876,15 +883,18 @@ final class request_service_test extends \advanced_testcase {
      * Criterios: CA-SOL-07.1, CA-SOL-07.2, CA-SOL-07.3, CA-SOL-07.4, CA-SOL-07.5, CA-SOL-07.6, CA-SOL-07.7
      */
     public function test_exception(): void {
+        global $DB;
         $id = $this->draft();
         $tech = $this->user_with(['local/syllabus:grantexception']);
         $crea = $this->user_with(['local/syllabus:receive']);
         $plain = $this->user_with(['local/syllabus:managecatalogs']);
         foreach ([$this->andres, (int) $this->pilot['users']['sofia']->id, $crea, $plain] as $userid) {
-            $this->assert_denied(fn() => submission::grant_exception($userid, $id, 'Motivo (ficticio).'));
+            $this->assert_denied(fn() => submission::grant_exception($userid, $id, 'Motivo (ficticio).', $this->version($id)));
         }
-        $this->assert_rejected('reason', fn() => submission::grant_exception($tech, $id, '   '));
-        submission::grant_exception($tech, $id, 'Convenio con plazo institucional (ficticio).');
+        $this->assert_rejected('reason', fn() => submission::grant_exception($tech, $id, '   ', $this->version($id)));
+        // A stale page: the criteria shown may not be the criteria covered.
+        $this->assert_rejected('lockversion', fn() => submission::grant_exception($tech, $id, 'Motivo.', $this->version($id) - 1));
+        submission::grant_exception($tech, $id, 'Convenio con plazo institucional (ficticio).', $this->version($id));
         $request = request_service::get($id);
         $this->assertSame(request_service::DRAFT, $request->status);
         $this->assertSame([checklist::INPUTS], json_decode($request->exceptioncriteria, true));
@@ -909,6 +919,18 @@ final class request_service_test extends \advanced_testcase {
         $this->assertSame('Convenio con plazo institucional (ficticio).', $block['reason']);
         $this->assertSame($tech, $block['by']);
         $this->assertSame([checklist::INPUTS], $block['criteria']);
+
+        // The exception served one submission: returned and corrected, the request needs a new one (D-088 f).
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+
+        // An exception that the submission does not need is spent and leaves no mark.
+        submission::grant_exception($tech, $id, 'Otra vez (ficticio).', $this->version($id));
+        $this->approved_delivery();
+        $again = $this->send($id);
+        $this->assertSame(0, (int) request_service::get($id)->exceptionby);
+        $this->assertNull(package_builder::read((int) $again->id)['package']['request']['exception']);
     }
 
     /**
@@ -956,6 +978,12 @@ final class request_service_test extends \advanced_testcase {
         $this->assertTrue($again['intact']);
         $this->assertSame('10401A r1', $again['package']['syllabus']['label']);
         $this->assertEquals($package, $again['package']);
+
+        // Renaming an element of a catalogue named in the package does not change it either (CA-SOL-08.7).
+        $DB->set_field('local_syllabus_catalog_item', 'name', 'Renombrada (ficticio)', []);
+        $renamed = package_builder::read((int) $row->id);
+        $this->assertTrue($renamed['intact']);
+        $this->assertSame($strategy['name'], $renamed['package']['evaluation']['strategies'][0]['name']);
 
         // No service writes a package; any change in the table shows in the fingerprint.
         $methods = array_map(

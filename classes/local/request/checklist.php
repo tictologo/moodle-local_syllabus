@@ -83,10 +83,14 @@ final class checklist {
         }
         $criteria[self::FIELDS] = self::criterion(self::FIELDS, !$missing, implode(', ', $missing));
 
-        $nomodality = array_filter($contexts, fn(\stdClass $c): bool => !(int) $c->usemodalityid);
+        // Checked again against the plans now: a plan that became historic or left the subject no longer admits it
+        // (CA-SOL-02.2, CA-SOL-06.2).
+        $admissible = request_service::admissible_contexts((int) $item->subjectid);
+        $wrong = array_filter($contexts, fn(\stdClass $c): bool => !(int) $c->usemodalityid
+            || !isset($admissible[(int) $c->participationid]));
         $detail = !$contexts ? get_string('sol:check:nocontexts', 'local_syllabus')
-            : implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $nomodality));
-        $criteria[self::CONTEXTS] = self::criterion(self::CONTEXTS, $contexts && !$nomodality, $detail);
+            : implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $wrong));
+        $criteria[self::CONTEXTS] = self::criterion(self::CONTEXTS, $contexts && !$wrong, $detail);
 
         // Only formal programmes have their plans verified by the curriculum manager (HU-PLA-04, D-042).
         $unverified = array_filter($contexts, fn(\stdClass $c): bool => $c->programtype === unit_service::TYPE_PROGRAM
@@ -97,7 +101,9 @@ final class checklist {
             implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $unverified))
         );
 
-        $unjustified = array_filter($contexts, fn(\stdClass $c): bool => (int) $c->modalitywarning
+        // The warning is computed again with the modalities that the programme authorises now (D-030).
+        $unjustified = array_filter($contexts, fn(\stdClass $c): bool => (int) $c->usemodalityid
+            && request_service::modality_warning($c, (int) $c->usemodalityid) !== null
             && !self::filled($c->justification));
         $criteria[self::MODALITY] = self::criterion(
             self::MODALITY,
@@ -113,7 +119,7 @@ final class checklist {
         $pendingresources = [];
         foreach ($deliveries as $deliveryid) {
             foreach (resource_service::pending_verification($deliveryid) as $resource) {
-                $pendingresources[] = format_string($resource->name);
+                $pendingresources[] = format_string($resource->name, true, ['escape' => false]);
             }
         }
         $criteria[self::RESOURCES] = self::criterion(self::RESOURCES, !$pendingresources, implode(', ', $pendingresources));

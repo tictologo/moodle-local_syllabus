@@ -78,16 +78,20 @@ if ($data = $form->get_data()) {
             $package = submission::send($userid, $id, (int) $data->lockversion, !empty($data->confirm));
             $message = get_string('sol:sent', 'local_syllabus', (int) $package->version);
         } else if ($do === 'cancel') {
-            request_service::cancel($userid, $id, (string) $data->reason);
+            request_service::cancel($userid, $id, (string) $data->reason, (int) $data->lockversion);
             $message = get_string('sol:cancelled', 'local_syllabus');
         } else {
-            submission::grant_exception($userid, $id, (string) $data->reason);
+            submission::grant_exception($userid, $id, (string) $data->reason, (int) $data->lockversion);
             $message = get_string('sol:exception:granted', 'local_syllabus');
         }
         redirect($back, $message, null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {
         \core\notification::error(implode(' ', array_map('s', $e->errors)));
     } catch (access_denied_exception $e) {
+        // Someone acted first (another submission, a cancellation): the page was stale, not forbidden (CA-SOL-06.6).
+        if ((int) request_service::get($id)->lockversion !== (int) $data->lockversion) {
+            redirect($back, get_string('sol:error:changed', 'local_syllabus'), null, \core\output\notification::NOTIFY_ERROR);
+        }
         throw new \moodle_exception('error:accessdenied', 'local_syllabus');
     }
 }

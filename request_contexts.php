@@ -51,13 +51,12 @@ $warnings = [];
 foreach ($admissible as $participationid => $context) {
     $labels[$participationid] = s($context->programcode . ' · ' . $context->programname . ' · ' . $context->plancode . ' · '
         . $context->planname);
-    if (isset($current[$participationid]) && (int) $current[$participationid]->modalitywarning) {
+    $authorised = isset($current[$participationid]) && (int) $current[$participationid]->usemodalityid
+        ? request_service::modality_warning($context, (int) $current[$participationid]->usemodalityid) : null;
+    if ($authorised !== null) {
         $warnings[$participationid] = html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
-            'program' => format_string($context->programname),
-            'authorised' => (string) request_service::modality_warning(
-                $context,
-                (int) $current[$participationid]->usemodalityid
-            ),
+            'program' => format_string($context->programname, true, ['escape' => false]),
+            'authorised' => $authorised,
         ])), 'alert alert-warning');
     }
 }
@@ -69,7 +68,11 @@ $form = new request_contexts_form($url, [
     'requestid' => $id,
     'lockversion' => (int) $request->lockversion,
     'contexts' => $labels,
-    'modalities' => array_map('format_string', catalog_service::selectable(catalog_service::TYPE_MODALITY, $kept)),
+    // The select escapes its options: names formatted without escaping.
+    'modalities' => array_map(
+        fn(string $name): string => format_string($name, true, ['escape' => false]),
+        catalog_service::selectable(catalog_service::TYPE_MODALITY, $kept)
+    ),
     'warnings' => $warnings,
 ]);
 $defaults = ['include' => [], 'modality' => [], 'justification' => []];
