@@ -45,8 +45,10 @@ $request = request_service::get($id);
 $item = request_service::item($id);
 $subject = subject_service::get((int) $item->subjectid);
 $revision = syllabus_service::get_revision((int) $item->syllabusrevid);
-$PAGE->navbar->add(s($subject->code) . ' · ' . $title,
-    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id]));
+$PAGE->navbar->add(
+    s($subject->code) . ' · ' . $title,
+    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id])
+);
 $PAGE->navbar->add(s($item->code));
 $PAGE->set_title($item->code . ' · ' . $title);
 
@@ -61,9 +63,11 @@ $preparing = in_array($request->status, [request_service::DRAFT, request_service
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($item->code . ' · ' . $subject->name));
 $variant = $preparing ? 'warning' : ($request->status === request_service::CANCELLED ? 'secondary' : 'success');
-echo html_writer::div(page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
+echo html_writer::div(
+    page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
     . ((int) $request->exceptionby ? ' ' . page::badge(get_string('sol:exception:mark', 'local_syllabus'), 'warning') : ''),
-    'mb-3');
+    'mb-3'
+);
 
 $buttons = '';
 $actions = [
@@ -77,8 +81,12 @@ $actions = [
 foreach ($actions as [$allowed, $path, $params, $key]) {
     if ($allowed) {
         $type = $key === 'sol:send' ? \core\output\single_button::BUTTON_PRIMARY : \core\output\single_button::BUTTON_SECONDARY;
-        $buttons .= $OUTPUT->single_button(new \core\url($path, $params), get_string($key, 'local_syllabus'), 'get',
-            ['type' => $type]);
+        $buttons .= $OUTPUT->single_button(
+            new \core\url($path, $params),
+            get_string($key, 'local_syllabus'),
+            'get',
+            ['type' => $type]
+        );
     }
 }
 if ($buttons) {
@@ -98,8 +106,10 @@ $rows = [
 if ($item->noncurrentreason) {
     $rows[get_string('sol:revision:reason', 'local_syllabus')] = s($item->noncurrentreason);
 }
-foreach (['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration,
-        'population' => $request->population, 'requirements' => $request->requirements] as $field => $value) {
+foreach (
+    ['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration,
+        'population' => $request->population, 'requirements' => $request->requirements] as $field => $value
+) {
     $rows[get_string('sol:field:' . $field, 'local_syllabus')] = $value === null || $value === '' ? '—'
         : format_text($value, FORMAT_PLAIN);
 }
@@ -183,8 +193,11 @@ if ($canpackage) {
             $links .= html_writer::tag('li', html_writer::link(
                 new \core\url('/local/syllabus/package.php', ['id' => $version->id]),
                 s(get_string('sol:package:version', 'local_syllabus', (int) $version->version))
-            ) . ' · ' . userdate((int) $version->timecreated, get_string('strftimedatetimeshort', 'langconfig'),
-                institutional_clock::timezone()->getName()));
+            ) . ' · ' . userdate(
+                (int) $version->timecreated,
+                get_string('strftimedatetimeshort', 'langconfig'),
+                institutional_clock::timezone()->getName()
+            ));
         }
         echo html_writer::tag('ul', $links);
     }
@@ -198,8 +211,11 @@ foreach (array_reverse($entries) as $entry) {
     $actor = core_user::get_user((int) $entry->actorid, 'id, firstname, lastname, firstnamephonetic, lastnamephonetic, '
         . 'middlename, alternatename');
     $as = $entry->capacity === 'substitute' ? ' (' . get_string('sol:assubstitute', 'local_syllabus') . ')' : '';
-    $items .= html_writer::tag('li', userdate((int) $entry->timecreated, get_string('strftimedatetimeshort', 'langconfig'),
-        institutional_clock::timezone()->getName()) . ' · ' . s(get_string('sol:history:' . $entry->action, 'local_syllabus'))
+    $items .= html_writer::tag('li', userdate(
+        (int) $entry->timecreated,
+        get_string('strftimedatetimeshort', 'langconfig'),
+        institutional_clock::timezone()->getName()
+    ) . ' · ' . s(get_string('sol:history:' . $entry->action, 'local_syllabus'))
         . ' · ' . s($actor ? fullname($actor) : '') . s($as));
 }
 echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);

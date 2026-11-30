@@ -55,8 +55,10 @@ $summary = '';
 if ($do === 'exception') {
     // The exception shows the criteria it covers, computed now (CA-SOL-07.1).
     $criteria = checklist::evaluate($id);
-    $unmet = array_map(fn(string $key): string => html_writer::tag('li', s($criteria[$key]->label)),
-        checklist::unmet($criteria));
+    $unmet = array_map(
+        fn(string $key): string => html_writer::tag('li', s($criteria[$key]->label)),
+        checklist::unmet($criteria)
+    );
     $summary = $unmet ? html_writer::div(s(get_string('sol:exception:unmet', 'local_syllabus')))
         . html_writer::tag('ul', implode('', $unmet)) : '';
 }

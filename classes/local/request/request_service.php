@@ -278,8 +278,11 @@ final class request_service {
                 }
                 $active = self::active_for((int) $item->subjectid, (string) $revision->letter, (int) $request->id);
                 if ($active) {
-                    throw new validation_exception(['syllabusrevid' => get_string('sol:error:active', 'local_syllabus',
-                        $active->code)]);
+                    throw new validation_exception(['syllabusrevid' => get_string(
+                        'sol:error:active',
+                        'local_syllabus',
+                        $active->code
+                    )]);
                 }
                 $code = self::next_code((string) $revision->code, (string) $revision->letter, (int) $item->id);
             }

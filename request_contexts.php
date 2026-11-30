@@ -54,8 +54,10 @@ foreach ($admissible as $participationid => $context) {
     if (isset($current[$participationid]) && (int) $current[$participationid]->modalitywarning) {
         $warnings[$participationid] = html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
             'program' => format_string($context->programname),
-            'authorised' => (string) request_service::modality_warning($context,
-                (int) $current[$participationid]->usemodalityid),
+            'authorised' => (string) request_service::modality_warning(
+                $context,
+                (int) $current[$participationid]->usemodalityid
+            ),
         ])), 'alert alert-warning');
     }
 }
@@ -86,8 +88,12 @@ if ($data = $form->get_data()) {
         $warned = array_filter(request_service::contexts((int) $item->id), fn(\stdClass $c): bool => (int) $c->modalitywarning
             && $c->justification === null);
         // A warning without justification stays on this page, where the justification is written (CA-SOL-04.1).
-        redirect($warned ? $url : $back, get_string($warned ? 'sol:contexts:justify' : 'sol:saved', 'local_syllabus'), null,
-            $warned ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            $warned ? $url : $back,
+            get_string($warned ? 'sol:contexts:justify' : 'sol:saved', 'local_syllabus'),
+            null,
+            $warned ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (validation_exception $e) {
         \core\notification::error(implode(' ', array_map('s', $e->errors)));
     } catch (access_denied_exception $e) {

@@ -45,17 +45,28 @@ class request_contexts_form extends \moodleform {
         $modalities = [0 => get_string('choosedots')] + $data['modalities'];
         foreach ($data['contexts'] as $participationid => $label) {
             $mform->addElement('header', 'ctx' . $participationid, $label);
-            $mform->addElement('advcheckbox', 'include[' . $participationid . ']',
-                get_string('sol:context:include', 'local_syllabus'));
-            $mform->addElement('select', 'modality[' . $participationid . ']',
-                get_string('sol:context:use', 'local_syllabus'), $modalities);
+            $mform->addElement(
+                'advcheckbox',
+                'include[' . $participationid . ']',
+                get_string('sol:context:include', 'local_syllabus')
+            );
+            $mform->addElement(
+                'select',
+                'modality[' . $participationid . ']',
+                get_string('sol:context:use', 'local_syllabus'),
+                $modalities
+            );
             $mform->setType('modality[' . $participationid . ']', PARAM_INT);
             $mform->hideIf('modality[' . $participationid . ']', 'include[' . $participationid . ']', 'notchecked');
             if (isset($data['warnings'][$participationid])) {
                 $mform->addElement('static', 'warn' . $participationid, '', $data['warnings'][$participationid]);
             }
-            $mform->addElement('textarea', 'justification[' . $participationid . ']',
-                get_string('sol:context:justification', 'local_syllabus'), ['rows' => 2]);
+            $mform->addElement(
+                'textarea',
+                'justification[' . $participationid . ']',
+                get_string('sol:context:justification', 'local_syllabus'),
+                ['rows' => 2]
+            );
             $mform->setType('justification[' . $participationid . ']', PARAM_TEXT);
             $mform->hideIf('justification[' . $participationid . ']', 'include[' . $participationid . ']', 'notchecked');
         }

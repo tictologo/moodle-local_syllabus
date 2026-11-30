@@ -59,8 +59,12 @@ class request_form extends \moodleform {
             $mform->addElement('select', 'interventiontype', get_string('sol:type', 'local_syllabus'), $types);
             $mform->setType('interventiontype', PARAM_ALPHA);
         } else {
-            $mform->addElement('static', 'typelabel', get_string('sol:type', 'local_syllabus'),
-                s(get_string('sol:type:' . $data['type'], 'local_syllabus')));
+            $mform->addElement(
+                'static',
+                'typelabel',
+                get_string('sol:type', 'local_syllabus'),
+                s(get_string('sol:type:' . $data['type'], 'local_syllabus'))
+            );
             $mform->addElement('hidden', 'interventiontype', $data['type']);
             $mform->setType('interventiontype', PARAM_ALPHA);
         }
@@ -74,23 +78,36 @@ class request_form extends \moodleform {
         $mform->setType('population', PARAM_TEXT);
         $mform->addElement('textarea', 'requirements', get_string('sol:field:requirements', 'local_syllabus'), ['rows' => 3]);
         $mform->setType('requirements', PARAM_TEXT);
-        $mform->addElement('date_selector', 'desireddate', get_string('sol:field:desireddate', 'local_syllabus'),
-            ['optional' => true, 'timezone' => 'America/Bogota']);
+        $mform->addElement(
+            'date_selector',
+            'desireddate',
+            get_string('sol:field:desireddate', 'local_syllabus'),
+            ['optional' => true, 'timezone' => 'America/Bogota']
+        );
         $mform->addElement('static', 'desirednote', '', s(get_string('sol:desireddate:note', 'local_syllabus')));
 
         $mform->addElement('header', 'inputshdr', get_string('sol:check:inputs', 'local_syllabus'));
         $mform->addElement('advcheckbox', 'disciplinary', get_string('sol:field:disciplinary', 'local_syllabus'));
         $mform->hideIf('disciplinary', 'interventiontype', 'in', ['full', 'redesign', 'technical', 'reuse']);
         if ($data['topics']) {
-            $mform->addElement('autocomplete', 'topics', get_string('sol:field:topics', 'local_syllabus'), $data['topics'],
-                ['multiple' => true]);
+            $mform->addElement(
+                'autocomplete',
+                'topics',
+                get_string('sol:field:topics', 'local_syllabus'),
+                $data['topics'],
+                ['multiple' => true]
+            );
             $mform->setType('topics', PARAM_ALPHANUMEXT);
             $mform->hideIf('topics', 'disciplinary', 'notchecked');
         }
         $mform->addElement('advcheckbox', 'nonewinputs', get_string('sol:field:nonewinputs', 'local_syllabus'));
         $mform->hideIf('nonewinputs', 'interventiontype', 'in', ['full', 'redesign']);
-        $mform->addElement('textarea', 'nonewinputsjust', get_string('sol:field:nonewinputsjust', 'local_syllabus'),
-            ['rows' => 3]);
+        $mform->addElement(
+            'textarea',
+            'nonewinputsjust',
+            get_string('sol:field:nonewinputsjust', 'local_syllabus'),
+            ['rows' => 3]
+        );
         $mform->setType('nonewinputsjust', PARAM_TEXT);
         $mform->hideIf('nonewinputsjust', 'nonewinputs', 'notchecked');
         $mform->addElement('textarea', 'material', get_string('sol:field:material', 'local_syllabus'), ['rows' => 3]);
@@ -100,8 +117,10 @@ class request_form extends \moodleform {
         $mform->setType('adaptations', PARAM_TEXT);
         $mform->hideIf('adaptations', 'interventiontype', 'neq', 'reuse');
 
-        $this->add_action_buttons(true, get_string($data['requestid'] ? 'savechanges' : 'sol:create',
-            $data['requestid'] ? 'moodle' : 'local_syllabus'));
+        $this->add_action_buttons(true, get_string(
+            $data['requestid'] ? 'savechanges' : 'sol:create',
+            $data['requestid'] ? 'moodle' : 'local_syllabus'
+        ));
     }
 
     /**
@@ -112,8 +131,12 @@ class request_form extends \moodleform {
      */
     public function values(\stdClass $data): array {
         $values = [];
-        foreach (array_merge(\local_syllabus\local\request\request_service::REQUEST_FIELDS,
-                \local_syllabus\local\request\request_service::ITEM_FIELDS) as $field) {
+        foreach (
+            array_merge(
+                \local_syllabus\local\request\request_service::REQUEST_FIELDS,
+                \local_syllabus\local\request\request_service::ITEM_FIELDS
+            ) as $field
+        ) {
             if (property_exists($data, $field)) {
                 $values[$field] = $data->$field;
             }

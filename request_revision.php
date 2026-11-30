@@ -70,8 +70,13 @@ if ($form->is_cancelled()) {
 }
 if ($data = $form->get_data()) {
     try {
-        request_service::set_revision((int) $USER->id, $id, (int) $data->syllabusrevid, (string) $data->reason,
-            (int) $data->lockversion);
+        request_service::set_revision(
+            (int) $USER->id,
+            $id,
+            (int) $data->syllabusrevid,
+            (string) $data->reason,
+            (int) $data->lockversion
+        );
         redirect($back, get_string('sol:saved', 'local_syllabus'), null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {
         \core\notification::error(implode(' ', array_map('s', $e->errors)));

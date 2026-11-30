@@ -1,0 +1,934 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\request;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\policy;
+use local_syllabus\local\catalog\catalog_service;
+use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\delivery\resource_service;
+use local_syllabus\local\delivery\rubric;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\syllabus\item_service;
+use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\validation_exception;
+use local_syllabus\local\workflow\decision_service;
+use local_syllabus\local\workflow\delivery_target;
+use local_syllabus\local\workflow\syllabus_revision_target;
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(request_service::class)]
+#[CoversClass(checklist::class)]
+#[CoversClass(submission::class)]
+#[CoversClass(package_builder::class)]
+/**
+ * Tests of the requests to CREA: draft, contexts, modality warning, checklist, submission, exception and academic
+ * package (HU-SOL-01 to 04, 06 to 08).
+ *
+ * Every unit, subject, text and person is fictitious (D-005). The clock is frozen on 2027-03-01 12:00:00
+ * America/Bogota. Andrés leads the department 104, owner of 10401 (revision A1 approved and current, two final topics);
+ * Laura leads the programme 101 (offer only presencial), which takes 10401 in its current plan PADM; the programme 103
+ * (offers presencial and virtual) takes it in its current plan PNEG; a historic plan PADM-H of 101 takes it too.
+ *
+ * @package    local_syllabus
+ * @category   test
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\local\request\request_service
+ * @covers     \local_syllabus\local\request\checklist
+ * @covers     \local_syllabus\local\request\submission
+ * @covers     \local_syllabus\local\request\package_builder
+ */
+final class request_service_test extends \advanced_testcase {
+    /** @var array Pilot records. */
+    private array $pilot;
+
+    /** @var array Catalogue elements by type and code. */
+    private array $cat;
+
+    /** @var int Academic lead of 104. */
+    private int $andres;
+
+    /** @var int Inputs collaborator of 10401. */
+    private int $julian;
+
+    /** @var int Academic lead of 101. */
+    private int $laura;
+
+    /** @var int Subject 10401. */
+    private int $subjectid;
+
+    /** @var int Current revision A1 of 10401. */
+    private int $revid;
+
+    /** @var int[] Final topics of A1: limits and derivatives. */
+    private array $finals;
+
+    /** @var int[] Participations of 10401 keyed by plan code. */
+    private array $part = [];
+
+    /** @var int[] Plans keyed by code. */
+    private array $plans = [];
+
+    /** @var \stdClass Programme 103. */
+    private \stdClass $neg;
+
+    /**
+     * Creates the pilot, approves A1 of 10401 and builds the receiving plans.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->clock_at('2027-03-01 12:00:00');
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $this->cat = $generator->create_pilot_catalogs();
+        $this->pilot = $generator->create_pilot();
+        $this->andres = (int) $this->pilot['users']['andres']->id;
+        $this->julian = (int) $this->pilot['users']['julian']->id;
+        $this->laura = (int) $this->pilot['users']['laura']->id;
+        $this->subjectid = (int) $this->pilot['subjects']['10401']->id;
+        global $DB;
+        $DB->delete_records(delivery_service::TABLE, ['id' => $this->pilot['deliveries']['10401']->id]);
+        $this->revid = $this->approved_revision();
+        $this->neg = $generator->create_unit(['code' => '103', 'unittype' => 'program', 'name' => 'Negocios Internacionales']);
+        $this->offers((int) $this->pilot['units']['adm']->id, ['presencial']);
+        $this->offers((int) $this->neg->id, ['presencial', 'virtual']);
+        $this->plan('PADM', (int) $this->pilot['units']['adm']->id, 'current');
+        $this->plan('PNEG', (int) $this->neg->id, 'current');
+        $this->plan('PADM-H', (int) $this->pilot['units']['adm']->id, 'historic');
+    }
+
+    /**
+     * Moves the frozen clock.
+     *
+     * @param string $when Local time in America/Bogota.
+     */
+    private function clock_at(string $when): void {
+        $this->mock_clock_with_frozen((new \DateTimeImmutable($when, new \DateTimeZone('America/Bogota')))->getTimestamp());
+    }
+
+    /**
+     * Authorised offers of a programme.
+     *
+     * @param int $unitid Programme.
+     * @param string[] $codes Modalities.
+     */
+    private function offers(int $unitid, array $codes): void {
+        global $DB;
+        foreach ($codes as $code) {
+            $DB->insert_record('local_syllabus_unit_offer', (object) ['unitid' => $unitid,
+                'modalityid' => (int) $this->cat[catalog_service::TYPE_MODALITY][$code]->id, 'placeid' => 0,
+                'timecreated' => time()]);
+        }
+    }
+
+    /**
+     * A plan with an approved revision that takes 10401, verified.
+     *
+     * @param string $code Code.
+     * @param int $unitid Programme.
+     * @param string $classification current, transition or historic.
+     */
+    private function plan(string $code, int $unitid, string $classification): void {
+        global $DB;
+        $planid = (int) $DB->insert_record('local_syllabus_plan', (object) [
+            'unitid' => $unitid, 'code' => $code, 'name' => 'Plan ' . $code . ' (ficticio)', 'actref' => 'Acuerdo ficticio',
+            'structureid' => (int) $this->cat[catalog_service::TYPE_PLANSTRUCTURE]['semestres']->id, 'levels' => 10,
+            'classification' => $classification, 'verification' => 1, 'currentrevid' => 0, 'timecreated' => time(),
+            'timemodified' => time(), 'usermodified' => 0,
+        ]);
+        $planrevid = (int) $DB->insert_record('local_syllabus_plan_rev', (object) ['planid' => $planid, 'revnum' => 1,
+            'status' => 'approved', 'timecreated' => time(), 'timemodified' => time(), 'usermodified' => 0]);
+        $DB->set_field('local_syllabus_plan', 'currentrevid', $planrevid, ['id' => $planid]);
+        $participationid = (int) $DB->insert_record('local_syllabus_participation', (object) ['planid' => $planid,
+            'subjectid' => $this->subjectid, 'adoptedrevid' => $this->revid, 'timecreated' => time()]);
+        $DB->insert_record('local_syllabus_plan_entry', (object) ['planrevid' => $planrevid,
+            'participationid' => $participationid, 'planlevel' => 1, 'mandatory' => 1]);
+        $this->part[$code] = $participationid;
+        $this->plans[$code] = $planid;
+    }
+
+    /**
+     * Completes and approves the revision A1 of 10401 as Andrés.
+     *
+     * @return int Revision, now current.
+     */
+    private function approved_revision(): int {
+        global $DB;
+        $revid = (int) $this->pilot['revisions']['10401']->id;
+        $user = $this->andres;
+        syllabus_service::save_section($user, $revid, 2, ['justification' => 'Justificación ficticia.']);
+        syllabus_service::save_section($user, $revid, 7, ['methodology' => 'Resolución de problemas (ficticia).',
+            'nospecialcond' => 1]);
+        syllabus_service::save_section($user, $revid, 8, ['evalhorizon' => 'Evaluación formativa (ficticia).']);
+        $objective = item_service::add($user, $revid, item_service::OBJECTIVE, [
+            'title' => 'Calcular límites y derivadas (ficticio)',
+            'objectivetype' => item_service::ESSENTIAL,
+            'cognitivelevel' => 'apply',
+        ]);
+        $unit = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Cálculo', 'parentid' => 0]);
+        $limits = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Límites', 'parentid' => $unit]);
+        $derivatives = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Derivadas', 'parentid' => $unit]);
+        foreach ([$limits, $derivatives] as $topic) {
+            item_service::set_links($user, $topic, item_service::LINK_OBJECTIVES, [$objective]);
+        }
+        $source = item_service::add($user, $revid, item_service::SOURCE, [
+            'description' => 'Autor ficticio (2019). Cálculo diferencial. Editorial ficticia.',
+            'classification' => item_service::BASIC,
+        ]);
+        item_service::link_source($user, $source, $limits, ['chapters' => '1']);
+        item_service::link_source($user, $source, $derivatives, ['chapters' => '2']);
+        $strategy = item_service::add($user, $revid, item_service::STRATEGY, [
+            'catalogitemid' => (int) $this->cat[catalog_service::TYPE_EVALSTRATEGY]['est-03']->id,
+        ]);
+        item_service::set_links($user, $strategy, item_service::LINK_OBJECTIVES, [$objective]);
+        item_service::set_links($user, $strategy, item_service::LINK_TOPICS, [$limits]);
+        $this->approve_revision($revid);
+        $this->finals = [$limits, $derivatives];
+        return $revid;
+    }
+
+    /**
+     * Submits and approves a revision of 10401 as Andrés.
+     *
+     * @param int $revid Revision.
+     */
+    private function approve_revision(int $revid): void {
+        global $DB;
+        decision_service::submit($this->andres, syllabus_revision_target::TYPE, $revid);
+        $record = $DB->get_record(syllabus_service::REVISIONS, ['id' => $revid], 'contenthash, lockversion');
+        $target = new syllabus_revision_target();
+        decision_service::approve($this->andres, syllabus_revision_target::TYPE, $revid, [
+            'contenthash' => (string) $record->contenthash,
+            'lockversion' => (int) $record->lockversion,
+        ], [
+            'acknowledged' => array_keys($target->warnings($target->load($revid))),
+            'actdraftitemid' => $this->draft_file($this->andres, 'acta-ficticia.pdf', "%PDF-1.4\n%ficticia\n"),
+            'selfapproval' => true,
+            'formalconfirm' => true,
+        ]);
+    }
+
+    /**
+     * Draft area of a user with one file; the user becomes the session user.
+     *
+     * @param int $userid User.
+     * @param string $filename File name.
+     * @param string $content Content.
+     * @return int Draft item id.
+     */
+    private function draft_file(int $userid, string $filename, string $content): int {
+        $this->setUser($userid);
+        $draftid = random_int(100000, 999999999);
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($userid)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftid,
+            'filepath' => '/',
+            'filename' => $filename,
+        ], $content);
+        return $draftid;
+    }
+
+    /**
+     * An approved delivery on A1, full or of the first topic, developed by Julián and approved by Andrés.
+     *
+     * @param string $scope full or partial.
+     * @return int Delivery.
+     */
+    private function approved_delivery(string $scope = delivery_service::FULL): int {
+        global $DB;
+        $id = delivery_service::start(
+            $this->andres,
+            $this->subjectid,
+            $this->revid,
+            $scope,
+            $scope === delivery_service::PARTIAL ? [$this->finals[0]] : []
+        );
+        foreach ($DB->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $id], '', 'id, lockversion') as $dtid => $v) {
+            delivery_service::save_topic($this->julian, (int) $dtid, [
+                'guidingquestion' => '<p>¿Qué ocurre cerca de un punto? (ficticia)</p>',
+                'development' => '<p>Desarrollo disciplinar ficticio.</p>',
+                'example' => '<p>Ejemplo ficticio.</p>',
+            ], (int) $v);
+            delivery_service::mark_developed($this->julian, (int) $dtid);
+        }
+        decision_service::submit($this->julian, delivery_target::TYPE, $id);
+        $record = $DB->get_record(delivery_service::TABLE, ['id' => $id], 'contenthash, lockversion');
+        $ratings = [];
+        foreach (rubric::CRITERIA as $criterion) {
+            $ratings[$criterion] = ['rating' => rubric::SUFFICIENT, 'notes' => '', 'topics' => []];
+        }
+        decision_service::approve($this->andres, delivery_target::TYPE, $id, ['contenthash' => (string) $record->contenthash,
+            'lockversion' => (int) $record->lockversion], ['rubric' => $ratings, 'acknowledged' => []]);
+        return $id;
+    }
+
+    /**
+     * A draft request of 10401 by Andrés with its fields complete and the contexts given.
+     *
+     * @param string $type Type of intervention.
+     * @param array $contexts Contexts keyed by plan code: modality code and justification.
+     * @param array $data Further fields.
+     * @return int Request.
+     */
+    private function draft(
+        string $type = request_service::TYPE_FULL,
+        array $contexts = ['PADM' => ['presencial', '']],
+        array $data = []
+    ): int {
+        $id = request_service::create($this->andres, $this->subjectid, $type, $data + [
+            'description' => 'Virtualizar el curso para la sede virtual (ficticio).',
+            'scope' => 'Todas las unidades del curso (ficticio).',
+            'duration' => '16 semanas',
+        ]);
+        $this->contexts($id, $contexts);
+        return $id;
+    }
+
+    /**
+     * Records the contexts of a request.
+     *
+     * @param int $id Request.
+     * @param array $contexts Keyed by plan code: modality code and justification.
+     */
+    private function contexts(int $id, array $contexts): void {
+        $chosen = [];
+        foreach ($contexts as $plan => [$modality, $justification]) {
+            $chosen[$this->part[$plan]] = ['modalityid' => (int) $this->cat[catalog_service::TYPE_MODALITY][$modality]->id,
+                'justification' => $justification];
+        }
+        request_service::set_contexts($this->andres, $id, $chosen, $this->version($id));
+    }
+
+    /**
+     * Version of a request.
+     *
+     * @param int $id Request.
+     * @return int
+     */
+    private function version(int $id): int {
+        return (int) request_service::get($id)->lockversion;
+    }
+
+    /**
+     * Sends a request as a user with the version it has now.
+     *
+     * @param int $id Request.
+     * @param int|null $userid User; Andrés by default.
+     * @return \stdClass Package.
+     */
+    private function send(int $id, ?int $userid = null): \stdClass {
+        return submission::send($userid ?? $this->andres, $id, $this->version($id), true);
+    }
+
+    /**
+     * A user with some capabilities in the system context.
+     *
+     * @param string[] $capabilities Capabilities.
+     * @return int
+     */
+    private function user_with(array $capabilities): int {
+        $user = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        foreach ($capabilities as $capability) {
+            assign_capability($capability, CAP_ALLOW, $roleid, \core\context\system::instance()->id, true);
+        }
+        $this->getDataGenerator()->role_assign($roleid, $user->id, \core\context\system::instance()->id);
+        return (int) $user->id;
+    }
+
+    /**
+     * Asserts that a call is rejected by validation with a message for a field.
+     *
+     * @param string $field Field.
+     * @param callable $call Call.
+     */
+    private function assert_rejected(string $field, callable $call): void {
+        try {
+            $call();
+            $this->fail('Expected a validation_exception on ' . $field);
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey($field, $e->errors, implode(' | ', $e->errors));
+        }
+    }
+
+    /**
+     * Asserts that a call is denied.
+     *
+     * @param callable $call Call.
+     */
+    private function assert_denied(callable $call): void {
+        try {
+            $call();
+            $this->fail('Expected an access_denied_exception');
+        } catch (access_denied_exception $e) {
+            $this->assertInstanceOf(access_denied_exception::class, $e);
+        }
+    }
+
+    /**
+     * The academic lead of the owner unit creates a draft with the identification taken from the records; the six types
+     * are the only ones; an incomplete draft is saved and its checklist shows what is missing; the required delivery is
+     * stored apart and implies no order; the progress of the list counts the criteria met.
+     *
+     * Criterios: CA-SOL-01.1, CA-SOL-01.2, CA-SOL-01.3, CA-SOL-01.4, CA-SOL-01.9
+     */
+    public function test_create_draft(): void {
+        global $DB;
+        $this->assertCount(6, request_service::TYPES);
+        $count = $DB->count_records(request_service::TABLE);
+        $this->assert_rejected('interventiontype', fn() => request_service::create($this->andres, $this->subjectid, 'course'));
+        $this->assertSame($count, $DB->count_records(request_service::TABLE));
+
+        $desired = (new \DateTimeImmutable('2027-07-15', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        $id = request_service::create($this->andres, $this->subjectid, request_service::TYPE_FULL, [
+            'description' => '', 'desireddate' => $desired,
+        ]);
+        $request = request_service::get($id);
+        $item = request_service::item($id);
+        $this->assertSame(request_service::DRAFT, $request->status);
+        $this->assertSame((int) $this->pilot['units']['cba']->id, (int) $request->unitid);
+        $this->assertSame($this->subjectid, (int) $item->subjectid);
+        $this->assertSame($this->revid, (int) $item->syllabusrevid);
+        $this->assertSame('10401A', $item->code);
+        $this->assertSame($desired, (int) $request->desireddate);
+        $this->assertSame(0, (int) $request->timereceived);
+
+        $criteria = checklist::evaluate($id);
+        $this->assertFalse($criteria[checklist::FIELDS]->met);
+        $this->assertStringContainsString(
+            get_string('sol:field:description', 'local_syllabus'),
+            $criteria[checklist::FIELDS]->detail
+        );
+        // Fields, contexts and inputs not met; institutional, modality, syllabus and resources met: 4 of 7.
+        [$met, $total, $percent] = checklist::progress($criteria);
+        $this->assertSame([4, 7, 57], [$met, $total, $percent]);
+    }
+
+    /**
+     * Collaborators, the lead of a receiving programme, an expired lead and a subject without an admissible plan are
+     * denied, and nothing is created.
+     *
+     * Criterios: CA-SOL-01.5, CA-SOL-01.6, CA-SOL-01.7, CA-SOL-01.8
+     */
+    public function test_create_denials(): void {
+        global $DB;
+        foreach ([$this->julian, (int) $this->pilot['users']['carlos']->id, $this->laura] as $userid) {
+            $this->assert_denied(fn() => request_service::create($userid, $this->subjectid, request_service::TYPE_FULL));
+        }
+        $this->assertSame(0, $DB->count_records(request_service::TABLE));
+
+        // A lead whose assignment ends on 2027-03-10: allowed up to 23:59:59 of that day (D-036).
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $unit = $generator->create_unit(['code' => '105', 'unittype' => 'department', 'name' => 'Humanidades']);
+        $subject = $generator->create_subject(['unitid' => $unit->id, 'code' => '10501', 'name' => 'Ética (ficticia)',
+            'institutionalcode' => 'HUM 501']);
+        $lead = (int) $this->getDataGenerator()->create_user()->id;
+        $generator->create_assignment(['userid' => $lead, 'role' => policy::ROLE_RESPONSIBLE, 'unitid' => $unit->id,
+            'startdate' => '2027-01-01', 'enddate' => '2027-03-10']);
+        $DB->insert_record('local_syllabus_syllabus', (object) ['subjectid' => $subject->id, 'currentrevid' => $this->revid,
+            'timecreated' => time()]);
+        $this->clock_at('2027-03-11 00:00:00');
+        $this->assert_denied(fn() => request_service::create($lead, (int) $subject->id, request_service::TYPE_FULL));
+        $this->clock_at('2027-03-10 23:59:59');
+        // Allowed by the permission; refused only because 10501 takes part in no plan (D-020, CA-SOL-01.8).
+        $this->assert_rejected('subjectid', fn() => request_service::create(
+            $lead,
+            (int) $subject->id,
+            request_service::TYPE_FULL
+        ));
+
+        // 10401 in historic plans only: no admissible context.
+        $DB->set_field('local_syllabus_plan', 'classification', 'historic', []);
+        $this->assert_rejected('subjectid', fn() => request_service::create(
+            $this->andres,
+            $this->subjectid,
+            request_service::TYPE_FULL
+        ));
+        $this->assertSame(0, $DB->count_records(request_service::TABLE));
+    }
+
+    /**
+     * The request offers the current and transition plans that take the subject, never a historic one; each context
+     * keeps its plan and participation; a plan without verified reference is recorded and fails the checklist; the
+     * lead of a receiving programme cannot change contexts.
+     *
+     * Criterios: CA-SOL-02.1, CA-SOL-02.2, CA-SOL-02.7, CA-SOL-02.8
+     */
+    public function test_contexts(): void {
+        global $DB;
+        $admissible = request_service::admissible_contexts($this->subjectid);
+        $this->assertEqualsCanonicalizing([$this->part['PADM'], $this->part['PNEG']], array_keys($admissible));
+        $id = $this->draft(request_service::TYPE_FULL, ['PADM' => ['presencial', ''], 'PNEG' => ['presencial', '']]);
+        $contexts = request_service::contexts((int) request_service::item($id)->id);
+        $this->assertEqualsCanonicalizing([$this->part['PADM'], $this->part['PNEG']], array_keys($contexts));
+        $this->assertSame('PADM', $contexts[$this->part['PADM']]->plancode);
+
+        $this->assert_rejected('contexts', fn() => $this->contexts($id, ['PADM-H' => ['presencial', '']]));
+        $DB->set_field('local_syllabus_plan', 'classification', 'transition', ['id' => $this->plans['PADM']]);
+        $this->assertArrayHasKey($this->part['PADM'], request_service::admissible_contexts($this->subjectid));
+
+        $DB->set_field('local_syllabus_plan', 'verification', 0, ['id' => $this->plans['PNEG']]);
+        $criteria = checklist::evaluate($id);
+        $this->assertFalse($criteria[checklist::INSTITUTIONAL]->met);
+        $this->assertStringContainsString('PNEG', $criteria[checklist::INSTITUTIONAL]->detail);
+
+        $this->assert_denied(fn() => request_service::set_contexts($this->laura, $id, [], $this->version($id)));
+    }
+
+    /**
+     * The current revision is fixed by default; a working revision never; a historic one only with an approved delivery on
+     * it and a reason, which the history records.
+     *
+     * Criterios: CA-SOL-02.3, CA-SOL-02.4, CA-SOL-02.5, CA-SOL-02.6
+     */
+    public function test_fixed_revision(): void {
+        $this->approved_delivery();
+        $id = $this->draft();
+        // A working revision B1, in draft.
+        $working = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->assert_rejected('syllabusrevid', fn() => request_service::set_revision(
+            $this->andres,
+            $id,
+            $working,
+            '',
+            $this->version($id)
+        ));
+        $this->approve_revision($working);
+        // A1 is historic now and has an approved delivery; B1 is current.
+        $this->assert_rejected('noncurrentreason', fn() => request_service::set_revision(
+            $this->andres,
+            $id,
+            $this->revid,
+            '  ',
+            $this->version($id)
+        ));
+        request_service::set_revision($this->andres, $id, $working, '', $this->version($id));
+        $this->assertSame('10401B', request_service::item($id)->code);
+        request_service::set_revision(
+            $this->andres,
+            $id,
+            $this->revid,
+            'Contexto aún no adopta B (ficticio).',
+            $this->version($id)
+        );
+        $item = request_service::item($id);
+        $this->assertSame($this->revid, (int) $item->syllabusrevid);
+        $this->assertSame('10401A', $item->code);
+        $entries = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'request_revision'
+        ));
+        $this->assertSame('Contexto aún no adopta B (ficticio).', end($entries)->details['reason']);
+
+        // A historic revision without an approved delivery is refused: the context adopts the current one.
+        global $DB;
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::SUPERSEDED, []);
+        request_service::set_revision($this->andres, $id, $working, '', $this->version($id));
+        $this->assert_rejected('syllabusrevid', fn() => request_service::set_revision(
+            $this->andres,
+            $id,
+            $this->revid,
+            'Motivo (ficticio).',
+            $this->version($id)
+        ));
+    }
+
+    /**
+     * A use with a virtual component warns only in a programme that does not authorise it, and asks for a justification
+     * that blocks only the submission; departments and continuing programmes never warn; the request never changes the
+     * authorised modalities.
+     *
+     * Criterios: CA-SOL-04.1, CA-SOL-04.2, CA-SOL-04.3, CA-SOL-04.5, CA-SOL-04.6, CA-SOL-04.7, CA-SOL-04.8, CA-SOL-04.9
+     */
+    public function test_modality_warning(): void {
+        global $DB;
+        $this->approved_delivery();
+        $offers = $DB->get_records('local_syllabus_unit_offer', null, 'id');
+        $id = $this->draft(request_service::TYPE_FULL, ['PADM' => ['hibrida', ''], 'PNEG' => ['hibrida', '']]);
+        $contexts = request_service::contexts((int) request_service::item($id)->id);
+        $this->assertSame(1, (int) $contexts[$this->part['PADM']]->modalitywarning);
+        $this->assertSame(0, (int) $contexts[$this->part['PNEG']]->modalitywarning);
+        $this->assertSame('Presencial', request_service::modality_warning(
+            $contexts[$this->part['PADM']],
+            (int) $contexts[$this->part['PADM']]->usemodalityid
+        ));
+        $this->assertFalse(checklist::evaluate($id)[checklist::MODALITY]->met);
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+
+        $this->contexts($id, ['PADM' => ['virtual', ''], 'PNEG' => ['virtual', '']]);
+        $contexts = request_service::contexts((int) request_service::item($id)->id);
+        $this->assertSame(0, (int) $contexts[$this->part['PNEG']]->modalitywarning);
+
+        // A continuing programme has no authorised modality: no warning (D-042).
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $cont = $generator->create_unit(['code' => '901', 'unittype' => 'continuing', 'name' => 'Diplomado (ficticio)']);
+        $this->plan('PCONT', (int) $cont->id, 'current');
+        $continuing = request_service::admissible_contexts($this->subjectid)[$this->part['PCONT']];
+        $virtual = (int) $this->cat[catalog_service::TYPE_MODALITY]['virtual']->id;
+        $this->assertNull(request_service::modality_warning($continuing, $virtual));
+
+        // CREA reception never writes the justification.
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->assert_denied(fn() => request_service::set_contexts($crea, $id, [], $this->version($id)));
+
+        $this->contexts($id, ['PADM' => ['virtual', 'Sede virtual autorizada por consejo (ficticio).']]);
+        $package = $this->send($id);
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+        $this->assertEquals($offers, $DB->get_records('local_syllabus_unit_offer', null, 'id'));
+        $context = package_builder::read((int) $package->id)['package']['context']['contexts'][0];
+        $this->assertTrue($context['warning']);
+        $this->assertSame('Virtual', $context['usemodality']);
+        $this->assertSame('Presencial', $context['authorisedmodalities']);
+        $this->assertSame('Sede virtual autorizada por consejo (ficticio).', $context['justification']);
+        $this->assertSame($this->andres, $context['justifiedby']);
+        $this->assertNotEmpty($context['warningtext']);
+        $this->assertGreaterThan(0, $context['timejustified']);
+    }
+
+    /**
+     * The checklist of each type of intervention (contratos §04).
+     *
+     * Criterios: CA-SOL-03.1, CA-SOL-03.2, CA-SOL-03.3, CA-SOL-03.4, CA-SOL-03.5, CA-SOL-03.6, CA-SOL-03.7, CA-SOL-03.8,
+     * CA-SOL-03.9
+     */
+    public function test_checklist_by_type(): void {
+        global $DB;
+        foreach ([request_service::TYPE_FULL, request_service::TYPE_REDESIGN] as $type) {
+            $id = $this->draft($type);
+            $this->assertFalse(checklist::evaluate($id)[checklist::INPUTS]->met, $type);
+            $this->assert_rejected('checklist', fn() => $this->send($id));
+            request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+        }
+
+        // A partial update with disciplinary change: each affected topic needs approved inputs.
+        $keys = array_values(array_map(fn(\stdClass $t): string => $t->logicalkey, delivery_service::final_topics($this->revid)));
+        $id = $this->draft(request_service::TYPE_PARTIAL, ['PADM' => ['presencial', '']], ['disciplinary' => 1,
+            'topics' => $keys]);
+        $partial = $this->approved_delivery(delivery_service::PARTIAL);
+        $criterion = checklist::evaluate($id)[checklist::INPUTS];
+        $this->assertFalse($criterion->met);
+        $this->assertStringContainsString('Derivadas', $criterion->detail);
+        $this->assertStringNotContainsString('Límites', $criterion->detail);
+        request_service::update($this->andres, $id, ['topics' => [$keys[0]]], $this->version($id));
+        $this->assertTrue(checklist::evaluate($id)[checklist::INPUTS]->met);
+        $this->assertSame([$partial], checklist::deliveries($id));
+
+        // A resource pending verification blocks until resolved.
+        $DB->insert_record(resource_service::TABLE, (object) ['deliveryid' => $partial, 'name' => 'Video (ficticio)',
+            'typeid' => (int) $this->cat[catalog_service::TYPE_RESOURCETYPE]['video']->id, 'url' => 'https://example.com/v',
+            'authorship' => 'Autor ficticio', 'usecondition' => resource_service::PENDING, 'intention' => 'Ficticia.',
+            'timecreated' => time(), 'timemodified' => time(), 'usermodified' => $this->andres]);
+        $this->assertFalse(checklist::evaluate($id)[checklist::RESOURCES]->met);
+        request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+
+        // Without new inputs: a ticked box is not enough; met, it awaits CREA.
+        $id = $this->draft(request_service::TYPE_TECHNICAL, ['PADM' => ['presencial', '']], ['nonewinputs' => 1]);
+        $this->assertFalse(checklist::evaluate($id)[checklist::INPUTS]->met);
+        request_service::update($this->andres, $id, ['nonewinputsjust' => 'Solo cambia la interfaz (ficticio).',
+            'material' => 'Curso 2026-1 en el aula (ficticio).'], $this->version($id));
+        $criterion = checklist::evaluate($id)[checklist::INPUTS];
+        $this->assertTrue($criterion->met);
+        $this->assertTrue($criterion->pendingcrea);
+        request_service::cancel($this->andres, $id, 'Prueba (ficticia).');
+
+        // A reuse needs the origin material, the correspondence and the adaptations.
+        $id = $this->draft(request_service::TYPE_REUSE, ['PADM' => ['presencial', '']], ['nonewinputs' => 1,
+            'nonewinputsjust' => 'Reutiliza el aula de 103 (ficticio).', 'material' => 'Aula de 10401 en 103 (ficticio).']);
+        $this->assertFalse(checklist::evaluate($id)[checklist::REUSE]->met);
+        request_service::update(
+            $this->andres,
+            $id,
+            ['adaptations' => 'Ajustar ejemplos al contexto (ficticio).'],
+            $this->version($id)
+        );
+        $this->assertTrue(checklist::evaluate($id)[checklist::REUSE]->met);
+
+        // A fixed revision with an objective without cognitive level (before D-049) has a blocking error.
+        $DB->set_field(item_service::TABLE, 'cognitivelevel', null, ['revid' => $this->revid, 'kind' => 'objective']);
+        $this->assertFalse(checklist::evaluate($id)[checklist::SYLLABUS]->met);
+        // One computation: the same answer for the page and for the submission.
+        $this->assertEquals(checklist::evaluate($id), checklist::evaluate($id));
+
+        // The supervisor reads the request but never edits it.
+        $marta = (int) $this->pilot['users']['marta']->id;
+        $this->assertSame($id, request_service::require_view($marta, $id)->entityid);
+        $this->assert_denied(fn() => request_service::update($marta, $id, ['nonewinputsjust' => 'x'], $this->version($id)));
+    }
+
+    /**
+     * A complete request is sent: state, fixed records, package, history, event and notice to CREA reception; then its
+     * fields are fixed; a checklist that stopped being met refuses the submission; the code is kept.
+     *
+     * Criterios: CA-SOL-06.1, CA-SOL-06.2, CA-SOL-06.8, CA-SOL-06.10, CA-SOL-06.9
+     */
+    public function test_send(): void {
+        global $DB;
+        $deliveryid = $this->approved_delivery();
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->draft();
+        $this->assertSame([], checklist::unmet(checklist::evaluate($id)));
+
+        // Denied to everyone but the lead: collaborator, supervisor, curriculum manager, technical administrator.
+        $admin = $this->user_with(['local/syllabus:managecatalogs', 'local/syllabus:grantexception']);
+        foreach (
+            [$this->julian, (int) $this->pilot['users']['marta']->id, (int) $this->pilot['users']['sofia']->id,
+                $admin, $this->laura] as $userid
+        ) {
+            $this->assert_denied(fn() => $this->send($id, $userid));
+        }
+        $this->assert_rejected('confirm', fn() => submission::send($this->andres, $id, $this->version($id), false));
+
+        // Something changed between the page and the submission: refused, still a draft (RN-SOL-11).
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::SUPERSEDED, ['id' => $deliveryid]);
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+        $this->assertSame(request_service::DRAFT, request_service::get($id)->status);
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::APPROVED, ['id' => $deliveryid]);
+
+        $sink = $this->redirectMessages();
+        $events = $this->redirectEvents();
+        $package = $this->send($id);
+        $request = request_service::get($id);
+        $item = request_service::item($id);
+        $this->assertSame(request_service::SENT, $request->status);
+        $this->assertGreaterThan(0, (int) $request->timesent);
+        $this->assertSame($deliveryid, (int) $item->deliveryid);
+        $this->assertSame('10401A', $item->code);
+        $this->assertSame(1, (int) $package->version);
+        $this->assertNotEmpty($item->checklist);
+        $names = array_map(fn($e) => get_class($e), $events->get_events());
+        $this->assertContains(\local_syllabus\event\request_sent::class, $names);
+        $this->assertContains(\local_syllabus\event\package_version_created::class, $names);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame($crea, (int) $messages[0]->useridto);
+        $this->assertSame('requestsent', $messages[0]->eventtype);
+        $entries = array_column(recorder::get_for_entity(request_service::ENTITY, $id), 'action');
+        $this->assertContains('request_send', $entries);
+
+        // Sent: no field changes, by any path.
+        $this->assert_denied(fn() => request_service::update(
+            $this->andres,
+            $id,
+            ['duration' => '8 semanas'],
+            $this->version($id)
+        ));
+        $this->assert_denied(fn() => request_service::set_contexts($this->andres, $id, [], $this->version($id)));
+        $this->assert_denied(fn() => request_service::cancel($this->andres, $id, 'Motivo (ficticio).'));
+    }
+
+    /**
+     * Concurrent submissions give one sent request and one package; a stale page is refused.
+     *
+     * Criterios: CA-SOL-06.6, CA-SOL-06.12
+     */
+    public function test_send_concurrency(): void {
+        global $DB;
+        $this->approved_delivery();
+        $id = $this->draft();
+        $seen = $this->version($id);
+        submission::send($this->andres, $id, $seen, true);
+        $this->assert_denied(fn() => submission::send($this->andres, $id, $seen, true));
+        $this->assertSame(1, $DB->count_records(package_builder::TABLE));
+        // The unique index on the code is the last guard against two equal codes.
+        $this->assertSame(1, $DB->count_records(request_service::ITEMS, ['code' => '10401A']));
+    }
+
+    /**
+     * One active request per subject and version: a new one is refused and the active one resumed; after a cancellation
+     * the new one takes a consecutive; another letter gives another code; two sent requests of the same type over the
+     * same context are refused.
+     *
+     * Criterios: CA-SOL-06.5, CA-SOL-06.11, CA-SOL-06.13, CA-SOL-06.14
+     */
+    public function test_codes_and_duplicates(): void {
+        $this->approved_delivery();
+        $first = $this->draft();
+        $this->assert_rejected('subjectid', fn() => request_service::create(
+            $this->andres,
+            $this->subjectid,
+            request_service::TYPE_REDESIGN
+        ));
+        $this->assertSame($first, (int) request_service::active_for($this->subjectid, 'A')->requestid);
+        request_service::cancel($this->andres, $first, 'Se replantea el alcance (ficticio).');
+        $second = $this->draft();
+        $this->assertSame('10401A-2', request_service::item($second)->code);
+        $this->assertSame('10401A', request_service::item($first)->code);
+        $this->send($second);
+
+        // A formal correction r2 keeps the letter: the active request of A blocks a new one.
+        $formal = syllabus_service::open_revision($this->andres, $this->subjectid, 'formal', 'Ortografía (ficticio).');
+        $this->approve_revision($formal);
+        $this->assert_rejected('subjectid', fn() => request_service::create(
+            $this->andres,
+            $this->subjectid,
+            request_service::TYPE_FULL
+        ));
+
+        // Another letter: B. Same type and shared context with the sent A: duplicate.
+        $b = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->approve_revision($b);
+        $third = $this->draft(request_service::TYPE_FULL, ['PADM' => ['presencial', '']], ['nonewinputs' => 0]);
+        $this->assertSame('10401B', request_service::item($third)->code);
+        $item = request_service::item($third);
+        $this->assertSame('10401A-2', submission::duplicate(request_service::get($third), $item));
+    }
+
+    /**
+     * The substitute sends within the dates of the substitution, recorded as such; the principal does not; a unit
+     * without academic lead sends nothing.
+     *
+     * Criterios: CA-SOL-06.3, CA-SOL-06.4
+     */
+    public function test_substitute_and_vacancy(): void {
+        global $DB;
+        $this->approved_delivery();
+        $id = $this->draft();
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $substitute = (int) $this->getDataGenerator()->create_user()->id;
+        $principal = $DB->get_record('local_syllabus_assignment', ['userid' => $this->andres, 'role' => 'responsible']);
+        $generator->create_assignment(['userid' => $substitute, 'role' => policy::ROLE_SUBSTITUTE,
+            'unitid' => $this->pilot['units']['cba']->id, 'principalid' => $principal->id, 'startdate' => '2027-03-01',
+            'enddate' => '2027-03-05']);
+        // From 2027-03-06 the principal acts again and the substitute does not; without any lead, nobody sends.
+        $this->clock_at('2027-03-06 00:00:00');
+        $target = \local_syllabus\local\access\target::request($id);
+        $check = fn(int $userid): bool => \local_syllabus\local\access\permission_service::check(
+            $userid,
+            \local_syllabus\local\access\action::REQUEST_SEND,
+            $target
+        )->allowed;
+        $this->assertTrue($check($this->andres));
+        $this->assertFalse($check($substitute));
+        $DB->set_field('local_syllabus_assignment', 'timerevoked', time() - 1, ['id' => $principal->id]);
+        $this->assert_denied(fn() => $this->send($id));
+        $this->assertSame(request_service::DRAFT, request_service::get($id)->status);
+        $DB->set_field('local_syllabus_assignment', 'timerevoked', 0, ['id' => $principal->id]);
+
+        // On the last day of the substitution the substitute sends, recorded as such; the principal may not.
+        $this->clock_at('2027-03-05 23:59:59');
+        $this->assert_denied(fn() => $this->send($id));
+        $this->send($id, $substitute);
+        $entries = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'request_send'
+        ));
+        $this->assertSame('substitute', $entries[0]->capacity);
+    }
+
+    /**
+     * Only the technical administrator with the capability grants the exception, with a reason; it gives no academic
+     * authority; the lead sends; the package shows the mark and CREA reception gets the reason and the criteria.
+     *
+     * Criterios: CA-SOL-07.1, CA-SOL-07.2, CA-SOL-07.3, CA-SOL-07.4, CA-SOL-07.5, CA-SOL-07.6, CA-SOL-07.7
+     */
+    public function test_exception(): void {
+        $id = $this->draft();
+        $tech = $this->user_with(['local/syllabus:grantexception']);
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $plain = $this->user_with(['local/syllabus:managecatalogs']);
+        foreach ([$this->andres, (int) $this->pilot['users']['sofia']->id, $crea, $plain] as $userid) {
+            $this->assert_denied(fn() => submission::grant_exception($userid, $id, 'Motivo (ficticio).'));
+        }
+        $this->assert_rejected('reason', fn() => submission::grant_exception($tech, $id, '   '));
+        submission::grant_exception($tech, $id, 'Convenio con plazo institucional (ficticio).');
+        $request = request_service::get($id);
+        $this->assertSame(request_service::DRAFT, $request->status);
+        $this->assertSame([checklist::INPUTS], json_decode($request->exceptioncriteria, true));
+        $entry = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'request_exception'
+        ))[0];
+        $this->assertSame($tech, (int) $entry->actorid);
+        $this->assertSame([checklist::INPUTS], $entry->details['criteria']);
+
+        // No academic authority: neither edits nor sends.
+        $this->assert_denied(fn() => request_service::update($tech, $id, ['duration' => '1'], $this->version($id)));
+        $this->assert_denied(fn() => $this->send($id, $tech));
+
+        $sink = $this->redirectMessages();
+        $package = $this->send($id);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Convenio con plazo institucional (ficticio).', $messages[0]->fullmessage);
+        $this->assertStringContainsString(get_string('sol:check:inputs', 'local_syllabus'), $messages[0]->fullmessage);
+        $block = package_builder::read((int) $package->id)['package']['request']['exception'];
+        $this->assertSame('Convenio con plazo institucional (ficticio).', $block['reason']);
+        $this->assertSame($tech, $block['by']);
+        $this->assertSame([checklist::INPUTS], $block['criteria']);
+    }
+
+    /**
+     * The package has the seven blocks taken from the records, keeps the revision it was fixed on after a new one is
+     * approved, offers no way to change it and reports any tampering through its fingerprint.
+     *
+     * Criterios: CA-SOL-08.1, CA-SOL-08.3, CA-SOL-08.4, CA-SOL-08.5, CA-SOL-08.6, CA-SOL-08.7, CA-SOL-08.8
+     */
+    public function test_package(): void {
+        global $DB;
+        $deliveryid = $this->approved_delivery();
+        $id = $this->draft(request_service::TYPE_FULL, ['PADM' => ['presencial', ''], 'PNEG' => ['presencial', '']]);
+        $row = $this->send($id);
+        $read = package_builder::read((int) $row->id);
+        $package = $read['package'];
+        $this->assertTrue($read['intact']);
+        $this->assertSame(package_builder::BLOCKS, array_keys($package));
+
+        $this->assertSame('104', $package['context']['ownerunit']['code']);
+        $this->assertSame(['101', '103'], array_column(array_column($package['context']['contexts'], 'program'), 'code'));
+        $this->assertSame('10401A r1', $package['syllabus']['label']);
+        $objective = $package['syllabus']['objectives'][0];
+        $this->assertSame(
+            ['logicalkey', 'objectivetype', 'statement', 'description', 'cognitivelevel', 'sortorder'],
+            array_keys($objective)
+        );
+        $this->assertSame(item_service::ESSENTIAL, $objective['objectivetype']);
+        $this->assertSame('apply', $objective['cognitivelevel']);
+        $this->assertCount(3, $package['relations']['topics']);
+        $this->assertSame([$objective['logicalkey']], $package['relations']['topics'][1]['objectives']);
+        $strategy = $package['evaluation']['strategies'][0];
+        $this->assertSame(['logicalkey', 'name', 'objectives', 'topics'], array_keys($strategy));
+        $this->assertSame([$objective['logicalkey']], $strategy['objectives']);
+        $this->assertSame($deliveryid, $package['inputs']['deliveries'][0]['deliveryid']);
+        $this->assertCount(2, $package['inputs']['deliveries'][0]['topics']);
+        $this->assertSame(request_service::TYPE_FULL, $package['request']['type']);
+        $this->assertNull($package['request']['exception']);
+        $this->assertSame($this->revid, $package['traceability']['syllabusrevid']);
+        $this->assertSame([$deliveryid], $package['traceability']['deliveryids']);
+
+        // A new revision B approved later does not touch the package fixed on A1.
+        $b = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->approve_revision($b);
+        $again = package_builder::read((int) $row->id);
+        $this->assertTrue($again['intact']);
+        $this->assertSame('10401A r1', $again['package']['syllabus']['label']);
+        $this->assertEquals($package, $again['package']);
+
+        // No service writes a package; any change in the table shows in the fingerprint.
+        $methods = array_map(
+            fn(\ReflectionMethod $m): string => $m->getName(),
+            (new \ReflectionClass(package_builder::class))->getMethods(\ReflectionMethod::IS_PUBLIC)
+        );
+        $this->assertEqualsCanonicalizing(['store', 'read', 'versions', 'build', 'syllabus_blocks'], $methods);
+        $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
+        $snapshot['request']['scope'] = 'Alterado';
+        $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
+        $this->assertFalse(package_builder::read((int) $row->id)['intact']);
+    }
+}

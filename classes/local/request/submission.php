@@ -82,13 +82,19 @@ final class submission {
                 $exception = $unmet && !array_diff($unmet, $covered);
                 if ($unmet && !$exception) {
                     $labels = array_map(fn(string $key): string => $criteria[$key]->label, array_diff($unmet, $covered));
-                    throw new validation_exception(['checklist' => get_string('sol:error:checklist', 'local_syllabus',
-                        implode('; ', $labels))]);
+                    throw new validation_exception(['checklist' => get_string(
+                        'sol:error:checklist',
+                        'local_syllabus',
+                        implode('; ', $labels)
+                    )]);
                 }
                 $duplicate = self::duplicate($request, $item);
                 if ($duplicate) {
-                    throw new validation_exception(['duplicate' => get_string('sol:error:duplicate', 'local_syllabus',
-                        $duplicate)]);
+                    throw new validation_exception(['duplicate' => get_string(
+                        'sol:error:duplicate',
+                        'local_syllabus',
+                        $duplicate
+                    )]);
                 }
                 $now = institutional_clock::now();
                 $resend = (int) $request->timesent > 0;
@@ -113,8 +119,10 @@ final class submission {
                     'usermodified' => $userid,
                 ]);
                 $request = request_service::get($requestid);
-                $package = package_builder::store($requestid, $userid, $resend ? get_string('sol:package:resend',
-                    'local_syllabus') : null);
+                $package = package_builder::store($requestid, $userid, $resend ? get_string(
+                    'sol:package:resend',
+                    'local_syllabus'
+                ) : null);
                 recorder::record(request_service::ENTITY, $requestid, $target->unitid, $resend ? 'request_resend'
                     : 'request_send', $userid, $decision->capacity, [
                     'code' => (string) $item->code,
@@ -146,8 +154,12 @@ final class submission {
     public static function grant_exception(int $userid, int $requestid, string $reason): void {
         global $DB;
         [$request, $item, $unmet] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason): array {
-            $target = permission_service::require_access_by_id($userid, action::REQUEST_EXCEPTION, target::REQUEST,
-                $requestid);
+            $target = permission_service::require_access_by_id(
+                $userid,
+                action::REQUEST_EXCEPTION,
+                target::REQUEST,
+                $requestid
+            );
             $decision = permission_service::require_access($userid, action::REQUEST_EXCEPTION, $target);
             $reason = trim($reason);
             if ($reason === '') {
@@ -171,12 +183,19 @@ final class submission {
                 'exceptioncriteria' => json_encode(array_values($unmet)),
                 'timemodified' => institutional_clock::now(),
             ]);
-            recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_exception', $userid,
-                $decision->capacity, [
+            recorder::record(
+                request_service::ENTITY,
+                $requestid,
+                $target->unitid,
+                'request_exception',
+                $userid,
+                $decision->capacity,
+                [
                     'reason' => $reason,
                     'criteria' => array_values($unmet),
                     'labels' => array_values(array_map(fn(string $k): string => $criteria[$k]->label, $unmet)),
-                ] + $decision->history_details());
+                ] + $decision->history_details()
+            );
             $transaction->allow_commit();
             return [request_service::get($requestid), request_service::item($requestid), $unmet];
         });
@@ -186,8 +205,14 @@ final class submission {
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {
-                dispatcher::send(dispatcher::PROVIDER_EXCEPTION, $leadid, 'sol:notify:exception:subject',
-                    'sol:notify:exception:body', $a, $url);
+                dispatcher::send(
+                    dispatcher::PROVIDER_EXCEPTION,
+                    $leadid,
+                    'sol:notify:exception:subject',
+                    'sol:notify:exception:body',
+                    $a,
+                    $url
+                );
             } catch (\Throwable $e) {
                 debugging('Syllabus N6 not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
@@ -225,8 +250,17 @@ final class submission {
      * @param bool $exception Whether it was sent by exception.
      */
     private static function notify_reception(\stdClass $request, \stdClass $item, bool $exception): void {
-        $recipients = get_users_by_capability(\core\context\system::instance(), self::CAP_RECEIVE, 'u.id', 'u.id', 0,
-            self::MAX_RECIPIENTS, '', '', false);
+        $recipients = get_users_by_capability(
+            \core\context\system::instance(),
+            self::CAP_RECEIVE,
+            'u.id',
+            'u.id',
+            0,
+            self::MAX_RECIPIENTS,
+            '',
+            '',
+            false
+        );
         $a = (object) [
             'code' => (string) $item->code,
             'reason' => (string) $request->exceptionreason,
@@ -234,15 +268,23 @@ final class submission {
         ];
         if ($exception) {
             $keys = (array) json_decode((string) $request->exceptioncriteria, true);
-            $a->criteria = implode('; ', array_map(fn(string $k): string => get_string('sol:check:' . $k,
-                'local_syllabus'), $keys));
+            $a->criteria = implode('; ', array_map(fn(string $k): string => get_string(
+                'sol:check:' . $k,
+                'local_syllabus'
+            ), $keys));
         }
         $body = $exception ? 'sol:notify:sent:exception' : 'sol:notify:sent:body';
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach ($recipients as $recipient) {
             try {
-                dispatcher::send(dispatcher::PROVIDER_REQUESTSENT, (int) $recipient->id, 'sol:notify:sent:subject', $body,
-                    $a, $url);
+                dispatcher::send(
+                    dispatcher::PROVIDER_REQUESTSENT,
+                    (int) $recipient->id,
+                    'sol:notify:sent:subject',
+                    $body,
+                    $a,
+                    $url
+                );
             } catch (\Throwable $e) {
                 debugging('Syllabus N7 not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }

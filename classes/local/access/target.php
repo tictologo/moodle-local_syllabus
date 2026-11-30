@@ -334,8 +334,15 @@ final class target {
         }
         $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
         $status = $writable || !in_array($record->status, ['draft', 'returned'], true) ? $record->status : self::STATUS_ARCHIVED;
-        return new self(self::REQUEST, (int) $record->id, (int) $record->unitid, $record->unittype,
-            (int) $record->subjectid, 0, $status);
+        return new self(
+            self::REQUEST,
+            (int) $record->id,
+            (int) $record->unitid,
+            $record->unittype,
+            (int) $record->subjectid,
+            0,
+            $status
+        );
     }
 
     /**

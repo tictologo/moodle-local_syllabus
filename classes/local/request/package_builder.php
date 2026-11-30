@@ -123,8 +123,12 @@ final class package_builder {
      */
     public static function versions(int $itemid): array {
         global $DB;
-        return $DB->get_records(self::TABLE, ['requestitemid' => $itemid], 'version DESC',
-            'id, version, contenthash, reason, createdby, timecreated');
+        return $DB->get_records(
+            self::TABLE,
+            ['requestitemid' => $itemid],
+            'version DESC',
+            'id, version, contenthash, reason, createdby, timecreated'
+        );
     }
 
     /**
@@ -223,8 +227,10 @@ final class package_builder {
         }
         $itemoutcomes = [];
         foreach ($relations as $rel) {
-            if ($rel->kind === item_service::REL_ITEM_OUTCOME && isset($keys[$rel->fromitemid])
-                    && $items[$rel->fromitemid]->kind !== item_service::OUTCOME && isset($outcomes[$rel->outcomerevid])) {
+            if (
+                $rel->kind === item_service::REL_ITEM_OUTCOME && isset($keys[$rel->fromitemid])
+                    && $items[$rel->fromitemid]->kind !== item_service::OUTCOME && isset($outcomes[$rel->outcomerevid])
+            ) {
                 $outcome = $outcomes[$rel->outcomerevid];
                 $itemoutcomes[] = ['from' => $keys[$rel->fromitemid], 'kind' => (string) $outcome->kind,
                     'code' => (string) $outcome->code, 'revnum' => (int) $outcome->revnum];
@@ -263,8 +269,10 @@ final class package_builder {
                 'specialconditions' => $revision->specialconditions,
                 'nospecialconditions' => (bool) $revision->nospecialcond,
                 // Without transversal objectives the whole course rests on the essential ones (D-069 a).
-                'transversal' => (bool) array_filter($objectives,
-                    fn(array $o): bool => $o['objectivetype'] === item_service::TRANSVERSAL),
+                'transversal' => (bool) array_filter(
+                    $objectives,
+                    fn(array $o): bool => $o['objectivetype'] === item_service::TRANSVERSAL
+                ),
                 'objectives' => $objectives,
                 'competences' => $competences,
                 'outcomes' => array_values(array_map(fn(\stdClass $o): array => ['kind' => (string) $o->kind,
@@ -307,8 +315,10 @@ final class package_builder {
             $adopted = (int) $context->adoptedrevid ? syllabus_service::get_revision((int) $context->adoptedrevid) : null;
             $formal = $context->programtype === unit_service::TYPE_PROGRAM;
             $referents = $formal ? referent_service::current((int) $context->programid) : null;
-            $warning = (int) $context->modalitywarning ? request_service::modality_warning($context,
-                (int) $context->usemodalityid) : null;
+            $warning = (int) $context->modalitywarning ? request_service::modality_warning(
+                $context,
+                (int) $context->usemodalityid
+            ) : null;
             $offers = $formal ? array_column(unit_service::load_offers((int) $context->programid), 'modalityid') : [];
             $contexts[] = [
                 'program' => ['code' => (string) $context->programcode, 'name' => (string) $context->programname,
@@ -358,8 +368,10 @@ final class package_builder {
                  WHERE c.participationid = :participationid AND c.syllabusrevid = :revid AND c.status = :confirmed
               ORDER BY o.code, i.logicalkey";
         $list = [];
-        foreach ($DB->get_records_sql($sql, ['participationid' => $participationid, 'revid' => $revid,
-                'confirmed' => 'confirmed']) as $row) {
+        foreach (
+            $DB->get_records_sql($sql, ['participationid' => $participationid, 'revid' => $revid,
+                'confirmed' => 'confirmed']) as $row
+        ) {
             $list[] = ['objective' => (string) $row->logicalkey, 'code' => (string) $row->code, 'revnum' => (int) $row->revnum,
                 'text' => (string) $row->description];
         }
@@ -434,8 +446,13 @@ final class package_builder {
      * @param int $userid User who sends.
      * @return array
      */
-    private static function traceability(\stdClass $request, \stdClass $item, array $deliveries, int $version,
-            int $userid): array {
+    private static function traceability(
+        \stdClass $request,
+        \stdClass $item,
+        array $deliveries,
+        int $version,
+        int $userid
+    ): array {
         global $DB;
         $revision = syllabus_service::get_revision((int) $item->syllabusrevid);
         $approvals = $DB->get_records_select(

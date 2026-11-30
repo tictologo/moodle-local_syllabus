@@ -40,8 +40,12 @@ class request_revision_form extends \moodleform {
         $mform->setType('id', PARAM_INT);
         $mform->addElement('hidden', 'lockversion', $this->_customdata['lockversion']);
         $mform->setType('lockversion', PARAM_INT);
-        $mform->addElement('select', 'syllabusrevid', get_string('sol:revision', 'local_syllabus'),
-            $this->_customdata['revisions']);
+        $mform->addElement(
+            'select',
+            'syllabusrevid',
+            get_string('sol:revision', 'local_syllabus'),
+            $this->_customdata['revisions']
+        );
         $mform->setType('syllabusrevid', PARAM_INT);
         $mform->addElement('textarea', 'reason', get_string('sol:revision:reason', 'local_syllabus'), ['rows' => 3]);
         $mform->setType('reason', PARAM_TEXT);

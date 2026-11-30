@@ -61,8 +61,10 @@ if ($id) {
     }
 }
 $subject = subject_service::get($subjectid);
-$PAGE->navbar->add(s($subject->code) . ' · ' . get_string('sol:title', 'local_syllabus'),
-    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subjectid]));
+$PAGE->navbar->add(
+    s($subject->code) . ' · ' . get_string('sol:title', 'local_syllabus'),
+    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subjectid])
+);
 $PAGE->navbar->add($title);
 
 // Identification taken from the records, never typed again (CA-SOL-01.1, RN-SOL-24).
@@ -115,8 +117,12 @@ if ($data = $form->get_data()) {
         } else {
             $id = request_service::create((int) $USER->id, $subjectid, (string) $data->interventiontype, $form->values($data));
         }
-        redirect(new \core\url('/local/syllabus/request.php', ['id' => $id]), get_string('sol:saved', 'local_syllabus'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            new \core\url('/local/syllabus/request.php', ['id' => $id]),
+            get_string('sol:saved', 'local_syllabus'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (validation_exception $e) {
         \core\notification::error(implode(' ', array_map('s', $e->errors)));
     } catch (access_denied_exception $e) {

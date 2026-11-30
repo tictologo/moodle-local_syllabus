@@ -75,7 +75,8 @@ final class checklist {
         $criteria = [];
 
         $missing = [];
-        foreach (['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration] as $field => $value) {
+        $fields = ['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration];
+        foreach ($fields as $field => $value) {
             if (!self::filled($value)) {
                 $missing[] = get_string('sol:field:' . $field, 'local_syllabus');
             }
@@ -173,8 +174,10 @@ final class checklist {
         } else if ($revision->status !== syllabus_service::CURRENT) {
             return self::criterion(self::SYLLABUS, false, get_string('sol:error:working', 'local_syllabus'));
         }
-        $blocking = array_filter(validator::findings((int) $revision->id),
-            fn(\stdClass $f): bool => $f->severity === validator::BLOCKING);
+        $blocking = array_filter(
+            validator::findings((int) $revision->id),
+            fn(\stdClass $f): bool => $f->severity === validator::BLOCKING
+        );
         $detail = implode(' · ', array_map(fn(\stdClass $f): string => (string) $f->message, $blocking));
         return self::criterion(self::SYLLABUS, !$blocking, $detail);
     }
@@ -210,8 +213,15 @@ final class checklist {
             $covered = [];
             if ($approved) {
                 [$in, $params] = $DB->get_in_or_equal(array_keys($approved), SQL_PARAMS_NAMED, 'dl');
-                foreach ($DB->get_records_select(delivery_service::TOPICS, "deliveryid {$in}", $params, 'id',
-                        'id, deliveryid, topicid') as $row) {
+                foreach (
+                    $DB->get_records_select(
+                        delivery_service::TOPICS,
+                        "deliveryid {$in}",
+                        $params,
+                        'id',
+                        'id, deliveryid, topicid'
+                    ) as $row
+                ) {
                     $covered[(int) $row->topicid][] = (int) $row->deliveryid;
                 }
             }

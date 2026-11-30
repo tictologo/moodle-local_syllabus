@@ -92,8 +92,10 @@ if (!empty($package['request']['exception'])) {
     echo $OUTPUT->notification(s(get_string('sol:exception:mark', 'local_syllabus') . ': '
         . $package['request']['exception']['reason']), 'warning', false);
 }
-echo html_writer::div(page::badge(get_string($read['intact'] ? 'sol:package:intact' : 'sol:package:altered',
-    'local_syllabus'), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3');
+echo html_writer::div(page::badge(get_string(
+    $read['intact'] ? 'sol:package:intact' : 'sol:package:altered',
+    'local_syllabus'
+), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3');
 foreach (package_builder::BLOCKS as $block) {
     echo html_writer::start_tag('section', ['class' => 'sy-bloque mb-4', 'data-block' => $block]);
     echo $OUTPUT->heading(get_string('sol:block:' . $block, 'local_syllabus'), 3);
