@@ -263,19 +263,33 @@ final class syllabus_workflow_test extends \advanced_testcase {
     /**
      * Each warning must be acknowledged; the decision keeps the list.
      *
-     * Criterios: CA-CAR-11.1, CA-CAR-11.2
+     * Criterios: CA-CAR-11.3, CA-CAR-11.1, CA-CAR-11.2
      */
     public function test_warnings_are_acknowledged(): void {
         global $DB;
         $revid = $this->complete(false);
+        $dean = (int) $this->getDataGenerator()->create_user()->id;
+        $this->getDataGenerator()->get_plugin_generator('local_syllabus')->create_assignment([
+            'userid' => $dean, 'role' => \local_syllabus\local\access\policy::ROLE_DEANERY,
+            'unitid' => (int) $this->pilot['units']['adm']->id, 'subjectid' => 0, 'startdate' => '2026-01-01',
+        ]);
         decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
         $warnings = (new syllabus_revision_target())->warnings((new syllabus_revision_target())->load($revid));
         $this->assertCount(1, $warnings);
         $this->assert_rejected('warnings', fn() => $this->approve($revid));
+        $sink = $this->redirectMessages();
+        $events = $this->redirectEvents();
         $decisionid = $this->approve($revid, array_keys($warnings));
         $decision = $DB->get_record('local_syllabus_decision', ['id' => $decisionid]);
         $this->assertSame(decision_service::APPROVEWARN, $decision->action);
         $this->assertCount(1, json_decode($decision->warnings, true));
+        // A traceable alert referring to the decision, sent to the deanery of 101 (CA-CAR-11.3, D-025).
+        $alerts = array_filter($events->get_events(), fn($e) => $e instanceof \local_syllabus\event\approval_with_warnings);
+        $this->assertCount(1, $alerts);
+        $this->assertEquals($decisionid, reset($alerts)->objectid);
+        $todean = array_filter($sink->get_messages(), fn($m) => (int) $m->useridto === $dean);
+        $this->assertCount(1, $todean);
+        $this->assertSame(\local_syllabus\local\notification\dispatcher::PROVIDER_WARNINGS, reset($todean)->eventtype);
     }
 
     /**
@@ -305,8 +319,8 @@ final class syllabus_workflow_test extends \advanced_testcase {
      * New revisions: a formal correction adds one to the revision, a substantive change opens the next letter; the
      * content is copied, the previous one stays historic and unchanged, and only one working revision exists.
      *
-     * Criterios: CA-CAR-12.1, CA-CAR-12.2, CA-CAR-12.5, CA-CAR-12.6, CA-CAR-12.8, CA-CAR-12.9, CA-CAR-12.10,
-     * CA-CAR-10.1, CA-CAR-10.8, CA-CAR-08.7
+     * Criterios: CA-EVA-06.1, CA-CAR-02.4, CA-CAR-12.1, CA-CAR-12.2, CA-CAR-12.5, CA-CAR-12.6, CA-CAR-12.8,
+     * CA-CAR-12.9, CA-CAR-12.10, CA-CAR-10.1, CA-CAR-10.8, CA-CAR-08.7
      */
     public function test_new_revisions(): void {
         global $DB;
@@ -317,6 +331,22 @@ final class syllabus_workflow_test extends \advanced_testcase {
         decision_service::submit($this->valeria, $type, $first);
         $this->approve($first);
         $hash = syllabus_service::fingerprint($first);
+        // The approved revision fixes its evaluation: no strategy or relation is added or removed (CA-EVA-06.1).
+        $strategy = (int) $DB->get_field(
+            item_service::TABLE,
+            'id',
+            ['revid' => $first, 'kind' => item_service::STRATEGY],
+            IGNORE_MULTIPLE
+        );
+        $catalogitemid = (int) $DB->get_field(item_service::TABLE, 'catalogitemid', ['id' => $strategy]);
+        $this->assert_denied(fn() => item_service::add(
+            $this->laura,
+            $first,
+            item_service::STRATEGY,
+            ['catalogitemid' => $catalogitemid]
+        ));
+        $this->assert_denied(fn() => item_service::set_links($this->laura, $strategy, item_service::LINK_OBJECTIVES, []));
+        $this->assert_denied(fn() => item_service::delete($this->laura, $strategy));
 
         $this->assert_rejected('reason', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'formal', ''));
         $this->assert_rejected('classification', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'x', 'M.'));
@@ -343,6 +373,88 @@ final class syllabus_workflow_test extends \advanced_testcase {
         $this->assertSame($hash, syllabus_service::fingerprint($first));
         $this->assertSame(1, $DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $syllabusid,
             'status' => syllabus_service::CURRENT]));
+    }
+
+    /**
+     * The collaborator submits only within the dates of the assignment, both ends included, in Bogota time.
+     *
+     * Criterios: CA-CAR-08.5
+     */
+    public function test_submit_within_the_dates_of_the_assignment(): void {
+        $revid = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        $at = fn(string $instant) => $this->mock_clock_with_frozen(
+            (new \DateTimeImmutable($instant, new \DateTimeZone('America/Bogota')))->getTimestamp()
+        );
+        foreach (['2026-11-30 23:59:59', '2026-12-16 00:00:00'] as $instant) {
+            $at($instant);
+            $this->assert_denied(fn() => decision_service::submit($this->valeria, $type, $revid));
+        }
+        foreach (['2026-12-01 00:00:00', '2026-12-15 23:59:59'] as $instant) {
+            $at($instant);
+            decision_service::submit($this->valeria, $type, $revid);
+            $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
+            decision_service::withdraw($this->valeria, $type, $revid, 'Prueba de fechas (ficticio).');
+        }
+    }
+
+    /**
+     * During a current substitution the principal does not return the revision; the substitute does, and the
+     * decision is recorded on behalf of the principal (D-015).
+     *
+     * Criterios: CA-CAR-09.6
+     */
+    public function test_substitute_returns_during_the_substitution(): void {
+        global $DB;
+        $revid = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        decision_service::submit($this->valeria, $type, $revid);
+        $substitute = (int) $this->getDataGenerator()->create_user()->id;
+        $this->getDataGenerator()->get_plugin_generator('local_syllabus')->create_assignment([
+            'userid' => $substitute,
+            'role' => policy::ROLE_SUBSTITUTE,
+            'unitid' => (int) $this->pilot['units']['adm']->id,
+            'principalid' => (int) $this->pilot['assignments']['laura']->id,
+            'startdate' => '2026-12-01',
+            'enddate' => '2026-12-31',
+        ]);
+        $note = 'Ajustar la bibliografía (ficticio).';
+        $this->assert_denied(fn() => decision_service::send_back($this->laura, $type, $revid, $note, $this->seen($revid)));
+        decision_service::send_back($substitute, $type, $revid, $note, $this->seen($revid));
+        $this->assertSame(syllabus_service::DRAFT, $this->rev_status($revid));
+        $decision = $DB->get_record('local_syllabus_decision', ['targetid' => $revid, 'actorid' => $substitute], '*', MUST_EXIST);
+        $this->assertSame('substitute', $decision->capacity);
+    }
+
+    /**
+     * Deleting the personal data of a collaborator who wrote an approved revision keeps its authorship and history
+     * whole: they are evidence (D-038).
+     *
+     * Criterios: CA-CAR-17.6
+     */
+    public function test_privacy_keeps_the_authorship_of_an_approved_revision(): void {
+        global $DB;
+        $revid = $this->complete();
+        decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
+        $this->approve($revid);
+        $before = [
+            $DB->get_record(syllabus_service::REVISIONS, ['id' => $revid]),
+            $DB->count_records('local_syllabus_history', ['actorid' => $this->valeria]),
+            $DB->count_records('local_syllabus_decision', ['actorid' => $this->valeria]),
+        ];
+        $this->assertGreaterThan(0, $before[1]);
+        $user = \core_user::get_user($this->valeria);
+        $contextlist = new \core_privacy\local\request\approved_contextlist(
+            $user,
+            'local_syllabus',
+            [\context_system::instance()->id]
+        );
+        \local_syllabus\privacy\provider::delete_data_for_user($contextlist);
+        $this->assertEquals($before, [
+            $DB->get_record(syllabus_service::REVISIONS, ['id' => $revid]),
+            $DB->count_records('local_syllabus_history', ['actorid' => $this->valeria]),
+            $DB->count_records('local_syllabus_decision', ['actorid' => $this->valeria]),
+        ]);
     }
 
     /**
