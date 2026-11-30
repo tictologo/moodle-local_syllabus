@@ -780,6 +780,9 @@ final class request_service_test extends \advanced_testcase {
     /**
      * Concurrent submissions give one sent request and one package; a stale page is refused.
      *
+     * PHPUnit runs in one process, so the race is simulated in sequence: two pages built on the same version submit one
+     * after the other, as the global lock of the submission orders them.
+     *
      * Criterios: CA-SOL-06.6, CA-SOL-06.12
      */
     public function test_send_concurrency(): void {
