@@ -15,7 +15,7 @@ Feature: Review of the academic inputs with the rubric of sufficiency
     And the Syllabus delivery of "10401" started by "pilot_andres" is submitted by "pilot_julian"
 
   @hu_ins_08 @hu_ins_09 @cierre
-  Scenario: CA-INS-08.1 CA-INS-08.2 CA-INS-09.5 The delivery is returned with observations and then approved with the rubric
+  Scenario: CA-INS-08.1 CA-INS-08.2 CA-INS-08.7 CA-INS-09.5 The delivery is returned with observations and then approved with the rubric
     Given I log in as "pilot_andres"
     And I am on the Syllabus inputs of "10401"
     And I follow "Open the delivery · 10401A r1"
@@ -61,6 +61,7 @@ Feature: Review of the academic inputs with the rubric of sufficiency
     And I press "Approve"
     And I should see "Approved."
     And I should see "Sufficient in the five criteria"
+    And I should see "Academic approval of inputs; it does not replace the pedagogical and didactic validation of CREA."
 
   @hu_equ_05 @hu_ins_10
   Scenario: CA-EQU-05.1 CA-INS-10.1 CA-INS-10.2 The disciplinary reviewer comments on the delivery and the collaborator does not read it
