@@ -34,7 +34,6 @@ use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\plan_revision_target;
-use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -173,12 +172,14 @@ foreach ($entries as $entry) {
         $label = syllabus_service::label(syllabus_service::get_revision($currentrevid), $entry->code);
         $name .= ' ' . page::badge(get_string('plan:newrevision', 'local_syllabus', $label), 'info');
         if ($canadopt) {
-            $name .= ' ' . html_writer::link(
+            $name .= ' ' . page::row_action(
                 new \core\url(
                     '/local/syllabus/plan_action.php',
                     ['id' => $id, 'do' => 'adopt', 'participationid' => $entry->participationid, 'revid' => $currentrevid]
                 ),
-                get_string('plan:adopt', 'local_syllabus')
+                'i/adoptar',
+                get_string('plan:adopt', 'local_syllabus') . ' · ' . $label,
+                'lila'
             );
         }
     }
@@ -189,17 +190,19 @@ foreach ($entries as $entry) {
         : s($entry->subjectunitcode);
     $actions = '';
     if ($writable) {
-        $actions .= html_writer::link(
+        $actions .= page::row_action(
             new \core\url('/local/syllabus/participation_edit.php', ['id' => $entry->participationid]),
-            get_string('edit'),
-            ['class' => bootstrap::margin_end(2)]
+            'i/editar',
+            get_string('edit') . ' · ' . $entry->code
         );
-        $actions .= html_writer::link(
+        $actions .= page::row_action(
             new \core\url(
                 '/local/syllabus/plan_action.php',
                 ['id' => $id, 'do' => 'remove', 'participationid' => $entry->participationid]
             ),
-            get_string('participation:remove', 'local_syllabus')
+            'i/retirar',
+            get_string('participation:remove', 'local_syllabus') . ' · ' . $entry->code,
+            'rojo'
         );
     }
     $table->data[] = [

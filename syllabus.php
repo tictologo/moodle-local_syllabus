@@ -45,6 +45,23 @@ $subjectid = optional_param('subjectid', 0, PARAM_INT);
 $section = optional_param('section', 1, PARAM_INT);
 $title = get_string('syllabus', 'local_syllabus');
 
+// Breadcrumbs of a syllabus: the unit and its subjects for whom reads the unit, «My work» for a collaborator, so that
+// no crumb ends in a denial (AG-13).
+$crumbs = function (int $unitid) use ($PAGE, $DB): void {
+    $unittarget = target::unit($unitid);
+    if (page::can(action::UNIT_VIEW, $unittarget)) {
+        $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+        $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
+        $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+        $PAGE->navbar->add(
+            get_string('subjects', 'local_syllabus'),
+            new \core\url('/local/syllabus/subjects.php', ['unitid' => $unitid])
+        );
+    } else {
+        $PAGE->navbar->add(get_string('mywork', 'local_syllabus'), new \core\url('/local/syllabus/mywork.php'));
+    }
+};
+
 if (!$id) {
     // By subject: the revision shown, or the creation of the syllabus.
     $url = page::setup('/syllabus.php', ['subjectid' => $subjectid], $title);
@@ -54,6 +71,7 @@ if (!$id) {
         redirect(new \core\url('/local/syllabus/syllabus.php', ['id' => $revision->id]));
     }
     $subject = subject_service::get($subjectid);
+    $crumbs((int) $subject->unitid);
     $PAGE->navbar->add(s($subject->code));
     echo $OUTPUT->header();
     echo $OUTPUT->heading(s($subject->code . ' · ' . $subject->name . ' · ' . $title));
@@ -80,6 +98,7 @@ $revision = syllabus_service::get_revision($id);
 $label = syllabus_service::label($revision, $revision->code);
 $canedit = page::can(action::SYLLABUS_EDIT, $target);
 $PAGE->set_title($label . ' · ' . $revision->subjectname);
+$crumbs((int) $revision->unitid);
 $PAGE->navbar->add($label);
 
 $view = new syllabus_view($id, $canedit);

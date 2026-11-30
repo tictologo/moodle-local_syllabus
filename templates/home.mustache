@@ -29,6 +29,7 @@
     * intro - Introductory text.
     * emptystate - Text shown while no module is available.
     * modules - Modules the user can reach: url, name, description and icon (pix key of local_syllabus).
+    * contexts - Units of work: label, url, landing, soon, header (name, url) and modules (url only once released).
     * alerts - Alerts of units without academic authority where the user works: text.
 
     Example context (json):
@@ -41,7 +42,8 @@
         "contexts": [
             {"label": "101 · Business Administration", "url": "#", "landing": true, "soon": "Coming",
              "header": [{"name": "Curricular referents", "url": "#"}, {"name": "Approvals"}],
-             "modules": [{"name": "Syllabi", "description": "Syllabi of the subjects.", "icon": "i/carta"}]}
+             "modules": [{"url": "#", "name": "Syllabi", "description": "Syllabi of the subjects.", "icon": "i/carta"},
+                         {"name": "Academic inputs", "description": "Inputs of the subjects.", "icon": "i/insumos"}]}
         ],
         "alerts": [
             {"text": "The unit 101 Business Administration has no academic lead now."}
@@ -75,7 +77,7 @@
                 {{#header}}
                 <li class="list-inline-item">
                     {{#url}}<a href="{{url}}" class="sy-cabecera-enlace">{{name}}</a>{{/url}}
-                    {{^url}}<span class="sy-cabecera-enlace text-muted">{{name}}</span> <span class="badge bg-secondary text-white">{{soon}}</span>{{/url}}
+                    {{^url}}<span class="sy-cabecera-enlace text-muted">{{name}}</span> <span class="sy-etiqueta">{{soon}}</span>{{/url}}
                 </li>
                 {{/header}}
             </ul>
@@ -83,8 +85,18 @@
             <ul class="sy-modulos list-unstyled mb-0">
                 {{#modules}}
                 <li class="sy-modulo">
-                    <span class="sy-icono" aria-hidden="true">{{#pix}} {{icon}}, local_syllabus {{/pix}}</span>
-                    <span class="sy-modulo-nombre">{{name}}</span> <span class="badge bg-secondary text-white">{{soon}}</span>
+                    {{#url}}
+                    <a href="{{url}}" class="sy-modulo-enlace">
+                        <span class="sy-icono" aria-hidden="true">{{#pix}} {{icon}}, local_syllabus {{/pix}}</span>
+                        <span class="sy-modulo-nombre">{{name}}</span>
+                    </a>
+                    {{/url}}
+                    {{^url}}
+                    <span class="sy-modulo-cabecera">
+                        <span class="sy-icono" aria-hidden="true">{{#pix}} {{icon}}, local_syllabus {{/pix}}</span>
+                        <span class="sy-modulo-nombre">{{name}}</span> <span class="sy-etiqueta">{{soon}}</span>
+                    </span>
+                    {{/url}}
                     <p class="sy-modulo-desc mb-0">{{description}}</p>
                 </li>
                 {{/modules}}

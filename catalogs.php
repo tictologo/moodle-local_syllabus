@@ -26,7 +26,6 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\catalog\catalog_service;
-use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -56,7 +55,7 @@ foreach ($types as $t) {
     $tablabel = get_string('catalogtype:' . $t, 'local_syllabus');
     $tabs[] = new \core\output\tabobject($t, new \core\url($url, ['type' => $t]), $tablabel);
 }
-echo $OUTPUT->render(new \core\output\tabtree($tabs, $type));
+echo page::tabs($tabs, $type, $title);
 
 if ($canmanage) {
     echo html_writer::div($OUTPUT->single_button(
@@ -79,15 +78,26 @@ $verification = function (int $state, ?string $note): string {
     }
     return $html;
 };
-$link = fn(string $path, array $params, string $label): string =>
-    html_writer::link(new \core\url('/local/syllabus/' . $path, $params), $label, ['class' => bootstrap::margin_end(2)]);
+// Row actions as pastel icon buttons with an accessible name (D-068, AG-02): blue opens, lilac changes the state,
+// red removes.
+$icons = [
+    'archive' => ['i/archivar', 'lila'],
+    'restore' => ['i/restaurar', 'lila'],
+    'verify' => ['i/verificar', 'lila'],
+    'return' => ['i/devolver', 'lila'],
+    'delete' => ['i/borrar', 'rojo'],
+];
+$link = function (string $path, array $params, string $label) use ($icons): string {
+    [$icon, $tone] = $icons[$params['do'] ?? ''] ?? ['i/editar', 'azul'];
+    return page::row_action(new \core\url('/local/syllabus/' . $path, $params), $icon, $label, $tone);
+};
 
 $table = new html_table();
 $table->attributes['class'] = 'generaltable sy-tabla';
 if ($type === catalog_service::TYPE_RAI) {
     $table->head = [get_string('catalog:code', 'local_syllabus'), get_string('catalog:raitext', 'local_syllabus'),
         get_string('catalog:revision', 'local_syllabus'), get_string('catalog:sourcedoc', 'local_syllabus'),
-        get_string('catalog:verification', 'local_syllabus'), get_string('unit:status', 'local_syllabus'), ''];
+        get_string('catalog:verification', 'local_syllabus'), get_string('unit:status', 'local_syllabus'), get_string('actions')];
     foreach (catalog_service::list_rai() as $rai) {
         $actions = '';
         $active = (int) $rai->status === catalog_service::ACTIVE;
@@ -131,17 +141,13 @@ if ($type === catalog_service::TYPE_RAI) {
         get_string('catalog:sourcedoc', 'local_syllabus'),
         get_string('catalog:verification', 'local_syllabus'),
         get_string('unit:status', 'local_syllabus'),
-        ''
+        get_string('actions')
     );
     foreach (catalog_service::list_items($type) as $item) {
         $active = (int) $item->status === catalog_service::ACTIVE;
         $actions = '';
         if ($canmanage) {
-            $actions .= html_writer::link(
-                new \core\url('/local/syllabus/catalog_edit.php', ['type' => $type, 'id' => $item->id]),
-                get_string('edit'),
-                ['class' => bootstrap::margin_end(2)]
-            );
+            $actions .= $link('catalog_edit.php', ['type' => $type, 'id' => $item->id], get_string('edit'));
             $actions .= $link(
                 'catalog_verify.php',
                 ['type' => $type, 'id' => $item->id, 'do' => $active ? 'archive' : 'restore'],

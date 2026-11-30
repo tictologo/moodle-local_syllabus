@@ -36,18 +36,24 @@ use local_syllabus\output\page;
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
-$type = required_param('type', PARAM_ALPHA);
-$id = required_param('id', PARAM_INT);
-$do = required_param('do', PARAM_ALPHA);
+// The parameters are read without failing first, so that whoever may not use the catalogues gets the denial and
+// not a hint about the missing parameter (AG-16).
+$type = optional_param('type', '', PARAM_ALPHA);
+$id = optional_param('id', 0, PARAM_INT);
+$do = optional_param('do', '', PARAM_ALPHA);
 $rai = $type === catalog_service::TYPE_RAI;
-$operations = $rai ? ['verify', 'return', 'archive', 'restore'] : ['verify', 'return', 'archive', 'restore', 'delete'];
-$types = array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]);
-if (!in_array($type, $types, true) || !in_array($do, $operations, true)) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-}
 
 $title = get_string('catalogs', 'local_syllabus');
 $url = page::setup('/catalog_verify.php', ['type' => $type, 'id' => $id, 'do' => $do], $title);
+$probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
+if (!page::can(action::CATALOG_MANAGE, $probe) && !page::can(action::CATALOG_VERIFY, $probe)) {
+    page::require_action(action::CATALOG_MANAGE, $probe);
+}
+$operations = $rai ? ['verify', 'return', 'archive', 'restore'] : ['verify', 'return', 'archive', 'restore', 'delete'];
+$types = array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]);
+if (!in_array($type, $types, true) || !in_array($do, $operations, true) || !$id) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
 $back = new \core\url('/local/syllabus/catalogs.php', ['type' => $type]);
 $PAGE->navbar->add($title, $back);
 $PAGE->navbar->add(get_string('catalog:' . $do, 'local_syllabus'));

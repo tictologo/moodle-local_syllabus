@@ -158,15 +158,73 @@ final class page {
         }
     }
 
+    /** @var array Tone of a state pill by variant: class and icon (guide v0.5, section 6). */
+    private const PILLS = [
+        'success' => ['sy-avance', 'i/estadoavance'],
+        'warning' => ['sy-atencion', 'i/estadoatencion'],
+        'danger' => ['sy-atencion', 'i/estadoatencion'],
+        'info' => ['', 'i/estadoneutro'],
+        'secondary' => ['sy-inactivo', 'i/estadoinactivo'],
+    ];
+
     /**
-     * Badge compatible with Bootstrap 4.6 (Moodle 4.5) and Bootstrap 5 (Moodle 5.x).
+     * State pill of the design guide: white, thin outline, silhouette icon and graphite text; colour only in the
+     * icon (teal advanced, orange needs attention, grey neutral). Same look with Bootstrap 4.6 and 5 (AG-03, AG-05).
      *
      * @param string $text Text, escaped here.
-     * @param string $variant secondary, success, warning, info or danger.
+     * @param string $variant success, warning, danger, info or secondary.
      * @return string HTML.
      */
     public static function badge(string $text, string $variant = 'secondary'): string {
-        $classes = 'badge bg-' . $variant . ($variant === 'warning' || $variant === 'info' ? ' text-dark' : ' text-white');
-        return \html_writer::span(s($text), $classes);
+        global $OUTPUT;
+        [$tone, $icon] = self::PILLS[$variant] ?? self::PILLS['secondary'];
+        return \html_writer::span(
+            $OUTPUT->pix_icon($icon, '', 'local_syllabus') . s($text),
+            trim('sy-estado ' . $tone)
+        );
+    }
+
+    /**
+     * Row action as a pastel icon button with an accessible name (D-068, AG-02).
+     *
+     * @param \core\url $url Destination.
+     * @param string $icon Pix key of local_syllabus.
+     * @param string $label Accessible name and tooltip, escaped here.
+     * @param string $tone azul (neutral), lila (state change) or rojo (removal).
+     * @return string HTML.
+     */
+    public static function row_action(\core\url $url, string $icon, string $label, string $tone = 'azul'): string {
+        global $OUTPUT;
+        return \html_writer::link($url, $OUTPUT->pix_icon($icon, '', 'local_syllabus'), [
+            'class' => 'sy-acc sy-acc-' . $tone,
+            'title' => $label,
+            'aria-label' => $label,
+        ]);
+    }
+
+    /**
+     * Tabs of the guide: the tab tree on a wide screen and a native selector under 768 px, so that a long set of
+     * tabs does not push the content out of the first screen (AG-08).
+     *
+     * @param \core\output\tabobject[] $tabs Tabs.
+     * @param string $selected Id of the selected tab.
+     * @param string $label Accessible label of the selector.
+     * @return string HTML.
+     */
+    public static function tabs(array $tabs, string $selected, string $label): string {
+        global $OUTPUT;
+        $urls = [];
+        $current = null;
+        foreach ($tabs as $tab) {
+            $key = $tab->link->out(false);
+            $urls[$key] = $tab->text;
+            if ($tab->id === $selected) {
+                $current = $key;
+            }
+        }
+        $select = new \core\output\url_select($urls, (string) $current, null);
+        $select->set_label($label, ['class' => 'sr-only visually-hidden']);
+        return \html_writer::div($OUTPUT->render(new \core\output\tabtree($tabs, $selected)), 'sy-tabs d-none d-md-block')
+            . \html_writer::div($OUTPUT->render($select), 'sy-tabs-movil d-md-none mb-3');
     }
 }
