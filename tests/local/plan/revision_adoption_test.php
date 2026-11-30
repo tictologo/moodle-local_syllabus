@@ -25,8 +25,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(participation_service::class)]
 #[CoversClass(revision_notifier::class)]
+#[CoversClass(contribution_service::class)]
 /**
- * Notice of a new current revision of a common subject and its explicit adoption by a receiving plan (HU-PLA-12).
+ * Notice of a new current revision of a common subject, its explicit adoption by a receiving plan and the
+ * contribution of that plan to its RAP (HU-PLA-11, HU-PLA-12).
  *
  * Every unit, plan, subject and person is fictitious (D-005).
  *
@@ -36,6 +38,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_syllabus\local\plan\participation_service
  * @covers     \local_syllabus\local\notification\revision_notifier
+ * @covers     \local_syllabus\local\plan\contribution_service
  */
 final class revision_adoption_test extends \advanced_testcase {
     /** @var array Pilot records. */
@@ -142,6 +145,68 @@ final class revision_adoption_test extends \advanced_testcase {
 
         $DB->set_field(plan_service::TABLE, 'classification', plan_service::HISTORIC, ['id' => $planid]);
         $this->assert_denied(fn() => participation_service::adopt($laura, $participationid, $second));
+    }
+
+    /**
+     * The lead of the receiving plan relates an objective of the adopted revision with a RAP of the programme and
+     * confirms it; the matrix derives from it. RAP of another unit, the lead of the department, the text of the
+     * objective and a historic plan are rejected; a new adoption proposes again what still applies.
+     *
+     * Criterios: CA-PLA-11.1, CA-PLA-11.2, CA-PLA-11.3, CA-PLA-11.4, CA-PLA-11.5, CA-PLA-11.6
+     */
+    public function test_contribution_to_the_rap_of_the_receiving_plan(): void {
+        global $DB;
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        [$participationid, $first, $second, $planid] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $andres = (int) $this->pilot['users']['andres']->id;
+        $objective = (int) $DB->insert_record(\local_syllabus\local\syllabus\item_service::TABLE, (object) [
+            'revid' => $first, 'kind' => 'objective', 'logicalkey' => \core\uuid::generate(), 'title' => 'O1 (ficticio)',
+            'objectivetype' => 'essential', 'cognitivelevel' => 'apply', 'parentid' => 0, 'sortorder' => 1,
+            'essential' => 0, 'catalogitemid' => 0, 'timecreated' => 0,
+        ]);
+        $rap = (int) $generator->create_outcome('rap', 'RAP-3', (int) $this->pilot['units']['adm']->id)->id;
+        $foreign = (int) $generator->create_outcome('rap', 'RAP-9', (int) $this->pilot['units']['cba']->id)->id;
+
+        $relate = fn(int $userid, array $raps) => contribution_service::relate($userid, $participationid, $objective, $raps);
+        $this->assert_rejected_on('raprevids', fn() => $relate($laura, [$foreign]));
+        $this->assert_denied(fn() => contribution_service::relate($andres, $participationid, $objective, [$rap]));
+        contribution_service::relate($laura, $participationid, $objective, [$rap]);
+        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame(1, contribution_service::confirm($laura, $participationid));
+        $this->assertSame(['RAP-3' => ['10401']], contribution_service::matrix($laura, $planid));
+        $this->assert_denied(fn() => \local_syllabus\local\syllabus\item_service::update($laura, $objective, ['title' => 'Otro']));
+
+        // Adopting r2 proposes again the contribution whose objective is still there; it is not confirmed.
+        $DB->insert_record(\local_syllabus\local\syllabus\item_service::TABLE, (object) [
+            'revid' => $second, 'kind' => 'objective',
+            'logicalkey' => $DB->get_field(\local_syllabus\local\syllabus\item_service::TABLE, 'logicalkey', ['id' => $objective]),
+            'title' => 'O1 (ficticio)', 'objectivetype' => 'essential', 'cognitivelevel' => 'apply', 'parentid' => 0,
+            'sortorder' => 1, 'essential' => 0, 'catalogitemid' => 0, 'timecreated' => 0,
+        ]);
+        participation_service::adopt($laura, $participationid, $second);
+        $this->assertSame(1, $DB->count_records(contribution_service::TABLE, [
+            'participationid' => $participationid, 'syllabusrevid' => $second, 'status' => contribution_service::PROPOSED,
+        ]));
+        $this->assertSame([], contribution_service::matrix($laura, $planid));
+
+        $DB->set_field(plan_service::TABLE, 'classification', plan_service::HISTORIC, ['id' => $planid]);
+        $this->assert_denied(fn() => contribution_service::confirm($laura, $participationid));
+    }
+
+    /**
+     * Asserts that a call is rejected by validation on a field.
+     *
+     * @param string $field Field.
+     * @param callable $call Call.
+     */
+    private function assert_rejected_on(string $field, callable $call): void {
+        try {
+            $call();
+            $this->fail('Expected a validation_exception');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey($field, $e->errors);
+        }
     }
 
     /**

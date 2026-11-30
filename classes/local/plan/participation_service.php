@@ -180,6 +180,8 @@ final class participation_service {
                 'timeadopted' => $now,
                 'adoptedby' => $userid,
             ]);
+            // The contributions that still apply are proposed again, never confirmed by themselves (Q-40).
+            $carried = contribution_service::carry($participationid, (int) $participation->adoptedrevid, $current);
             recorder::record(
                 self::ENTITY,
                 $participationid,
@@ -192,6 +194,7 @@ final class participation_service {
                     'subjectid' => (int) $participation->subjectid,
                     'from' => (int) $participation->adoptedrevid,
                     'to' => $current,
+                    'carried' => $carried,
                 ] + $decision->history_details()
             );
             $transaction->allow_commit();
