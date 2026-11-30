@@ -290,9 +290,11 @@ final class delivery_service {
      * Deliveries of a subject, newest first, with their revision and progress.
      *
      * @param int $subjectid Subject, already authorised.
+     * @param int $from Offset of the page (Codex S9-S10, H8).
+     * @param int $num Deliveries of the page, 0 for all.
      * @return \stdClass[] Deliveries with letter, revnum, currentrevid, developed and total.
      */
-    public static function for_subject(int $subjectid): array {
+    public static function for_subject(int $subjectid, int $from = 0, int $num = 0): array {
         global $DB;
         $sql = "SELECT d.id, d.syllabusrevid, d.scope, d.status, d.timecreated, d.timemodified, r.letter, r.revnum,
                        y.currentrevid,
@@ -304,7 +306,12 @@ final class delivery_service {
                   JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
                  WHERE d.subjectid = :subjectid
               ORDER BY d.timecreated DESC, d.id DESC";
-        return array_values($DB->get_records_sql($sql, ['subjectid' => $subjectid, 'developed' => self::TOPIC_DEVELOPED]));
+        return array_values($DB->get_records_sql(
+            $sql,
+            ['subjectid' => $subjectid, 'developed' => self::TOPIC_DEVELOPED],
+            $from,
+            $num
+        ));
     }
 
     /**
@@ -787,16 +794,25 @@ final class delivery_service {
      * of its topics and its resources with their condition of use and authorship (HU-INS-15, contrato-virtualizacion.md
      * section 4). For the public API of the package (S11), which checks package_view first: never the tables.
      *
+     * The block keeps the provenance of a formal correction (Codex S9-S10, H2; D-087, D-089): approved carries the
+     * revision and fingerprint that the decision approved, corrections lists each confirmation of correspondence after
+     * it (revisions, fingerprints, who and when) and syllabusrevid and contenthash are the effective ones. A consumer
+     * never attributes the original approval to the content relinked. A delivery replaced later is still read for a
+     * reference fixed before (HU-INS-11) when $fixed is true; a request being sent asks only approved ones.
+     *
      * @param int $deliveryid Delivery.
-     * @return array deliveryid, syllabusrevid, code, letter, revnum, scope, partial, approved (decision id, actor, time),
-     *               topics (logical key, number, title and the six texts) and resources (name, authorship, use condition,
-     *               pending verification, url, file name and logical keys of the topics).
+     * @param bool $fixed Whether a reference fixed before is read, so a replaced delivery is admitted too.
+     * @return array deliveryid, syllabusrevid, contenthash, code, letter, revnum, scope, partial, approved (decision id,
+     *               actor, capacity, time, syllabusrevid and contenthash approved), corrections, topics (logical key,
+     *               number, title and the six texts) and resources (name, authorship, use condition, pending
+     *               verification, url, file name and logical keys of the topics).
      * @throws validation_exception If the delivery is not approved (CA-INS-15.4).
      */
-    public static function package(int $deliveryid): array {
+    public static function package(int $deliveryid, bool $fixed = false): array {
         global $DB;
         $delivery = self::get($deliveryid);
-        if ($delivery->status !== self::APPROVED) {
+        $readable = $fixed ? [self::APPROVED, self::SUPERSEDED] : [self::APPROVED];
+        if (!in_array($delivery->status, $readable, true)) {
             throw new validation_exception(['status' => get_string('ins:error:notapproved', 'local_syllabus')]);
         }
         $approval = $DB->get_records_select(
@@ -804,11 +820,37 @@ final class delivery_service {
             "targettype = 'delivery' AND targetid = :id AND action IN ('approve', 'approvewarn')",
             ['id' => $deliveryid],
             'id DESC',
-            'id, actorid, capacity, timecreated',
+            'id, actorid, capacity, contenthash, timecreated',
             0,
             1
         );
         $approval = $approval ? reset($approval) : null;
+        $corrections = [];
+        $approvedrev = (int) $delivery->syllabusrevid;
+        $relinks = $DB->get_records_select(
+            'local_syllabus_history',
+            "entitytype = :entity AND entityid = :id AND action = 'delivery_relink' AND timecreated >= :since",
+            ['entity' => self::ENTITY, 'id' => $deliveryid, 'since' => $approval ? (int) $approval->timecreated : 0],
+            'timecreated ASC, id ASC',
+            'id, actorid, capacity, oldhash, newhash, details, timecreated'
+        );
+        foreach ($relinks as $relink) {
+            $details = (array) json_decode((string) $relink->details, true);
+            if (!$corrections) {
+                $approvedrev = (int) ($details['fromrevid'] ?? $approvedrev);
+            }
+            $corrections[] = [
+                'fromrevid' => (int) ($details['fromrevid'] ?? 0),
+                'from' => (string) ($details['from'] ?? ''),
+                'torevid' => (int) ($details['torevid'] ?? 0),
+                'to' => (string) ($details['to'] ?? ''),
+                'oldhash' => (string) $relink->oldhash,
+                'newhash' => (string) $relink->newhash,
+                'actorid' => (int) $relink->actorid,
+                'capacity' => (string) $relink->capacity,
+                'time' => (int) $relink->timecreated,
+            ];
+        }
         $finals = self::final_topics((int) $delivery->syllabusrevid);
         $topics = [];
         $keys = [];
@@ -841,13 +883,17 @@ final class delivery_service {
         return [
             'deliveryid' => (int) $delivery->id,
             'syllabusrevid' => (int) $delivery->syllabusrevid,
+            'contenthash' => (string) $delivery->contenthash,
+            'status' => (string) $delivery->status,
             'code' => (string) $delivery->code,
             'letter' => (string) $delivery->letter,
             'revnum' => (int) $delivery->revnum,
             'scope' => (string) $delivery->scope,
             'partial' => $delivery->scope === self::PARTIAL,
             'approved' => $approval ? ['decisionid' => (int) $approval->id, 'actorid' => (int) $approval->actorid,
-                'capacity' => (string) $approval->capacity, 'time' => (int) $approval->timecreated] : null,
+                'capacity' => (string) $approval->capacity, 'time' => (int) $approval->timecreated,
+                'syllabusrevid' => $approvedrev, 'contenthash' => (string) $approval->contenthash] : null,
+            'corrections' => $corrections,
             'topics' => $topics,
             'resources' => $resources,
         ];

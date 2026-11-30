@@ -1,0 +1,263 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\request;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
+use local_syllabus\local\assignment\assignment_service;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\notification\dispatcher;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\code_generator;
+use local_syllabus\local\validation_exception;
+
+/**
+ * Decisions of CREA reception on a request sent: admit, return and close (HU-SOL-09, HU-SOL-10).
+ *
+ * Every decision runs under the common lock, with the effective permission evaluated inside it and the version of the
+ * request that the page showed (CA-SOL-09.7). The admission records the six verifications and, when the request
+ * justifies not bringing new inputs, the explicit confirmation of that justification (RN-SOL-03, CA-SOL-09.4). It fixes
+ * the time of complete reception as the time of the submission admitted, never the time of the admission, so the
+ * internal delay of the review never changes the order (RN-SOL-26, CA-SOL-10.1); a request returned and sent again
+ * takes the time of the new submission (RN-SOL-27). Syllabus keeps no queue position, priority nor project (D-031,
+ * D-048): the admission emits request_admitted and the public API serves the item to Virtualización.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class reception {
+    /** @var string[] Verifications of the admission (HU-SOL-09, step 2). */
+    public const CHECKS = ['sufficiency', 'scope', 'viability', 'specialconditions', 'capacity', 'materials'];
+
+    /**
+     * Admits a request sent (CA-SOL-09.1).
+     *
+     * @param int $userid CREA reception.
+     * @param int $requestid Request.
+     * @param int $seen Version of the request the page was built on.
+     * @param string[] $checks Verifications made; all of CHECKS are required.
+     * @param bool $confirmnonew Explicit confirmation of the justification without new inputs, when the request has it.
+     * @param string $note Optional observation.
+     * @throws access_denied_exception If the user is not CREA reception or the request is not sent.
+     * @throws validation_exception If a verification or the confirmation is missing or the request changed meanwhile.
+     */
+    public static function admit(int $userid, int $requestid, int $seen, array $checks, bool $confirmnonew, string $note = ''): void {
+        global $DB;
+        [$request, $item, $timereceived, $version] = code_generator::with_lock(
+            function () use ($DB, $userid, $requestid, $seen, $checks, $confirmnonew, $note): array {
+                [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
+                $missing = array_diff(self::CHECKS, $checks);
+                if ($missing) {
+                    throw new validation_exception(['checks' => get_string('sol:error:checks', 'local_syllabus')]);
+                }
+                $nonew = (int) $item->nonewinputs === 1;
+                if ($nonew && !$confirmnonew) {
+                    throw new validation_exception(['confirmnonew' => get_string('sol:error:confirmnonew', 'local_syllabus')]);
+                }
+                $note = self::text($note, false);
+                $now = institutional_clock::now();
+                // The complete reception is the submission admitted (RN-SOL-26): the review delay never moves it.
+                $timereceived = (int) $request->timesent;
+                $transaction = $DB->start_delegated_transaction();
+                $DB->update_record(request_service::TABLE, (object) [
+                    'id' => $request->id,
+                    'status' => request_service::ADMITTED,
+                    'timereceived' => $timereceived,
+                    'lockversion' => (int) $request->lockversion + 1,
+                    'timemodified' => $now,
+                    'usermodified' => $userid,
+                ]);
+                $DB->update_record(request_service::ITEMS, (object) [
+                    'id' => $item->id,
+                    'admissibility' => 'admitted',
+                    'admissreason' => null,
+                    'timemodified' => $now,
+                    'usermodified' => $userid,
+                ]);
+                $versions = package_builder::versions((int) $item->id);
+                $package = reset($versions);
+                recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_admit', $userid, $decision->capacity, [
+                    'code' => (string) $item->code,
+                    'from' => request_service::SENT,
+                    'to' => request_service::ADMITTED,
+                    'checks' => array_values(self::CHECKS),
+                    'nonewconfirmed' => $nonew,
+                    'timereceived' => $timereceived,
+                    'package' => $package ? (int) $package->version : 0,
+                    'note' => $note === '' ? null : $note,
+                ] + $decision->history_details(), null, $package ? (string) $package->contenthash : null);
+                $transaction->allow_commit();
+                return [request_service::get($requestid), request_service::item($requestid), $timereceived,
+                    $package ? (int) $package->version : 0];
+            }
+        );
+        \local_syllabus\event\request_admitted::create_from_item($request, $item, $userid, [
+            'timereceived' => $timereceived,
+            'packageversion' => $version,
+        ])->trigger();
+        self::notify_lead($request, $item, 'sol:notify:admitted:subject', 'sol:notify:admitted:body', '');
+    }
+
+    /**
+     * Returns a request sent with a reason (CA-SOL-09.2, 09.3).
+     *
+     * The complete reception stays empty: an incomplete request reserves no turn (RN-SOL-16, RN-SOL-27).
+     *
+     * @param int $userid CREA reception.
+     * @param int $requestid Request.
+     * @param int $seen Version of the request the page was built on.
+     * @param string $reason Reason, required.
+     * @throws access_denied_exception If the user is not CREA reception or the request is not sent.
+     * @throws validation_exception If the reason is empty or the request changed meanwhile.
+     */
+    public static function return(int $userid, int $requestid, int $seen, string $reason): void {
+        global $DB;
+        [$request, $item, $reason] = code_generator::with_lock(
+            function () use ($DB, $userid, $requestid, $seen, $reason): array {
+                [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
+                $reason = self::text($reason, true);
+                $now = institutional_clock::now();
+                $transaction = $DB->start_delegated_transaction();
+                $DB->update_record(request_service::TABLE, (object) [
+                    'id' => $request->id,
+                    'status' => request_service::RETURNED,
+                    'lockversion' => (int) $request->lockversion + 1,
+                    'timemodified' => $now,
+                    'usermodified' => $userid,
+                ]);
+                $DB->update_record(request_service::ITEMS, (object) [
+                    'id' => $item->id,
+                    'admissibility' => 'returned',
+                    'admissreason' => $reason,
+                    'timemodified' => $now,
+                    'usermodified' => $userid,
+                ]);
+                recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_return', $userid, $decision->capacity, [
+                    'code' => (string) $item->code,
+                    'from' => request_service::SENT,
+                    'to' => request_service::RETURNED,
+                    'reason' => $reason,
+                ] + $decision->history_details());
+                $transaction->allow_commit();
+                return [request_service::get($requestid), request_service::item($requestid), $reason];
+            }
+        );
+        \local_syllabus\event\request_returned::create_from_item($request, $item, $userid)->trigger();
+        self::notify_lead($request, $item, 'sol:notify:returned:subject', 'sol:notify:returned:body', $reason);
+    }
+
+    /**
+     * Closes an admitted request with a reason (D-069, CA-SOL-09.9): it becomes cancelled, keeps its history and a new
+     * request of the same subject and version may be opened, with the next consecutive code (D-062 e).
+     *
+     * @param int $userid CREA reception.
+     * @param int $requestid Request.
+     * @param int $seen Version of the request the page was built on.
+     * @param string $reason Reason, required.
+     * @throws access_denied_exception If the user is not CREA reception or the request is not admitted.
+     * @throws validation_exception If the reason is empty or the request changed meanwhile.
+     */
+    public static function close(int $userid, int $requestid, int $seen, string $reason): void {
+        global $DB;
+        [$request, $item] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $seen, $reason): array {
+            [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::ADMITTED);
+            $reason = self::text($reason, true);
+            $transaction = $DB->start_delegated_transaction();
+            request_service::touch($request, $userid, ['status' => request_service::CANCELLED]);
+            recorder::record(request_service::ENTITY, $requestid, $target->unitid, 'request_close', $userid, $decision->capacity, [
+                'code' => (string) $item->code,
+                'from' => request_service::ADMITTED,
+                'to' => request_service::CANCELLED,
+                'reason' => $reason,
+            ] + $decision->history_details());
+            $transaction->allow_commit();
+            return [request_service::get($requestid), request_service::item($requestid)];
+        });
+        \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid)->trigger();
+    }
+
+    /**
+     * Requires the decision of CREA reception on a request in the expected state, with the version seen.
+     *
+     * The policy admits sent and admitted requests for REQUEST_DECIDE; each operation then requires its own state, so an
+     * admission of an admitted request or a return of a draft is refused (CA-SOL-09.6, CA-SOL-11.2).
+     *
+     * @param int $userid User.
+     * @param int $requestid Request.
+     * @param int $seen Version seen.
+     * @param string $state State that the operation requires.
+     * @return array{0: \stdClass, 1: \stdClass, 2: target, 3: \local_syllabus\local\access\decision}
+     * @throws access_denied_exception If the user may not decide.
+     * @throws validation_exception If the request is in another state or changed meanwhile.
+     */
+    private static function require_decide(int $userid, int $requestid, int $seen, string $state): array {
+        $target = permission_service::require_access_by_id($userid, action::REQUEST_DECIDE, target::REQUEST, $requestid);
+        $decision = permission_service::require_access($userid, action::REQUEST_DECIDE, $target);
+        $request = request_service::get($requestid);
+        if ((int) $request->lockversion !== $seen) {
+            throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
+        }
+        if ($request->status !== $state) {
+            permission_service::record_state_refusal($userid, action::REQUEST_DECIDE, $target);
+            throw new validation_exception(['status' => get_string('sol:error:state', 'local_syllabus')]);
+        }
+        return [$request, request_service::item($requestid), $target, $decision];
+    }
+
+    /**
+     * Cleans a reason or note.
+     *
+     * @param string $text Text.
+     * @param bool $required Whether it may not be empty.
+     * @return string
+     * @throws validation_exception If it is empty and required, or too long.
+     */
+    private static function text(string $text, bool $required): string {
+        $text = trim($text);
+        if ($required && $text === '') {
+            throw new validation_exception(['reason' => get_string('sol:error:reason', 'local_syllabus')]);
+        }
+        if (\core_text::strlen($text) > request_service::MAX_TEXT) {
+            throw new validation_exception(['reason' => get_string('maximumchars', '', request_service::MAX_TEXT)]);
+        }
+        return $text;
+    }
+
+    /**
+     * Notifies the academic lead of the unit (or the current substitute) of the decision; a failure never undoes it.
+     *
+     * @param \stdClass $request Request.
+     * @param \stdClass $item Item.
+     * @param string $subject String of the subject.
+     * @param string $body String of the body.
+     * @param string $reason Reason of a return.
+     */
+    private static function notify_lead(\stdClass $request, \stdClass $item, string $subject, string $body, string $reason): void {
+        $a = (object) ['code' => (string) $item->code, 'reason' => $reason];
+        $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
+        foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
+            try {
+                dispatcher::send(dispatcher::PROVIDER_RESULT, $leadid, $subject, $body, $a, $url);
+            } catch (\Throwable $e) {
+                debugging('Syllabus reception notice not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+    }
+}

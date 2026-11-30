@@ -28,6 +28,7 @@ use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\checklist;
+use local_syllabus\local\request\reception;
 use local_syllabus\local\request\request_service;
 use local_syllabus\local\request\submission;
 use local_syllabus\local\validation_exception;
@@ -38,7 +39,8 @@ require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
 $do = required_param('do', PARAM_ALPHA);
-$actions = ['send' => action::REQUEST_SEND, 'cancel' => action::REQUEST_CANCEL, 'exception' => action::REQUEST_EXCEPTION];
+$actions = ['send' => action::REQUEST_SEND, 'cancel' => action::REQUEST_CANCEL, 'exception' => action::REQUEST_EXCEPTION,
+    'admit' => action::REQUEST_DECIDE, 'return' => action::REQUEST_DECIDE, 'close' => action::REQUEST_DECIDE];
 if (!isset($actions[$do])) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
@@ -67,6 +69,7 @@ $form = new request_action_form($url, [
     'do' => $do,
     'lockversion' => (int) $request->lockversion,
     'summary' => $summary,
+    'nonew' => (int) $item->nonewinputs === 1,
 ]);
 if ($form->is_cancelled()) {
     redirect($back);
@@ -77,6 +80,19 @@ if ($data = $form->get_data()) {
         if ($do === 'send') {
             $package = submission::send($userid, $id, (int) $data->lockversion, !empty($data->confirm));
             $message = get_string('sol:sent', 'local_syllabus', (int) $package->version);
+        } else if ($do === 'admit') {
+            $checks = array_values(array_filter(
+                reception::CHECKS,
+                fn(string $check): bool => !empty($data->{'check_' . $check})
+            ));
+            reception::admit($userid, $id, (int) $data->lockversion, $checks, !empty($data->confirmnonew), (string) $data->note);
+            $message = get_string('sol:admitted', 'local_syllabus');
+        } else if ($do === 'return') {
+            reception::return($userid, $id, (int) $data->lockversion, (string) $data->reason);
+            $message = get_string('sol:returned', 'local_syllabus');
+        } else if ($do === 'close') {
+            reception::close($userid, $id, (int) $data->lockversion, (string) $data->reason);
+            $message = get_string('sol:closed', 'local_syllabus');
         } else if ($do === 'cancel') {
             request_service::cancel($userid, $id, (string) $data->reason, (int) $data->lockversion);
             $message = get_string('sol:cancelled', 'local_syllabus');

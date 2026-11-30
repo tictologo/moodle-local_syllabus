@@ -54,7 +54,18 @@ if ($reviewer) {
     $sql = "SELECT d.id FROM {local_syllabus_delivery} d JOIN {local_syllabus_subject} s ON s.id = d.subjectid
              WHERE d.id = :id AND s.unitid = :unitid";
     if (!$DB->record_exists_sql($sql, ['id' => $deliveryid, 'unitid' => $unitid])) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        // Recorded like any missing record, with the unit it was tried under (Codex S9-S10, H6).
+        try {
+            \local_syllabus\local\access\permission_service::deny_not_found(
+                (int) $USER->id,
+                action::ASSIGNMENT_MANAGE_TEAM,
+                'delivery',
+                $deliveryid,
+                ['unitid' => $unitid]
+            );
+        } catch (\local_syllabus\local\access\access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
     }
 }
 $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);

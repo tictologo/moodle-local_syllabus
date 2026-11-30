@@ -431,15 +431,17 @@ final class decision_service {
             $allowed = [];
             foreach ($adapter->pending(array_keys($units)) as $record) {
                 $unitid = (int) $record->unitid;
-                if (!isset($visible[$unitid])) {
-                    // The effective permission is the same for every pending record of a unit: one check per unit
-                    // and type. Reading needs an active user with the capability, not only the assignment.
+                // The effective permission depends on the unit and on the subject, whose archiving leaves its records
+                // read only: one check per unit, subject and type (Codex S9-S10, H8). Reading needs an active user
+                // with the capability, not only the assignment.
+                $key = $unitid . ':' . (int) ($record->subjectid ?? 0);
+                if (!isset($visible[$key])) {
                     [$action, $target] = $adapter->access($record, self::VIEW);
-                    $visible[$unitid] = permission_service::check($userid, $action, $target)->allowed;
+                    $visible[$key] = permission_service::check($userid, $action, $target)->allowed;
                     [$action, $target] = $adapter->access($record, self::APPROVE);
-                    $allowed[$unitid] = permission_service::check($userid, $action, $target);
+                    $allowed[$key] = permission_service::check($userid, $action, $target);
                 }
-                if (!$visible[$unitid]) {
+                if (!$visible[$key]) {
                     continue;
                 }
                 $submission = self::last_submission($type, (int) $record->id);
@@ -453,8 +455,8 @@ final class decision_service {
                     'authorid' => $submission ? (int) $submission->actorid : 0,
                     'timesubmitted' => $submission ? (int) $submission->timecreated : (int) $record->timemodified,
                     'warnings' => count($adapter->warnings($record)),
-                    'candecide' => $allowed[$unitid]->allowed,
-                    'capacity' => $allowed[$unitid]->allowed ? $allowed[$unitid]->capacity : $units[$unitid],
+                    'candecide' => $allowed[$key]->allowed,
+                    'capacity' => $allowed[$key]->allowed ? $allowed[$key]->capacity : $units[$unitid],
                     'url' => $adapter->url($record),
                 ];
             }
@@ -535,7 +537,9 @@ final class decision_service {
             [$action, $target] = $adapter->access($record, $operation);
             $decision = permission_service::check($userid, $action, $target);
             if ($decision->reason === decision::REASON_STATE) {
-                // Allowed but for the state: another decision got there first (CA-APR-10.1, CA-PLA-03.8).
+                // Allowed but for the state: another decision got there first (CA-APR-10.1, CA-PLA-03.8). The attempt
+                // stays in the history like any other refusal (Codex S9-S10, H6).
+                permission_service::record_state_refusal($userid, $action, $target);
                 throw new validation_exception(['status' => get_string('error:decisionstate', 'local_syllabus')]);
             }
             $decision = permission_service::require_access($userid, $action, $target);

@@ -162,6 +162,34 @@ final class provider implements
                 writer::with_context($context)->export_data([$pluginname, $table], (object) ['records' => $records]);
             }
         }
+        self::export_rubric_ratings($userid, $context, $pluginname);
+    }
+
+    /**
+     * Exports the complete ratings of the rubrics that the user wrote as decider, notes included (D-089, Codex S9-S10
+     * H7). The ratings have no user field: they hang on the decision. Those of third parties are not exported until
+     * legal counsel defines their scope (A10).
+     *
+     * @param int $userid The user.
+     * @param context $context System context.
+     * @param string $pluginname Name of the plugin, first level of the export.
+     */
+    private static function export_rubric_ratings(int $userid, context $context, string $pluginname): void {
+        global $DB;
+        $sql = "SELECT r.id, r.decisionid, r.criterion, r.rating, r.topics, r.notes, d.targettype, d.targetid, d.timecreated
+                  FROM {local_syllabus_rubric_rating} r
+                  JOIN {local_syllabus_decision} d ON d.id = r.decisionid
+                 WHERE d.actorid = :userid
+              ORDER BY r.decisionid, r.id";
+        $records = [];
+        $rs = $DB->get_recordset_sql($sql, ['userid' => $userid]);
+        foreach ($rs as $record) {
+            $records[] = self::transform_record($record);
+        }
+        $rs->close();
+        if ($records) {
+            writer::with_context($context)->export_data([$pluginname, 'rubric_rating'], (object) ['records' => $records]);
+        }
     }
 
     /**

@@ -348,7 +348,9 @@ final class resource_service {
             'files',
             "contextid = :contextid AND component = :component AND filearea = :area AND itemid {$insql} AND filename <> '.'",
             ['contextid' => \core\context\system::instance()->id, 'component' => 'local_syllabus', 'area' => self::FILEAREA]
-                + $params
+                + $params,
+            // Newest first, so the oldest file of a resource stays in the map, the same one that file() returns.
+            'id DESC'
         );
         $fs = get_file_storage();
         $files = [];
@@ -422,8 +424,11 @@ final class resource_service {
         global $DB;
         $topicof = $DB->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $deliveryid], '', 'id, topicid');
         $list = [];
-        foreach (self::for_delivery($deliveryid) as $resource) {
-            $file = self::file((int) $resource->id);
+        $resources = self::for_delivery($deliveryid);
+        // One query for every file, not one per resource while the common lock is held (Codex S9-S10, H8).
+        $files = self::files(array_keys($resources));
+        foreach ($resources as $resource) {
+            $file = $files[(int) $resource->id] ?? null;
             $topics = array_map(fn(int $id): string => (string) ($keys[$topicof[$id] ?? 0] ?? $id), $resource->topics);
             sort($topics);
             $list[] = [
