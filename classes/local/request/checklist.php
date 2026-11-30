@@ -128,7 +128,7 @@ final class checklist {
     /**
      * Criteria not met.
      *
-     * @param array<string, \stdClass> $criteria Result of evaluate().
+     * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
      * @return string[] Keys.
      */
     public static function unmet(array $criteria): array {
@@ -138,7 +138,7 @@ final class checklist {
     /**
      * Progress of the list: criteria met and total (RN-SOL-11, CA-SOL-01.9).
      *
-     * @param array<string, \stdClass> $criteria Result of evaluate().
+     * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
      * @return array{0: int, 1: int, 2: int} Met, total and percentage.
      */
     public static function progress(array $criteria): array {

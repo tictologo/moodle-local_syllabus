@@ -478,4 +478,16 @@ class behat_local_syllabus extends behat_base {
         $subjectid = $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
         $this->execute('behat_general::i_visit', ['/local/syllabus/requests.php?subjectid=' . $subjectid]);
     }
+
+    /**
+     * Opens a request to CREA, found by its project code (D-062).
+     *
+     * @Given /^I visit the Syllabus request "(?P<code>[0-9A-Z-]+)"$/
+     * @param string $code Project code of the request, e.g. 10401A.
+     */
+    public function i_visit_the_syllabus_request(string $code): void {
+        global $DB;
+        $requestid = $DB->get_field('local_syllabus_request_item', 'requestid', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/request.php?id=' . $requestid]);
+    }
 }
