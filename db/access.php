@@ -97,6 +97,15 @@ $capabilities = [
         'archetypes' => [],
     ],
 
+    // Read-only view of the whole plugin for site administrators (D-083): no academic authority, never a write.
+    // No default archetype: site administrators pass with doanything, and every reading is recorded as admin_view.
+    'local/syllabus:viewall' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
+
     // CREA reception: cross-unit reading and admissibility decisions. No default archetype.
     'local/syllabus:receive' => [
         'riskbitmask' => RISK_PERSONAL,

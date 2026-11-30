@@ -5,7 +5,7 @@ Estado: **aprobado (D-046)**. Alcance: Syllabus en un sitio Moodle institucional
 | ID | Amenaza | Dónde | Control | Prueba |
 | --- | --- | --- | --- | --- |
 | T-01 | Acceso directo a un registro de otra unidad cambiando el `id` en la URL o en AJAX | Páginas, servicios externos | Todo acceso pasa por `permission_service` con el objetivo cargado del servidor; nunca se confía en ids de ámbito enviados por el cliente | Matriz negativa por actor (CA-GEN-02) |
-| T-02 | Administrador del sitio actuando como autoridad académica o como Recepción CREA por `is_siteadmin` | Capabilities | `has_capability(..., false)`; la autoridad exige asignación | CA de HU-EQU-14 |
+| T-02 | Administrador del sitio actuando como autoridad académica o como Recepción CREA por `is_siteadmin` | Capabilities | `has_capability(..., false)` en toda escritura; la autoridad exige asignación. Desde D-083 lee en solo lectura con `viewall` y cada lectura queda como `admin_view` | CA de HU-EQU-14 |
 | T-03 | Uso de una asignación vencida o retirada (sesión abierta, pestaña vieja, enlace de notificación) | Todas | Vigencia calculada en cada operación en America/Bogota; los enlaces reevalúan | Fronteras de fecha (CA-08, CA-GEN-06.7) |
 | T-04 | Aprobar contenido distinto del revisado (edición durante la revisión) | Aprobaciones | Huella SHA-256 al remitir y al decidir, transacción y lock | CA-18, HU-APR-10 |
 | T-05 | Doble aprobación, doble envío o códigos duplicados por concurrencia | Flujo, códigos | Lock por registro, índices únicos, idempotencia por estado | Prueba de concurrencia |

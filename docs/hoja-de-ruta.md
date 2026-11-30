@@ -22,9 +22,24 @@ Una sesión está terminada cuando:
 
 1. **Se puede ver:** funciona en el Moodle 4.5 local con los datos ficticios del caso piloto (Administración de Empresas y departamento de Ciencias Básicas, D-005).
 2. **Pasa la batería oficial** de moodle-plugin-ci en 4.5 y 5.3 con PostgreSQL y MariaDB, incluidas las pruebas propias de cada historia y las negativas de permisos.
-3. **Tiene revisión de calidad:** agente `control-calidad` y, como segunda opinión, Codex. La revisión de Codex empieza al cerrar S2 y cubre también S1; cada sesión cierra entregando la indicación para Codex en `docs/revisiones/codex/`.
+3. **Tiene revisión de calidad:** agente `control-calidad` y, como segunda opinión, Codex. La revisión de Codex empieza al cerrar S2 y cubre también S1; el ritmo de revisiones externas está en «Revisión externa».
 4. **Alejandro aprueba la fusión** a `main`.
 5. **Se actualiza esta hoja de ruta** (agente `seguimiento`), el documento enlazado y el traspaso para la sesión siguiente.
+
+### Revisión externa (aprobada por Alejandro, 30 nov 2026)
+
+Codex revisa código y QA, y Antigravity las interfaces. Las revisiones se agrupan para gastar menos:
+
+| Revisor | Cuándo | Qué revisa |
+| --- | --- | --- |
+| Codex | Cada 2 sesiones (S7-S8, S9-S10, S11-S12, S13-S14) | Código nuevo, seguridad, concurrencia y calidad de las pruebas |
+| Codex, revisión aislada | Antes de fusionar una sesión que toque permisos o seguridad | Solo el delta de esa sesión |
+| Antigravity | Al cerrar cada bloque funcional: después de S8 (carta), después de S12 (insumos y solicitud a CREA) y en una pasada final antes de enero, en 4.5 y 5.3 | Recorrido de interfaces por rol frente a las maquetas y la guía de diseño |
+
+1. La sesión que cierra el tramo deja la indicación lista en `/mnt/project-files/revisiones/`.
+2. El coordinador avisa a Alejandro cuándo lanzar cada revisión.
+3. El revisor entrega el informe por PR en `docs/revisiones/codex/` o `docs/revisiones/antigravity/`.
+4. La sesión siguiente corrige los hallazgos al empezar y lleva a Alejandro las decisiones que surjan.
 
 Cada sesión deja al día, para su propio módulo: strings en `lang/en` y `lang/es`, Privacy API, historial, eventos y notificaciones. Así no se acumula deuda para el final.
 

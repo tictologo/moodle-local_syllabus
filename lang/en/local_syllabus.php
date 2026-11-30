@@ -740,6 +740,7 @@ $string['syllabus:setunitcode'] = 'Give a unit a manual code';
 $string['syllabus:simulatetracking'] = 'Change the simulated tracking states';
 $string['syllabus:supervise'] = 'Supervise a unit';
 $string['syllabus:view'] = 'View Syllabus';
+$string['syllabus:viewall'] = 'View the whole plugin read-only (site administration)';
 $string['syllabus:viewindicators'] = 'View operational indicators';
 $string['task:sendassignmentreminders'] = 'Send the reminders of the assignments';
 $string['team'] = 'Academic team';
