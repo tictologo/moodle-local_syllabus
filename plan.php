@@ -237,14 +237,23 @@ if ($entries) {
 }
 
 // Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
-echo $OUTPUT->heading(get_string('contribution:matrix', 'local_syllabus'), 3);
-$matrix = contribution_service::matrix((int) $USER->id, $id);
-if (!$matrix) {
-    echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
-} else {
+// The official matrix follows the approved revision of the plan; the working revision has its own, apart (D-086 c).
+foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] as $heading => $working) {
+    $matrix = contribution_service::matrix((int) $USER->id, $id, $working);
+    if ($working && !$matrix) {
+        continue;
+    }
+    echo $OUTPUT->heading(get_string($heading, 'local_syllabus'), 3);
+    if (!$matrix) {
+        echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
+        continue;
+    }
     $articulation = new html_table();
     $articulation->attributes['class'] = 'generaltable sy-tabla';
-    $articulation->head = [get_string('rap:plural', 'local_syllabus'), get_string('contribution:matrixsubjects', 'local_syllabus')];
+    $articulation->head = [
+        get_string('rap:plural', 'local_syllabus'),
+        get_string('contribution:matrixsubjects', 'local_syllabus'),
+    ];
     foreach ($matrix as $rapcode => $subjectcodes) {
         $articulation->data[] = [s($rapcode), s(implode(', ', $subjectcodes))];
     }

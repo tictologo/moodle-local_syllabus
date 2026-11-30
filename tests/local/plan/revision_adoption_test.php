@@ -172,9 +172,15 @@ final class revision_adoption_test extends \advanced_testcase {
         $this->assert_rejected_on('raprevids', fn() => $relate($laura, [$foreign]));
         $this->assert_denied(fn() => contribution_service::relate($andres, $participationid, $objective, [$rap]));
         contribution_service::relate($laura, $participationid, $objective, [$rap]);
-        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
         $this->assertSame(1, contribution_service::confirm($laura, $participationid));
+        $this->assertSame(['RAP-3' => ['10401']], contribution_service::matrix($laura, $planid, true));
+        // The official matrix follows only the approved revision of the plan (D-086 c).
+        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $DB->set_field(plan_service::REVISIONS, 'status', plan_service::APPROVED, ['planid' => $planid]);
         $this->assertSame(['RAP-3' => ['10401']], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
+        $DB->set_field(plan_service::REVISIONS, 'status', plan_service::DRAFT, ['planid' => $planid]);
         $this->assert_denied(fn() => \local_syllabus\local\syllabus\item_service::update($laura, $objective, ['title' => 'Otro']));
 
         // Adopting r2 proposes again the contribution whose objective is still there; it is not confirmed.
@@ -188,7 +194,7 @@ final class revision_adoption_test extends \advanced_testcase {
         $this->assertSame(1, $DB->count_records(contribution_service::TABLE, [
             'participationid' => $participationid, 'syllabusrevid' => $second, 'status' => contribution_service::PROPOSED,
         ]));
-        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
 
         $DB->set_field(plan_service::TABLE, 'classification', plan_service::HISTORIC, ['id' => $planid]);
         $this->assert_denied(fn() => contribution_service::confirm($laura, $participationid));
@@ -284,7 +290,7 @@ final class revision_adoption_test extends \advanced_testcase {
 
     /**
      * A participation kept only by a superseded revision of the plan is history: it takes no adoption, no notice and
-     * no place in the matrix (review of S7 and S8, finding 5; provisional rule pending the answer of Alejandro).
+     * no place in the matrix (review of S7 and S8, finding 5; D-085 i, D-086 c).
      *
      * Criterios: CA-PLA-11.5, CA-PLA-12.1
      */
@@ -299,7 +305,7 @@ final class revision_adoption_test extends \advanced_testcase {
         contribution_service::relate($laura, $participationid, $objective, [$rap]);
         contribution_service::confirm($laura, $participationid);
         $this->assertArrayHasKey($participationid, participation_service::behind($subjectid));
-        $this->assertNotSame([], contribution_service::matrix($laura, $planid));
+        $this->assertNotSame([], contribution_service::matrix($laura, $planid, true));
 
         $planrevs = $DB->get_fieldset_select(
             participation_service::ENTRIES,
@@ -311,7 +317,7 @@ final class revision_adoption_test extends \advanced_testcase {
         $DB->set_field_select('local_syllabus_plan_rev', 'status', 'superseded', "id {$insql}", $params);
         $this->assertFalse(participation_service::is_applicable($participationid));
         $this->assertArrayNotHasKey($participationid, participation_service::behind($subjectid));
-        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
         $this->assert_rejected(fn() => participation_service::adopt($laura, $participationid, $second));
     }
 

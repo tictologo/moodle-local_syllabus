@@ -84,11 +84,11 @@ final class policy {
     /** @var string Capacity of a reading done only through VIEWALL_CAPABILITY, recorded as admin_view (D-083). */
     public const CAPACITY_ADMINVIEW = 'adminview';
 
-    /** @var string[] The consulting actions (*_view and the download of files) that VIEWALL_CAPABILITY opens; never a write (D-083). */
+    /** @var string[] The consulting actions (*_view) that VIEWALL_CAPABILITY opens; never a write nor a file of a delivery (D-083). */
     public const VIEWALL_ACTIONS = [
         action::UNIT_VIEW, action::TEAM_VIEW, action::REFERENT_VIEW, action::PLAN_VIEW, action::SUBJECT_VIEW,
         action::SYLLABUS_VIEW, action::DELIVERY_VIEW, action::PACKAGE_VIEW, action::TRACKING_VIEW, action::ALERTS_VIEW,
-        action::HISTORY_VIEW, action::INDICATORS_VIEW, action::FILE_DOWNLOAD,
+        action::HISTORY_VIEW, action::INDICATORS_VIEW,
     ];
 
     /**

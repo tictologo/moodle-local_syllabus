@@ -107,7 +107,8 @@ function local_syllabus_pluginfile($course, $cm, $context, $filearea, $args, $fo
             $filepath,
             $filename
         );
-        $forcedownload = $forcedownload || $filearea === \local_syllabus\local\delivery\resource_service::FILEAREA;
+        // Always an attachment, whatever the URL says: a file never runs in the origin of Moodle (an <img> still shows).
+        $forcedownload = true;
     }
     if (!$file) {
         return false;

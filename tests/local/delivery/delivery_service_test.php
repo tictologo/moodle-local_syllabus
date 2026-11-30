@@ -594,7 +594,7 @@ final class delivery_service_test extends \advanced_testcase {
      * A file of the inputs is served only to whoever may download the files of its delivery, by any link; a missing
      * file and a denied one get the same answer, and an expired collaborator gets nothing.
      *
-     * Criterios: CA-INS-05.2, CA-INS-05.3, CA-INS-05.4, CA-INS-14.2, CA-INS-14.5
+     * Criterios: CA-INS-05.2, CA-INS-05.3, CA-INS-05.4, CA-INS-14.2, CA-INS-14.5, CA-INS-14.1
      */
     public function test_file_download(): void {
         global $DB;
@@ -635,6 +635,26 @@ final class delivery_service_test extends \advanced_testcase {
         $this->assertNotNull($get($this->julian, delivery_service::DEVAREA, $dtid, 'grafica.png'));
         $this->assertNull($get($this->laura, delivery_service::DEVAREA, $dtid, 'grafica.png'));
 
+        // The link picker of the editor takes any file: an HTML page or an SVG never reaches the area (stored XSS).
+        $unsafe = ['pagina.html' => '<script>alert(1)</script>', 'dibujo.svg' => '<svg xmlns="http://www.w3.org/2000/svg"/>'];
+        foreach ($unsafe as $name => $body) {
+            $version = $this->version($dtid);
+            $this->assert_rejected('development', fn() => delivery_service::save_topic($this->julian, $dtid, [
+                'development' => '<p><a href="@@PLUGINFILE@@/' . $name . '">Enlace</a></p>',
+                'developmentdraft' => $this->draft_file($this->julian, $name, $body),
+            ], $version));
+            $this->assertNull($get($this->julian, delivery_service::DEVAREA, $dtid, $name));
+        }
+        // A draft is moved only for the session user that the service authorises.
+        $draft = $this->draft_file($this->julian, 'otra.png', 'png ficticio');
+        $this->setUser($this->andres);
+        try {
+            delivery_service::save_topic($this->julian, $dtid, ['developmentdraft' => $draft], $this->version($dtid));
+            $this->fail('A draft of another user was saved.');
+        } catch (\coding_exception $e) {
+            $this->assertStringContainsString('session user', $e->getMessage());
+        }
+
         // A suspended account reads nothing, even with a current assignment.
         $DB->set_field('user', 'suspended', 1, ['id' => $this->julian]);
         $this->assertNull($get($this->julian, resource_service::FILEAREA, $resourceid));
@@ -656,7 +676,7 @@ final class delivery_service_test extends \advanced_testcase {
      * The delivery is submitted only with every topic developed; pending, nobody edits it; the author or the lead
      * withdraws it; the approval waits for the rubric.
      *
-     * Criterios: CA-INS-07.1, CA-INS-07.2, CA-INS-07.3, CA-INS-07.4, CA-INS-03.8, CA-APR-07.1, CA-APR-07.2
+     * Criterios: CA-INS-07.1, CA-INS-07.2, CA-INS-07.3, CA-INS-07.4, CA-INS-03.8, CA-APR-07.1, CA-APR-07.2, CA-INS-14.1
      */
     public function test_submit_and_withdraw(): void {
         global $DB;
@@ -681,6 +701,14 @@ final class delivery_service_test extends \advanced_testcase {
         $this->assert_rejected('blockers', fn() => decision_service::approve($this->andres, delivery_target::TYPE, $id, [
             'contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion,
         ]));
+
+        // Returning has no route before S10, not even a hand-written URL (D-085 g, CA-INS-14.1).
+        $seen = ['contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion];
+        $this->assert_rejected(
+            'operation',
+            fn() => decision_service::send_back($this->andres, delivery_target::TYPE, $id, 'Causa (ficticio).', $seen)
+        );
+        $this->assertSame(delivery_service::PENDING, $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));
 
         decision_service::withdraw($this->andres, delivery_target::TYPE, $id, 'Ajustar ejemplos (ficticio).');
         $this->assertSame(delivery_service::DRAFT, $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));

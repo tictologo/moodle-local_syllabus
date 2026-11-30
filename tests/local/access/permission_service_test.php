@@ -757,7 +757,7 @@ final class permission_service_test extends \advanced_testcase {
 
     /**
      * Each reading of a site administrator is recorded as admin_view; a user granted no view does not get it, and
-     * the read-only view never covers a write (D-083).
+     * the read-only view never covers a write nor the files of a delivery (D-083).
      *
      * Criterios: CA-GEN-01.4, CA-GEN-02.4
      */
@@ -780,6 +780,9 @@ final class permission_service_test extends \advanced_testcase {
         // Somebody without the capability is not let through, and a write stays denied for the administrator.
         $nobody = (int) $this->getDataGenerator()->create_user()->id;
         $this->assertFalse(permission_service::check($nobody, action::SYLLABUS_VIEW, $target)->allowed);
+        // The files of a delivery are not a reading of viewall: the administrator downloads none (capabilities.md).
+        $this->assertTrue(permission_service::check($admin, action::DELIVERY_VIEW, $this->delivery())->allowed);
+        $this->assertFalse(permission_service::check($admin, action::FILE_DOWNLOAD, $this->delivery())->allowed);
         $this->expectException(access_denied_exception::class);
         permission_service::require_access($admin, action::SYLLABUS_EDIT, $target);
     }

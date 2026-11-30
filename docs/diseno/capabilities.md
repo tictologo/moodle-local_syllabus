@@ -111,7 +111,7 @@ Condiciones:
 10. Solo sobre una solicitud en borrador, con motivo; notifica a Recepción CREA (N6).
 11. El supervisor del programa receptor ve lo mismo que el RR (RN-SEG-24).
 12. El responsable académico del programa recibe y consulta las alertas de las asignaturas comunes que incorpora (Q-35).
-13. El responsable académico edita y remite insumos solo si la asignatura no tiene un colaborador de insumos con asignación vigente (D-060, RN-INS-50); con colaborador vigente solo revisa, comenta, aprueba o devuelve.
+13. El responsable académico edita y remite insumos solo si la asignatura no tiene un colaborador de insumos con asignación vigente (D-060, RN-INS-50); con colaborador vigente solo revisa, comenta, aprueba o devuelve. **Retirar** una entrega remitida lo puede hacer siempre el responsable o el suplente con autoridad (D-034), y el colaborador solo si es el autor de la remisión y su asignación sigue vigente (D-085, aprobada el 30 nov 2026). Devolver una entrega no tiene ruta hasta S10, ni por URL (D-085 g).
 
 ## 5. Acciones del servicio
 

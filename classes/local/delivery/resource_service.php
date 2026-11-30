@@ -125,6 +125,9 @@ final class resource_service {
                 // Only topics of the scope of this delivery (CA-INS-03.9): anything else is a forged id.
                 $errors['topics'] = get_string('ins:error:notfinal', 'local_syllabus');
             }
+            if ($filedraft !== null) {
+                delivery_service::require_own_draft($userid);
+            }
             $hasfile = $filedraft === null ? $old && self::file((int) $old->id) : self::draft_has_file($userid, $filedraft);
             $hasurl = $values['url'] !== null;
             if (!$hasfile && !$hasurl) {

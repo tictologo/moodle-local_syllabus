@@ -243,6 +243,23 @@ final class participation_service {
     }
 
     /**
+     * SQL condition: the participation belongs to a revision of its plan in one of some states, for instance the
+     * approved one for the official matrix, or the draft and pending ones for the working view (D-086 c).
+     *
+     * @param string $alias Alias of the participation table in the query.
+     * @param string[] $statuses States of the revision of the plan, from a fixed list of the code.
+     * @return string Condition without parameters.
+     */
+    public static function in_revision_sql(string $alias, array $statuses): string {
+        $allowed = [plan_service::DRAFT, plan_service::PENDING, plan_service::APPROVED];
+        $statuses = array_values(array_intersect($statuses, $allowed));
+        $list = $statuses ? "'" . implode("', '", $statuses) . "'" : "''";
+        return "EXISTS (SELECT 1 FROM {" . self::ENTRIES . "} re
+                          JOIN {local_syllabus_plan_rev} rr ON rr.id = re.planrevid
+                         WHERE re.participationid = {$alias}.id AND rr.status IN ({$list}))";
+    }
+
+    /**
      * Whether a participation belongs to the applicable structure of its plan; see applicable_sql().
      *
      * @param int $participationid Participation.

@@ -158,6 +158,11 @@ final class decision_service {
      */
     public static function send_back(int $userid, string $type, int $id, string $observations, array $seen): int {
         $work = function (workflow_target $adapter, \stdClass $record) use ($observations, $seen): array {
+            if ($adapter instanceof delivery_target) {
+                // Returning a delivery asks for its principal cause (HU-INS-09), which S10 brings: no route opens it
+                // before, not even a hand-written URL (D-085 g, CA-INS-14.1).
+                throw new validation_exception(['operation' => get_string('ins:error:returnlater', 'local_syllabus')]);
+            }
             self::require_status($record, self::PENDING);
             self::require_seen($adapter, $record, $seen);
             return ['hash' => $record->contenthash, 'reason' => self::required_text($observations)];

@@ -294,21 +294,27 @@ final class contribution_service {
      * Articulation matrix of a plan: for each RAP of its programme, the subjects that contribute to it by confirmed
      * contributions on their adopted revision; no levels are asked (CA-PLA-11.2).
      *
+     * The official matrix follows the approved revision of the plan; the working one (draft or pending) is read apart
+     * and never mixed with it (D-086 c).
+     *
      * @param int $userid User who reads.
      * @param int $planid Plan.
+     * @param bool $working True for the matrix of the working revision of the plan.
      * @return array RAP code => list of subject codes.
      * @throws access_denied_exception If the user may not read the plan.
      */
-    public static function matrix(int $userid, int $planid): array {
+    public static function matrix(int $userid, int $planid, bool $working = false): array {
         global $DB;
         permission_service::require_access_by_id($userid, action::PLAN_VIEW, \local_syllabus\local\access\target::PLAN, $planid);
+        $states = $working ? [plan_service::DRAFT, plan_service::PENDING] : [plan_service::APPROVED];
         $sql = "SELECT c.id, o.code AS rapcode, s.code AS subjectcode
                   FROM {" . self::TABLE . "} c
                   JOIN {local_syllabus_participation} pa ON pa.id = c.participationid AND pa.adoptedrevid = c.syllabusrevid
                   JOIN {local_syllabus_subject} s ON s.id = pa.subjectid
                   JOIN {local_syllabus_outcome_rev} r ON r.id = c.raprevid
                   JOIN {local_syllabus_outcome} o ON o.id = r.outcomeid
-                 WHERE pa.planid = :planid AND c.status = :confirmed AND " . participation_service::applicable_sql('pa') . "
+                 WHERE pa.planid = :planid AND c.status = :confirmed
+                       AND " . participation_service::in_revision_sql('pa', $states) . "
               ORDER BY o.code, s.code";
         $matrix = [];
         foreach ($DB->get_records_sql($sql, ['planid' => $planid, 'confirmed' => self::CONFIRMED]) as $row) {

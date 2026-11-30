@@ -403,6 +403,38 @@ final class delivery_service {
     }
 
     /**
+     * The File API moves the draft area of the session user: a draft is accepted only from that same user.
+     *
+     * @param int $userid User the service acts for.
+     * @throws \coding_exception If the draft would belong to another user than the one authorised.
+     */
+    public static function require_own_draft(int $userid): void {
+        global $USER;
+        if ((int) $USER->id !== $userid) {
+            throw new \coding_exception('A draft area is saved only for the session user.');
+        }
+    }
+
+    /**
+     * Whether every file of a draft area of the user is a raster image (no SVG, no HTML, no other type).
+     *
+     * @param int $userid User.
+     * @param int $draftitemid Draft area.
+     * @return bool
+     */
+    public static function draft_only_images(int $userid, int $draftitemid): bool {
+        $context = \core\context\user::instance($userid);
+        $files = get_file_storage()->get_area_files($context->id, 'user', 'draft', $draftitemid, 'id', false);
+        foreach ($files as $file) {
+            $mimetype = (string) $file->get_mimetype();
+            if (!file_mimetype_in_typegroup($mimetype, 'web_image') || $mimetype === 'image/svg+xml') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Saves the development of a final topic, partial or complete (HU-INS-03, CA-INS-03.2, 03.7).
      *
      * The six texts are kept apart with the format of Moodle (CA-INS-03.3); nothing is required to save. The version
@@ -416,7 +448,7 @@ final class delivery_service {
      * @param int $seen Version of the topic the user loaded.
      * @return bool Whether something changed.
      * @throws access_denied_exception If the topic is missing or the user may not edit the delivery.
-     * @throws validation_exception If a text is too long or the version is stale.
+     * @throws validation_exception If a text is too long, a file of the draft is not an image or the version is stale.
      */
     public static function save_topic(int $userid, int $deliverytopicid, array $data, int $seen): bool {
         global $DB;
@@ -440,10 +472,17 @@ final class delivery_service {
                 }
                 $values[$field] = $text === '' ? null : $text;
             }
+            $draft = (int) ($data['developmentdraft'] ?? 0);
+            if ($draft) {
+                self::require_own_draft($userid);
+                if (!self::draft_only_images($userid, $draft)) {
+                    // The link picker of the editor accepts any file: only raster images reach the area topicdev.
+                    $errors['development'] = get_string('ins:error:imagesonly', 'local_syllabus');
+                }
+            }
             validation_exception::throw_if($errors);
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
-            $draft = (int) ($data['developmentdraft'] ?? 0);
             if ($draft) {
                 // The editor sends the images by draft links: they become @@PLUGINFILE@@ links of the area topicdev
                 // before comparing, so that an unchanged text is not taken as a change.
