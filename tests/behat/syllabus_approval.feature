@@ -33,4 +33,3 @@ Feature: Approval of the syllabus with the act and new revisions
     And I should see "Substantive change: Cambia un objetivo (ficticio)"
     And "New revision" "button" should not exist
     And I should see "10106A r1" in the "acta-ficticia.pdf" "table_row"
-
