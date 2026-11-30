@@ -171,7 +171,7 @@ final class syllabus_workflow_test extends \advanced_testcase {
      * @param int $revid Revision.
      * @return string
      */
-    private function status(int $revid): string {
+    private function rev_status(int $revid): string {
         global $DB;
         return (string) $DB->get_field(syllabus_service::REVISIONS, 'status', ['id' => $revid]);
     }
@@ -215,7 +215,7 @@ final class syllabus_workflow_test extends \advanced_testcase {
         global $DB;
         $revid = $this->complete();
         decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
-        $this->assertSame(syllabus_service::PENDING, $this->status($revid));
+        $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
         $this->assertSame(syllabus_service::fingerprint($revid), $DB->get_field(
             syllabus_service::REVISIONS,
             'contenthash',
@@ -230,7 +230,7 @@ final class syllabus_workflow_test extends \advanced_testcase {
             fn($e) => $e instanceof \local_syllabus\event\syllabus_revision_approved
         ));
         $sink->close();
-        $this->assertSame(syllabus_service::CURRENT, $this->status($revid));
+        $this->assertSame(syllabus_service::CURRENT, $this->rev_status($revid));
         $syllabusid = (int) $this->pilot['revisions']['10106']->syllabusid;
         $this->assertSame($revid, (int) $DB->get_field(syllabus_service::TABLE, 'currentrevid', ['id' => $syllabusid]));
         $this->assertCount(1, $events);
@@ -253,11 +253,11 @@ final class syllabus_workflow_test extends \advanced_testcase {
             syllabus_revision_target::TYPE,
             $revid
         ));
-        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+        $this->assertSame(syllabus_service::DRAFT, $this->rev_status($revid));
         $this->complete();
         decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
         $this->assert_rejected('act', fn() => $this->approve($revid, [], false));
-        $this->assertSame(syllabus_service::PENDING, $this->status($revid));
+        $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
     }
 
     /**
@@ -290,7 +290,7 @@ final class syllabus_workflow_test extends \advanced_testcase {
         decision_service::submit($this->valeria, $type, $revid);
         $this->assert_rejected('reason', fn() => decision_service::withdraw($this->valeria, $type, $revid, ' '));
         decision_service::withdraw($this->valeria, $type, $revid, 'Falta revisar la bibliografía (ficticio).');
-        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+        $this->assertSame(syllabus_service::DRAFT, $this->rev_status($revid));
 
         decision_service::submit($this->valeria, $type, $revid);
         $this->assert_denied(fn() => decision_service::send_back($this->valeria, $type, $revid, 'No.', $this->seen($revid)));
@@ -298,7 +298,7 @@ final class syllabus_workflow_test extends \advanced_testcase {
         $this->assert_denied(fn() => decision_service::send_back($andres, $type, $revid, 'No.', $this->seen($revid)));
         $this->assert_rejected('reason', fn() => decision_service::send_back($this->laura, $type, $revid, '', $this->seen($revid)));
         decision_service::send_back($this->laura, $type, $revid, 'Ajustar el objetivo (ficticio).', $this->seen($revid));
-        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+        $this->assertSame(syllabus_service::DRAFT, $this->rev_status($revid));
     }
 
     /**
@@ -338,8 +338,8 @@ final class syllabus_workflow_test extends \advanced_testcase {
 
         decision_service::submit($this->laura, $type, $second);
         $this->approve($second);
-        $this->assertSame(syllabus_service::HISTORIC, $this->status($first));
-        $this->assertSame(syllabus_service::CURRENT, $this->status($second));
+        $this->assertSame(syllabus_service::HISTORIC, $this->rev_status($first));
+        $this->assertSame(syllabus_service::CURRENT, $this->rev_status($second));
         $this->assertSame($hash, syllabus_service::fingerprint($first));
         $this->assertSame(1, $DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $syllabusid,
             'status' => syllabus_service::CURRENT]));
