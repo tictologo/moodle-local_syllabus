@@ -614,7 +614,6 @@ $string['syl:class:formal'] = 'Formal correction';
 $string['syl:class:initial'] = 'Initial';
 $string['syl:class:substantive'] = 'Substantive change';
 $string['syl:classification'] = 'Classification';
-$string['syl:classification'] = 'Classification';
 $string['syl:classof'] = '{$a->classification}: {$a->reason}';
 $string['syl:cognitivelevel'] = 'Cognitive level';
 $string['syl:cognitivelevel_help'] = 'Level of the taxonomy of Bloom chosen by whoever fills in the syllabus. It is never inferred from the statement. A draft can be saved without it, but it cannot be submitted.';

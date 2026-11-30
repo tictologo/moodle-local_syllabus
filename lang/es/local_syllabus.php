@@ -614,7 +614,6 @@ $string['syl:class:formal'] = 'Corrección formal';
 $string['syl:class:initial'] = 'Inicial';
 $string['syl:class:substantive'] = 'Cambio sustantivo';
 $string['syl:classification'] = 'Clasificación';
-$string['syl:classification'] = 'Clasificación';
 $string['syl:classof'] = '{$a->classification}: {$a->reason}';
 $string['syl:cognitivelevel'] = 'Nivel cognitivo';
 $string['syl:cognitivelevel_help'] = 'Nivel de la taxonomía de Bloom que elige quien diligencia la carta. Nunca se infiere del enunciado. El borrador se guarda sin él, pero no se puede remitir.';
