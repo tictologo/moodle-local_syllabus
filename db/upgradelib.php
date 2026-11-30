@@ -137,3 +137,29 @@ function local_syllabus_add_referent_revisions(): int {
     // the interface shows them as legacy without evidence (sourcedoc null and usermodified 0).
     return $DB->count_records_select('local_syllabus_outcome_link', 'sourcedoc IS NULL AND usermodified = 0');
 }
+
+/**
+ * Writes the snapshot of every current or historic revision approved before 0.8.2 (D-086 d).
+ *
+ * @return int Revisions given a snapshot.
+ */
+function local_syllabus_backfill_snapshots(): int {
+    global $DB;
+    $revisions = $DB->get_records_select(
+        'local_syllabus_syllabus_rev',
+        "status IN ('current', 'historic') AND snapshot IS NULL",
+        null,
+        'id',
+        'id'
+    );
+    foreach ($revisions as $revision) {
+        $snapshot = \local_syllabus\local\syllabus\syllabus_service::snapshot_of((int) $revision->id);
+        $DB->set_field(
+            'local_syllabus_syllabus_rev',
+            'snapshot',
+            json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+            ['id' => $revision->id]
+        );
+    }
+    return count($revisions);
+}

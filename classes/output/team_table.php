@@ -102,7 +102,8 @@ final class team_table {
     }
 
     /**
-     * Cell of the subject; in «My work», a syllabus collaborator opens the syllabus of the subject from it (HU-CAR-03).
+     * Cell of the subject; in «My work», a syllabus collaborator opens the syllabus of the subject from it (HU-CAR-03),
+     * an inputs collaborator its deliveries and a disciplinary reviewer its delivery (HU-INS-10).
      *
      * @param \stdClass $row Row with role, subjectid, subjectcode and subjectname.
      * @param bool $team Whether it is the team view.
@@ -116,6 +117,7 @@ final class team_table {
         $pages = [
             \local_syllabus\local\access\policy::ROLE_SYLLABUSCOLLAB => '/local/syllabus/syllabus.php',
             \local_syllabus\local\access\policy::ROLE_INPUTCOLLAB => '/local/syllabus/deliveries.php',
+            \local_syllabus\local\access\policy::ROLE_REVIEWER => '/local/syllabus/delivery.php',
         ];
         if ($team || !isset($pages[$row->role]) || empty($row->subjectid)) {
             return $label;
@@ -127,6 +129,10 @@ final class team_table {
         }
         if ($row->state !== validity_calculator::ACTIVE) {
             return $label;
+        }
+        if ($row->role === \local_syllabus\local\access\policy::ROLE_REVIEWER) {
+            // A disciplinary reviewer opens only its delivery (HU-INS-10).
+            return \html_writer::link(new \core\url('/local/syllabus/delivery.php', ['id' => $row->deliveryid]), $label);
         }
         return \html_writer::link(new \core\url($pages[$row->role], ['subjectid' => $row->subjectid]), $label);
     }

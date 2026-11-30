@@ -365,6 +365,81 @@ final class assignment_service {
     }
 
     /**
+     * Validates a disciplinary reviewer of a delivery (HU-EQU-05): one active person, other than the actor, with a
+     * final date, on a draft or pending delivery of a subject owned by the unit, without another overlapping reviewer
+     * assignment of the same person on it.
+     *
+     * @param int $actorid Academic lead with current authority.
+     * @param int $deliveryid Delivery.
+     * @param array $data userids (one), timestart and timeend (required).
+     * @return array<string, string> Messages keyed by field.
+     */
+    public static function validate_reviewer(int $actorid, int $deliveryid, array $data): array {
+        global $DB;
+        $errors = [];
+        $userids = self::clean_ids($data['userids'] ?? []);
+        self::check_people($errors, $actorid, $userids, false);
+        [$start, $end] = self::check_dates($errors, policy::ROLE_REVIEWER, $data);
+        $delivery = $DB->get_record('local_syllabus_delivery', ['id' => $deliveryid], 'id, subjectid, status');
+        if (!$delivery || !in_array($delivery->status, ['draft', 'pending'], true)) {
+            // The review supports a valuation still to come: never on a decided delivery.
+            $errors['userids'] = get_string('error:reviewerstate', 'local_syllabus');
+        }
+        if ($errors) {
+            return $errors;
+        }
+        $unitid = (int) $DB->get_field('local_syllabus_subject', 'unitid', ['id' => $delivery->subjectid]);
+        $assignments = array_filter(
+            self::unit_assignments($unitid, [policy::ROLE_REVIEWER]),
+            fn(\stdClass $assignment): bool => (int) $assignment->deliveryid === $deliveryid
+        );
+        if (self::overlapping($assignments, policy::ROLE_REVIEWER, $start, $end, (int) $userids[0])) {
+            return ['userids' => get_string('error:reviewerduplicate', 'local_syllabus')];
+        }
+        return [];
+    }
+
+    /**
+     * Assigns a disciplinary reviewer to one delivery: it reads it and comments, never edits nor decides (HU-EQU-05,
+     * D-028, D-036).
+     *
+     * @param int $actorid Academic lead of the owner unit with current authority.
+     * @param int $deliveryid Delivery.
+     * @param array $data Fields described in validate_reviewer().
+     * @return int Id of the new assignment.
+     * @throws access_denied_exception If the actor may not manage the team of the unit or the delivery is unknown.
+     * @throws validation_exception If the person, the dates or the state of the delivery are rejected.
+     */
+    public static function assign_reviewer(int $actorid, int $deliveryid, array $data): int {
+        global $DB;
+        $delivery = $DB->get_record('local_syllabus_delivery', ['id' => $deliveryid], 'id, subjectid');
+        if (!$delivery) {
+            permission_service::deny_not_found($actorid, action::ASSIGNMENT_MANAGE_TEAM, target::DELIVERY, $deliveryid);
+        }
+        $unitid = (int) $DB->get_field('local_syllabus_subject', 'unitid', ['id' => $delivery->subjectid], MUST_EXIST);
+        $id = code_generator::with_lock(function () use ($DB, $actorid, $unitid, $delivery, $data): int {
+            $decision = self::require_unit_action($actorid, action::ASSIGNMENT_MANAGE_TEAM, $unitid);
+            validation_exception::throw_if(self::validate_reviewer($actorid, (int) $delivery->id, $data));
+            [$start, $end] = self::dates(policy::ROLE_REVIEWER, $data);
+            $userids = self::clean_ids($data['userids']);
+            $transaction = $DB->start_delegated_transaction();
+            $id = self::insert($actorid, $decision->capacity, [
+                'userid' => (int) $userids[0],
+                'role' => policy::ROLE_REVIEWER,
+                'unitid' => $unitid,
+                'subjectid' => (int) $delivery->subjectid,
+                'deliveryid' => (int) $delivery->id,
+                'timestart' => $start,
+                'timeend' => $end,
+            ], institutional_clock::now());
+            $transaction->allow_commit();
+            return $id;
+        });
+        self::trigger('assignment_created', $id, $actorid);
+        return $id;
+    }
+
+    /**
      * Loads an assignment and requires the action that manages its role, or denies it like a missing record.
      *
      * @param int $actorid User who acts.
@@ -796,12 +871,16 @@ final class assignment_service {
      *
      * @param int $unitid Unit.
      * @param string $role Role.
+     * @param int $subjectid Only the assignments of this subject, if given (collaborators).
      * @return int[] User ids, without repetitions.
      */
-    public static function current_users(int $unitid, string $role): array {
+    public static function current_users(int $unitid, string $role, int $subjectid = 0): array {
         $now = institutional_clock::now();
         $users = [];
         foreach (self::unit_assignments($unitid, [$role]) as $assignment) {
+            if ($subjectid && (int) $assignment->subjectid !== $subjectid) {
+                continue;
+            }
             if (validity_calculator::is_active($assignment, $now)) {
                 $users[(int) $assignment->userid] = (int) $assignment->userid;
             }
@@ -1046,6 +1125,7 @@ final class assignment_service {
             'role' => $record->role,
             'userid' => (int) $record->userid,
             'subjectid' => (int) $record->subjectid,
+            'deliveryid' => (int) $record->deliveryid,
             'principalid' => (int) $record->principalid,
             'timestart' => (int) $record->timestart,
             'timeend' => (int) $record->timeend,

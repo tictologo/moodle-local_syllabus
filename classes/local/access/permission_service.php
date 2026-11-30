@@ -341,8 +341,29 @@ final class permission_service {
         return match (policy::role_scope($assignment->role)) {
             policy::SCOPE_UNIT => true,
             policy::SCOPE_SUBJECT => $target->subjectid > 0 && (int) $assignment->subjectid === $target->subjectid,
-            policy::SCOPE_DELIVERY => $target->deliveryid > 0 && (int) $assignment->deliveryid === $target->deliveryid,
+            policy::SCOPE_DELIVERY => self::covers_delivery($assignment, $target),
         };
+    }
+
+    /**
+     * Whether an assignment on a delivery covers the record: that delivery, or the exact revision of the syllabus it is
+     * linked to, which the disciplinary reviewer reads (CA-INS-10.1, CA-EQU-05.1). Nothing else of the subject.
+     *
+     * @param \stdClass $assignment Assignment with a delivery scope.
+     * @param target $target Record.
+     * @return bool
+     */
+    private static function covers_delivery(\stdClass $assignment, target $target): bool {
+        global $DB;
+        $deliveryid = (int) $assignment->deliveryid;
+        if ($deliveryid <= 0) {
+            return false;
+        }
+        if ($target->entitytype === target::SYLLABUS_REVISION) {
+            $revid = (int) $DB->get_field('local_syllabus_delivery', 'syllabusrevid', ['id' => $deliveryid]);
+            return $revid > 0 && $revid === $target->entityid;
+        }
+        return $target->deliveryid === $deliveryid;
     }
 
     /**

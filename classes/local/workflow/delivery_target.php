@@ -19,6 +19,8 @@ namespace local_syllabus\local\workflow;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\delivery\resource_service;
+use local_syllabus\local\history\recorder;
 use local_syllabus\local\unit\code_generator;
 
 /**
@@ -27,8 +29,8 @@ use local_syllabus\local\unit\code_generator;
  * The inputs collaborator with a current assignment, or the academic lead of the owner unit when the subject has none
  * (D-060), submits the draft when every topic of its scope is developed; the author or the lead withdraws it with a
  * reason (D-034). While pending it does not change (RN-APR-10). A delivery on a revision of the syllabus that is no
- * longer current is neither submitted nor approved (Q-48). Approving needs the rubric of sufficiency with the five
- * criteria in sufficient (D-027, HU-INS-08): until that rubric exists, the approval is blocked.
+ * longer current is neither submitted nor approved (Q-48). Approving and returning go with the rubric of sufficiency
+ * (D-027, HU-INS-08, HU-INS-09).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -131,8 +133,8 @@ class delivery_target implements workflow_target {
     }
 
     /**
-     * What blocks: a revision no longer current (Q-48, CA-INS-07.5); in a draft, any topic not developed
-     * (CA-INS-07.2); in a pending delivery, the rubric that S10 brings (D-027).
+     * What blocks: a revision no longer current (Q-48, CA-INS-07.5, CA-INS-12.3) and, in a draft, any topic not
+     * developed (CA-INS-07.2). The rubric of sufficiency is checked with the approval itself (D-027).
      *
      * @param \stdClass $record Delivery.
      * @return string[]
@@ -147,20 +149,27 @@ class delivery_target implements workflow_target {
             if ($undeveloped) {
                 $blockers[] = get_string('ins:error:undeveloped', 'local_syllabus', implode('; ', $undeveloped));
             }
-        } else if ($record->status === delivery_service::PENDING) {
-            $blockers[] = get_string('ins:error:rubric', 'local_syllabus');
         }
         return $blockers;
     }
 
     /**
-     * No warnings to acknowledge: the rubric replaces them (D-027).
+     * Resources pending verification of their condition of use: they do not block the approval, but each one is
+     * acknowledged as reviewed, and the approval with warnings alerts the deanery (D-029, QN-INS-3, D-025).
      *
      * @param \stdClass $record Delivery.
-     * @return array
+     * @return array<string, string>
      */
     public function warnings(\stdClass $record): array {
-        return [];
+        $warnings = [];
+        foreach (resource_service::pending_verification((int) $record->id) as $resource) {
+            $warnings['resource' . (int) $resource->id] = get_string(
+                'ins:warn:pendingresource',
+                'local_syllabus',
+                $resource->name
+            );
+        }
+        return $warnings;
     }
 
     /**
@@ -174,7 +183,7 @@ class delivery_target implements workflow_target {
     }
 
     /**
-     * Nothing else changes with a submission or a withdrawal: the engine writes the state and the fingerprint.
+     * The engine writes the state and the fingerprint; an approval also supersedes the approved origin.
      *
      * @param \stdClass $record Delivery before the transition.
      * @param string $operation Operation.
@@ -182,6 +191,30 @@ class delivery_target implements workflow_target {
      * @param int $now Instant.
      */
     public function transition(\stdClass $record, string $operation, int $userid, int $now): void {
+        global $DB;
+        if ($operation !== decision_service::APPROVE || !(int) $record->originid) {
+            return;
+        }
+        // The approved delivery it was derived from stays as it is, readable and fixed in any request, and is marked
+        // as superseded by this one (HU-INS-11, CA-INS-11.3).
+        $origin = $DB->get_record(delivery_service::TABLE, ['id' => (int) $record->originid], 'id, status');
+        if ($origin && $origin->status === delivery_service::APPROVED) {
+            $DB->update_record(delivery_service::TABLE, (object) [
+                'id' => (int) $origin->id,
+                'status' => delivery_service::SUPERSEDED,
+                'timemodified' => $now,
+                'usermodified' => $userid,
+            ]);
+            recorder::record(
+                delivery_service::ENTITY,
+                (int) $origin->id,
+                (int) $record->unitid,
+                'delivery_superseded',
+                $userid,
+                null,
+                ['by' => (int) $record->id]
+            );
+        }
     }
 
     /**
@@ -198,6 +231,7 @@ class delivery_target implements workflow_target {
             decision_service::SUBMIT => \local_syllabus\event\delivery_submitted::class,
             decision_service::WITHDRAW => \local_syllabus\event\delivery_withdrawn::class,
             decision_service::SENDBACK => \local_syllabus\event\delivery_returned::class,
+            decision_service::APPROVE => \local_syllabus\event\delivery_approved::class,
             default => null,
         };
         return $class ? $class::create_from_delivery($record, $decisionid, $userid) : null;
@@ -260,6 +294,7 @@ class delivery_target implements workflow_target {
     private function select(string $where, array $params, int $limit = 0): array {
         global $DB;
         $sql = "SELECT d.id, d.subjectid, d.syllabusrevid, d.scope, d.status, d.contenthash, d.lockversion, d.timemodified,
+                       d.originid,
                        r.letter, r.revnum, y.currentrevid, s.code, s.name AS subjectname, s.unitid, u.unittype,
                        u.code AS unitcode
                   FROM {local_syllabus_delivery} d

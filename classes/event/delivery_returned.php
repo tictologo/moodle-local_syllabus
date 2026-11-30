@@ -27,6 +27,9 @@ class delivery_returned extends delivery_decision_base {
     /** @var string Verb of the description. */
     protected const VERB = 'returned';
 
+    /** @var string State after the transition. */
+    protected const TO = 'draft';
+
     /**
      * Name of the event.
      *

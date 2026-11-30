@@ -20,14 +20,18 @@ namespace local_syllabus\event;
  * Base of the decision events of a delivery of academic inputs (docs/diseno/servicios-y-eventos.md, section 4).
  *
  * System context, LEVEL_OTHER, objecttable local_syllabus_delivery. The other data carries the subject, its code, the
- * exact revision of the syllabus, the scope, the decision and the owner unit, so that consumers (Virtualización,
- * D-004) do not read the tables. Never the content of the inputs.
+ * exact revision of the syllabus, the scope, the decision, the owner unit, the states before and after and the version of
+ * the contract, so that consumers (Virtualización, D-004) do not read the tables. Never the content of the inputs
+ * (CA-INS-15.1).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class delivery_decision_base extends \core\event\base {
+    /** @var string State after the transition, set by each event. */
+    protected const TO = '';
+
     /**
      * Initialises the event data.
      */
@@ -40,7 +44,8 @@ abstract class delivery_decision_base extends \core\event\base {
     /**
      * Creates the event from a delivery loaded by the decision engine.
      *
-     * @param \stdClass $delivery Delivery with subjectid, code, syllabusrevid, letter, revnum, scope and unitid.
+     * @param \stdClass $delivery Delivery with subjectid, code, syllabusrevid, letter, revnum, scope, unitid and status
+     *                            before the transition.
      * @param int $decisionid Decision row.
      * @param int $userid User who acted.
      * @return static
@@ -59,6 +64,9 @@ abstract class delivery_decision_base extends \core\event\base {
                 'scope' => (string) $delivery->scope,
                 'decisionid' => $decisionid,
                 'unitid' => (int) $delivery->unitid,
+                'from' => (string) $delivery->status,
+                'to' => static::TO,
+                'apiversion' => \local_syllabus\api\version::CURRENT,
             ],
         ]);
     }

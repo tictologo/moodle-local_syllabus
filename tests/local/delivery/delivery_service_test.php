@@ -674,7 +674,7 @@ final class delivery_service_test extends \advanced_testcase {
 
     /**
      * The delivery is submitted only with every topic developed; pending, nobody edits it; the author or the lead
-     * withdraws it; the approval waits for the rubric.
+     * withdraws it; neither the approval nor the return goes without the rubric.
      *
      * Criterios: CA-INS-07.1, CA-INS-07.2, CA-INS-07.3, CA-INS-07.4, CA-INS-03.8, CA-APR-07.1, CA-APR-07.2, CA-INS-14.1
      */
@@ -698,14 +698,13 @@ final class delivery_service_test extends \advanced_testcase {
         $this->assert_denied(fn() => decision_service::withdraw($this->marta, delivery_target::TYPE, $id, 'Motivo'));
 
         $record = $DB->get_record(delivery_service::TABLE, ['id' => $id], 'contenthash, lockversion');
-        $this->assert_rejected('blockers', fn() => decision_service::approve($this->andres, delivery_target::TYPE, $id, [
+        // Neither approving nor returning goes without the rubric of sufficiency (D-027, S10).
+        $this->assert_rejected('rubric_coverage', fn() => decision_service::approve($this->andres, delivery_target::TYPE, $id, [
             'contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion,
         ]));
-
-        // Returning has no route before S10, not even a hand-written URL (D-085 g, CA-INS-14.1).
         $seen = ['contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion];
         $this->assert_rejected(
-            'operation',
+            'rubric_coverage',
             fn() => decision_service::send_back($this->andres, delivery_target::TYPE, $id, 'Causa (ficticio).', $seen)
         );
         $this->assertSame(delivery_service::PENDING, $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));

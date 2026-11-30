@@ -131,4 +131,20 @@ if (!$rows) {
     $table->data = $rows;
     echo html_writer::table($table);
 }
+// Returns of the unit by principal cause, for who leads or supervises it (CA-INS-09.4).
+$reader = \local_syllabus\local\access\permission_service::check((int) $USER->id, action::DELIVERY_VIEW, $listtarget);
+if ($reader->allowed && in_array($reader->capacity, ['principal', 'substitute', 'supervisor', 'deanery'], true)) {
+    $counts = \local_syllabus\local\delivery\rubric::indicators((int) $subject->unitid);
+    $indicators = new html_table();
+    $indicators->attributes['class'] = 'generaltable sy-tabla';
+    $indicators->caption = get_string('ins:indicators', 'local_syllabus');
+    $indicators->head = [get_string('ins:mig:class', 'local_syllabus'), get_string('total')];
+    $indicators->data = [
+        [s(get_string('ins:criterion:coverage', 'local_syllabus')), $counts['coverage']],
+        [s(get_string('ins:criterion:rigor', 'local_syllabus')), $counts['rigor']],
+        [s(get_string('ins:indicators:noncritical', 'local_syllabus')), $counts['noncritical']],
+        [s(get_string('ins:indicators:none', 'local_syllabus')), $counts['none']],
+    ];
+    echo html_writer::table($indicators);
+}
 echo $OUTPUT->footer();

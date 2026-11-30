@@ -396,6 +396,22 @@ final class resource_service {
     }
 
     /**
+     * Resources pending verification of a delivery, by name (D-029, CA-INS-08.5).
+     *
+     * @param int $deliveryid Delivery.
+     * @return \stdClass[] id and name.
+     */
+    public static function pending_verification(int $deliveryid): array {
+        global $DB;
+        return array_values($DB->get_records(
+            self::TABLE,
+            ['deliveryid' => $deliveryid, 'usecondition' => self::PENDING],
+            'name, id',
+            'id, name'
+        ));
+    }
+
+    /**
      * Canonical content of the resources, for the fingerprint: fields, file hash and topics by logical key.
      *
      * @param int $deliveryid Delivery.

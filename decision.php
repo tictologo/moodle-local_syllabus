@@ -30,8 +30,10 @@ use local_syllabus\form\note_form;
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\delivery\delivery_service;
 use local_syllabus\local\validation_exception;
 use local_syllabus\local\workflow\decision_service;
+use local_syllabus\local\workflow\delivery_target;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -87,6 +89,13 @@ foreach ($blockers as $blocker) {
     $summary .= $OUTPUT->notification(s($blocker), 'error', false);
 }
 
+$isdelivery = $type === delivery_target::TYPE;
+$topicmenu = [];
+if ($isdelivery) {
+    foreach (delivery_service::topics($id, (int) $record->syllabusrevid) as $dtid => $topic) {
+        $topicmenu[$dtid] = $topic->number . ' ' . $topic->title;
+    }
+}
 if ($operation === decision_service::APPROVE) {
     $warnings = $adapter->warnings($record);
     $form = new approve_form($url, [
@@ -96,6 +105,7 @@ if ($operation === decision_service::APPROVE) {
         'act' => $adapter->requires_act($record),
         'self' => decision_service::author($adapter, $id) === (int) $USER->id,
         'formal' => decision_service::needs_formal_confirmation($adapter, $record),
+        'rubric' => $isdelivery,
         'maxbytes' => (int) $CFG->maxbytes,
     ]);
 } else {
@@ -106,6 +116,7 @@ if ($operation === decision_service::APPROVE) {
         'label' => $text,
         'required' => $text !== '',
         'submit' => $title,
+        'rubric' => $isdelivery && $operation === decision_service::SENDBACK ? $topicmenu : [],
     ]);
 }
 if ($form->is_cancelled()) {
@@ -120,7 +131,8 @@ if ($data = $form->get_data()) {
         } else if ($operation === decision_service::WITHDRAW) {
             decision_service::withdraw($userid, $type, $id, (string) $data->note);
         } else if ($operation === decision_service::SENDBACK) {
-            decision_service::send_back($userid, $type, $id, (string) $data->note, $posted);
+            $options = $isdelivery ? ['rubric' => $form->rubric_data($data)] : [];
+            decision_service::send_back($userid, $type, $id, (string) $data->note, $posted, $options);
         } else {
             decision_service::approve($userid, $type, $id, $posted, [
                 'acknowledged' => $form->acknowledged($data),
@@ -128,6 +140,7 @@ if ($data = $form->get_data()) {
                 'selfapproval' => !empty($data->selfapproval),
                 'formalconfirm' => !empty($data->formalconfirm),
                 'note' => (string) ($data->note ?? ''),
+                'rubric' => $isdelivery ? $form->rubric_data($data) : [],
             ]);
         }
         redirect($back, get_string('decision:' . $do . 'done', 'local_syllabus'), null, \core\output\notification::NOTIFY_SUCCESS);
@@ -159,6 +172,12 @@ if ($type === \local_syllabus\local\workflow\syllabus_revision_target::TYPE && $
         $table->data[] = [s($strategy), s(implode('; ', $objectives) ?: '—'), s(implode('; ', $topics) ?: '—')];
     }
     echo html_writer::table($table);
+}
+if ($isdelivery && in_array($operation, [decision_service::APPROVE, decision_service::SENDBACK], true)) {
+    // The approval is academic: it does not replace the pedagogical validation of CREA (RN-INS-40, CA-INS-08.7).
+    echo $OUTPUT->notification(s(get_string('ins:approvalscope', 'local_syllabus')), 'info', false);
+    // The comments of the disciplinary reviewers support the valuation; the decision is only the lead's (CA-INS-10.2).
+    echo \local_syllabus\output\delivery_review::comments($id, (int) $USER->id, $topicmenu, false);
 }
 $form->display();
 echo $OUTPUT->footer();

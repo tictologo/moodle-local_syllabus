@@ -24,13 +24,16 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * Confirmation with a text: reason of an archive or reactivation, or observation of a return.
  *
  * Custom data: message (HTML already escaped), label, required (bool), submit (label of the button),
- * hidden (fields to keep, name => value) and, optionally, choices (value => label of a required choice).
+ * hidden (fields to keep, name => value) and, optionally, choices (value => label of a required choice) and rubric
+ * (topics of a delivery, id => label, to return it with the rubric of sufficiency, HU-INS-09).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class note_form extends \moodleform {
+    use rubric_elements;
+
     /**
      * Defines the fields.
      */
@@ -45,6 +48,10 @@ class note_form extends \moodleform {
             $label = $this->_customdata['choiceslabel'] ?? get_string('choose');
             $mform->addElement('select', 'choice', $label, $this->_customdata['choices']);
             $mform->setType('choice', PARAM_ALPHANUMEXT);
+        }
+        if (!empty($this->_customdata['rubric'])) {
+            // The return of a delivery carries its rubric and the affected topics (HU-INS-09).
+            $this->add_rubric($this->_form, $this->_customdata['rubric']);
         }
         if (!empty($this->_customdata['label'])) {
             $mform->addElement('textarea', 'note', $this->_customdata['label'], ['rows' => 3, 'cols' => 60]);

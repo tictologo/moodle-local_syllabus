@@ -25,13 +25,15 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * (HU-APR-03, 04, 05). The server checks everything again; the form only collects the decision.
  *
  * Custom data: hidden (name => value), summary (HTML already escaped), warnings (key => text), act (bool),
- * self (bool) and maxbytes.
+ * self (bool), formal (bool), rubric (bool: a delivery, HU-INS-08) and maxbytes.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class approve_form extends \moodleform {
+    use rubric_elements;
+
     /**
      * Defines the fields.
      */
@@ -42,6 +44,10 @@ class approve_form extends \moodleform {
             $mform->setType($name, is_int($value) ? PARAM_INT : PARAM_ALPHANUMEXT);
         }
         $mform->addElement('html', $this->_customdata['summary']);
+        if (!empty($this->_customdata['rubric'])) {
+            // A delivery is approved with the five criteria in sufficient (D-027).
+            $this->add_rubric($mform, []);
+        }
 
         $warnings = $this->_customdata['warnings'];
         if ($warnings) {

@@ -150,6 +150,12 @@ final class action {
     /** @var string Action delivery_decide. */
     public const DELIVERY_DECIDE = 'delivery_decide';
 
+    /** @var string Action delivery_migrate: the assistant of migration from an earlier curricular version (HU-INS-13). */
+    public const DELIVERY_MIGRATE = 'delivery_migrate';
+
+    /** @var string Action delivery_relink: confirmation of the correspondence with a formal correction (HU-INS-12). */
+    public const DELIVERY_RELINK = 'delivery_relink';
+
     /** @var string Action file_download. */
     public const FILE_DOWNLOAD = 'file_download';
 
@@ -232,6 +238,8 @@ final class action {
             self::DELIVERY_SUBMIT,
             self::DELIVERY_WITHDRAW,
             self::DELIVERY_DECIDE,
+            self::DELIVERY_MIGRATE,
+            self::DELIVERY_RELINK,
             self::FILE_DOWNLOAD,
             self::REQUEST_EDIT,
             self::REQUEST_SEND,

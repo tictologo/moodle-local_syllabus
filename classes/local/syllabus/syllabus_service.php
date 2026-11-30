@@ -603,26 +603,24 @@ final class syllabus_service {
     }
 
     /**
-     * Identification of a revision, read from the identity of the subject and never stored again (HU-CAR-02).
+     * Identification of a revision (HU-CAR-02).
+     *
+     * An approved revision shows its snapshot: code, name, credits, hours, course type, modality and requisites as they
+     * were approved (D-086 d). The owner unit, the plans and the graduate profile are the current institutional context,
+     * and a revision in elaboration reads everything from the identity of the subject.
      *
      * @param int $revid Revision, already authorised for reading.
      * @return \stdClass code, name, sui, unit, coursetype, modality, virtual, credits, hoursdirect, hoursindep, total,
-     *                   hourssync, hoursasync, plans (code, name, level of each participation) and graduateprofile
-     *                   (only in a formal programme, D-042).
+     *                   hourssync, hoursasync, requisites, fixed (whether the snapshot applies), plans (code, name, level of
+     *                   each participation) and graduateprofile (only in a formal programme, D-042).
      */
     public static function identification(int $revid): \stdClass {
         global $DB;
         $revision = self::get_revision($revid);
         $subject = subject_service::get((int) $revision->subjectid);
         $unit = $DB->get_record('local_syllabus_unit', ['id' => $subject->unitid], 'id, code, name, unittype', MUST_EXIST);
-        $names = $DB->get_records_list(
-            'local_syllabus_catalog_item',
-            'id',
-            array_filter([(int) $subject->coursetypeid, (int) $subject->modalityid]),
-            '',
-            'id, code, name'
-        );
-        $modality = $names[(int) $subject->modalityid] ?? null;
+        $fixed = self::fixed_snapshot($revision);
+        $data = $fixed ?? self::snapshot_of($revid);
         $sql = "SELECT pa.id, p.code, p.name, e.planlevel, e.mandatory
                   FROM {local_syllabus_participation} pa
                   JOIN {local_syllabus_plan} p ON p.id = pa.planid
@@ -636,24 +634,89 @@ final class syllabus_service {
             $referents = referent_service::current((int) $unit->id);
             $profile = $referents ? $referents->graduateprofile : null;
         }
-        $credits = $subject->credits === null ? null : (int) $subject->credits;
+        $credits = $data['credits'];
         return (object) [
-            'code' => $subject->code,
-            'name' => $subject->name,
+            'code' => $data['code'],
+            'name' => $data['name'],
             'sui' => $subject->institutionalcode,
             'unit' => $unit,
-            'coursetype' => $names[(int) $subject->coursetypeid]->name ?? null,
-            'modality' => $modality->name ?? null,
-            'virtual' => $modality && $modality->code === catalog_service::MODALITY_VIRTUAL,
+            'coursetype' => $data['coursetype']['name'] ?? null,
+            'modality' => $data['modality']['name'] ?? null,
+            'virtual' => ($data['modality']['code'] ?? '') === catalog_service::MODALITY_VIRTUAL,
             'credits' => $credits,
-            'hoursdirect' => (int) $subject->hoursdirect,
-            'hoursindep' => (int) $subject->hoursindep,
-            'total' => $credits === null ? (int) $subject->totalhours : (int) $subject->hoursdirect + (int) $subject->hoursindep,
+            'hoursdirect' => $data['hoursdirect'],
+            'hoursindep' => $data['hoursindep'],
+            'total' => $credits === null ? (int) $data['totalhours'] : $data['hoursdirect'] + $data['hoursindep'],
             'hourssync' => $revision->hourssync === null ? null : (int) $revision->hourssync,
             'hoursasync' => $revision->hoursasync === null ? null : (int) $revision->hoursasync,
+            'requisites' => $data['requisites'],
+            'fixed' => $fixed !== null,
             'plans' => $plans,
             'graduateprofile' => $profile,
         ];
+    }
+
+    /**
+     * Data that the approval of a revision fixes, read now from the identity of the subject (D-086 d).
+     *
+     * @param int $revid Revision.
+     * @return array code, name, credits, hoursdirect, hoursindep, totalhours, coursetype and modality (id, code, name)
+     *               and requisites (plan, kind, code and name of the required subject), with plain values only.
+     */
+    public static function snapshot_of(int $revid): array {
+        global $DB;
+        $revision = self::get_revision($revid);
+        $subject = subject_service::get((int) $revision->subjectid);
+        $items = $DB->get_records_list(
+            'local_syllabus_catalog_item',
+            'id',
+            array_filter([(int) $subject->coursetypeid, (int) $subject->modalityid]),
+            '',
+            'id, code, name'
+        );
+        $catalog = function (int $id) use ($items): ?array {
+            return isset($items[$id]) ? ['id' => $id, 'code' => (string) $items[$id]->code, 'name' => (string) $items[$id]->name]
+                : null;
+        };
+        // Prerequisites and corequisites of the subject in the approved revision of every plan where it takes part.
+        $sql = "SELECT q.id, p.code AS plancode, q.kind, rs.code, rs.name
+                  FROM {local_syllabus_plan_requisite} q
+                  JOIN {local_syllabus_participation} pa ON pa.id = q.participationid
+                  JOIN {local_syllabus_plan} p ON p.id = pa.planid AND p.currentrevid = q.planrevid
+                  JOIN {local_syllabus_participation} pr ON pr.id = q.requiredid
+                  JOIN {local_syllabus_subject} rs ON rs.id = pr.subjectid
+                 WHERE pa.subjectid = :subjectid
+              ORDER BY p.code, q.kind DESC, rs.code";
+        $requisites = [];
+        foreach ($DB->get_records_sql($sql, ['subjectid' => $subject->id]) as $row) {
+            $requisites[] = ['plan' => (string) $row->plancode, 'kind' => (string) $row->kind, 'code' => (string) $row->code,
+                'name' => (string) $row->name];
+        }
+        return [
+            'code' => (string) $subject->code,
+            'name' => (string) $subject->name,
+            'credits' => $subject->credits === null ? null : (int) $subject->credits,
+            'hoursdirect' => (int) $subject->hoursdirect,
+            'hoursindep' => (int) $subject->hoursindep,
+            'totalhours' => $subject->totalhours === null ? null : (int) $subject->totalhours,
+            'coursetype' => $catalog((int) $subject->coursetypeid),
+            'modality' => $catalog((int) $subject->modalityid),
+            'requisites' => $requisites,
+        ];
+    }
+
+    /**
+     * Snapshot fixed by the approval of a revision, if it is current or historic and has one (D-086 d).
+     *
+     * @param \stdClass $revision Revision with status and snapshot.
+     * @return array|null
+     */
+    public static function fixed_snapshot(\stdClass $revision): ?array {
+        if (!in_array($revision->status, [self::CURRENT, self::HISTORIC], true) || empty($revision->snapshot)) {
+            return null;
+        }
+        $data = json_decode((string) $revision->snapshot, true);
+        return is_array($data) ? $data : null;
     }
 
     /**
@@ -667,7 +730,8 @@ final class syllabus_service {
     public static function content(int $revid): array {
         global $DB;
         $revision = self::get_revision($revid);
-        $subject = subject_service::get((int) $revision->subjectid);
+        // An approved revision reproduces its fingerprint from its snapshot, whatever the identity says now (CA-CAR-17.3).
+        $subject = (object) (self::fixed_snapshot($revision) ?? self::snapshot_of($revid));
         $items = $DB->get_records(item_service::TABLE, ['revid' => $revid], 'id');
         $keys = array_map(fn(\stdClass $item): string => $item->logicalkey, $items);
         $components = [];

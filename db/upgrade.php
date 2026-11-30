@@ -149,5 +149,38 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112910, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026113003) {
+        // Review of inputs (S10): snapshot of an approved syllabus (D-086 d), notes of each criterion of the rubric
+        // (HU-INS-08) and the mark «for review» of a migrated topic (CA-INS-13.2).
+        $fields = [
+            'local_syllabus_syllabus_rev' => [
+                ['snapshot', XMLDB_TYPE_TEXT, null, null, null, 'timeapproved'],
+            ],
+            'local_syllabus_delivery_topic' => [
+                ['needsreview', XMLDB_TYPE_INTEGER, '1', XMLDB_NOTNULL, '0', 'status'],
+            ],
+            'local_syllabus_rubric_rating' => [
+                ['notes', XMLDB_TYPE_TEXT, null, null, null, 'topics'],
+            ],
+        ];
+        foreach ($fields as $tablename => $definitions) {
+            $table = new xmldb_table($tablename);
+            foreach ($definitions as [$name, $type, $length, $notnull, $default, $previous]) {
+                $field = new xmldb_field($name, $type, $length, null, $notnull, null, $default, $previous);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        // Revisions approved before 0.8.2 take the identity as it is now: the closest thing to the moment of their
+        // approval, since the credits and hours of a subject with an approved syllabus no longer change (D-011).
+        $count = local_syllabus_backfill_snapshots();
+        if ($count) {
+            echo $OUTPUT->notification(get_string('upgrade:snapshots', 'local_syllabus', $count), 'info');
+        }
+
+        upgrade_plugin_savepoint(true, 2026113003, 'local', 'syllabus');
+    }
+
     return true;
 }

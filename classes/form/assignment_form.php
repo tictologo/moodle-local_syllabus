@@ -29,7 +29,8 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * People are found on the server with a search (button «Search»), among active users only. Moodle roles never
  * grant anything: the list is a suggestion and the service validates whatever is sent (CA-EQU-01.3).
  *
- * Custom data: kind (responsible, supervisor, substitute, deanery or team), unitid, actorid, candidates (labels by
+ * Custom data: kind (responsible, supervisor, substitute, deanery, team or reviewer, with deliveryid), unitid, actorid,
+ * candidates (labels by
  * user id), subjects (labels by subject id, for team), principal (label of the current principal or '').
  *
  * @package    local_syllabus
@@ -50,6 +51,10 @@ class assignment_form extends \moodleform {
         $mform->setType('unitid', PARAM_INT);
         $mform->addElement('hidden', 'kind', $kind);
         $mform->setType('kind', PARAM_ALPHA);
+        if ($kind === 'reviewer') {
+            $mform->addElement('hidden', 'deliveryid', (int) $this->_customdata['deliveryid']);
+            $mform->setType('deliveryid', PARAM_INT);
+        }
 
         if (!empty($this->_customdata['principal'])) {
             $mform->addElement(
@@ -107,7 +112,7 @@ class assignment_form extends \moodleform {
             get_string('assignment:timestart', 'local_syllabus'),
             ['timezone' => $timezone]
         );
-        $endrequired = $team || $kind === 'substitute';
+        $endrequired = $team || $kind === 'substitute' || $kind === 'reviewer';
         $mform->addElement(
             'date_selector',
             'timeend',
@@ -139,6 +144,12 @@ class assignment_form extends \moodleform {
         $values = self::to_service($data);
         if ($kind === 'team') {
             $found = assignment_service::validate_team($this->_customdata['actorid'], $this->_customdata['unitid'], $values);
+        } else if ($kind === 'reviewer') {
+            $found = assignment_service::validate_reviewer(
+                $this->_customdata['actorid'],
+                (int) $this->_customdata['deliveryid'],
+                $values
+            );
         } else {
             $found = assignment_service::validate_institutional(
                 $this->_customdata['actorid'],
