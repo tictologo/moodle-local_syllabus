@@ -98,6 +98,7 @@ final class submission {
                 }
                 $now = institutional_clock::now();
                 $resend = (int) $request->timesent > 0;
+                $from = (string) $request->status;
                 $deliveries = checklist::deliveries($requestid);
                 $transaction = $DB->start_delegated_transaction();
                 $fields = [
@@ -131,6 +132,8 @@ final class submission {
                 recorder::record(request_service::ENTITY, $requestid, $target->unitid, $resend ? 'request_resend'
                     : 'request_send', $userid, $decision->capacity, [
                     'code' => (string) $item->code,
+                    'from' => $from,
+                    'to' => request_service::SENT,
                     'package' => (int) $package->version,
                     'exception' => $exception,
                     'unmet' => $exception ? $unmet : [],

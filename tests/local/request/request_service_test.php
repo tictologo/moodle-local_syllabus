@@ -1112,12 +1112,22 @@ final class request_service_test extends \advanced_testcase {
         $this->assert_rejected('confirmnonew', fn() => reception::admit($crea, $id, $this->version($id), reception::CHECKS, false));
 
         // Two decisions built on the same version: the second one is refused (CA-SOL-09.7).
+        // A page built on an older version of a sent request is refused.
+        $stale = $this->version($id);
+        $DB->set_field(request_service::TABLE, 'lockversion', $stale + 1, ['id' => $id]);
+        $this->assert_rejected('lockversion', fn() => reception::admit($crea, $id, $stale, reception::CHECKS, true));
         $seen = $this->version($id);
         $other = $this->user_with(['local/syllabus:receive']);
         reception::admit($crea, $id, $seen, reception::CHECKS, true);
-        $this->assert_rejected('lockversion', fn() => reception::return($other, $id, $seen, 'Motivo (ficticio).'));
-        // An admitted request is not admitted nor returned again.
-        $this->assert_rejected('status', fn() => reception::return($other, $id, $this->version($id), 'Motivo (ficticio).'));
+        // The second decision gets the error of state, and its refusal stays in the history.
+        $this->assert_rejected('status', fn() => reception::return($other, $id, $seen, 'Motivo (ficticio).'));
+        $this->assert_rejected('status', fn() => reception::admit($other, $id, $this->version($id), reception::CHECKS, true));
+        $refusals = array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'access_denied' && (int) $e->actorid === $other
+                && $e->details['reason'] === 'state'
+        );
+        $this->assertCount(2, $refusals);
         $this->assertSame(request_service::ADMITTED, request_service::get($id)->status);
         // No public method writes the complete reception (CA-SOL-10.9): only the admission sets it.
         $methods = array_map(fn(\ReflectionMethod $m): string => $m->getName(), (new \ReflectionClass(request_service::class))
@@ -1166,13 +1176,17 @@ final class request_service_test extends \advanced_testcase {
         $flow = array_values(array_intersect($actions, ['request_create', 'request_send', 'request_return', 'request_resend',
             'request_admit']));
         $this->assertSame(['request_create', 'request_send', 'request_return', 'request_resend', 'request_admit'], $flow);
-        $returned = array_values(array_filter(
-            recorder::get_for_entity(request_service::ENTITY, $id),
-            fn(\stdClass $e): bool => $e->action === 'request_return'
-        ))[0];
-        $this->assertSame('sent', $returned->details['from']);
-        $this->assertSame('returned', $returned->details['to']);
-        $this->assertSame('Falta el material de apoyo (ficticio).', $returned->details['reason']);
+        // Each of the five events carries its previous and new state (CA-SOL-12.1).
+        $states = [];
+        $reason = null;
+        foreach (recorder::get_for_entity(request_service::ENTITY, $id) as $entry) {
+            if (in_array($entry->action, $flow, true)) {
+                $states[] = ($entry->details['from'] ?? '') . '>' . $entry->details['to'];
+                $reason = $entry->action === 'request_return' ? $entry->details['reason'] : $reason;
+            }
+        }
+        $this->assertSame(['>draft', 'draft>sent', 'sent>returned', 'draft>sent', 'sent>admitted'], $states);
+        $this->assertSame('Falta el material de apoyo (ficticio).', $reason);
     }
 
     /**
@@ -1192,10 +1206,14 @@ final class request_service_test extends \advanced_testcase {
         $events = $this->redirectEvents();
         reception::close($crea, $id, $this->version($id), 'La asignatura sale de la oferta (ficticio).');
         $this->assertSame(request_service::CANCELLED, request_service::get($id)->status);
-        $this->assertCount(1, array_filter(
+        // A closed item is no longer admissible for Virtualización (CA-SOL-10.6).
+        $this->assertSame('closed', request_service::item($id)->admissibility);
+        $cancelled = array_values(array_filter(
             $events->get_events(),
             fn($e) => $e instanceof \local_syllabus\event\request_cancelled
         ));
+        $this->assertCount(1, $cancelled);
+        $this->assertSame(request_service::ADMITTED, $cancelled[0]->other['from']);
         $events->close();
         $this->assertContains('request_admit', array_column(recorder::get_for_entity(request_service::ENTITY, $id), 'action'));
         $new = request_service::create($this->andres, $this->subjectid, request_service::TYPE_FULL);
@@ -1229,6 +1247,10 @@ final class request_service_test extends \advanced_testcase {
         $this->assertSame(\local_syllabus\api\version::CURRENT, $admitted[0]->apiversion);
         $after = (int) request_service::get($id)->timereceived + 1;
         $this->assertSame([], \local_syllabus\api\request::get_admitted($after, $service));
+        // The cursor within the same time leaves out what was already served.
+        $same = (int) request_service::get($id)->timereceived;
+        $this->assertCount(1, \local_syllabus\api\request::get_admitted($same, $service));
+        $this->assertSame([], \local_syllabus\api\request::get_admitted($same, $service, $itemid));
 
         // Neither the site administrator (doanything) nor a user without the capability (D-052).
         foreach ([(int) get_admin()->id, $crea, $this->andres] as $userid) {
@@ -1263,6 +1285,9 @@ final class request_service_test extends \advanced_testcase {
         $this->assertSame($itemid, \local_syllabus\api\package::get($itemid, 1, $designer)->requestitemid);
         $this->assertSame($itemid, \local_syllabus\api\request::get($itemid, $designer)->summary->requestitemid);
         $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 1, $this->julian));
+        // Suspended, the designer is not asked about to Virtualización.
+        $GLOBALS['DB']->set_field('user', 'suspended', 1, ['id' => $designer]);
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 1, $designer));
         \local_syllabus\fixtures\project_access::$assigned = [];
         $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid + 1000, 0, $crea));
         $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 7, $crea));
@@ -1315,15 +1340,18 @@ final class request_service_test extends \advanced_testcase {
 
         // No query of Syllabus names a table of another plugin: only its own and those of the core (CA-GEN-08.4).
         $root = dirname(__DIR__, 3);
-        $core = ['user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'bsprefix'];
+        $core = ['user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'upgrade_log', 'bsprefix'];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = $file->getPathname();
             if (!str_ends_with($path, '.php') || preg_match('#/(tests|vendor|node_modules|\.git)/#', $path)) {
                 continue;
             }
-            preg_match_all('/\{([a-z_]+)\}/', (string) file_get_contents($path), $matches);
-            foreach ($matches[1] as $table) {
+            $code = (string) file_get_contents($path);
+            preg_match_all('/\{([a-z_]+)\}/', $code, $braces);
+            // Also the table named as a literal in a DML call: $DB->get_record('table', ...).
+            preg_match_all('/\$DB->(?!sql_)[a-z_]+\(\s*\'([a-z_]+)\'/', $code, $literals);
+            foreach (array_merge($braces[1], $literals[1]) as $table) {
                 $this->assertTrue(
                     str_starts_with($table, 'local_syllabus') || in_array($table, $core, true),
                     "{$path} names {$table}"

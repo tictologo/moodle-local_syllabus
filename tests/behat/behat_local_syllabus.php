@@ -505,8 +505,9 @@ class behat_local_syllabus extends behat_base {
             $generator = \testing_util::get_data_generator();
             $user = $generator->create_user(['username' => 'syllabus_service']);
             $roleid = $generator->create_role(['shortname' => 'syllabusservice']);
-            assign_capability('local/syllabus:readadmitted', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
-            role_assign($roleid, $user->id, \context_system::instance()->id);
+            $systemid = \core\context\system::instance()->id;
+            assign_capability('local/syllabus:readadmitted', CAP_ALLOW, $roleid, $systemid, true);
+            role_assign($roleid, $user->id, $systemid);
         }
         $codes = array_map(
             fn(\local_syllabus\api\dto\request_summary $summary): string => $summary->requestcode,

@@ -43,10 +43,12 @@ final class request {
      *
      * @param int $since Lower bound of timereceived, inclusive; 0 for all.
      * @param int $userid Service user with local/syllabus:readadmitted (D-052).
+     * @param int $afterid Cursor within the same time: with since equal to the last timereceived served, only items with
+     *                     a greater id; 0 serves every item of that time, so many items received at once never block it.
      * @return request_summary[]
      * @throws \local_syllabus\local\access\access_denied_exception If the user lacks the capability.
      */
-    public static function get_admitted(int $since, int $userid): array {
+    public static function get_admitted(int $since, int $userid, int $afterid = 0): array {
         global $DB;
         access::require_readadmitted($userid);
         $sql = "SELECT i.id, i.requestid, i.code, r.unitid, s.code AS subjectcode, r.interventiontype, r.timereceived,
@@ -54,10 +56,11 @@ final class request {
                   FROM {" . request_service::ITEMS . "} i
                   JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
                   JOIN {local_syllabus_subject} s ON s.id = i.subjectid
-                 WHERE r.status = :status AND i.admissibility = :admitted AND r.timereceived >= :since
+                 WHERE r.status = :status AND i.admissibility = :admitted
+                       AND (r.timereceived > :since OR (r.timereceived = :since2 AND i.id > :afterid))
               ORDER BY r.timereceived, i.id";
         $rows = $DB->get_records_sql($sql, ['status' => request_service::ADMITTED, 'admitted' => 'admitted',
-            'since' => $since], 0, self::MAX_ADMITTED);
+            'since' => $since, 'since2' => $since, 'afterid' => $afterid], 0, self::MAX_ADMITTED);
         return array_values(array_map(fn(\stdClass $row): request_summary => self::summary($row), $rows));
     }
 

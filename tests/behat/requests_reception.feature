@@ -93,3 +93,25 @@ Feature: CREA reception admits or returns a request and hands it to Virtualizaci
     And I should see "Returned"
     And I should see "Falta el material de apoyo (ficticio)."
     And I should see "Sent → Returned"
+
+  @hu_sol_09
+  Scenario: CA-SOL-09.9 CREA reception closes an admitted request with a reason
+    Given I log in as "pilot_rocio"
+    And I visit the Syllabus request "10401A"
+    And I press "Admit the request"
+    And I set the following fields to these values:
+      | Sufficiency verified               | 1 |
+      | Scope verified                     | 1 |
+      | Viability verified                 | 1 |
+      | Special conditions verified        | 1 |
+      | Capacity of CREA verified          | 1 |
+      | Availability of materials verified | 1 |
+    And I press "Admit the request"
+    When I press "Close the admitted request"
+    And I set the field "Reason for closing" to "La asignatura sale de la oferta (ficticio)."
+    And I press "Close the admitted request"
+    Then I should see "Request closed. Its history is kept and a new request may be opened."
+    And I should see "Cancelled"
+    And I should see "Closed by CREA"
+    And I should see "Admitted → Cancelled"
+    And the Syllabus public API should not serve the admitted request "10401A"

@@ -158,6 +158,7 @@ $rows[get_string('sol:date:sent', 'local_syllabus')] = $when((int) $request->tim
 $rows[get_string('sol:date:received', 'local_syllabus')] = $when((int) $request->timereceived);
 $rows[get_string('sol:date:admitted', 'local_syllabus')] = $admission ? $when((int) $admission->timecreated) : '—';
 $rows[get_string('sol:date:production', 'local_syllabus')] = s(get_string('sol:date:notavailable', 'local_syllabus'));
+$rows[get_string('sol:date:committed', 'local_syllabus')] = s(get_string('sol:date:notavailable', 'local_syllabus'));
 $list = '';
 foreach ($rows as $label => $value) {
     $list .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
@@ -239,9 +240,9 @@ echo $OUTPUT->heading(get_string('sol:history', 'local_syllabus'), 3);
 $detail = function (\stdClass $entry): string {
     $details = (array) $entry->details;
     $text = '';
-    if (isset($details['from'], $details['to'])) {
-        $text .= ' · ' . s(get_string('sol:status:' . $details['from'], 'local_syllabus') . ' → '
-            . get_string('sol:status:' . $details['to'], 'local_syllabus'));
+    if (isset($details['to'])) {
+        $from = isset($details['from']) ? get_string('sol:status:' . $details['from'], 'local_syllabus') . ' → ' : '';
+        $text .= ' · ' . s($from . get_string('sol:status:' . $details['to'], 'local_syllabus'));
     }
     $reason = $details['reason'] ?? ($details['note'] ?? null);
     if (is_string($reason) && $reason !== '' && $entry->action !== 'access_denied') {

@@ -18,6 +18,7 @@ namespace local_syllabus\api;
 
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\request_service;
@@ -62,7 +63,8 @@ final class access {
             permission_service::require_access($userid, $action, $target);
             return $item;
         }
-        if ($target->status === request_service::ADMITTED) {
+        // A suspended or deleted user is never asked about: the hook answers only for active users (D-035).
+        if ($target->status === request_service::ADMITTED && $decision->reason !== decision::REASON_USER) {
             // Only an admitted item has a project in Virtualización (CA-SOL-10.6): the hook answers for its profiles.
             $hook = new \local_syllabus\hook\project_access_requested($userid, $requestitemid);
             \core\di::get(\core\hook\manager::class)->dispatch($hook);

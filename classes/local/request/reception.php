@@ -78,7 +78,7 @@ final class reception {
                 if ($nonew && !$confirmnonew) {
                     throw new validation_exception(['confirmnonew' => get_string('sol:error:confirmnonew', 'local_syllabus')]);
                 }
-                $note = self::text($note, false);
+                $note = self::text($note, false, 'note');
                 $now = institutional_clock::now();
                 // The complete reception is the submission admitted (RN-SOL-26): the review delay never moves it.
                 $timereceived = (int) $request->timesent;
@@ -190,6 +190,9 @@ final class reception {
             $reason = self::text($reason, true);
             $transaction = $DB->start_delegated_transaction();
             request_service::touch($request, $userid, ['status' => request_service::CANCELLED]);
+            // The item stops being admissible: Virtualización checks it before creating a project (CA-SOL-10.6).
+            $DB->update_record(request_service::ITEMS, (object) ['id' => $item->id, 'admissibility' => 'closed',
+                'timemodified' => institutional_clock::now(), 'usermodified' => $userid]);
             $entity = request_service::ENTITY;
             recorder::record($entity, $requestid, $target->unitid, 'request_close', $userid, $decision->capacity, [
                 'code' => (string) $item->code,
@@ -200,7 +203,9 @@ final class reception {
             $transaction->allow_commit();
             return [request_service::get($requestid), request_service::item($requestid)];
         });
-        \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid)->trigger();
+        \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid, [
+            'from' => request_service::ADMITTED,
+        ])->trigger();
     }
 
     /**
@@ -219,14 +224,15 @@ final class reception {
      */
     private static function require_decide(int $userid, int $requestid, int $seen, string $state): array {
         $target = permission_service::require_access_by_id($userid, action::REQUEST_DECIDE, target::REQUEST, $requestid);
-        $decision = permission_service::require_access($userid, action::REQUEST_DECIDE, $target);
+        $decision = permission_service::check($userid, action::REQUEST_DECIDE, $target);
         $request = request_service::get($requestid);
-        if ((int) $request->lockversion !== $seen) {
-            throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
-        }
+        // The state first: the second of two decisions gets the error of state and its refusal is recorded (CA-SOL-09.7).
         if ($request->status !== $state) {
             permission_service::record_state_refusal($userid, action::REQUEST_DECIDE, $target);
             throw new validation_exception(['status' => get_string('sol:error:state', 'local_syllabus')]);
+        }
+        if ((int) $request->lockversion !== $seen) {
+            throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
         }
         return [$request, request_service::item($requestid), $target, $decision];
     }
@@ -236,16 +242,17 @@ final class reception {
      *
      * @param string $text Text.
      * @param bool $required Whether it may not be empty.
+     * @param string $field Field of the form that gets the error.
      * @return string
      * @throws validation_exception If it is empty and required, or too long.
      */
-    private static function text(string $text, bool $required): string {
+    private static function text(string $text, bool $required, string $field = 'reason'): string {
         $text = trim($text);
         if ($required && $text === '') {
-            throw new validation_exception(['reason' => get_string('sol:error:reason', 'local_syllabus')]);
+            throw new validation_exception([$field => get_string('sol:error:reason', 'local_syllabus')]);
         }
         if (\core_text::strlen($text) > request_service::MAX_TEXT) {
-            throw new validation_exception(['reason' => get_string('maximumchars', '', request_service::MAX_TEXT)]);
+            throw new validation_exception([$field => get_string('maximumchars', '', request_service::MAX_TEXT)]);
         }
         return $text;
     }

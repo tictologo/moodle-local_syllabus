@@ -18,6 +18,7 @@ namespace local_syllabus\api;
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\request\package_builder;
 
 /**
@@ -51,7 +52,14 @@ final class package {
             }
         }
         if (!$row) {
-            throw new access_denied_exception();
+            // A version that does not exist is recorded like any missing record (D-090 f).
+            permission_service::deny_not_found(
+                $userid,
+                action::PACKAGE_VIEW,
+                'package',
+                $version,
+                ['requestitemid' => $requestitemid]
+            );
         }
         $read = package_builder::read((int) $row->id);
         return new dto\package(

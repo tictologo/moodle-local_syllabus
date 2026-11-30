@@ -187,6 +187,7 @@ final class request_service {
                 'requestitemid' => $itemid,
                 'code' => $code,
                 'type' => $type,
+                'to' => self::DRAFT,
                 'revision' => syllabus_service::label($revision, (string) $revision->code),
             ] + $decision->history_details());
             $transaction->allow_commit();
