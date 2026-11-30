@@ -32,6 +32,8 @@ use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\syllabus\validator;
 use local_syllabus\output\page;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\syllabus_revision_target;
 use local_syllabus\output\syllabus_view;
 
@@ -157,4 +159,62 @@ echo html_writer::start_div('row');
 echo html_writer::div($view->navigation($section), 'col-md-3 mb-3');
 echo html_writer::div($view->section($section), 'col-md-9');
 echo html_writer::end_div();
+
+// Decisions on every revision of the syllabus, with the act of each approval (CA-CAR-10.5, CA-CAR-08.3, CA-CAR-09.1).
+$revisions = $DB->get_records(syllabus_service::REVISIONS, ['syllabusid' => $revision->syllabusid], 'id', 'id, letter, revnum');
+$decisions = [];
+foreach ($revisions as $syllabusrev) {
+    foreach (decision_service::decisions(syllabus_revision_target::TYPE, (int) $syllabusrev->id) as $decision) {
+        $decision->label = syllabus_service::label($syllabusrev, $revision->code);
+        $decisions[] = $decision;
+    }
+}
+if ($decisions) {
+    $actors = $DB->get_records_list('user', 'id', array_unique(array_column($decisions, 'actorid')));
+    $history = new html_table();
+    $history->attributes['class'] = 'generaltable sy-tabla';
+    $history->caption = get_string('decision:history', 'local_syllabus');
+    $history->head = [
+        get_string('decision:when', 'local_syllabus'),
+        get_string('syl:historyrevision', 'local_syllabus'),
+        get_string('decision:action', 'local_syllabus'),
+        get_string('decision:actor', 'local_syllabus'),
+        get_string('decision:reason', 'local_syllabus'),
+        get_string('approve:act', 'local_syllabus'),
+    ];
+    foreach ($decisions as $decision) {
+        $actor = isset($actors[$decision->actorid]) ? s(fullname($actors[$decision->actorid])) : '—';
+        $actor .= ' · ' . s(get_string('capacity:' . $decision->capacity, 'local_syllabus'));
+        if ((int) $decision->selfapproval) {
+            $actor .= ' ' . page::badge(get_string('decision:selfapproval', 'local_syllabus'), 'warning');
+        }
+        $action = s(get_string('decision:action' . $decision->action, 'local_syllabus'));
+        if ($decision->classification !== null && $decision->classification !== '') {
+            $action .= ' · ' . s(get_string('syl:class:' . $decision->classification, 'local_syllabus'));
+        }
+        $file = decision_service::act_file((int) $decision->id);
+        $act = '—';
+        if ($file) {
+            $fileurl = \core\url::make_pluginfile_url(
+                $file->get_contextid(),
+                'local_syllabus',
+                decision_service::ACTAREA,
+                (int) $decision->id,
+                '/',
+                $file->get_filename(),
+                true
+            );
+            $act = html_writer::link($fileurl, s($file->get_filename())) . ' · ' . display_size($file->get_filesize());
+        }
+        $history->data[] = [
+            s(institutional_clock::format((int) $decision->timecreated, 'Y-m-d H:i')),
+            s($decision->label),
+            $action,
+            $actor,
+            $decision->reason === null ? '' : s($decision->reason),
+            $act,
+        ];
+    }
+    echo html_writer::table($history);
+}
 echo $OUTPUT->footer();

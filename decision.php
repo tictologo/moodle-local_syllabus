@@ -95,6 +95,7 @@ if ($operation === decision_service::APPROVE) {
         'warnings' => $warnings,
         'act' => $adapter->requires_act($record),
         'self' => decision_service::author($adapter, $id) === (int) $USER->id,
+        'formal' => decision_service::needs_formal_confirmation($adapter, $record),
         'maxbytes' => (int) $CFG->maxbytes,
     ]);
 } else {
@@ -125,6 +126,7 @@ if ($data = $form->get_data()) {
                 'acknowledged' => $form->acknowledged($data),
                 'actdraftitemid' => (int) ($data->act ?? 0),
                 'selfapproval' => !empty($data->selfapproval),
+                'formalconfirm' => !empty($data->formalconfirm),
                 'note' => (string) ($data->note ?? ''),
             ]);
         }

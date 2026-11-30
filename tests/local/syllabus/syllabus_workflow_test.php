@@ -153,13 +153,15 @@ final class syllabus_workflow_test extends \advanced_testcase {
      * @param int $revid Revision.
      * @param string[] $acknowledged Warnings marked.
      * @param bool $withact False approves without act.
+     * @param bool $formal Confirmation that a formal correction keeps the academic meaning.
      * @return int Decision.
      */
-    private function approve(int $revid, array $acknowledged = [], bool $withact = true): int {
+    private function approve(int $revid, array $acknowledged = [], bool $withact = true, bool $formal = true): int {
         return decision_service::approve($this->laura, syllabus_revision_target::TYPE, $revid, $this->seen($revid), [
             'acknowledged' => $acknowledged,
             'actdraftitemid' => $withact ? $this->act($this->laura) : 0,
             'selfapproval' => true,
+            'formalconfirm' => $formal,
         ]);
     }
 
@@ -341,6 +343,27 @@ final class syllabus_workflow_test extends \advanced_testcase {
         $this->assertSame($hash, syllabus_service::fingerprint($first));
         $this->assertSame(1, $DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $syllabusid,
             'status' => syllabus_service::CURRENT]));
+    }
+
+    /**
+     * A formal correction is approved only with the confirmation that it keeps the academic meaning, and the decision
+     * records its classification.
+     *
+     * Criterios: CA-CAR-12.7, CA-CAR-10.2, CA-CAR-10.5
+     */
+    public function test_formal_correction_needs_confirmation(): void {
+        global $DB;
+        $first = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        decision_service::submit($this->valeria, $type, $first);
+        $this->approve($first, [], true, false);
+        $subjectid = (int) $this->pilot['subjects']['10106']->id;
+        $second = syllabus_service::open_revision($this->laura, $subjectid, 'formal', 'Errata en una temática (ficticio).');
+        decision_service::submit($this->laura, $type, $second);
+        $this->assert_rejected('formalconfirm', fn() => $this->approve($second, [], true, false));
+        $this->assert_rejected('act', fn() => $this->approve($second, [], false));
+        $decisionid = $this->approve($second);
+        $this->assertSame('formal', $DB->get_field('local_syllabus_decision', 'classification', ['id' => $decisionid]));
     }
 
     /**

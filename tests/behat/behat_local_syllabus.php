@@ -136,6 +136,41 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Fills the working revision of a pilot subject as its academic lead, so that it passes every validation.
+     *
+     * @Given /^the Syllabus syllabus of "(?P<code>\d{5})" is complete for "(?P<username>[^"]+)"$/
+     * @param string $code Code of the subject.
+     * @param string $username Academic lead of the owner unit.
+     */
+    public function the_syllabus_syllabus_is_complete(string $code, string $username): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $revid = (int) \local_syllabus\local\syllabus\syllabus_service::shown_revision($subjectid)->id;
+        $service = \local_syllabus\local\syllabus\syllabus_service::class;
+        $items = \local_syllabus\local\syllabus\item_service::class;
+        $service::save_section($userid, $revid, 2, ['justification' => 'Justificación ficticia.']);
+        $service::save_section($userid, $revid, 7, ['methodology' => 'Proyectos (ficticio).', 'nospecialcond' => 1]);
+        $service::save_section($userid, $revid, 8, ['evalhorizon' => 'Evaluación formativa (ficticia).']);
+        $objective = $items::add($userid, $revid, $items::OBJECTIVE, [
+            'title' => 'Planear un proyecto (ficticio)',
+            'objectivetype' => $items::ESSENTIAL,
+            'cognitivelevel' => 'apply',
+        ]);
+        $topic = $items::add($userid, $revid, $items::TOPIC, ['title' => 'Planeación (ficticia)', 'parentid' => 0]);
+        $items::set_links($userid, $topic, $items::LINK_OBJECTIVES, [$objective]);
+        $source = $items::add($userid, $revid, $items::SOURCE, [
+            'description' => 'Autor ficticio (2020). Gestión de proyectos. Editorial ficticia.',
+            'classification' => $items::BASIC,
+        ]);
+        $items::link_source($userid, $source, $topic, ['chapters' => '1']);
+        $strategy = $items::add($userid, $revid, $items::STRATEGY, [
+            'catalogitemid' => (int) $DB->get_field('local_syllabus_catalog_item', 'id', ['code' => 'est-01'], MUST_EXIST),
+        ]);
+        $items::set_links($userid, $strategy, $items::LINK_OBJECTIVES, [$objective]);
+    }
+
+    /**
      * Opens the RAP tab of the referents of a programme, found by its code.
      *
      * @Given /^I am on the Syllabus RAP tab of "(?P<code>\d{3})"$/
