@@ -1,6 +1,6 @@
 # Hoja de ruta · Syllabus MVP
 
-Actualizada: 30 nov 2026 (S11 fusionada, PR #55, bd371a4)
+Actualizada: 30 nov 2026 (S12 en revisión, PR #58)
 
 Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
 
@@ -155,14 +155,14 @@ Lo más reciente primero.
 
 | Bloque | Criterios | Con prueba |
 | --- | --- | --- |
-| GEN | 71 | 25 |
+| GEN | 71 | 33 |
 | PRO | 86 | 69 |
-| EQU | 68 | 61 |
+| EQU | 68 | 65 |
 | PLA | 107 | 77 |
 | CAR | 122 | 84 |
 | EVA | 38 | 28 |
 | INS | 107 | 85 |
 | APR | 63 | 52 |
-| SOL | 102 | 63 |
+| SOL | 102 | 90 |
 | SEG | 71 | 0 |
-| **Total** | **835** | **544** |
+| **Total** | **835** | **583** |
