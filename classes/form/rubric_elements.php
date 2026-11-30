@@ -47,22 +47,21 @@ trait rubric_elements {
             rubric::INSUFFICIENT => get_string('ins:rating:0', 'local_syllabus'),
         ];
         foreach (rubric::CRITERIA as $criterion) {
-            $label = get_string('ins:criterion:' . $criterion, 'local_syllabus');
+            $name = get_string('ins:criterion:' . $criterion, 'local_syllabus');
+            $label = $name;
             if (in_array($criterion, rubric::CRITICAL, true)) {
                 $label .= ' (' . get_string('ins:critical', 'local_syllabus') . ')';
             }
             $mform->addElement('select', 'rubric_' . $criterion, $label, $options);
             $mform->addRule('rubric_' . $criterion, null, 'required', null, 'client');
-            $mform->addElement('textarea', 'rubricnotes_' . $criterion, get_string('ins:rubric:notes', 'local_syllabus'), [
-                'rows' => 2,
-                'cols' => 60,
-            ]);
+            $notes = get_string('ins:rubric:notesof', 'local_syllabus', $name);
+            $mform->addElement('textarea', 'rubricnotes_' . $criterion, $notes, ['rows' => 2, 'cols' => 60]);
             $mform->setType('rubricnotes_' . $criterion, PARAM_TEXT);
             if ($topics && in_array($criterion, rubric::CRITICAL, true)) {
                 $mform->addElement(
                     'autocomplete',
                     'rubrictopics_' . $criterion,
-                    get_string('ins:rubric:topics', 'local_syllabus'),
+                    get_string('ins:rubric:topicsof', 'local_syllabus', $name),
                     $topics,
                     ['multiple' => true]
                 );

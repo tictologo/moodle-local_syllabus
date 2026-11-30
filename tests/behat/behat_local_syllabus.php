@@ -293,6 +293,40 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Starts, as the academic lead, a full delivery of the current revision of a subject; the inputs collaborator
+     * develops every topic with its minimums and submits it, so that it waits for the decision (HU-INS-07).
+     *
+     * @Given /^the Syllabus delivery of "(?P<code>\d{5})" started by "(?P<lead>[^"]+)" is submitted by "(?P<collab>[^"]+)"$/
+     * @param string $code Code of the subject.
+     * @param string $lead Academic lead of the owner unit.
+     * @param string $collab Inputs collaborator of the subject.
+     */
+    public function the_syllabus_delivery_is_submitted(string $code, string $lead, string $collab): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $leadid = (int) $DB->get_field('user', 'id', ['username' => $lead], MUST_EXIST);
+        $collabid = (int) $DB->get_field('user', 'id', ['username' => $collab], MUST_EXIST);
+        $revid = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid], MUST_EXIST);
+        $service = \local_syllabus\local\delivery\delivery_service::class;
+        $deliveryid = $service::start($leadid, $subjectid, $revid, $service::FULL);
+        $minimums = [
+            'guidingquestion' => '<p>¿Cómo se planea un proyecto? (ficticia)</p>',
+            'development' => '<p>Desarrollo disciplinar ficticio.</p>',
+            'example' => '<p>Ejemplo ficticio.</p>',
+        ];
+        foreach ($DB->get_fieldset_select($service::TOPICS, 'id', 'deliveryid = ?', [$deliveryid]) as $dtid) {
+            $version = (int) $DB->get_field($service::TOPICS, 'lockversion', ['id' => $dtid]);
+            $service::save_topic($collabid, (int) $dtid, $minimums, $version);
+            $service::mark_developed($collabid, (int) $dtid);
+        }
+        \local_syllabus\local\workflow\decision_service::submit(
+            $collabid,
+            \local_syllabus\local\workflow\delivery_target::TYPE,
+            $deliveryid
+        );
+    }
+
+    /**
      * Opens the deliveries of academic inputs of a subject, found by its code.
      *
      * @Given /^I am on the Syllabus inputs of "(?P<code>\d{5})"$/
