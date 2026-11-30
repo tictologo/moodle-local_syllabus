@@ -402,4 +402,92 @@ class behat_local_syllabus extends behat_base {
                 . ($served ? '' : 'not ') . 'served (status ' . ($response->status ?? '?') . ')', $this->getSession());
         }
     }
+
+    /**
+     * Approves the latest delivery of a subject, pending its decision, with the five criteria of the rubric in sufficient
+     * (HU-INS-09), as the academic lead.
+     *
+     * @Given /^the pending Syllabus delivery of "(?P<code>\d{5})" is approved by "(?P<username>[^"]+)"$/
+     * @param string $code Code of the subject.
+     * @param string $username Academic lead of the owner unit.
+     */
+    public function the_pending_syllabus_delivery_is_approved(string $code, string $username): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $deliveryid = $this->latest_delivery($subjectid);
+        $record = $DB->get_record('local_syllabus_delivery', ['id' => $deliveryid], 'contenthash, lockversion', MUST_EXIST);
+        $rubric = [];
+        foreach (\local_syllabus\local\delivery\rubric::CRITERIA as $criterion) {
+            $rubric[$criterion] = ['rating' => \local_syllabus\local\delivery\rubric::SUFFICIENT, 'notes' => '', 'topics' => []];
+        }
+        \local_syllabus\local\workflow\decision_service::approve(
+            $userid,
+            \local_syllabus\local\workflow\delivery_target::TYPE,
+            $deliveryid,
+            ['contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion],
+            ['rubric' => $rubric, 'acknowledged' => []]
+        );
+    }
+
+    /**
+     * Creates a current study plan of a programme, verified and approved, that takes a subject (HU-PLA-01, 04, 05).
+     *
+     * @Given /^the Syllabus plan "(?P<plan>[^"]+)" of "(?P<unit>\d{3})" takes "(?P<code>\d{5})"$/
+     * @param string $plan Code of the plan.
+     * @param string $unit Code of the programme.
+     * @param string $code Code of the subject.
+     */
+    public function the_syllabus_plan_takes(string $plan, string $unit, string $code): void {
+        global $DB;
+        $unitid = (int) $DB->get_field('local_syllabus_unit', 'id', ['code' => $unit], MUST_EXIST);
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $now = \local_syllabus\local\time\institutional_clock::now();
+        $planid = (int) $DB->insert_record('local_syllabus_plan', (object) [
+            'unitid' => $unitid,
+            'code' => $plan,
+            'name' => 'Plan ' . $plan . ' (ficticio)',
+            'actref' => 'Acuerdo ficticio',
+            'structureid' => (int) $DB->get_field('local_syllabus_catalog_item', 'id', ['code' => 'semestres'], MUST_EXIST),
+            'levels' => 10,
+            'classification' => 'current',
+            'verification' => 1,
+            'currentrevid' => 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'usermodified' => 0,
+        ]);
+        $revid = (int) $DB->insert_record('local_syllabus_plan_rev', (object) ['planid' => $planid, 'revnum' => 1,
+            'status' => 'approved', 'timecreated' => $now, 'timemodified' => $now, 'usermodified' => 0]);
+        $DB->set_field('local_syllabus_plan', 'currentrevid', $revid, ['id' => $planid]);
+        $adopted = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid]);
+        $participationid = (int) $DB->insert_record('local_syllabus_participation', (object) ['planid' => $planid,
+            'subjectid' => $subjectid, 'adoptedrevid' => $adopted, 'timecreated' => $now]);
+        $DB->insert_record('local_syllabus_plan_entry', (object) ['planrevid' => $revid,
+            'participationid' => $participationid, 'planlevel' => 1, 'mandatory' => 1]);
+    }
+
+    /**
+     * Opens the requests to CREA of a subject, found by its code.
+     *
+     * @Given /^I am on the Syllabus requests of "(?P<code>\d{5})"$/
+     * @param string $code Code of the subject.
+     */
+    public function i_am_on_the_syllabus_requests_of(string $code): void {
+        global $DB;
+        $subjectid = $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/requests.php?subjectid=' . $subjectid]);
+    }
+
+    /**
+     * Opens a request to CREA, found by its project code (D-062).
+     *
+     * @Given /^I visit the Syllabus request "(?P<code>[0-9A-Z-]+)"$/
+     * @param string $code Project code of the request, e.g. 10401A.
+     */
+    public function i_visit_the_syllabus_request(string $code): void {
+        global $DB;
+        $requestid = $DB->get_field('local_syllabus_request_item', 'requestid', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/request.php?id=' . $requestid]);
+    }
 }

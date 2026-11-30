@@ -58,6 +58,9 @@ final class syllabus_service {
     /** @var string Entity type of a revision in the history. */
     public const ENTITY = 'syllabus_rev';
 
+    /** @var int Format of the fingerprint of a new submission (2: with the fixed identity, review of Codex S9-S10). */
+    public const HASH_FORMAT = 2;
+
     /** @var string Status of a working revision. */
     public const DRAFT = 'draft';
 
@@ -706,6 +709,17 @@ final class syllabus_service {
     }
 
     /**
+     * Code and name of an element of a catalogue kept in a snapshot, for the fingerprint.
+     *
+     * @param mixed $item Element as snapshot_of() gives it (array with code and name), or null.
+     * @return array|null
+     */
+    private static function catalog_key(mixed $item): ?array {
+        $item = (array) $item;
+        return $item ? ['code' => (string) ($item['code'] ?? ''), 'name' => (string) ($item['name'] ?? '')] : null;
+    }
+
+    /**
      * Snapshot fixed by the approval of a revision, if it is current or historic and has one (D-086 d).
      *
      * @param \stdClass $revision Revision with status and snapshot.
@@ -723,6 +737,9 @@ final class syllabus_service {
      * Canonical content of a revision for its fingerprint (RN-CAR-48, CA-CAR-17.3): logical keys, never row ids.
      *
      * It includes the dedication of the identity it was elaborated with, so that an approved revision reproduces it.
+     * Format 2 also covers the rest of what the approval fixes (name, course type, modality and requisites, D-086 d), so
+     * that a change of them between the submission and the decision is a conflict (review of Codex S9-S10, finding 4).
+     * A draft is always read in the current format; a submitted revision in the format it was submitted with.
      *
      * @param int $revid Revision.
      * @return array
@@ -730,6 +747,7 @@ final class syllabus_service {
     public static function content(int $revid): array {
         global $DB;
         $revision = self::get_revision($revid);
+        $format = $revision->status === self::DRAFT ? self::HASH_FORMAT : (int) ($revision->hashformat ?? 1);
         // An approved revision reproduces its fingerprint from its snapshot, whatever the identity says now (CA-CAR-17.3).
         $subject = (object) (self::fixed_snapshot($revision) ?? self::snapshot_of($revid));
         $items = $DB->get_records(item_service::TABLE, ['revid' => $revid], 'id');
@@ -769,7 +787,12 @@ final class syllabus_service {
                 'hoursdirect' => (int) $subject->hoursdirect,
                 'hoursindep' => (int) $subject->hoursindep,
                 'totalhours' => $subject->totalhours === null ? null : (int) $subject->totalhours,
-            ],
+            ] + ($format >= 2 ? [
+                'name' => (string) $subject->name,
+                'coursetype' => self::catalog_key($subject->coursetype ?? null),
+                'modality' => self::catalog_key($subject->modality ?? null),
+                'requisites' => array_values((array) ($subject->requisites ?? [])),
+            ] : []),
             'revision' => [
                 'letter' => $revision->letter,
                 'revnum' => (int) $revision->revnum,

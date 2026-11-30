@@ -1,0 +1,224 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * A request to CREA: identification, fields, contexts of use with their warnings, checklist, packages and history
+ * (HU-SOL-01 to 04, 06 to 08).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\target;
+use local_syllabus\local\history\recorder;
+use local_syllabus\local\request\checklist;
+use local_syllabus\local\request\package_builder;
+use local_syllabus\local\request\request_service;
+use local_syllabus\local\subject\subject_service;
+use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\output\page;
+
+require_once(__DIR__ . '/../../config.php');
+require_login(null, false);
+
+$id = required_param('id', PARAM_INT);
+$title = get_string('sol:title', 'local_syllabus');
+$url = page::setup('/request.php', ['id' => $id], $title);
+$target = page::require_by_id(action::REQUEST_VIEW, target::REQUEST, $id);
+$request = request_service::get($id);
+$item = request_service::item($id);
+$subject = subject_service::get((int) $item->subjectid);
+$revision = syllabus_service::get_revision((int) $item->syllabusrevid);
+$PAGE->navbar->add(
+    s($subject->code) . ' · ' . $title,
+    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id])
+);
+$PAGE->navbar->add(s($item->code));
+$PAGE->set_title($item->code . ' · ' . $title);
+
+$userid = (int) $USER->id;
+$canedit = page::can(action::REQUEST_EDIT, $target);
+$cansend = page::can(action::REQUEST_SEND, $target);
+$cancancel = page::can(action::REQUEST_CANCEL, $target);
+$canexception = page::can(action::REQUEST_EXCEPTION, $target);
+$canpackage = page::can(action::PACKAGE_VIEW, $target);
+$preparing = in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true);
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(s($item->code . ' · ' . $subject->name));
+$variant = $preparing ? 'warning' : ($request->status === request_service::CANCELLED ? 'secondary' : 'success');
+echo html_writer::div(
+    page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
+    . ((int) $request->exceptionby ? ' ' . page::badge(get_string('sol:exception:mark', 'local_syllabus'), 'warning') : ''),
+    'mb-3'
+);
+
+$buttons = '';
+$actions = [
+    [$canedit, '/local/syllabus/request_edit.php', ['id' => $id], 'sol:edit'],
+    [$canedit, '/local/syllabus/request_contexts.php', ['id' => $id], 'sol:contexts:edit'],
+    [$canedit, '/local/syllabus/request_revision.php', ['id' => $id], 'sol:revision:change'],
+    [$cansend, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'send'], 'sol:send'],
+    [$canexception, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'exception'], 'sol:exception'],
+    [$cancancel, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'cancel'], 'sol:cancel'],
+];
+foreach ($actions as [$allowed, $path, $params, $key]) {
+    if ($allowed) {
+        $type = $key === 'sol:send' ? \core\output\single_button::BUTTON_PRIMARY : \core\output\single_button::BUTTON_SECONDARY;
+        $buttons .= $OUTPUT->single_button(
+            new \core\url($path, $params),
+            get_string($key, 'local_syllabus'),
+            'get',
+            ['type' => $type]
+        );
+    }
+}
+if ($buttons) {
+    echo html_writer::div($buttons, 'sy-acciones mb-3');
+}
+
+// Identification and fields of the request.
+$ident = syllabus_service::identification((int) $revision->id);
+$rows = [
+    get_string('sol:type', 'local_syllabus') => s(get_string('sol:type:' . $request->interventiontype, 'local_syllabus')),
+    get_string('sol:ownerunit', 'local_syllabus') => s($ident->unit->code . ' · ' . $ident->unit->name),
+    get_string('subject:credits', 'local_syllabus') => $ident->credits === null ? '—' : (int) $ident->credits,
+    get_string('subject:hours', 'local_syllabus') => (int) $ident->hoursdirect . ' + ' . (int) $ident->hoursindep . ' = '
+        . (int) $ident->total,
+    get_string('sol:revision', 'local_syllabus') => s(syllabus_service::label($revision, (string) $subject->code)),
+];
+if ($item->noncurrentreason) {
+    $rows[get_string('sol:revision:reason', 'local_syllabus')] = s($item->noncurrentreason);
+}
+foreach (
+    ['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration,
+        'population' => $request->population, 'requirements' => $request->requirements] as $field => $value
+) {
+    $rows[get_string('sol:field:' . $field, 'local_syllabus')] = $value === null || $value === '' ? '—'
+        : format_text($value, FORMAT_PLAIN);
+}
+$rows[get_string('sol:field:desireddate', 'local_syllabus')] = (int) $request->desireddate
+    ? userdate((int) $request->desireddate, get_string('strftimedate', 'langconfig'), institutional_clock::timezone()->getName())
+        . ' · ' . s(get_string('sol:desireddate:note', 'local_syllabus'))
+    : '—';
+if ((int) $item->nonewinputs) {
+    $rows[get_string('sol:field:nonewinputsjust', 'local_syllabus')] = $item->nonewinputsjust === null ? '—'
+        : format_text($item->nonewinputsjust, FORMAT_PLAIN);
+}
+if ($item->material !== null) {
+    $rows[get_string('sol:field:material', 'local_syllabus')] = format_text($item->material, FORMAT_PLAIN);
+}
+if ($item->adaptations !== null) {
+    $rows[get_string('sol:field:adaptations', 'local_syllabus')] = format_text($item->adaptations, FORMAT_PLAIN);
+}
+if ((int) $request->exceptionby) {
+    $rows[get_string('sol:exception:mark', 'local_syllabus')] = s($request->exceptionreason);
+}
+$list = '';
+foreach ($rows as $label => $value) {
+    $list .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
+}
+echo html_writer::tag('dl', $list, ['class' => 'row']);
+
+// Contexts of use with the modality warning (D-030).
+echo $OUTPUT->heading(get_string('sol:contexts', 'local_syllabus'), 3);
+$contexts = request_service::contexts((int) $item->id);
+if (!$contexts) {
+    echo $OUTPUT->notification(get_string('sol:check:nocontexts', 'local_syllabus'), 'info', false);
+} else {
+    $table = new html_table();
+    $table->head = [get_string('sol:context:plan', 'local_syllabus'), get_string('sol:context:use', 'local_syllabus'),
+        get_string('sol:context:justification', 'local_syllabus')];
+    foreach ($contexts as $context) {
+        $use = $context->modalityname === null ? '—' : format_string($context->modalityname);
+        $authorised = (int) $context->usemodalityid
+            ? request_service::modality_warning($context, (int) $context->usemodalityid) : null;
+        if ($authorised !== null) {
+            $use .= html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
+                'program' => format_string($context->programname, true, ['escape' => false]),
+                'authorised' => $authorised,
+            ])), 'sy-aviso small');
+        }
+        $table->data[] = [
+            s($context->programcode . ' · ' . $context->plancode . ' · ' . $context->planname),
+            $use,
+            $context->justification === null ? '—' : format_text($context->justification, FORMAT_PLAIN),
+        ];
+    }
+    echo html_writer::table($table);
+}
+
+// Checklist: the same computation as the submission (RN-SOL-11).
+if ($preparing) {
+    echo $OUTPUT->heading(get_string('sol:checklist', 'local_syllabus'), 3);
+    $criteria = checklist::evaluate($id);
+    [$met, $total, $percent] = checklist::progress($criteria);
+    echo html_writer::div(s(get_string('sol:progress:value', 'local_syllabus', (object) ['met' => $met, 'total' => $total])
+        . ' (' . $percent . ' %)'), 'mb-2');
+    $items = '';
+    foreach ($criteria as $criterion) {
+        $state = $criterion->met ? page::badge(get_string('sol:met', 'local_syllabus'), 'success')
+            : page::badge(get_string('sol:unmet', 'local_syllabus'), 'warning');
+        if ($criterion->met && $criterion->pendingcrea) {
+            $state .= ' ' . page::badge(get_string('sol:pendingcrea', 'local_syllabus'), 'info');
+        }
+        $detail = $criterion->detail !== '' ? html_writer::div(s($criterion->detail), 'small text-muted') : '';
+        $items .= html_writer::tag('li', $state . ' ' . s($criterion->label) . $detail, ['class' => 'list-group-item',
+            'data-criterion' => $criterion->key]);
+    }
+    echo html_writer::tag('ul', $items, ['class' => 'list-group mb-3 sy-checklist']);
+}
+
+// Versions of the academic package.
+if ($canpackage) {
+    $versions = package_builder::versions((int) $item->id);
+    if ($versions) {
+        echo $OUTPUT->heading(get_string('sol:package', 'local_syllabus'), 3);
+        $links = '';
+        foreach ($versions as $version) {
+            $links .= html_writer::tag('li', html_writer::link(
+                new \core\url('/local/syllabus/package.php', ['id' => $version->id]),
+                s(get_string('sol:package:version', 'local_syllabus', (int) $version->version))
+            ) . ' · ' . userdate(
+                (int) $version->timecreated,
+                get_string('strftimedatetimeshort', 'langconfig'),
+                institutional_clock::timezone()->getName()
+            ));
+        }
+        echo html_writer::tag('ul', $links);
+    }
+}
+
+// History of the request.
+echo $OUTPUT->heading(get_string('sol:history', 'local_syllabus'), 3);
+$entries = recorder::get_for_entity(request_service::ENTITY, $id);
+$items = '';
+foreach (array_reverse($entries) as $entry) {
+    $actor = core_user::get_user((int) $entry->actorid, 'id, firstname, lastname, firstnamephonetic, lastnamephonetic, '
+        . 'middlename, alternatename');
+    $as = $entry->capacity === 'substitute' ? ' (' . get_string('sol:assubstitute', 'local_syllabus') . ')' : '';
+    $items .= html_writer::tag('li', userdate(
+        (int) $entry->timecreated,
+        get_string('strftimedatetimeshort', 'langconfig'),
+        institutional_clock::timezone()->getName()
+    ) . ' · ' . s(get_string('sol:history:' . $entry->action, 'local_syllabus'))
+        . ' · ' . s($actor ? fullname($actor) : '') . s($as));
+}
+echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);
+echo $OUTPUT->footer();

@@ -128,7 +128,7 @@ switch ($do) {
                 'lockversion' => required_param('lockversion', PARAM_INT),
             ];
             try {
-                $newid = $derive ? migration_service::derive($userid, $id) : migration_service::migrate($userid, $id, $seen);
+                $newid = $derive ? migration_service::derive($userid, $id, $seen) : migration_service::migrate($userid, $id, $seen);
                 redirect(
                     new \core\url('/local/syllabus/delivery.php', ['id' => $newid]),
                     get_string($derive ? 'ins:derived' : 'ins:migrated', 'local_syllabus'),

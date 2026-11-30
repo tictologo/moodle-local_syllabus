@@ -67,15 +67,16 @@ final class migration_service {
      *
      * @param int $userid Academic lead of the owner unit with authority.
      * @param int $originid Approved delivery.
+     * @param array $seen What the page showed: torevid (current revision) and lockversion of the origin.
      * @return int New delivery.
      * @throws \local_syllabus\local\access\access_denied_exception If the user may not start deliveries of the subject.
-     * @throws validation_exception If the origin is not approved, is on a revision that is no longer current or already
-     *                              has a delivery in progress derived from it.
+     * @throws validation_exception If the origin is not approved, is on a revision that is no longer current, already
+     *                              has a delivery in progress derived from it or changed after the page was shown.
      */
-    public static function derive(int $userid, int $originid): int {
+    public static function derive(int $userid, int $originid, array $seen): int {
         global $DB;
         $origin = self::origin($userid, $originid, action::DELIVERY_START);
-        return code_generator::with_lock(function () use ($DB, $userid, $origin): int {
+        return code_generator::with_lock(function () use ($DB, $userid, $origin, $seen): int {
             $target = permission_service::require_access_by_id(
                 $userid,
                 action::DELIVERY_START,
@@ -84,6 +85,8 @@ final class migration_service {
             );
             $decision = permission_service::require_access($userid, action::DELIVERY_START, $target);
             $origin = delivery_service::get((int) $origin->id);
+            // A correspondence confirmed after the page was opened is not copied unseen (Codex S9-S10, 5).
+            self::require_seen($origin, $seen);
             if ($origin->status !== delivery_service::APPROVED) {
                 // Only an approved delivery is modified through a new one (CA-INS-11.4).
                 throw new validation_exception(['status' => get_string('ins:error:derivestate', 'local_syllabus')]);
@@ -291,7 +294,7 @@ final class migration_service {
             }
             $topics = self::key_map((int) $delivery->syllabusrevid, $current, item_service::TOPIC);
             $finals = delivery_service::final_topics($current);
-            $rows = $DB->get_records(delivery_service::TOPICS, ['deliveryid' => $delivery->id], 'id', 'id, topicid');
+            $rows = $DB->get_records(delivery_service::TOPICS, ['deliveryid' => $delivery->id], 'id', 'id, topicid, lockversion');
             $missing = [];
             foreach ($rows as $row) {
                 $newtopic = $topics[(int) $row->topicid] ?? 0;
@@ -330,7 +333,9 @@ final class migration_service {
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
             foreach ($rows as $row) {
-                $DB->set_field(delivery_service::TOPICS, 'topicid', $topics[(int) $row->topicid], ['id' => $row->id]);
+                // A new version of the topic: an editor opened before the correspondence is refused (Codex S9-S10, 5).
+                $DB->update_record(delivery_service::TOPICS, (object) ['id' => $row->id,
+                    'topicid' => $topics[(int) $row->topicid], 'lockversion' => (int) $row->lockversion + 1]);
             }
             self::relink_sources(array_keys($rows), $sources);
             $oldhash = $delivery->contenthash;

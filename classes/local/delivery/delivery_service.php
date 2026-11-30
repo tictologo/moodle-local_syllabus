@@ -60,6 +60,9 @@ final class delivery_service {
     /** @var string File area of the images of the disciplinary development (ADR-007, item id = delivery_topic). */
     public const DEVAREA = 'topicdev';
 
+    /** @var int Format of the fingerprint of a new submission (2: with the images of the topics, Codex S9-S10). */
+    public const HASH_FORMAT = 2;
+
     /** @var string Scope: every final topic of the revision. */
     public const FULL = 'full';
 
@@ -489,6 +492,7 @@ final class delivery_service {
             validation_exception::throw_if($errors);
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
+            $imagesbefore = self::image_manifests((int) $row->deliveryid, $deliverytopicid);
             if ($draft) {
                 // The editor sends the images by draft links: they become @@PLUGINFILE@@ links of the area topicdev
                 // before comparing, so that an unchanged text is not taken as a change.
@@ -509,6 +513,10 @@ final class delivery_service {
                 if ((string) $row->$field !== (string) $value) {
                     $changed[] = $field;
                 }
+            }
+            // An image replaced or removed with the same text is an edit too (review of Codex S9-S10, finding 1).
+            if ($draft && $imagesbefore !== self::image_manifests((int) $row->deliveryid, $deliverytopicid)) {
+                $changed[] = 'images';
             }
             if (!$changed) {
                 $transaction->allow_commit();
@@ -703,12 +711,19 @@ final class delivery_service {
     /**
      * Canonical content of a delivery, by logical keys, for the fingerprint of the submission (ADR-005).
      *
+     * Format 2 adds the manifest of the images of each topic (path, name and hash of the content), so that replacing or
+     * removing an image with the same text changes the fingerprint (review of Codex S9-S10, finding 1). A draft is read
+     * in the current format; a submitted delivery in the format it was submitted with, unless one is given.
+     *
      * @param int $deliveryid Delivery.
+     * @param int|null $format Format to use, or null for the one of the delivery.
      * @return array
      */
-    public static function content(int $deliveryid): array {
+    public static function content(int $deliveryid, ?int $format = null): array {
         global $DB;
-        $delivery = $DB->get_record(self::TABLE, ['id' => $deliveryid], 'id, syllabusrevid, scope', MUST_EXIST);
+        $delivery = $DB->get_record(self::TABLE, ['id' => $deliveryid], 'id, syllabusrevid, scope, status, hashformat', MUST_EXIST);
+        $format ??= $delivery->status === self::DRAFT ? self::HASH_FORMAT : (int) $delivery->hashformat;
+        $images = $format >= 2 ? self::image_manifests($deliveryid) : [];
         $keys = $DB->get_records_menu(
             item_service::TABLE,
             ['revid' => $delivery->syllabusrevid],
@@ -721,6 +736,9 @@ final class delivery_service {
             foreach (self::TOPIC_FIELDS as $field) {
                 $entry[$field] = (string) $row->$field;
             }
+            if ($format >= 2) {
+                $entry['images'] = $images[(int) $row->id] ?? [];
+            }
             $topics[$keys[$row->topicid] ?? (string) $row->topicid] = $entry;
         }
         ksort($topics);
@@ -731,6 +749,37 @@ final class delivery_service {
             'resources' => resource_service::content($deliveryid, $keys),
             'sources' => source_service::content($deliveryid, $keys),
         ];
+    }
+
+    /**
+     * Manifest of the images of one topic of a delivery, or of all of them: path and name to the hash of the content.
+     *
+     * @param int $deliveryid Delivery.
+     * @param int|null $deliverytopicid Only this topic, or null for every topic of the delivery.
+     * @return array Keyed by topic of the delivery: «path/name» => content hash, sorted.
+     */
+    public static function image_manifests(int $deliveryid, ?int $deliverytopicid = null): array {
+        global $DB;
+        $params = ['component' => 'local_syllabus', 'filearea' => self::DEVAREA, 'deliveryid' => $deliveryid,
+            'contextid' => \core\context\system::instance()->id];
+        $only = '';
+        if ($deliverytopicid !== null) {
+            $only = ' AND t.id = :topicid';
+            $params['topicid'] = $deliverytopicid;
+        }
+        $sql = "SELECT f.id, f.itemid, f.filepath, f.filename, f.contenthash
+                  FROM {files} f
+                  JOIN {" . self::TOPICS . "} t ON t.id = f.itemid
+                 WHERE f.component = :component AND f.filearea = :filearea AND f.contextid = :contextid
+                       AND f.filename <> '.' AND t.deliveryid = :deliveryid{$only}";
+        $manifests = [];
+        foreach ($DB->get_records_sql($sql, $params) as $file) {
+            $manifests[(int) $file->itemid][$file->filepath . $file->filename] = (string) $file->contenthash;
+        }
+        foreach ($manifests as &$manifest) {
+            ksort($manifest);
+        }
+        return $manifests;
     }
 
     /**

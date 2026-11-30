@@ -49,6 +49,12 @@ final class dispatcher {
     /** @var string Provider N5: new current revision of a syllabus, to the receiving plans (HU-PLA-12). */
     public const PROVIDER_NEWREVISION = 'newrevision';
 
+    /** @var string Provider N6: manual exception granted to the checklist of a request (D-029). */
+    public const PROVIDER_EXCEPTION = 'exceptiongranted';
+
+    /** @var string Provider N7: request sent to CREA (HU-SOL-06). */
+    public const PROVIDER_REQUESTSENT = 'requestsent';
+
     /** @var string[] Providers declared in db/messages.php. */
     public const PROVIDERS = [
         self::PROVIDER_SUBMITTED,
@@ -56,6 +62,8 @@ final class dispatcher {
         self::PROVIDER_WITHDRAWN,
         self::PROVIDER_WARNINGS,
         self::PROVIDER_NEWREVISION,
+        self::PROVIDER_EXCEPTION,
+        self::PROVIDER_REQUESTSENT,
         self::PROVIDER_ASSIGNMENT,
     ];
 

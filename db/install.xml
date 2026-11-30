@@ -456,6 +456,7 @@
         <FIELD NAME="evalhorizon" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Horizonte metodológico de evaluación (HU-EVA-01)."/>
         <FIELD NAME="baserevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de la que se copió."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="hashformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de la huella con que se remitió (revisión Codex S9-S10)."/>
         <FIELD NAME="hashversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión de la serialización canónica."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timeapproved" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de aprobación."/>
@@ -535,6 +536,7 @@
         <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, pending, approved, superseded."/>
         <FIELD NAME="originid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega de origen (migración D-013 o modificación de una aprobada)."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Huella al remitir."/>
+        <FIELD NAME="hashformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de la huella con que se remitió (revisión Codex S9-S10)."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
@@ -771,8 +773,12 @@
         <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión fijada."/>
         <FIELD NAME="deliveryid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega aprobada fijada; 0 si el tipo no la exige."/>
         <FIELD NAME="scope" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Alcance y componentes afectados."/>
+        <FIELD NAME="disciplinary" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si una actualización parcial o un apoyo didáctico trae cambio disciplinar (contratos §04)."/>
+        <FIELD NAME="topics" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: claves lógicas de las temáticas afectadas (CA-SOL-03.3)."/>
         <FIELD NAME="nonewinputs" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si se justifica no aportar insumos nuevos."/>
         <FIELD NAME="nonewinputsjust" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación."/>
+        <FIELD NAME="material" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Material existente aplicable o material de origen de una reutilización (contratos §04)."/>
+        <FIELD NAME="adaptations" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Correspondencia con la carta y adaptaciones previstas de una reutilización (CA-SOL-03.5)."/>
         <FIELD NAME="noncurrentreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo para fijar una revisión no vigente (D-014)."/>
         <FIELD NAME="checklist" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de la lista de chequeo al enviar."/>
         <FIELD NAME="admissibility" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, admitted, returned (Q-42)."/>

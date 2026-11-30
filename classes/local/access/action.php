@@ -159,6 +159,12 @@ final class action {
     /** @var string Action file_download. */
     public const FILE_DOWNLOAD = 'file_download';
 
+    /** @var string Action request_create: a draft request of a subject of the owner unit (HU-SOL-01). */
+    public const REQUEST_CREATE = 'request_create';
+
+    /** @var string Action request_view: the request, its contexts and its checklist (HU-SOL-03, CA-SOL-03.9). */
+    public const REQUEST_VIEW = 'request_view';
+
     /** @var string Action request_edit. */
     public const REQUEST_EDIT = 'request_edit';
 
@@ -241,6 +247,8 @@ final class action {
             self::DELIVERY_MIGRATE,
             self::DELIVERY_RELINK,
             self::FILE_DOWNLOAD,
+            self::REQUEST_CREATE,
+            self::REQUEST_VIEW,
             self::REQUEST_EDIT,
             self::REQUEST_SEND,
             self::REQUEST_WITHDRAW,

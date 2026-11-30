@@ -23,6 +23,7 @@ use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\code_generator;
 use local_syllabus\local\validation_exception;
 
 /**
@@ -69,6 +70,24 @@ final class comment_service {
      */
     public static function add(int $userid, int $deliveryid, int $deliverytopicid, string $content): int {
         global $DB;
+        // Under the lock of decisions and assignments, the permission is checked at the instant of the write: a decision,
+        // an archive or the end of the assignment in between refuses it (review of Codex S9-S10, finding 3).
+        return code_generator::with_lock(function () use ($DB, $userid, $deliveryid, $deliverytopicid, $content): int {
+            return self::write($DB, $userid, $deliveryid, $deliverytopicid, $content);
+        });
+    }
+
+    /**
+     * Writes a comment, under the lock.
+     *
+     * @param \moodle_database $DB Database.
+     * @param int $userid User.
+     * @param int $deliveryid Delivery.
+     * @param int $deliverytopicid Topic of the delivery, or 0.
+     * @param string $content Text.
+     * @return int Comment id.
+     */
+    private static function write(\moodle_database $DB, int $userid, int $deliveryid, int $deliverytopicid, string $content): int {
         $target = permission_service::require_access_by_id($userid, action::DELIVERY_COMMENT, target::DELIVERY, $deliveryid);
         $decision = permission_service::require_access($userid, action::DELIVERY_COMMENT, $target);
         $content = trim($content);

@@ -784,17 +784,20 @@ final class delivery_review_test extends \advanced_testcase {
     public function test_new_delivery_from_approved(): void {
         global $DB;
         [$id, $topics] = $this->full_delivery();
-        $this->assert_rejected('status', fn() => migration_service::derive($this->andres, $id));
+        $this->assert_rejected('status', fn() => migration_service::derive($this->andres, $id, $this->confirmed($id)));
         $resourceid = resource_service::save($this->julian, $id, 0, $this->resource(), [reset($topics)]);
         $this->develop_all($topics);
         decision_service::submit($this->julian, delivery_target::TYPE, $id);
-        $this->assert_rejected('status', fn() => migration_service::derive($this->andres, $id));
+        $this->assert_rejected('status', fn() => migration_service::derive($this->andres, $id, $this->confirmed($id)));
         $this->approve($id);
         $before = hasher::hash(delivery_service::content($id));
 
-        $this->assert_denied(fn() => migration_service::derive($this->julian, $id));
-        $this->assert_denied(fn() => migration_service::derive($this->laura, $id));
-        $newid = migration_service::derive($this->andres, $id);
+        $this->assert_denied(fn() => migration_service::derive($this->julian, $id, $this->confirmed($id)));
+        $this->assert_denied(fn() => migration_service::derive($this->laura, $id, $this->confirmed($id)));
+        // A page older than the origin (a correspondence confirmed meanwhile) is refused (Codex S9-S10, 5).
+        $stale = ['lockversion' => $this->confirmed($id)['lockversion'] - 1] + $this->confirmed($id);
+        $this->assert_rejected('status', fn() => migration_service::derive($this->andres, $id, $stale));
+        $newid = migration_service::derive($this->andres, $id, $this->confirmed($id));
         $new = $DB->get_record(delivery_service::TABLE, ['id' => $newid]);
         $this->assertSame(delivery_service::DRAFT, $new->status);
         $this->assertSame($id, (int) $new->originid);
@@ -805,7 +808,7 @@ final class delivery_review_test extends \advanced_testcase {
             decision_service::TABLE,
             ['targettype' => delivery_target::TYPE, 'targetid' => $newid]
         ))));
-        $this->assert_rejected('origin', fn() => migration_service::derive($this->andres, $id));
+        $this->assert_rejected('origin', fn() => migration_service::derive($this->andres, $id, $this->confirmed($id)));
 
         // Editing the new one leaves the approved one as it was.
         $copy = (int) $DB->get_field(delivery_service::TOPICS, 'id', ['deliveryid' => $newid, 'topicid' => $this->finals[0]]);
