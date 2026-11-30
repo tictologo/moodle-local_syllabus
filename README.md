@@ -21,3 +21,7 @@ Versión 0.1.0 (alfa): **esqueleto** del plugin. Instala las 36 tablas del model
 - **Desarrollo:** clonar el repositorio en `local/syllabus` (Moodle 4.5) o `public/local/syllabus` (Moodle 5.1 y posteriores) y completar la instalación desde *Administración del sitio > Notificaciones*.
 
 Documentación: `docs/README.md`. Instrucciones para agentes: `CLAUDE.md` y `AGENTS.md`.
+
+## Licencia
+
+GNU General Public License v3.0 o posterior, como Moodle. Ver `LICENSE`.
