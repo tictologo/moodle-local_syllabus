@@ -35,9 +35,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(checklist::class)]
 #[CoversClass(submission::class)]
 #[CoversClass(package_builder::class)]
+#[CoversClass(reception::class)]
+#[CoversClass(\local_syllabus\api\request::class)]
+#[CoversClass(\local_syllabus\api\package::class)]
+#[CoversClass(\local_syllabus\api\access::class)]
 /**
  * Tests of the requests to CREA: draft, contexts, modality warning, checklist, submission, exception and academic
- * package (HU-SOL-01 to 04, 06 to 08).
+ * package (HU-SOL-01 to 04, 06 to 08); admission, return and closing by CREA reception and the public API for
+ * Virtualización (HU-SOL-09 to 12, HU-GEN-08, HU-GEN-09, S12).
  *
  * Every unit, subject, text and person is fictitious (D-005). The clock is frozen on 2027-03-01 12:00:00
  * America/Bogota. Andrés leads the department 104, owner of 10401 (revision A1 approved and current, two final topics);
@@ -52,6 +57,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @covers     \local_syllabus\local\request\checklist
  * @covers     \local_syllabus\local\request\submission
  * @covers     \local_syllabus\local\request\package_builder
+ * @covers     \local_syllabus\local\request\reception
+ * @covers     \local_syllabus\api\request
+ * @covers     \local_syllabus\api\package
+ * @covers     \local_syllabus\api\access
  */
 final class request_service_test extends \advanced_testcase {
     /** @var array Pilot records. */
@@ -998,5 +1007,356 @@ final class request_service_test extends \advanced_testcase {
         $snapshot['request']['scope'] = 'Alterado';
         $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
         $this->assertFalse(package_builder::read((int) $row->id)['intact']);
+    }
+
+    /**
+     * A request sent and admitted by CREA reception, as reception sees it.
+     *
+     * @param int $crea CREA reception.
+     * @param int|null $id Request already sent, or null to create, complete and send one.
+     * @return int Request.
+     */
+    private function admitted(int $crea, ?int $id = null): int {
+        if ($id === null) {
+            $this->approved_delivery();
+            $id = $this->draft();
+            $this->send($id);
+        }
+        reception::admit($crea, $id, $this->version($id), reception::CHECKS, false);
+        return $id;
+    }
+
+    /**
+     * CREA reception admits a sent request recording each verification: the state becomes admitted (never «in
+     * production»), the complete reception is the time of the submission and not of the admission, the event carries
+     * the ids and the time, the lead is told and nothing about queue or priority is stored.
+     *
+     * Criterios: CA-SOL-09.1, CA-SOL-09.8, CA-SOL-10.1, CA-SOL-10.4, CA-SOL-10.5, CA-SOL-10.8, CA-GEN-08.5, CA-GEN-09.2
+     */
+    public function test_admit(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        // A draft has no complete reception nor order, whatever its progress (CA-GEN-09.2).
+        $this->assertSame(0, (int) request_service::get($id)->timereceived);
+        $this->clock_at('2027-03-03 09:00:00');
+        $this->send($id);
+        $senttime = (int) request_service::get($id)->timesent;
+
+        $this->clock_at('2027-03-04 16:30:00');
+        $sink = $this->redirectMessages();
+        $events = $this->redirectEvents();
+        reception::admit($crea, $id, $this->version($id), reception::CHECKS, false, 'Materiales completos (ficticio).');
+        $request = request_service::get($id);
+        $item = request_service::item($id);
+        $this->assertSame(request_service::ADMITTED, $request->status);
+        $this->assertSame('admitted', $item->admissibility);
+        // The internal delay of the review never moves the complete reception (RN-SOL-26).
+        $this->assertSame($senttime, (int) $request->timereceived);
+
+        $admitted = array_values(array_filter(
+            $events->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\request_admitted
+        ));
+        $this->assertCount(1, $admitted);
+        $this->assertSame((int) $item->id, $admitted[0]->other['requestitemid']);
+        $this->assertSame($senttime, $admitted[0]->other['timereceived']);
+        $this->assertSame(1, $admitted[0]->other['packageversion']);
+        $this->assertSame('10401A', $admitted[0]->other['requestcode']);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertEquals($this->andres, $messages[0]->useridto);
+
+        $entries = recorder::get_for_entity(request_service::ENTITY, $id);
+        $last = end($entries);
+        $this->assertSame('request_admit', $last->action);
+        $this->assertSame(reception::CHECKS, $last->details['checks']);
+        $this->assertSame($senttime, $last->details['timereceived']);
+        $this->assertEquals($crea, $last->actorid);
+
+        // No field of position, priority nor turn exists in the requests (D-031).
+        foreach ([request_service::TABLE, request_service::ITEMS] as $table) {
+            $columns = array_keys($DB->get_columns($table));
+            $this->assertEmpty(preg_grep('/priority|position|turn|queue/', $columns));
+        }
+    }
+
+    /**
+     * Refusals of the decisions: every verification and the confirmation of the justification without new inputs are
+     * required; a return needs a reason; only CREA reception decides; a draft or an admitted request is not decided
+     * again; of two decisions on the same version only the first one is recorded.
+     *
+     * Criterios: CA-SOL-09.3, CA-SOL-09.4, CA-SOL-09.5, CA-SOL-09.6, CA-SOL-09.7, CA-SOL-11.2, CA-SOL-10.9
+     */
+    public function test_decision_refusals(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        // A draft is not decided, even by CREA reception, who reads it (CA-SOL-11.2).
+        $this->assert_denied(fn() => reception::admit($crea, $id, $this->version($id), reception::CHECKS, false));
+        $this->assert_denied(fn() => reception::return($crea, $id, $this->version($id), 'Motivo (ficticio).'));
+        $this->send($id);
+
+        $techadmin = $this->user_with(['local/syllabus:grantexception', 'local/syllabus:managecatalogs']);
+        foreach ([$this->andres, $techadmin, $this->julian, $this->laura] as $userid) {
+            $this->assert_denied(fn() => reception::admit($userid, $id, $this->version($id), reception::CHECKS, false));
+            $this->assert_denied(fn() => reception::return($userid, $id, $this->version($id), 'Motivo (ficticio).'));
+        }
+        $this->assert_rejected('checks', fn() => reception::admit($crea, $id, $this->version($id), ['scope'], false));
+        $this->assert_rejected('reason', fn() => reception::return($crea, $id, $this->version($id), '   '));
+
+        // A justification without new inputs needs the explicit confirmation of reception (RN-SOL-03).
+        $DB->set_field(request_service::ITEMS, 'nonewinputs', 1, ['requestid' => $id]);
+        $this->assert_rejected('confirmnonew', fn() => reception::admit($crea, $id, $this->version($id), reception::CHECKS, false));
+
+        // Two decisions built on the same version: the second one is refused (CA-SOL-09.7).
+        // A page built on an older version of a sent request is refused.
+        $stale = $this->version($id);
+        $DB->set_field(request_service::TABLE, 'lockversion', $stale + 1, ['id' => $id]);
+        $this->assert_rejected('lockversion', fn() => reception::admit($crea, $id, $stale, reception::CHECKS, true));
+        $seen = $this->version($id);
+        $other = $this->user_with(['local/syllabus:receive']);
+        reception::admit($crea, $id, $seen, reception::CHECKS, true);
+        // The second decision gets the error of state, and its refusal stays in the history.
+        $this->assert_rejected('status', fn() => reception::return($other, $id, $seen, 'Motivo (ficticio).'));
+        $this->assert_rejected('status', fn() => reception::admit($other, $id, $this->version($id), reception::CHECKS, true));
+        $refusals = array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'access_denied' && (int) $e->actorid === $other
+                && $e->details['reason'] === 'state'
+        );
+        $this->assertCount(2, $refusals);
+        $this->assertSame(request_service::ADMITTED, request_service::get($id)->status);
+        // No public method writes the complete reception (CA-SOL-10.9): only the admission sets it.
+        $methods = array_map(fn(\ReflectionMethod $m): string => $m->getName(), (new \ReflectionClass(request_service::class))
+            ->getMethods(\ReflectionMethod::IS_PUBLIC));
+        $this->assertEmpty(preg_grep('/received/i', $methods));
+    }
+
+    /**
+     * A request returned with a reason is corrected and sent again; its complete reception is the new submission; the
+     * history shows the five events in order with author, states and reason.
+     *
+     * Criterios: CA-SOL-09.2, CA-SOL-10.2, CA-SOL-12.1, CA-GEN-09.3
+     */
+    public function test_return_and_resend(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        $this->clock_at('2027-03-03 09:00:00');
+        $this->send($id);
+
+        $sink = $this->redirectMessages();
+        reception::return($crea, $id, $this->version($id), 'Falta el material de apoyo (ficticio).');
+        $this->assertSame(request_service::RETURNED, request_service::get($id)->status);
+        $this->assertSame('returned', request_service::item($id)->admissibility);
+        $this->assertSame(0, (int) request_service::get($id)->timereceived);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertEquals($this->andres, $messages[0]->useridto);
+        $this->assertStringContainsString('Falta el material de apoyo', $messages[0]->fullmessage);
+        $sink->close();
+
+        $this->clock_at('2027-03-07 08:00:00');
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $this->send($id);
+        $resent = (int) request_service::get($id)->timesent;
+        $this->clock_at('2027-03-08 10:00:00');
+        reception::admit($crea, $id, $this->version($id), reception::CHECKS, false);
+        // An incomplete request reserves no turn: the complete reception is the new submission (RN-SOL-27).
+        $this->assertSame($resent, (int) request_service::get($id)->timereceived);
+        $this->assertSame(
+            (new \DateTimeImmutable('2027-03-07 08:00:00', new \DateTimeZone('America/Bogota')))->getTimestamp(),
+            $resent
+        );
+
+        $actions = array_column(recorder::get_for_entity(request_service::ENTITY, $id), 'action');
+        $flow = array_values(array_intersect($actions, ['request_create', 'request_send', 'request_return', 'request_resend',
+            'request_admit']));
+        $this->assertSame(['request_create', 'request_send', 'request_return', 'request_resend', 'request_admit'], $flow);
+        // Each of the five events carries its previous and new state (CA-SOL-12.1).
+        $states = [];
+        $reason = null;
+        foreach (recorder::get_for_entity(request_service::ENTITY, $id) as $entry) {
+            if (in_array($entry->action, $flow, true)) {
+                $states[] = ($entry->details['from'] ?? '') . '>' . $entry->details['to'];
+                $reason = $entry->action === 'request_return' ? $entry->details['reason'] : $reason;
+            }
+        }
+        $this->assertSame(['>draft', 'draft>sent', 'sent>returned', 'draft>sent', 'sent>admitted'], $states);
+        $this->assertSame('Falta el material de apoyo (ficticio).', $reason);
+    }
+
+    /**
+     * CREA reception closes an admitted request with a reason: it becomes cancelled, keeps its history, emits
+     * request_cancelled and a new request takes the next code; the lead and the technical administrator cannot close it.
+     *
+     * Criterios: CA-SOL-09.9
+     */
+    public function test_close(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $techadmin = $this->user_with(['local/syllabus:grantexception']);
+        foreach ([$this->andres, $techadmin] as $userid) {
+            $this->assert_denied(fn() => reception::close($userid, $id, $this->version($id), 'Motivo (ficticio).'));
+        }
+        $this->assert_rejected('reason', fn() => reception::close($crea, $id, $this->version($id), ''));
+        $events = $this->redirectEvents();
+        reception::close($crea, $id, $this->version($id), 'La asignatura sale de la oferta (ficticio).');
+        $this->assertSame(request_service::CANCELLED, request_service::get($id)->status);
+        // A closed item is no longer admissible for Virtualización (CA-SOL-10.6).
+        $this->assertSame('closed', request_service::item($id)->admissibility);
+        $cancelled = array_values(array_filter(
+            $events->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\request_cancelled
+        ));
+        $this->assertCount(1, $cancelled);
+        $this->assertSame(request_service::ADMITTED, $cancelled[0]->other['from']);
+        $events->close();
+        $this->assertContains('request_admit', array_column(recorder::get_for_entity(request_service::ENTITY, $id), 'action'));
+        $new = request_service::create($this->andres, $this->subjectid, request_service::TYPE_FULL);
+        $this->assertSame('10401A-2', request_service::item($new)->code);
+    }
+
+    /**
+     * The public API: get_admitted serves only admitted items, ordered by complete reception, to a service user with
+     * readadmitted (never to a site administrator by doanything); request::get and package::get apply the effective
+     * permission; the package served is the copy fixed at the submission, equal after a new revision.
+     *
+     * Criterios: CA-SOL-10.6, CA-SOL-10.10, CA-GEN-08.1, CA-GEN-08.2, CA-GEN-08.8, CA-SOL-11.3, CA-SOL-11.6
+     */
+    public function test_public_api(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $service = $this->user_with(['local/syllabus:readadmitted']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        $this->send($id);
+        $itemid = (int) request_service::item($id)->id;
+
+        // A sent item is not served for projects (CA-SOL-10.6).
+        $this->assertSame([], \local_syllabus\api\request::get_admitted(0, $service));
+        $this->admitted($crea, $id);
+        $admitted = \local_syllabus\api\request::get_admitted(0, $service);
+        $this->assertCount(1, $admitted);
+        $this->assertSame($itemid, $admitted[0]->requestitemid);
+        $this->assertSame('10401A', $admitted[0]->requestcode);
+        $this->assertSame((int) request_service::get($id)->timereceived, $admitted[0]->timereceived);
+        $this->assertSame(1, $admitted[0]->packageversion);
+        $this->assertSame(\local_syllabus\api\version::CURRENT, $admitted[0]->apiversion);
+        $after = (int) request_service::get($id)->timereceived + 1;
+        $this->assertSame([], \local_syllabus\api\request::get_admitted($after, $service));
+        // The cursor within the same time leaves out what was already served.
+        $same = (int) request_service::get($id)->timereceived;
+        $this->assertCount(1, \local_syllabus\api\request::get_admitted($same, $service));
+        $this->assertSame([], \local_syllabus\api\request::get_admitted($same, $service, $itemid));
+
+        // Neither the site administrator (doanything) nor a user without the capability (D-052).
+        foreach ([(int) get_admin()->id, $crea, $this->andres] as $userid) {
+            $this->assert_denied(fn() => \local_syllabus\api\request::get_admitted(0, $userid));
+        }
+
+        $detail = \local_syllabus\api\request::get($itemid, $crea);
+        $this->assertSame('admitted', $detail->admissibility);
+        $this->assertSame('10401A', $detail->summary->requestcode);
+        $this->assertCount(1, $detail->contexts);
+
+        $package = \local_syllabus\api\package::get($itemid, 0, $this->andres);
+        $this->assertTrue($package->intact);
+        $this->assertSame(1, $package->version);
+        $versions = package_builder::versions($itemid);
+        $stored = package_builder::read((int) reset($versions)->id);
+        $this->assertSame($stored['package'], $package->blocks);
+
+        // Without permission nor project: denied by the API like by the page (CA-GEN-08.2, CA-SOL-11.6).
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        foreach ([$designer, $this->julian, $this->laura] as $userid) {
+            $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 0, $userid));
+            $this->assert_denied(fn() => \local_syllabus\api\request::get($itemid, $userid));
+        }
+        // The instructional designer with the project assigned in Virtualización reads it through the hook; another
+        // item, not admitted, is never asked for (CA-SOL-11.3, D-035).
+        require_once(__DIR__ . '/../../fixtures/project_access.php');
+        \core\di::set(\core\hook\manager::class, \core\hook\manager::phpunit_get_instance([
+            'local_syllabus' => __DIR__ . '/../../fixtures/project_access_hooks.php',
+        ]));
+        \local_syllabus\fixtures\project_access::$assigned = [$designer . '-' . $itemid => true];
+        $this->assertSame($itemid, \local_syllabus\api\package::get($itemid, 1, $designer)->requestitemid);
+        $this->assertSame($itemid, \local_syllabus\api\request::get($itemid, $designer)->summary->requestitemid);
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 1, $this->julian));
+        // Suspended, the designer is not asked about to Virtualización.
+        $GLOBALS['DB']->set_field('user', 'suspended', 1, ['id' => $designer]);
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 1, $designer));
+        \local_syllabus\fixtures\project_access::$assigned = [];
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid + 1000, 0, $crea));
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 7, $crea));
+    }
+
+    /**
+     * Reading by scope: CREA reception reads drafts of requests, syllabi and deliveries of every unit without any
+     * action on them; the supervisor reads the requests of his or her unit only; collaborators, the lead of another
+     * unit and a designer without project read neither the request, its history nor its package; the history has no
+     * operation that edits or deletes it; no SQL of Syllabus reads tables of another plugin.
+     *
+     * Criterios: CA-SOL-11.1, CA-SOL-11.4, CA-SOL-11.5, CA-SOL-12.3, CA-SOL-12.5, CA-EQU-13.1, CA-EQU-13.2, CA-EQU-13.3,
+     * CA-EQU-13.4, CA-GEN-08.4
+     */
+    public function test_reading_by_scope(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->draft();
+        $request = \local_syllabus\local\access\target::request($id);
+        $syllabus = \local_syllabus\local\access\target::syllabus_revision((int) $this->pilot['revisions']['10106']->id);
+        $deliveryid = delivery_service::start($this->andres, $this->subjectid, $this->revid, delivery_service::FULL, []);
+        $delivery = \local_syllabus\local\access\target::delivery($deliveryid);
+        $check = fn(int $userid, string $action, $target): bool =>
+            \local_syllabus\local\access\permission_service::check($userid, $action, $target)->allowed;
+        $action = \local_syllabus\local\access\action::class;
+
+        $this->assertTrue($check($crea, $action::REQUEST_VIEW, $request));
+        $this->assertTrue($check($crea, $action::SYLLABUS_VIEW, $syllabus));
+        $this->assertTrue($check($crea, $action::DELIVERY_VIEW, $delivery));
+        $writes = [[$action::SYLLABUS_EDIT, $syllabus], [$action::DELIVERY_EDIT, $delivery],
+            [$action::DELIVERY_DECIDE, $delivery], [$action::DELIVERY_COMMENT, $delivery], [$action::REQUEST_EDIT, $request],
+            [$action::REQUEST_DECIDE, $request]];
+        foreach ($writes as [$act, $target]) {
+            $this->assertFalse($check($crea, $act, $target), $act);
+        }
+
+        $marta = (int) $this->pilot['users']['marta']->id;
+        $this->assertTrue($check($marta, $action::REQUEST_VIEW, $request));
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        foreach ([$this->laura, $this->julian, (int) $this->pilot['users']['carlos']->id, $designer] as $userid) {
+            $this->assertFalse($check($userid, $action::REQUEST_VIEW, $request));
+            $this->assertFalse($check($userid, $action::PACKAGE_VIEW, $request));
+        }
+        $this->assertFalse($check($designer, $action::SYLLABUS_VIEW, $syllabus));
+        $this->assertFalse($check($designer, $action::DELIVERY_VIEW, $delivery));
+
+        // The history only inserts and reads (CA-SOL-12.3).
+        $methods = array_map(fn(\ReflectionMethod $m): string => $m->getName(), (new \ReflectionClass(recorder::class))
+            ->getMethods(\ReflectionMethod::IS_PUBLIC));
+        $this->assertEmpty(preg_grep('/update|delete|edit|remove/i', $methods));
+
+        // No query of Syllabus names a table of another plugin: only its own and those of the core (CA-GEN-08.4).
+        $root = dirname(__DIR__, 3);
+        $core = ['user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'upgrade_log', 'bsprefix'];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            $path = $file->getPathname();
+            if (!str_ends_with($path, '.php') || preg_match('#/(tests|vendor|node_modules|\.git)/#', $path)) {
+                continue;
+            }
+            $code = (string) file_get_contents($path);
+            preg_match_all('/\{([a-z_]+)\}/', $code, $braces);
+            // Also the table named as a literal in a DML call: $DB->get_record('table', ...).
+            preg_match_all('/\$DB->(?!sql_)[a-z_]+\(\s*\'([a-z_]+)\'/', $code, $literals);
+            foreach (array_merge($braces[1], $literals[1]) as $table) {
+                $this->assertTrue(
+                    str_starts_with($table, 'local_syllabus') || in_array($table, $core, true),
+                    "{$path} names {$table}"
+                );
+            }
+        }
     }
 }

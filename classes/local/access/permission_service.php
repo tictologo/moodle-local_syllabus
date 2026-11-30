@@ -298,6 +298,19 @@ final class permission_service {
     }
 
     /**
+     * Records an attempt that the matrix allowed but for the state of the record, without throwing: the operation then
+     * answers its own conflict message to the authorised user (Codex S9-S10, H6). Only the action, the reason and the
+     * state are stored, never the text of the record.
+     *
+     * @param int $userid User who acted.
+     * @param string $action Attempted action.
+     * @param target $target Record loaded from the server.
+     */
+    public static function record_state_refusal(int $userid, string $action, target $target): void {
+        self::record_denial($userid, $action, $target, decision::REASON_STATE);
+    }
+
+    /**
      * Writes a denied attempt to the history, with the precise reason (never shown to the user).
      *
      * @param int $userid User who acted; nothing is written for the guest or a visitor (0).

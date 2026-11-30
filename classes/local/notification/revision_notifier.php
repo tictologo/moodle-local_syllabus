@@ -16,7 +16,10 @@
 
 namespace local_syllabus\local\notification;
 
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\policy;
+use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\plan\participation_service;
 
@@ -41,18 +44,29 @@ final class revision_notifier {
             (string) $event->other['letter'],
             (int) $event->other['revnum']
         );
-        self::notify_deliveries((int) $event->objectid);
+        // The notices about deliveries go out of the request, in batches (I6 of S10, Codex S9-S10 H9).
+        $task = new \local_syllabus\task\notify_deliveries();
+        $task->set_custom_data(['revid' => (int) $event->objectid, 'after' => 0]);
+        \core\task\manager::queue_adhoc_task($task);
     }
+
+    /** @var int Deliveries of one batch of notices; the next batch goes to a new ad hoc task (Codex S9-S10, H9). */
+    public const BATCH = 200;
 
     /**
      * Tells the academic lead and the inputs collaborators of the subject which deliveries stay on an earlier revision
      * when a new one rules, and that the correspondence or the assistant of migration awaits them (CA-INS-12.2). The
      * deliveries themselves do not change (D-013).
      *
+     * The notices go in batches ordered by delivery, each one after a cursor, so no delivery is left out nor told twice
+     * for the same revision (Codex S9-S10, H9). Each recipient must still read the delivery when it is sent: an
+     * assignment that lost its effective permission gets nothing.
+     *
      * @param int $revid Revision that has just become current.
-     * @return int Messages handed to the Messaging API.
+     * @param int $after Cursor: only deliveries with a greater id.
+     * @return array{0: int, 1: int} Messages handed to the Messaging API and the cursor of the next batch, 0 if none.
      */
-    public static function notify_deliveries(int $revid): int {
+    public static function notify_deliveries(int $revid, int $after = 0): array {
         global $DB;
         $sql = "SELECT d.id, d.subjectid, d.scope, r.letter, r.revnum, s.code, s.name AS subjectname, s.unitid,
                        n.letter AS newletter, n.revnum AS newrevnum
@@ -60,11 +74,17 @@ final class revision_notifier {
                   JOIN {local_syllabus_syllabus_rev} r ON r.syllabusid = n.syllabusid AND r.id <> n.id
                   JOIN {local_syllabus_delivery} d ON d.syllabusrevid = r.id
                   JOIN {local_syllabus_subject} s ON s.id = d.subjectid
-                 WHERE n.id = :revid AND d.status IN ('draft', 'pending', 'approved')
+                 WHERE n.id = :revid AND d.id > :after AND d.status IN ('draft', 'pending', 'approved')
               ORDER BY d.id";
         $sent = 0;
         $recipients = null;
-        foreach ($DB->get_records_sql($sql, ['revid' => $revid], 0, 200) as $delivery) {
+        $rows = $DB->get_records_sql($sql, ['revid' => $revid, 'after' => $after], 0, self::BATCH + 1);
+        $next = 0;
+        if (count($rows) > self::BATCH) {
+            array_pop($rows);
+            $next = (int) array_key_last($rows);
+        }
+        foreach ($rows as $delivery) {
             $a = (object) [
                 'record' => \local_syllabus\local\workflow\delivery_target::label_of($delivery),
                 'from' => $delivery->code . $delivery->letter . ' r' . (int) $delivery->revnum,
@@ -77,14 +97,18 @@ final class revision_notifier {
                 assignment_service::current_authorities((int) $delivery->unitid),
                 assignment_service::current_users((int) $delivery->unitid, policy::ROLE_INPUTCOLLAB, (int) $delivery->subjectid)
             ));
+            $target = target::delivery((int) $delivery->id);
             foreach ($recipients as $userid) {
+                if (!permission_service::check((int) $userid, action::DELIVERY_VIEW, $target)->allowed) {
+                    continue;
+                }
                 $subject = $key . ':subject';
                 if (dispatcher::send(dispatcher::PROVIDER_NEWREVISION, (int) $userid, $subject, $key . ':body', $a, $url)) {
                     $sent++;
                 }
             }
         }
-        return $sent;
+        return [$sent, $next];
     }
 
     /**

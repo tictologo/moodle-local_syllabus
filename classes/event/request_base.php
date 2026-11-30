@@ -46,9 +46,10 @@ abstract class request_base extends \core\event\base {
      * @param \stdClass $request Request.
      * @param \stdClass $item Item with subjectid and code.
      * @param int $userid User who acted.
+     * @param array $extra Further data of the event, such as timereceived of the admission (contrato section 4).
      * @return static
      */
-    public static function create_from_item(\stdClass $request, \stdClass $item, int $userid): static {
+    public static function create_from_item(\stdClass $request, \stdClass $item, int $userid, array $extra = []): static {
         global $DB;
         return static::create([
             'context' => \core\context\system::instance(),
@@ -63,7 +64,7 @@ abstract class request_base extends \core\event\base {
                 'status' => (string) $request->status,
                 'exception' => (int) $request->exceptionby > 0,
                 'apiversion' => \local_syllabus\api\version::CURRENT,
-            ],
+            ] + $extra,
         ]);
     }
 

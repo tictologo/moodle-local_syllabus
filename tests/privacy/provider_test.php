@@ -144,6 +144,35 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
+     * The decider gets the complete ratings of the rubrics he or she wrote, notes included; the ratings of another
+     * decider are not exported to him or her (D-089, Codex S9-S10 H7; third parties wait for legal counsel, A10).
+     *
+     * Criterios: CA-GEN-05.1
+     */
+    public function test_export_of_rubric_ratings_to_their_author(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $decider = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        foreach ([[$decider, 'Falta un ejemplo (ficticio).'], [$other, 'Nota ajena (ficticia).']] as [$user, $notes]) {
+            $decisionid = $DB->insert_record('local_syllabus_decision', (object) [
+                'targettype' => 'delivery', 'targetid' => 1, 'unitid' => 1, 'action' => 'approve',
+                'actorid' => $user->id, 'capacity' => 'principal', 'selfapproval' => 0, 'timecreated' => time(),
+            ]);
+            $DB->insert_record('local_syllabus_rubric_rating', (object) [
+                'decisionid' => $decisionid, 'criterion' => 'coverage', 'rating' => 1, 'topics' => null, 'notes' => $notes,
+            ]);
+        }
+        $context = \context_system::instance();
+        $this->export_context_data_for_user($decider->id, $context, 'local_syllabus');
+        $records = writer::with_context($context)->get_data([get_string('pluginname', 'local_syllabus'), 'rubric_rating'])
+            ->records;
+        $this->assertCount(1, $records);
+        $this->assertSame('Falta un ejemplo (ficticio).', $records[0]->notes);
+        $this->assertSame('coverage', $records[0]->criterion);
+    }
+
+    /**
      * The export of a denied attempt holds only the actor's own attempt; the history keeps the evidence (D-038).
      *
      * Regression of the security review of S1 (Codex, 29 nov 2026): the export must not reveal ids,

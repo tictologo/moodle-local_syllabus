@@ -58,6 +58,8 @@ $cansend = page::can(action::REQUEST_SEND, $target);
 $cancancel = page::can(action::REQUEST_CANCEL, $target);
 $canexception = page::can(action::REQUEST_EXCEPTION, $target);
 $canpackage = page::can(action::PACKAGE_VIEW, $target);
+$candecide = page::can(action::REQUEST_DECIDE, $target);
+$sent = $request->status === request_service::SENT;
 $preparing = in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true);
 
 echo $OUTPUT->header();
@@ -77,10 +79,15 @@ $actions = [
     [$cansend, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'send'], 'sol:send'],
     [$canexception, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'exception'], 'sol:exception'],
     [$cancancel, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'cancel'], 'sol:cancel'],
+    // CREA reception decides a sent request and closes an admitted one (HU-SOL-09, D-069).
+    [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'admit'], 'sol:admit'],
+    [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'return'], 'sol:return'],
+    [$candecide && !$sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'close'], 'sol:close'],
 ];
 foreach ($actions as [$allowed, $path, $params, $key]) {
     if ($allowed) {
-        $type = $key === 'sol:send' ? \core\output\single_button::BUTTON_PRIMARY : \core\output\single_button::BUTTON_SECONDARY;
+        $primary = in_array($key, ['sol:send', 'sol:admit'], true);
+        $type = $primary ? \core\output\single_button::BUTTON_PRIMARY : \core\output\single_button::BUTTON_SECONDARY;
         $buttons .= $OUTPUT->single_button(
             new \core\url($path, $params),
             get_string($key, 'local_syllabus'),
@@ -130,6 +137,28 @@ if ($item->adaptations !== null) {
 if ((int) $request->exceptionby) {
     $rows[get_string('sol:exception:mark', 'local_syllabus')] = s($request->exceptionreason);
 }
+if ($item->admissibility === 'returned' && $item->admissreason !== null) {
+    $rows[get_string('sol:return:reason', 'local_syllabus')] = format_text($item->admissreason, FORMAT_PLAIN);
+}
+// The dates are shown apart: preparation, submission, complete reception and admission; production and the committed
+// delivery belong to Virtualización and are never inferred here (RN-SOL-28, RN-GEN-13, CA-SOL-10.7, CA-GEN-08.7).
+$when = fn(int $time): string => $time ? userdate(
+    $time,
+    get_string('strftimedatetimeshort', 'langconfig'),
+    institutional_clock::timezone()->getName()
+) : '—';
+$entries = recorder::get_for_entity(request_service::ENTITY, $id);
+$admission = array_filter(
+    $entries,
+    fn(\stdClass $entry): bool => $entry->action === 'request_admit'
+);
+$admission = $admission ? end($admission) : null;
+$rows[get_string('sol:date:preparation', 'local_syllabus')] = $when((int) $request->timecreated);
+$rows[get_string('sol:date:sent', 'local_syllabus')] = $when((int) $request->timesent);
+$rows[get_string('sol:date:received', 'local_syllabus')] = $when((int) $request->timereceived);
+$rows[get_string('sol:date:admitted', 'local_syllabus')] = $admission ? $when((int) $admission->timecreated) : '—';
+$rows[get_string('sol:date:production', 'local_syllabus')] = s(get_string('sol:date:notavailable', 'local_syllabus'));
+$rows[get_string('sol:date:committed', 'local_syllabus')] = s(get_string('sol:date:notavailable', 'local_syllabus'));
 $list = '';
 foreach ($rows as $label => $value) {
     $list .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
@@ -207,7 +236,20 @@ if ($canpackage) {
 
 // History of the request.
 echo $OUTPUT->heading(get_string('sol:history', 'local_syllabus'), 3);
-$entries = recorder::get_for_entity(request_service::ENTITY, $id);
+// Each entry shows the previous and new state and its reason or observation, when it has them (CA-SOL-12.1).
+$detail = function (\stdClass $entry): string {
+    $details = (array) $entry->details;
+    $text = '';
+    if (isset($details['to'])) {
+        $from = isset($details['from']) ? get_string('sol:status:' . $details['from'], 'local_syllabus') . ' → ' : '';
+        $text .= ' · ' . s($from . get_string('sol:status:' . $details['to'], 'local_syllabus'));
+    }
+    $reason = $details['reason'] ?? ($details['note'] ?? null);
+    if (is_string($reason) && $reason !== '' && $entry->action !== 'access_denied') {
+        $text .= ' · ' . s($reason);
+    }
+    return $text;
+};
 $items = '';
 foreach (array_reverse($entries) as $entry) {
     $actor = core_user::get_user((int) $entry->actorid, 'id, firstname, lastname, firstnamephonetic, lastnamephonetic, '
@@ -218,7 +260,7 @@ foreach (array_reverse($entries) as $entry) {
         get_string('strftimedatetimeshort', 'langconfig'),
         institutional_clock::timezone()->getName()
     ) . ' · ' . s(get_string('sol:history:' . $entry->action, 'local_syllabus'))
-        . ' · ' . s($actor ? fullname($actor) : '') . s($as));
+        . ' · ' . s($actor ? fullname($actor) : '') . s($as) . $detail($entry));
 }
 echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);
 echo $OUTPUT->footer();

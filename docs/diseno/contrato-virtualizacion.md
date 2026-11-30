@@ -44,7 +44,7 @@ La solicitud (`request.id`), el ítem de solicitud (`request_item.id`), el paque
 
 **Eventos públicos** (servicios-y-eventos.md §4): `request_sent`, `request_withdrawn`, `request_cancelled`, `request_admitted`, `request_returned`, `package_version_created`, `syllabus_revision_approved`, `delivery_approved`, `participation_adopted`. Cada uno lleva en `other`: `requestitemid` (si aplica), `unitid`, `subjectcode` y `apiversion`. `request_admitted` lleva además `timereceived`.
 
-**API de lectura**: `request::get_admitted`, `request::get`, `package::get`, `subject::get`, `syllabus::get_revision` (servicios-y-eventos.md §2). `request::get_admitted` exige la capability `local/syllabus:readadmitted` (§5.4).
+**API de lectura**: `request::get_admitted`, `request::get`, `package::get`, `subject::get`, `syllabus::get_revision` (servicios-y-eventos.md §2). `request::get_admitted` exige la capability `local/syllabus:readadmitted` (§5.4). Implementadas en S12 (0.8.4): `request::get_admitted`, `request::get` y `package::get` (`classes/api/`); `subject::get`, `syllabus::get_revision` y `package::adopt` quedan para cuando las pida Virtualización o el seguimiento (fuera del MVP), sin cambiar la versión del contrato.
 
 **Paquete académico** (`package::get`), por bloques de contratos §05:
 
@@ -118,7 +118,7 @@ Sigue **booleano** (D-052): recibe `userid` y `requestitemid` y responde verdade
 | Operación | Autorización |
 | --- | --- |
 | `package::adopt` | Capability de sistema `local/syllabus:adoptpackage`, sin arquetipo por defecto, `doanything = false`, sobre el `userid` que Virtualización informa como actor. Corresponde al líder de Mediaciones Virtuales o al gestor de proyectos expresamente autorizado; Virtualización verifica además la autorización del actor sobre el proyecto. Syllabus verifica que la revisión esté aprobada y pertenezca a la misma asignatura, registra quién, cuándo y por qué, y emite `package_version_created`. |
-| `request::get_admitted` | Mecanismo explícito y verificable: usuario de servicio con la capability `local/syllabus:readadmitted` u otro mecanismo de contexto de tarea de autorización equivalente. **Se concreta en el esqueleto de la fase 4** y se documenta aquí antes de liberar. |
+| `request::get_admitted` | **Usuario de servicio** con la capability `local/syllabus:readadmitted` en el contexto de sistema, activo y evaluado sin `doanything` (concretado en S12, D-090 f): la tarea de Virtualización llama `request::get_admitted($since, $serviceuserid)`. El administrador del sitio no la obtiene por serlo. Devuelve hasta 500 ítems por llamada, ordenados por `timereceived` e `id`; el consumidor pagina con el último `timereceived`. |
 
 > Nota (D-066): las etapas de seguimiento (preparación, recibida, en cola, en proceso, entregado) las calcula Syllabus a partir del estado de la solicitud y del `state` que informa Virtualización; no forman parte del contrato ni cambian la versión.
 

@@ -85,8 +85,12 @@ if (page::can(action::DELIVERY_START, $subjecttarget)) {
     }
 }
 
+// One page of deliveries at a time: the permission is read per row, so the page bounds the cost (Codex S9-S10, H8).
+$perpage = 50;
+$pagenum = optional_param('page', 0, PARAM_INT);
+$count = $DB->count_records(delivery_service::TABLE, ['subjectid' => $subjectid]);
 $rows = [];
-foreach (delivery_service::for_subject($subjectid) as $delivery) {
+foreach (delivery_service::for_subject($subjectid, $pagenum * $perpage, $perpage) as $delivery) {
     if (!page::can(action::DELIVERY_VIEW, target::delivery((int) $delivery->id))) {
         continue;
     }
@@ -130,6 +134,7 @@ if (!$rows) {
     ];
     $table->data = $rows;
     echo html_writer::table($table);
+    echo $OUTPUT->paging_bar($count, $pagenum, $perpage, $url);
 }
 // Returns of the unit by principal cause, for who leads or supervises it (CA-INS-09.4).
 $reader = \local_syllabus\local\access\permission_service::check((int) $USER->id, action::DELIVERY_VIEW, $listtarget);

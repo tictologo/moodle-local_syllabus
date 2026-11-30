@@ -828,7 +828,7 @@ final class delivery_review_test extends \advanced_testcase {
      * A formal correction leaves the deliveries on the previous revision and tells who works on them; only the lead
      * confirms the correspondence, which moves the delivery to the new revision and keeps the previous link.
      *
-     * Criterios: CA-INS-12.2, CA-INS-12.4, CA-INS-12.5, CA-INS-12.6, CA-INS-12.7
+     * Criterios: CA-INS-12.2, CA-INS-12.4, CA-INS-12.5, CA-INS-12.6, CA-INS-12.7, CA-INS-11.3
      */
     public function test_formal_correction_and_correspondence(): void {
         global $DB;
@@ -836,6 +836,8 @@ final class delivery_review_test extends \advanced_testcase {
         $this->approve($id);
         $mails = $this->redirectMessages();
         $r2 = $this->new_revision('formal');
+        // The notices about deliveries go in an ad hoc task, in batches (Codex S9-S10, H9).
+        $this->runAdhocTasks(\local_syllabus\task\notify_deliveries::class);
         $messages = $mails->get_messages();
         $mails->close();
         $recipients = array_map(fn($m) => (int) $m->useridto, array_filter(
@@ -852,8 +854,25 @@ final class delivery_review_test extends \advanced_testcase {
 
         $this->assert_denied(fn() => migration_service::relink($this->julian, $id, '', $this->confirmed($id)));
         $this->assert_denied(fn() => migration_service::relink($this->marta, $id, '', $this->confirmed($id)));
+        $approvedhash = (string) $DB->get_field(delivery_service::TABLE, 'contenthash', ['id' => $id]);
         migration_service::relink($this->andres, $id, 'Corrección de redacción (ficticio).', $this->confirmed($id));
         $this->assertSame($r2, (int) $DB->get_field(delivery_service::TABLE, 'syllabusrevid', ['id' => $id]));
+        // The inputs block keeps the provenance: what the decision approved and the correspondence apart (Codex H2).
+        $package = delivery_service::package($id);
+        $this->assertSame($r2, $package['syllabusrevid']);
+        $this->assertSame($this->revid, $package['approved']['syllabusrevid']);
+        $this->assertSame($approvedhash, $package['approved']['contenthash']);
+        $this->assertCount(1, $package['corrections']);
+        $this->assertSame($this->revid, $package['corrections'][0]['fromrevid']);
+        $this->assertSame($r2, $package['corrections'][0]['torevid']);
+        $this->assertSame($approvedhash, $package['corrections'][0]['oldhash']);
+        $this->assertSame($package['contenthash'], $package['corrections'][0]['newhash']);
+        $this->assertSame($this->andres, $package['corrections'][0]['actorid']);
+        // A reference fixed before is still read after the delivery is replaced (HU-INS-11).
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::SUPERSEDED, ['id' => $id]);
+        $this->assert_rejected('status', fn() => delivery_service::package($id));
+        $this->assertSame($id, delivery_service::package($id, true)['deliveryid']);
+        $DB->set_field(delivery_service::TABLE, 'status', delivery_service::APPROVED, ['id' => $id]);
         foreach ($DB->get_records(delivery_service::TOPICS, ['deliveryid' => $id]) as $row) {
             $this->assertSame($r2, (int) $DB->get_field(item_service::TABLE, 'revid', ['id' => $row->topicid]));
         }
