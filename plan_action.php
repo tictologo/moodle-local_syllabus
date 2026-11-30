@@ -38,15 +38,22 @@ require_login(null, false);
 $id = required_param('id', PARAM_INT);
 $do = required_param('do', PARAM_ALPHA);
 $participationid = optional_param('participationid', 0, PARAM_INT);
-if (!in_array($do, ['classify', 'remove', 'verify'], true)) {
+$revid = optional_param('revid', 0, PARAM_INT);
+if (!in_array($do, ['classify', 'remove', 'verify', 'adopt'], true)) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
-$params = ['id' => $id, 'do' => $do] + ($participationid ? ['participationid' => $participationid] : []);
+$params = ['id' => $id, 'do' => $do] + ($participationid ? ['participationid' => $participationid] : [])
+    + ($revid ? ['revid' => $revid] : []);
 $url = page::setup('/plan_action.php', $params, get_string('plans', 'local_syllabus'));
 page::require_by_id($do === 'verify' ? action::PLAN_VERIFY : action::PLAN_EDIT, target::PLAN, $id);
 $plan = plan_service::get($id);
 $back = new \core\url('/local/syllabus/plan.php', ['id' => $id]);
-$titles = ['classify' => 'plan:classify', 'remove' => 'participation:remove', 'verify' => 'plan:verify'];
+$titles = [
+    'classify' => 'plan:classify',
+    'remove' => 'participation:remove',
+    'verify' => 'plan:verify',
+    'adopt' => 'plan:adopt',
+];
 $title = get_string($titles[$do], 'local_syllabus');
 $PAGE->set_title($plan->code . ' · ' . $title);
 $PAGE->navbar->add($plan->code, $back);
@@ -80,6 +87,12 @@ if ($do === 'classify') {
             plan_service::OBSERVED => get_string('plan:verification' . plan_service::OBSERVED, 'local_syllabus'),
         ],
     ];
+} else if ($do === 'adopt') {
+    $custom += [
+        'message' => html_writer::tag('p', get_string('plan:adoptconfirm', 'local_syllabus')),
+        'label' => '',
+        'required' => false,
+    ];
 } else {
     $custom += [
         'message' => html_writer::tag('p', get_string('participation:removeconfirm', 'local_syllabus')),
@@ -97,6 +110,8 @@ if ($data = $form->get_data()) {
             plan_service::classify((int) $USER->id, $id, (string) $data->choice, (string) $data->note);
         } else if ($do === 'verify') {
             plan_service::verify((int) $USER->id, $id, (int) $data->choice, (string) $data->note);
+        } else if ($do === 'adopt') {
+            participation_service::adopt((int) $USER->id, $participationid, $revid);
         } else {
             participation_service::remove((int) $USER->id, $participationid);
         }

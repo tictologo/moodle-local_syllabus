@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_syllabus';
-$plugin->version   = 2026113000;
+$plugin->version   = 2026113001;
 $plugin->release   = '0.8.0';
 $plugin->maturity  = MATURITY_ALPHA;
 // Moodle 4.5.0 (base de instalación, enero de 2027). Verificado también en Moodle 5.3 (julio de 2027).

@@ -142,6 +142,80 @@ final class participation_service {
     }
 
     /**
+     * Adopts in a receiving plan the current revision of the syllabus of a subject, by explicit decision of its
+     * academic lead (HU-PLA-12, D-012, D-014). The revision adopted before stays in the history and every package
+     * or request that fixed it keeps it (CA-PLA-12.3).
+     *
+     * @param int $userid Academic lead of the programme of the plan.
+     * @param int $participationid Participation.
+     * @param int $revid Revision to adopt: it must be the current one.
+     * @throws access_denied_exception If the user may not edit the plan, or the plan is historic.
+     * @throws validation_exception If the revision is not the current one or is already adopted.
+     */
+    public static function adopt(int $userid, int $participationid, int $revid): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $participationid, $revid): void {
+            $participation = $DB->get_record(self::TABLE, ['id' => $participationid]);
+            if (!$participation) {
+                permission_service::deny_not_found($userid, action::PLAN_EDIT, self::ENTITY, $participationid);
+            }
+            $decision = plan_service::require_edit($userid, (int) $participation->planid);
+            $plan = plan_service::get((int) $participation->planid);
+            if (!plan_service::allows($plan->classification, plan_service::OP_ADOPT)) {
+                throw new validation_exception(['revid' => get_string('error:planoperation', 'local_syllabus')]);
+            }
+            $current = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $participation->subjectid]);
+            if (!$current || $revid !== $current) {
+                // Only the current revision is adopted (D-014, CA-PLA-12.4).
+                throw new validation_exception(['revid' => get_string('error:adoptnotcurrent', 'local_syllabus')]);
+            }
+            if ((int) $participation->adoptedrevid === $current) {
+                throw new validation_exception(['revid' => get_string('error:adoptsame', 'local_syllabus')]);
+            }
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::TABLE, (object) [
+                'id' => $participationid,
+                'adoptedrevid' => $current,
+                'timeadopted' => $now,
+                'adoptedby' => $userid,
+            ]);
+            recorder::record(
+                self::ENTITY,
+                $participationid,
+                (int) $plan->unitid,
+                'participation_adopt',
+                $userid,
+                $decision->capacity,
+                [
+                    'planid' => (int) $plan->id,
+                    'subjectid' => (int) $participation->subjectid,
+                    'from' => (int) $participation->adoptedrevid,
+                    'to' => $current,
+                ] + $decision->history_details()
+            );
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Participations of receiving plans whose adopted revision is not the current one of the subject, for the notice
+     * of a new revision (CA-PLA-12.1). Historic plans are left out: they adopt nothing.
+     *
+     * @param int $subjectid Subject.
+     * @return array Records with id, planid, unitid and adoptedrevid.
+     */
+    public static function behind(int $subjectid): array {
+        global $DB;
+        $sql = "SELECT pa.id, pa.planid, p.unitid, pa.adoptedrevid
+                  FROM {local_syllabus_participation} pa
+                  JOIN {local_syllabus_plan} p ON p.id = pa.planid
+                  JOIN {local_syllabus_syllabus} y ON y.subjectid = pa.subjectid
+                 WHERE pa.subjectid = :subjectid AND pa.adoptedrevid <> y.currentrevid AND p.classification <> :historic";
+        return $DB->get_records_sql($sql, ['subjectid' => $subjectid, 'historic' => plan_service::HISTORIC]);
+    }
+
+    /**
      * Changes the level or the character of a participation in the working revision (CA-PLA-07.2, CA-PLA-09.2).
      *
      * @param int $userid Academic lead of the programme.
