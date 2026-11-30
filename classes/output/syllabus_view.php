@@ -106,7 +106,7 @@ final class syllabus_view {
         }
         // Under 768 px the twelve sections become one selector above the content (AG-17).
         $select = new \core\output\url_select([$options], $selected, null);
-        $select->set_label(get_string('syl:sections', 'local_syllabus'), ['class' => 'sr-only visually-hidden']);
+        $select->set_label(get_string('syl:sections', 'local_syllabus'), ['class' => bootstrap::visually_hidden()]);
         return html_writer::div($OUTPUT->render($select), 'd-md-none mb-3')
             . html_writer::tag('nav', $out, [
                 'aria-label' => get_string('syl:sections', 'local_syllabus'),

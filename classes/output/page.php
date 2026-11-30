@@ -223,7 +223,7 @@ final class page {
             }
         }
         $select = new \core\output\url_select($urls, (string) $current, null);
-        $select->set_label($label, ['class' => 'sr-only visually-hidden']);
+        $select->set_label($label, ['class' => bootstrap::visually_hidden()]);
         return \html_writer::div($OUTPUT->render(new \core\output\tabtree($tabs, $selected)), 'sy-tabs d-none d-md-block')
             . \html_writer::div($OUTPUT->render($select), 'sy-tabs-movil d-md-none mb-3');
     }

@@ -54,4 +54,17 @@ final class bootstrap {
         $branch = $branch ?? (int) $CFG->branch;
         return ($branch >= 500 ? 'me-' : 'mr-') . $size;
     }
+
+    /**
+     * Utility class that hides a text but keeps it for screen readers, which Bootstrap 5 renamed from sr-only to
+     * visually-hidden; Moodle 5.x flags sr-only as deprecated.
+     *
+     * @param int|null $branch Moodle branch, for example 405 or 503; null for the running site.
+     * @return string 'sr-only' on Moodle 4.x, 'visually-hidden' on Moodle 5.0 and later.
+     */
+    public static function visually_hidden(?int $branch = null): string {
+        global $CFG;
+        $branch = $branch ?? (int) $CFG->branch;
+        return $branch >= 500 ? 'visually-hidden' : 'sr-only';
+    }
 }

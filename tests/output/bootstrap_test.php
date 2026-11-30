@@ -51,4 +51,12 @@ final class bootstrap_test extends \advanced_testcase {
         $this->assertSame('me-2', bootstrap::margin_end(2, 500));
         $this->assertSame((int) $CFG->branch >= 500 ? 'me-3' : 'mr-3', bootstrap::margin_end(3));
     }
+
+    /**
+     * The class for a text only for screen readers follows the branch (sr-only is deprecated in Moodle 5.x).
+     */
+    public function test_visually_hidden(): void {
+        $this->assertSame('sr-only', bootstrap::visually_hidden(405));
+        $this->assertSame('visually-hidden', bootstrap::visually_hidden(503));
+    }
 }
