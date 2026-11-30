@@ -1267,4 +1267,68 @@ final class request_service_test extends \advanced_testcase {
         $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid + 1000, 0, $crea));
         $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 7, $crea));
     }
+
+    /**
+     * Reading by scope: CREA reception reads drafts of requests, syllabi and deliveries of every unit without any
+     * action on them; the supervisor reads the requests of his or her unit only; collaborators, the lead of another
+     * unit and a designer without project read neither the request, its history nor its package; the history has no
+     * operation that edits or deletes it; no SQL of Syllabus reads tables of another plugin.
+     *
+     * Criterios: CA-SOL-11.1, CA-SOL-11.4, CA-SOL-11.5, CA-SOL-12.3, CA-SOL-12.5, CA-EQU-13.1, CA-EQU-13.2, CA-EQU-13.3,
+     * CA-EQU-13.4, CA-GEN-08.4
+     */
+    public function test_reading_by_scope(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->draft();
+        $request = \local_syllabus\local\access\target::request($id);
+        $syllabus = \local_syllabus\local\access\target::syllabus_revision((int) $this->pilot['revisions']['10106']->id);
+        $deliveryid = delivery_service::start($this->andres, $this->subjectid, $this->revid, delivery_service::FULL, []);
+        $delivery = \local_syllabus\local\access\target::delivery($deliveryid);
+        $check = fn(int $userid, string $action, $target): bool =>
+            \local_syllabus\local\access\permission_service::check($userid, $action, $target)->allowed;
+        $action = \local_syllabus\local\access\action::class;
+
+        $this->assertTrue($check($crea, $action::REQUEST_VIEW, $request));
+        $this->assertTrue($check($crea, $action::SYLLABUS_VIEW, $syllabus));
+        $this->assertTrue($check($crea, $action::DELIVERY_VIEW, $delivery));
+        $writes = [[$action::SYLLABUS_EDIT, $syllabus], [$action::DELIVERY_EDIT, $delivery],
+            [$action::DELIVERY_DECIDE, $delivery], [$action::DELIVERY_COMMENT, $delivery], [$action::REQUEST_EDIT, $request],
+            [$action::REQUEST_DECIDE, $request]];
+        foreach ($writes as [$act, $target]) {
+            $this->assertFalse($check($crea, $act, $target), $act);
+        }
+
+        $marta = (int) $this->pilot['users']['marta']->id;
+        $this->assertTrue($check($marta, $action::REQUEST_VIEW, $request));
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        foreach ([$this->laura, $this->julian, (int) $this->pilot['users']['carlos']->id, $designer] as $userid) {
+            $this->assertFalse($check($userid, $action::REQUEST_VIEW, $request));
+            $this->assertFalse($check($userid, $action::PACKAGE_VIEW, $request));
+        }
+        $this->assertFalse($check($designer, $action::SYLLABUS_VIEW, $syllabus));
+        $this->assertFalse($check($designer, $action::DELIVERY_VIEW, $delivery));
+
+        // The history only inserts and reads (CA-SOL-12.3).
+        $methods = array_map(fn(\ReflectionMethod $m): string => $m->getName(), (new \ReflectionClass(recorder::class))
+            ->getMethods(\ReflectionMethod::IS_PUBLIC));
+        $this->assertEmpty(preg_grep('/update|delete|edit|remove/i', $methods));
+
+        // No query of Syllabus names a table of another plugin: only its own and those of the core (CA-GEN-08.4).
+        $root = dirname(__DIR__, 3);
+        $core = ['user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'bsprefix'];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            $path = $file->getPathname();
+            if (!str_ends_with($path, '.php') || preg_match('#/(tests|vendor|node_modules|\.git)/#', $path)) {
+                continue;
+            }
+            preg_match_all('/\{([a-z_]+)\}/', (string) file_get_contents($path), $matches);
+            foreach ($matches[1] as $table) {
+                $this->assertTrue(
+                    str_starts_with($table, 'local_syllabus') || in_array($table, $core, true),
+                    "{$path} names {$table}"
+                );
+            }
+        }
+    }
 }
