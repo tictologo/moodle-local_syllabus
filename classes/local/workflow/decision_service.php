@@ -82,6 +82,7 @@ final class decision_service {
     /** @var array<string, string> Adapter class of each type of record. */
     private const ADAPTERS = [
         plan_revision_target::TYPE => plan_revision_target::class,
+        syllabus_revision_target::TYPE => syllabus_revision_target::class,
     ];
 
     /** @var array<string, workflow_target> Adapters replaced by unit tests. */
@@ -177,6 +178,11 @@ final class decision_service {
                 // Every current warning, and only those, must be marked (CA-APR-05.1, CA-APR-10.5).
                 $errors['warnings'] = get_string('error:warningsack', 'local_syllabus');
             }
+            if (self::needs_formal_confirmation($adapter, $record) && empty($options['formalconfirm'])) {
+                // A formal correction is approved only confirming that it does not change the academic meaning
+                // (CA-CAR-12.7, D-024).
+                $errors['formalconfirm'] = get_string('error:formalconfirm', 'local_syllabus');
+            }
             $self = self::author($adapter, (int) $record->id) === $userid;
             if ($self && empty($options['selfapproval'])) {
                 $errors['selfapproval'] = get_string('error:selfapproval', 'local_syllabus');
@@ -203,6 +209,17 @@ final class decision_service {
             ];
         };
         return self::run($userid, $type, $id, self::APPROVE, $work);
+    }
+
+    /**
+     * Whether the approval of a record needs the confirmation that a formal correction keeps its academic meaning.
+     *
+     * @param workflow_target $adapter Adapter.
+     * @param \stdClass $record Record.
+     * @return bool
+     */
+    public static function needs_formal_confirmation(workflow_target $adapter, \stdClass $record): bool {
+        return $adapter instanceof syllabus_revision_target && $record->classification === 'formal';
     }
 
     /**
@@ -470,7 +487,9 @@ final class decision_service {
             'contenthash' => $result['hash'],
             'reason' => $result['reason'],
             'warnings' => $result['warnings'] ? json_encode($result['warnings'], JSON_UNESCAPED_UNICODE) : null,
-            'classification' => null,
+            // A syllabus approval keeps the classification it confirms (CA-CAR-10.5); other records carry none.
+            'classification' => $operation === self::APPROVE && $adapter instanceof syllabus_revision_target
+                ? (string) $record->classification : null,
             'selfapproval' => $result['selfapproval'] ? 1 : 0,
             'timecreated' => $now,
         ]);

@@ -724,7 +724,7 @@ final class permission_service_test extends \advanced_testcase {
     }
 
     /**
-     * Site administrators manage catalogues without a role, and nothing else without one (D-070).
+     * Site administrators manage catalogues without a role (D-070) and read the rest read-only (D-083); nothing else.
      *
      * The curriculum manager (manager archetype) no longer manages catalogues by default.
      * The catalogue service of S2 adds the criteria of HU-PRO-07 on top of this grant.
@@ -742,11 +742,45 @@ final class permission_service_test extends \advanced_testcase {
         foreach ([action::UNIT_MANAGE, action::ASSIGNMENT_MANAGE_TEAM] as $action) {
             $this->assertFalse(permission_service::check($admin, $action, $unit)->allowed, $action);
         }
-        foreach ([action::SYLLABUS_VIEW, action::SYLLABUS_EDIT, action::SYLLABUS_DECIDE, action::HISTORY_VIEW] as $action) {
+        // Reading opens through the read-only view of D-083; acting still needs an assignment.
+        foreach ([action::SYLLABUS_VIEW, action::HISTORY_VIEW] as $action) {
+            $decision = permission_service::check($admin, $action, $this->revision('10401'));
+            $this->assertSame(policy::CAPACITY_ADMINVIEW, $decision->capacity, $action);
+        }
+        foreach ([action::SYLLABUS_EDIT, action::SYLLABUS_SUBMIT, action::SYLLABUS_DECIDE] as $action) {
             $this->assertFalse(permission_service::check($admin, $action, $this->revision('10401'))->allowed, $action);
         }
 
         $this->assert_check(decision::REASON_CAPABILITY, $this->user('sofia'), action::CATALOG_MANAGE, $this->catalogue());
+    }
+
+    /**
+     * Each reading of a site administrator is recorded as admin_view; a user granted no view does not get it, and
+     * the read-only view never covers a write (D-083).
+     *
+     * Criterios: CA-GEN-01.4, CA-GEN-02.4
+     */
+    public function test_site_administrator_readings_are_recorded(): void {
+        global $DB;
+        $admin = (int) get_admin()->id;
+        $target = $this->revision('10401');
+        $decision = permission_service::require_access($admin, action::SYLLABUS_VIEW, $target);
+        $this->assertSame(policy::CAPACITY_ADMINVIEW, $decision->capacity);
+        $entry = $DB->get_record('local_syllabus_history', ['action' => 'admin_view', 'actorid' => $admin], '*', MUST_EXIST);
+        $this->assertEquals($target->entityid, $entry->entityid);
+        $this->assertEquals($target->unitid, $entry->unitid);
+        $this->assertSame(policy::CAPACITY_ADMINVIEW, $entry->capacity);
+        $this->assertSame(action::SYLLABUS_VIEW, json_decode($entry->details)->attempted);
+
+        // A reading by assignment is not recorded as admin_view.
+        permission_service::require_access($this->user('andres'), action::SYLLABUS_VIEW, $target);
+        $this->assertSame(1, $DB->count_records('local_syllabus_history', ['action' => 'admin_view']));
+
+        // Somebody without the capability is not let through, and a write stays denied for the administrator.
+        $nobody = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assertFalse(permission_service::check($nobody, action::SYLLABUS_VIEW, $target)->allowed);
+        $this->expectException(access_denied_exception::class);
+        permission_service::require_access($admin, action::SYLLABUS_EDIT, $target);
     }
 
     /**

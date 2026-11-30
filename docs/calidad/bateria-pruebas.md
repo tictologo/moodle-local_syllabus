@@ -49,3 +49,11 @@ Configurar en GitHub, *Settings → Branches → Branch protection rules* para `
 3. `control-calidad` no aprueba un PR con algún paso en rojo ni con avisos de phpmd sin justificar.
 4. Si algo falla solo en 5.3, se corrige. Si una funcionalidad no puede existir igual en 5.3, se condiciona por versión de forma que la batería siga en verde y se registra en `docs/hoja-de-ruta-5.3.md`. La matriz nunca se fusiona en rojo.
 5. Nunca se desactiva, omite ni marca como opcional una prueba para obtener verde.
+
+## Ahorro de minutos de GitHub Actions (aprobado por Alejandro, 30 nov 2026)
+
+- **Solo en PR:** la batería corre en los pull requests, no otra vez al fusionar en `main`. Se puede lanzar a mano con *Run workflow*.
+- **Borrador:** un PR en borrador corre solo 4.5 con PHP 8.1 y PostgreSQL. La matriz completa corre al marcarlo listo para revisión. La regla de fusión no cambia: sin la matriz completa en verde no se fusiona.
+- **Cancelación:** un push nuevo cancela la corrida anterior del mismo PR.
+- **Solo documentación:** si el PR solo cambia `docs/` o archivos `.md`, la batería se omite. `detect` y `test` igual quedan en verde, así que la protección de `main` no queda esperando.
+- **Caché** de Composer y npm entre corridas.

@@ -116,3 +116,176 @@
 .local-syllabus .sy-acc-rojo:hover {
     background: #f6cfcf;
 }
+
+.local-syllabus .sy-acc-lila {
+    background: #ede6f6;
+    color: #5b3f8c;
+}
+
+.local-syllabus .sy-acc-lila:hover {
+    background: #e0d5f0;
+}
+
+/* Primary button in teal only on the pages of the plugin (D-041, AG-01): the theme may paint .btn-primary blue. */
+.local-syllabus .btn.btn-primary,
+.local-syllabus .btn.sy-btn-principal {
+    color: #fff;
+    background-color: #007898;
+    border-color: #007898;
+}
+
+.local-syllabus .btn.btn-primary:hover,
+.local-syllabus .btn.sy-btn-principal:hover {
+    color: #fff;
+    background-color: #00687f;
+    border-color: #00687f;
+}
+
+.local-syllabus .btn.btn-primary:active,
+.local-syllabus .btn.sy-btn-principal:active {
+    background-color: #004458;
+    border-color: #004458;
+}
+
+.local-syllabus .btn.btn-primary:focus-visible,
+.local-syllabus .btn.sy-btn-principal:focus-visible {
+    box-shadow: 0 0 0 .25rem rgba(0, 120, 152, .3);
+}
+
+/* Page title in petrol (guide v0.5, section 3; AG-14). */
+.local-syllabus #page-header h1,
+.local-syllabus #region-main h2:first-of-type {
+    color: #004458;
+}
+
+/* State pills: white, outlined, colour only in the icon (AG-03, AG-05). */
+.local-syllabus .sy-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: #333;
+    background: #fff;
+    border: 1px solid #e3e2dd;
+}
+
+.local-syllabus .sy-estado .icon {
+    margin: 0;
+    color: #6b6b66;
+    font-size: .875rem;
+    width: auto;
+    height: auto;
+}
+
+.local-syllabus .sy-estado.sy-avance .icon {
+    color: #007898;
+}
+
+.local-syllabus .sy-estado.sy-atencion .icon {
+    color: #c77700;
+}
+
+.local-syllabus .sy-estado.sy-inactivo {
+    color: #6b6b66;
+}
+
+.local-syllabus .sy-estado.sy-inactivo .icon {
+    color: #9a9993;
+}
+
+/* Label of a module not released yet (AG-06). */
+.local-syllabus .sy-etiqueta {
+    display: inline-block;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #6b6b66;
+    background: #fff;
+    border: 1px solid #e3e2dd;
+    border-radius: .25rem;
+    padding: .15rem .5rem;
+}
+
+/* Access cards of the home page (AG-10). */
+.local-syllabus .sy-modulo-enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    text-decoration: none;
+}
+
+.local-syllabus .sy-modulo-enlace:hover .sy-modulo-nombre {
+    text-decoration: underline;
+}
+
+.local-syllabus .sy-modulo-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+/* Tabs: graphite text, orange underline on the active one (guide v0.5, section 6; AG-08). */
+.local-syllabus .nav-tabs {
+    border-bottom: 1px solid #e3e2dd;
+}
+
+.local-syllabus .nav-tabs .nav-link {
+    color: #333;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+}
+
+.local-syllabus .nav-tabs .nav-link:hover {
+    color: #007898;
+}
+
+.local-syllabus .nav-tabs .nav-link.active {
+    color: #333;
+    font-weight: 600;
+    background: transparent;
+    border-bottom-color: #f39200;
+}
+
+/* Tables: thin lines on white, no stripes nor header fill (guide v0.5, section 5; AG-07). */
+.local-syllabus .generaltable tbody tr:nth-of-type(odd),
+.local-syllabus .generaltable tbody tr:nth-of-type(odd) > * {
+    background-color: transparent;
+    --bs-table-accent-bg: transparent;
+    box-shadow: none;
+}
+
+.local-syllabus .generaltable thead th {
+    background: transparent;
+}
+
+/* Touch targets of at least 44 px under 768 px (AG-09) and a compact list of sections (AG-17). */
+@media (max-width: 767.98px) {
+    .local-syllabus .btn,
+    .local-syllabus .nav-tabs .nav-link,
+    .local-syllabus .sy-acc,
+    .local-syllabus .list-group-item-action {
+        min-height: 44px;
+        min-width: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .local-syllabus .list-group-item-action {
+        display: flex;
+        justify-content: flex-start;
+    }
+
+    .local-syllabus .sy-apartados-lista {
+        display: none;
+    }
+}

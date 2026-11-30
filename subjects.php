@@ -26,7 +26,6 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\subject\dedication;
 use local_syllabus\local\subject\subject_service;
-use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -81,23 +80,31 @@ foreach ($subjects as $subject) {
         $state .= ' ' . page::badge(get_string('subject:inconsistent', 'local_syllabus'), 'warning');
     }
     // The syllabus belongs to the identity of the subject (RN-CAR-01): its page creates it or opens its revision.
-    $actions = html_writer::link(
+    $actions = page::row_action(
         new \core\url('/local/syllabus/syllabus.php', ['subjectid' => $subject->id]),
-        get_string('syllabus', 'local_syllabus'),
-        ['class' => bootstrap::margin_end(2)]
+        'i/carta',
+        get_string('syllabus', 'local_syllabus') . ' · ' . $subject->code
     );
     if (page::can(action::SUBJECT_MANAGE, target::subject((int) $subject->id))) {
         $links = [
-            ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit')],
+            ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit'), 'i/editar', 'azul'],
             [
                 '/local/syllabus/subject_action.php',
                 ['id' => $subject->id, 'do' => 'archive'],
                 get_string('subject:archive', 'local_syllabus'),
+                'i/archivar',
+                'lila',
             ],
-            ['/local/syllabus/subject_action.php', ['id' => $subject->id, 'do' => 'delete'], get_string('delete')],
+            [
+                '/local/syllabus/subject_action.php',
+                ['id' => $subject->id, 'do' => 'delete'],
+                get_string('delete'),
+                'i/borrar',
+                'rojo',
+            ],
         ];
-        foreach ($links as [$path, $params, $label]) {
-            $actions .= html_writer::link(new \core\url($path, $params), $label, ['class' => bootstrap::margin_end(2)]);
+        foreach ($links as [$path, $params, $label, $icon, $tone]) {
+            $actions .= page::row_action(new \core\url($path, $params), $icon, $label . ' · ' . $subject->code, $tone);
         }
     }
     $table->data[] = [

@@ -40,6 +40,9 @@ final class permission_service {
     /** @var string History action of a denied attempt. */
     public const HISTORY_DENIED = 'access_denied';
 
+    /** @var string History action of a reading done through the read-only view of site administrators (D-083). */
+    public const HISTORY_ADMINVIEW = 'admin_view';
+
     /** @var array<string, string> Loader of target for each entity type that an entry point may receive by id. */
     private const LOADERS = [
         target::UNIT => 'unit',
@@ -62,6 +65,29 @@ final class permission_service {
      * @return decision
      */
     public static function check(int $userid, string $action, target $target): decision {
+        $decision = self::evaluate($userid, $action, $target);
+        // A site administrator reads what no assignment opens to them, and only reads (D-083). The denials that do
+        // not depend on the person (wrong target, inactive user, type of unit) stand.
+        $fixed = [decision::REASON_TARGET, decision::REASON_USER, decision::REASON_UNITTYPE];
+        if (
+            !$decision->allowed && !in_array($decision->reason, $fixed, true)
+            && in_array($action, policy::VIEWALL_ACTIONS, true)
+            && has_capability(policy::VIEWALL_CAPABILITY, \core\context\system::instance(), $userid, true)
+        ) {
+            return decision::allow(policy::CAPACITY_ADMINVIEW);
+        }
+        return $decision;
+    }
+
+    /**
+     * Evaluates an action by grants and assignments only; see check().
+     *
+     * @param int $userid User who acts.
+     * @param string $action One of the constants of action.
+     * @param target $target Record loaded from the server.
+     * @return decision
+     */
+    private static function evaluate(int $userid, string $action, target $target): decision {
         global $DB;
 
         $rule = policy::rule($action);
@@ -167,6 +193,18 @@ final class permission_service {
     public static function require_access(int $userid, string $action, target $target): decision {
         $decision = self::check($userid, $action, $target);
         if ($decision->allowed) {
+            if ($decision->capacity === policy::CAPACITY_ADMINVIEW) {
+                // Every reading of a site administrator stays in the history, not hidden as an assignment (D-083).
+                recorder::record(
+                    $target->entitytype,
+                    $target->entityid,
+                    $target->unitid,
+                    self::HISTORY_ADMINVIEW,
+                    $userid,
+                    policy::CAPACITY_ADMINVIEW,
+                    ['attempted' => $action]
+                );
+            }
             return $decision;
         }
         self::record_denial($userid, $action, $target, $decision->reason);

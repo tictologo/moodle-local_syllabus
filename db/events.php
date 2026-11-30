@@ -32,3 +32,8 @@ foreach (['assignment_created', 'assignment_updated', 'assignment_revoked'] as $
         'callback' => '\\local_syllabus\\local\\notification\\assignment_notifier::observe',
     ];
 }
+// N5: a new current revision of a syllabus, to the receiving plans (HU-PLA-12).
+$observers[] = [
+    'eventname' => '\\local_syllabus\\event\\syllabus_revision_approved',
+    'callback' => '\\local_syllabus\\local\\notification\\revision_notifier::observe',
+];

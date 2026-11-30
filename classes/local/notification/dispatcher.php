@@ -46,12 +46,16 @@ final class dispatcher {
     /** @var string Provider N4: approval with warnings (D-025). */
     public const PROVIDER_WARNINGS = 'approvalwarnings';
 
+    /** @var string Provider N5: new current revision of a syllabus, to the receiving plans (HU-PLA-12). */
+    public const PROVIDER_NEWREVISION = 'newrevision';
+
     /** @var string[] Providers declared in db/messages.php. */
     public const PROVIDERS = [
         self::PROVIDER_SUBMITTED,
         self::PROVIDER_RESULT,
         self::PROVIDER_WITHDRAWN,
         self::PROVIDER_WARNINGS,
+        self::PROVIDER_NEWREVISION,
         self::PROVIDER_ASSIGNMENT,
     ];
 

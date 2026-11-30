@@ -59,7 +59,7 @@ final class team_table {
             get_string('assignment:state', 'local_syllabus'),
         ]);
         if ($team) {
-            $table->head[] = '';
+            $table->head[] = get_string('actions');
         }
         $day = fn(int $time): string => institutional_clock::format($time, 'Y-m-d');
         foreach ($rows as $row) {
@@ -79,19 +79,22 @@ final class team_table {
                 $links = [];
                 if ($canmanage && $canmanage($row)) {
                     if ($row->state !== validity_calculator::REVOKED) {
-                        $links[] = \html_writer::link(
+                        $links[] = page::row_action(
                             new \core\url('/local/syllabus/assignment_action.php', ['id' => $row->id, 'do' => 'extend']),
+                            'i/ampliar',
                             get_string('assignment:extend', 'local_syllabus')
                         );
                     }
                     if ($row->state === validity_calculator::ACTIVE || $row->state === validity_calculator::SCHEDULED) {
-                        $links[] = \html_writer::link(
+                        $links[] = page::row_action(
                             new \core\url('/local/syllabus/assignment_action.php', ['id' => $row->id, 'do' => 'revoke']),
-                            get_string('assignment:revoke', 'local_syllabus')
+                            'i/retirar',
+                            get_string('assignment:revoke', 'local_syllabus'),
+                            'rojo'
                         );
                     }
                 }
-                $cells[] = implode(' · ', $links);
+                $cells[] = implode('', $links);
             }
             $table->data[] = $cells;
         }
@@ -111,6 +114,14 @@ final class team_table {
         }
         $label = s($row->subjectcode . ' ' . $row->subjectname);
         if ($team || $row->role !== \local_syllabus\local\access\policy::ROLE_SYLLABUSCOLLAB || empty($row->subjectid)) {
+            return $label;
+        }
+        if ($row->state === validity_calculator::SCHEDULED) {
+            // A scheduled assignment does not open the syllabus yet: no link that ends in a denial (AG-04).
+            $from = get_string('mywork:opensfrom', 'local_syllabus', institutional_clock::format((int) $row->timestart, 'Y-m-d'));
+            return $label . ' ' . \html_writer::span(s($from), 'small text-muted');
+        }
+        if ($row->state !== validity_calculator::ACTIVE) {
             return $label;
         }
         return \html_writer::link(new \core\url('/local/syllabus/syllabus.php', ['subjectid' => $row->subjectid]), $label);

@@ -77,10 +77,8 @@ if ($do === 'unlink') {
     $relid = required_param('relid', PARAM_INT);
     page::setup('/syllabus_action.php', ['do' => $do, 'relid' => $relid], $title);
     require_sesskey();
-    $rel = $DB->get_record(item_service::RELATIONS, ['id' => $relid, 'kind' => item_service::REL_SOURCE_TOPIC]);
-    if (!$rel) {
-        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-    }
+    $conditions = ['id' => $relid, 'kind' => item_service::REL_SOURCE_TOPIC];
+    $rel = page::require_component(item_service::RELATIONS, $conditions, 'syllabus_rel');
     page::require_by_id(action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, (int) $rel->revid);
     local_syllabus_syllabus_run(
         fn() => item_service::unlink_source($userid, $relid),
@@ -90,10 +88,7 @@ if ($do === 'unlink') {
 
 $itemid = required_param('itemid', PARAM_INT);
 $url = page::setup('/syllabus_action.php', ['do' => $do, 'itemid' => $itemid], $title);
-$item = $DB->get_record(item_service::TABLE, ['id' => $itemid]);
-if (!$item) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-}
+$item = page::require_component(item_service::TABLE, ['id' => $itemid], 'syllabus_item');
 page::require_by_id(action::SYLLABUS_EDIT, target::SYLLABUS_REVISION, (int) $item->revid);
 $sections = [
     item_service::OBJECTIVE => 3,

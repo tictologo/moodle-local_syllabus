@@ -107,7 +107,7 @@ final class home implements renderable, templatable {
         }
         $contexts = [];
         foreach ($entry['contexts'] as $context) {
-            $contexts[] = $this->context($context, $entry['landing'] === $context->unit->id);
+            $contexts[] = $this->context($userid, $context, $entry['landing'] === $context->unit->id);
         }
         return ['modules' => $modules, 'contexts' => $contexts];
     }
@@ -117,11 +117,12 @@ final class home implements renderable, templatable {
      *
      * Modules of later sessions are listed without a link, marked as coming, so the user knows where they will be.
      *
+     * @param int $userid User.
      * @param \stdClass $context Context from landing_resolver.
      * @param bool $landing Whether it is the only unit of full scope of the user.
      * @return array
      */
-    private function context(\stdClass $context, bool $landing): array {
+    private function context(int $userid, \stdClass $context, bool $landing): array {
         $unit = $context->unit;
         $label = $unit->code . ' · ' . $unit->name;
         $urls = [
@@ -143,9 +144,22 @@ final class home implements renderable, templatable {
                 'url' => isset($urls[$key]) ? $urls[$key]->out(false) : null,
             ];
         }
+        // Modules released so far link to their page, only for whom the page lets in; collaborators reach their
+        // subject from «My work» (AG-11, CA-PRO-12.5). The rest stay as «coming soon».
+        $moduleurls = [];
+        if ($context->fullscope && permission_service::check($userid, action::UNIT_VIEW, target::unit((int) $unit->id))->allowed) {
+            $subjects = (new \core\url('/local/syllabus/subjects.php', ['unitid' => $unit->id]))->out(false);
+            $moduleurls = [landing_resolver::COMMONSUBJECTS => $subjects, landing_resolver::SYLLABI => $subjects];
+            $plan = new target(target::PLAN, 0, (int) $unit->id, (string) $unit->unittype);
+            if (permission_service::check($userid, action::PLAN_VIEW, $plan)->allowed) {
+                $plans = new \core\url('/local/syllabus/plans.php', ['unitid' => $unit->id]);
+                $moduleurls[landing_resolver::PLANS] = $plans->out(false);
+            }
+        }
         $modules = [];
         foreach ($context->modules as $key) {
             $modules[] = [
+                'url' => $moduleurls[$key] ?? null,
                 'name' => get_string('nav:' . $key, 'local_syllabus'),
                 'description' => get_string('nav:' . $key . ':description', 'local_syllabus'),
                 'icon' => self::ICONS[$key],

@@ -73,6 +73,12 @@ final class syllabus_service {
     /** @var string Curricular version of the first revision (D-018). */
     public const FIRST_LETTER = 'A';
 
+    /** @var string Classification of a new revision without change of academic meaning (D-024). */
+    public const FORMAL = 'formal';
+
+    /** @var string Classification of a new revision that changes the academic meaning (RN-CAR-53). */
+    public const SUBSTANTIVE = 'substantive';
+
     /**
      * Sections of the editor in their groups and order (contracts §03, CA-CAR-01.2).
      *
@@ -193,6 +199,258 @@ final class syllabus_service {
             $transaction->allow_commit();
             return $revid;
         });
+    }
+
+    /**
+     * Opens a working revision on the current one, with a reason and a classification (HU-CAR-12).
+     *
+     * A formal correction keeps the curricular version and adds one to the revision (10106B r1 → 10106B r2); a
+     * substantive change opens the next curricular version (10106B r2 → 10106C r1, RN-CAR-38). The content of the
+     * current revision is copied with the same logical keys; the inputs stay with the revision they were delivered for
+     * (D-013). A syllabus has one working revision at most (CA-CAR-08.7, CA-CAR-12.9).
+     *
+     * @param int $userid Academic lead of the owner unit.
+     * @param int $subjectid Subject.
+     * @param string $classification formal or substantive.
+     * @param string $reason Reason (required).
+     * @return int New working revision.
+     * @throws access_denied_exception If the user may not open it (CA-CAR-12.10).
+     * @throws validation_exception If the reason, the classification or the state is not valid.
+     */
+    public static function open_revision(int $userid, int $subjectid, string $classification, string $reason): int {
+        global $DB;
+        return code_generator::with_lock(function () use ($DB, $userid, $subjectid, $classification, $reason): int {
+            $target = permission_service::require_access_by_id($userid, action::SYLLABUS_CREATE, target::SUBJECT, $subjectid);
+            $decision = permission_service::require_access($userid, action::SYLLABUS_CREATE, $target);
+            $reason = self::clean_reason($classification, $reason);
+            $syllabus = self::for_subject($subjectid);
+            if (!$syllabus || !(int) $syllabus->currentrevid) {
+                throw new validation_exception(['status' => get_string('error:syllabusnocurrent', 'local_syllabus')]);
+            }
+            if (self::working_revision((int) $syllabus->id)) {
+                throw new validation_exception(['status' => get_string('error:syllabusworking', 'local_syllabus')]);
+            }
+            $current = $DB->get_record(self::REVISIONS, ['id' => $syllabus->currentrevid], '*', MUST_EXIST);
+            [$letter, $revnum] = self::identifier($current, $classification);
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $copy = (array) $current;
+            unset($copy['id']);
+            $revid = (int) $DB->insert_record(self::REVISIONS, (object) array_merge($copy, [
+                'letter' => $letter,
+                'revnum' => $revnum,
+                'status' => self::DRAFT,
+                'classification' => $classification,
+                'reason' => $reason,
+                'baserevid' => (int) $current->id,
+                'contenthash' => null,
+                'hashversion' => hasher::VERSION,
+                'lockversion' => 0,
+                'timeapproved' => 0,
+                'timecreated' => $now,
+                'timemodified' => $now,
+                'usermodified' => $userid,
+            ]));
+            self::copy_components((int) $current->id, $revid, $now);
+            $subject = subject_service::get($subjectid);
+            $label = self::label((object) ['letter' => $letter, 'revnum' => $revnum], $subject->code);
+            recorder::record(self::ENTITY, $revid, $target->unitid, 'syllabus_revise', $userid, $decision->capacity, [
+                'base' => self::label($current, $subject->code),
+                'revision' => $label,
+                'classification' => $classification,
+                'reason' => $reason,
+            ] + $decision->history_details());
+            \local_syllabus\event\syllabus_revision_created::create([
+                'context' => \core\context\system::instance(),
+                'objectid' => $revid,
+                'userid' => $userid,
+                'other' => [
+                    'syllabusid' => (int) $syllabus->id,
+                    'subjectid' => $subjectid,
+                    'unitid' => $target->unitid,
+                    'code' => (string) $subject->code,
+                    'letter' => $letter,
+                    'revnum' => $revnum,
+                ],
+            ])->trigger();
+            $transaction->allow_commit();
+            return $revid;
+        });
+    }
+
+    /**
+     * Changes the classification of a working revision before it is approved: the provisional identifier follows it
+     * and the history keeps both classifications (CA-CAR-12.6).
+     *
+     * @param int $userid Academic lead of the owner unit.
+     * @param int $revid Working revision in draft, opened on a current one.
+     * @param string $classification formal or substantive.
+     * @param string $reason Reason (required).
+     * @throws access_denied_exception If the user may not reclassify it.
+     * @throws validation_exception If the values or the state are not valid.
+     */
+    public static function reclassify(int $userid, int $revid, string $classification, string $reason): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $revid, $classification, $reason): void {
+            $revision = self::get_revision($revid);
+            $target = permission_service::require_access_by_id(
+                $userid,
+                action::SYLLABUS_CREATE,
+                target::SUBJECT,
+                (int) $revision->subjectid
+            );
+            $decision = permission_service::require_access($userid, action::SYLLABUS_CREATE, $target);
+            $reason = self::clean_reason($classification, $reason);
+            if ($revision->status !== self::DRAFT || !(int) $revision->baserevid) {
+                throw new validation_exception(['status' => get_string('error:syllabusnotreclassified', 'local_syllabus')]);
+            }
+            $base = $DB->get_record(self::REVISIONS, ['id' => $revision->baserevid], '*', MUST_EXIST);
+            [$letter, $revnum] = self::identifier($base, $classification);
+            $transaction = $DB->start_delegated_transaction();
+            $DB->update_record(self::REVISIONS, (object) [
+                'id' => $revid,
+                'letter' => $letter,
+                'revnum' => $revnum,
+                'classification' => $classification,
+                'reason' => $reason,
+            ]);
+            self::touch($revid, $userid);
+            recorder::record(
+                self::ENTITY,
+                $revid,
+                (int) $revision->unitid,
+                'syllabus_reclassify',
+                $userid,
+                $decision->capacity,
+                [
+                    'from' => $revision->classification,
+                    'to' => $classification,
+                    'revision' => self::label((object) ['letter' => $letter, 'revnum' => $revnum], $revision->code),
+                    'reason' => $reason,
+                ] + $decision->history_details()
+            );
+            $transaction->allow_commit();
+        });
+    }
+
+    /**
+     * Next curricular version: A … Z, then AA, AB … AZ, BA … ZZ (D-018, CA-CAR-12.3); the Latin alphabet has no Ñ.
+     *
+     * @param string $letter Current curricular version.
+     * @return string
+     * @throws validation_exception After ZZ, which the field of two positions cannot follow (HU-CAR-12 E2).
+     */
+    public static function next_letter(string $letter): string {
+        if (!preg_match('/^[A-Z]{1,2}$/', $letter)) {
+            throw new \coding_exception('Invalid curricular version: ' . $letter);
+        }
+        if ($letter === 'ZZ') {
+            throw new validation_exception(['classification' => get_string('error:syllabusletters', 'local_syllabus')]);
+        }
+        $value = 0;
+        foreach (str_split($letter) as $char) {
+            $value = $value * 26 + (ord($char) - 64);
+        }
+        $value++;
+        $next = '';
+        while ($value > 0) {
+            $value--;
+            $next = chr(65 + $value % 26) . $next;
+            $value = intdiv($value, 26);
+        }
+        return $next;
+    }
+
+    /**
+     * Working revision of a syllabus (draft or pending), if any.
+     *
+     * @param int $syllabusid Syllabus.
+     * @return \stdClass|null
+     */
+    public static function working_revision(int $syllabusid): ?\stdClass {
+        global $DB;
+        [$insql, $params] = $DB->get_in_or_equal([self::DRAFT, self::PENDING], SQL_PARAMS_NAMED);
+        $records = $DB->get_records_select(
+            self::REVISIONS,
+            "syllabusid = :syllabusid AND status {$insql}",
+            ['syllabusid' => $syllabusid] + $params,
+            'id DESC',
+            '*',
+            0,
+            1
+        );
+        return $records ? reset($records) : null;
+    }
+
+    /**
+     * Identifier that a classification gives on a base revision.
+     *
+     * @param \stdClass $base Base revision.
+     * @param string $classification formal or substantive.
+     * @return array{0: string, 1: int} Letter and revision.
+     */
+    private static function identifier(\stdClass $base, string $classification): array {
+        if ($classification === self::FORMAL) {
+            return [(string) $base->letter, (int) $base->revnum + 1];
+        }
+        return [self::next_letter((string) $base->letter), 1];
+    }
+
+    /**
+     * Reason and classification of a new revision, validated on the server (CA-CAR-12.5).
+     *
+     * @param string $classification Classification.
+     * @param string $reason Reason.
+     * @return string Reason trimmed.
+     * @throws validation_exception If one is missing or not valid.
+     */
+    private static function clean_reason(string $classification, string $reason): string {
+        $errors = [];
+        if (!in_array($classification, [self::FORMAL, self::SUBSTANTIVE], true)) {
+            $errors['classification'] = get_string('required');
+        }
+        $reason = trim($reason);
+        if ($reason === '') {
+            $errors['reason'] = get_string('required');
+        } else if (\core_text::strlen($reason) > self::MAX_TEXT) {
+            $errors['reason'] = get_string('maximumchars', '', self::MAX_TEXT);
+        }
+        validation_exception::throw_if($errors);
+        return $reason;
+    }
+
+    /**
+     * Copies the components and relations of a revision to another, keeping their logical keys.
+     *
+     * @param int $fromrevid Source revision.
+     * @param int $torevid Target revision.
+     * @param int $now Instant.
+     */
+    private static function copy_components(int $fromrevid, int $torevid, int $now): void {
+        global $DB;
+        $map = [];
+        $items = $DB->get_records(item_service::TABLE, ['revid' => $fromrevid], 'id');
+        foreach ($items as $item) {
+            $copy = clone $item;
+            unset($copy->id);
+            $copy->revid = $torevid;
+            $copy->parentid = 0;
+            $copy->timecreated = $now;
+            $map[(int) $item->id] = (int) $DB->insert_record(item_service::TABLE, $copy);
+        }
+        foreach ($items as $item) {
+            if ((int) $item->parentid) {
+                $DB->set_field(item_service::TABLE, 'parentid', $map[(int) $item->parentid], ['id' => $map[(int) $item->id]]);
+            }
+        }
+        foreach ($DB->get_records(item_service::RELATIONS, ['revid' => $fromrevid], 'id') as $rel) {
+            $copy = clone $rel;
+            unset($copy->id);
+            $copy->revid = $torevid;
+            $copy->fromitemid = $map[(int) $rel->fromitemid];
+            $copy->toitemid = (int) $rel->toitemid ? $map[(int) $rel->toitemid] : 0;
+            $DB->insert_record(item_service::RELATIONS, $copy);
+        }
     }
 
     /**

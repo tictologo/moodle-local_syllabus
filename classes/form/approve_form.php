@@ -65,6 +65,10 @@ class approve_form extends \moodleform {
             $mform->addHelpButton('act', 'approve:act', 'local_syllabus');
             $mform->addRule('act', null, 'required', null, 'client');
         }
+        if (!empty($this->_customdata['formal'])) {
+            $confirm = get_string('approve:formalconfirm', 'local_syllabus');
+            $mform->addElement('advcheckbox', 'formalconfirm', get_string('syl:class:formal', 'local_syllabus'), $confirm);
+        }
         if ($this->_customdata['self']) {
             $confirm = get_string('approve:selfconfirm', 'local_syllabus');
             $mform->addElement('advcheckbox', 'selfapproval', get_string('approve:self', 'local_syllabus'), $confirm);

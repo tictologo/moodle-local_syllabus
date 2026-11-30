@@ -18,6 +18,7 @@ namespace local_syllabus\output;
 
 use html_writer;
 use local_syllabus\local\history\recorder;
+use local_syllabus\local\syllabus\alignment;
 use local_syllabus\local\syllabus\item_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\syllabus\validator;
@@ -80,9 +81,13 @@ final class syllabus_view {
      * @return string
      */
     public function navigation(int $current): string {
+        global $OUTPUT;
         $out = '';
+        $options = [];
+        $selected = '';
         foreach (syllabus_service::GROUPS as $group => $sections) {
             $links = '';
+            $grouplabel = get_string('syl:group:' . $group, 'local_syllabus');
             foreach ($sections as $number => $key) {
                 $label = $number . '. ' . get_string('syl:section:' . $key, 'local_syllabus');
                 $url = new \core\url('/local/syllabus/syllabus.php', ['id' => $this->revision->id, 'section' => $number]);
@@ -91,11 +96,22 @@ final class syllabus_view {
                     $attributes['aria-current'] = 'page';
                 }
                 $links .= html_writer::link($url, s($label), $attributes);
+                $options[$grouplabel][$url->out(false)] = $label;
+                if ($number === $current) {
+                    $selected = $url->out(false);
+                }
             }
             $out .= html_writer::tag('h3', s(get_string('syl:group:' . $group, 'local_syllabus')), ['class' => 'h6 mt-3']);
             $out .= html_writer::div($links, 'list-group');
         }
-        return html_writer::tag('nav', $out, ['aria-label' => get_string('syl:sections', 'local_syllabus')]);
+        // Under 768 px the twelve sections become one selector above the content (AG-17).
+        $select = new \core\output\url_select([$options], $selected, null);
+        $select->set_label(get_string('syl:sections', 'local_syllabus'), ['class' => bootstrap::visually_hidden()]);
+        return html_writer::div($OUTPUT->render($select), 'd-md-none mb-3')
+            . html_writer::tag('nav', $out, [
+                'aria-label' => get_string('syl:sections', 'local_syllabus'),
+                'class' => 'sy-apartados-lista',
+            ]);
     }
 
     /**
@@ -356,26 +372,28 @@ final class syllabus_view {
                 ]);
                 $label = s(($topic ? $topic->title : '?') . ($locators ? ' (' . implode(' · ', $locators) . ')' : ''));
                 if ($this->canedit) {
-                    $label .= ' ' . html_writer::link(
+                    $label .= ' ' . page::row_action(
                         new \core\url('/local/syllabus/syllabus_source.php', ['sourceid' => $id, 'relid' => $rel->id]),
-                        get_string('edit'),
-                        ['class' => bootstrap::margin_end(1)]
-                    ) . html_writer::link(
+                        'i/editar',
+                        get_string('edit')
+                    ) . page::row_action(
                         new \core\url(
                             '/local/syllabus/syllabus_action.php',
                             ['do' => 'unlink', 'relid' => $rel->id, 'sesskey' => sesskey()]
                         ),
-                        get_string('syl:unlink', 'local_syllabus')
+                        'i/retirar',
+                        get_string('syl:unlink', 'local_syllabus'),
+                        'rojo'
                     );
                 }
                 $topics[] = $label;
             }
             $actions = $this->item_actions($source);
             if ($this->canedit) {
-                $actions = html_writer::link(
+                $actions = page::row_action(
                     new \core\url('/local/syllabus/syllabus_source.php', ['sourceid' => $id]),
-                    get_string('syl:linktopic', 'local_syllabus'),
-                    ['class' => bootstrap::margin_end(2)]
+                    'i/vincular',
+                    get_string('syl:linktopic', 'local_syllabus')
                 ) . $actions;
             }
             $rows[] = [
@@ -402,6 +420,60 @@ final class syllabus_view {
      * @return string
      */
     private function render_alignment(): string {
+        $summary = alignment::compute((int) $this->revision->id);
+        $out = html_writer::tag('h4', s(get_string('align:summary', 'local_syllabus')), ['class' => 'h6']);
+        foreach ($summary['pairs'] as $relation => $pairs) {
+            if (!$summary['applies'] && str_ends_with($relation, '_rap')) {
+                continue;
+            }
+            [$from, $to] = explode('_', $relation);
+            $out .= $this->plain_table(
+                [get_string('align:' . $from, 'local_syllabus'), get_string('align:' . $to, 'local_syllabus')],
+                array_map(fn(array $pair): array => [s($pair[0]), s($pair[1])], $pairs),
+                'align:none',
+                get_string('align:pairs:' . $relation, 'local_syllabus', count($pairs))
+            );
+        }
+        $lists = ['notopic' => $summary['notopic']] + ($summary['applies'] ? ['norap' => $summary['norap']] : []);
+        foreach ($lists as $key => $labels) {
+            if ($labels) {
+                $out .= html_writer::tag('p', s(get_string('align:' . $key, 'local_syllabus', implode('; ', $labels))));
+            }
+        }
+        return $out . $this->render_findings();
+    }
+
+    /**
+     * Derived coverage strategy → RAP, read only (HU-EVA-05); «no aplica» outside a programme (CA-EVA-05.7).
+     *
+     * @return string
+     */
+    private function render_coverage(): string {
+        $summary = alignment::compute((int) $this->revision->id);
+        $out = html_writer::tag('h4', s(get_string('align:coverage', 'local_syllabus')), ['class' => 'h6']);
+        if (!$summary['applies']) {
+            return $out . html_writer::tag('p', s(get_string('align:notapplicable', 'local_syllabus')));
+        }
+        $rows = [];
+        foreach ($summary['coverage'] as $code => $strategies) {
+            $rows[] = [
+                s((string) $code),
+                $strategies ? s(implode('; ', $strategies)) : s(get_string('align:nostrategy', 'local_syllabus')),
+            ];
+        }
+        return $out . $this->plain_table(
+            [get_string('align:rap', 'local_syllabus'), get_string('align:strategy', 'local_syllabus')],
+            $rows,
+            'align:noraps'
+        );
+    }
+
+    /**
+     * Findings of the structural validations, by severity, with their section (CA-CAR-07.5).
+     *
+     * @return string
+     */
+    private function render_findings(): string {
         $findings = validator::findings((int) $this->revision->id);
         if (!$findings) {
             return html_writer::tag('p', s(get_string('validation:none', 'local_syllabus')));
@@ -485,7 +557,7 @@ final class syllabus_view {
             $out .= html_writer::div($this->section($number), 'mb-4 sy-consolidada');
         }
         $this->canedit = $canedit;
-        return $out;
+        return $out . $this->render_coverage();
     }
 
     /**
@@ -501,33 +573,39 @@ final class syllabus_view {
         }
         $links = [];
         if ($editable) {
-            $links[] = html_writer::link(
+            $links[] = page::row_action(
                 new \core\url('/local/syllabus/syllabus_item.php', ['id' => $item->id]),
+                'i/editar',
                 get_string('edit')
             );
         }
         if ($item->kind !== item_service::OUTCOME) {
-            foreach (['up' => 'moveup', 'down' => 'movedown'] as $do => $label) {
-                $links[] = html_writer::link(
+            foreach (['up' => ['moveup', 'i/subir'], 'down' => ['movedown', 'i/bajar']] as $do => [$label, $icon]) {
+                $links[] = page::row_action(
                     new \core\url(
                         '/local/syllabus/syllabus_action.php',
                         ['do' => $do, 'itemid' => $item->id, 'sesskey' => sesskey()]
                     ),
+                    $icon,
                     get_string($label)
                 );
             }
         }
         if ($item->kind === item_service::TOPIC) {
-            $links[] = html_writer::link(
+            $links[] = page::row_action(
                 new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'move', 'itemid' => $item->id]),
-                get_string('syl:changeparent', 'local_syllabus')
+                'i/mover',
+                get_string('syl:changeparent', 'local_syllabus'),
+                'lila'
             );
         }
-        $links[] = html_writer::link(
+        $links[] = page::row_action(
             new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'delete', 'itemid' => $item->id]),
-            $item->kind === item_service::OUTCOME ? get_string('syl:unselect', 'local_syllabus') : get_string('delete')
+            $item->kind === item_service::OUTCOME ? 'i/retirar' : 'i/borrar',
+            $item->kind === item_service::OUTCOME ? get_string('syl:unselect', 'local_syllabus') : get_string('delete'),
+            'rojo'
         );
-        return implode(' · ', $links);
+        return implode('', $links);
     }
 
     /**
@@ -612,6 +690,27 @@ final class syllabus_view {
             $table->data[] = $row;
         }
         return html_writer::table($table);
+    }
+
+    /**
+     * Read-only table with an optional caption, or a notice when it has no rows.
+     *
+     * @param string[] $head Headers.
+     * @param array $rows Rows of escaped cells.
+     * @param string $none String shown when there are no rows.
+     * @param string|null $caption Caption.
+     * @return string
+     */
+    private function plain_table(array $head, array $rows, string $none, ?string $caption = null): string {
+        $out = $caption !== null ? html_writer::tag('p', s($caption), ['class' => 'mb-1 fw-bold font-weight-bold']) : '';
+        if (!$rows) {
+            return $out . html_writer::tag('p', s(get_string($none, 'local_syllabus')), ['class' => 'text-muted']);
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable sy-tabla';
+        $table->head = $head;
+        $table->data = $rows;
+        return $out . html_writer::table($table);
     }
 
     /**

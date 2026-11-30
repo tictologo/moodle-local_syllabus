@@ -27,13 +27,14 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
+use local_syllabus\local\plan\contribution_service;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
 use local_syllabus\local\subject\dedication;
+use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\plan_revision_target;
-use local_syllabus\output\bootstrap;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -156,26 +157,61 @@ $table->head = [
     get_string('participation:owner', 'local_syllabus'),
     get_string('actions'),
 ];
+// A new current revision of a syllabus is adopted only by explicit decision (HU-PLA-12, D-012).
+$canadopt = $canedit && plan_service::allows($plan->classification, plan_service::OP_ADOPT);
+$current = $entries ? $DB->get_records_list(
+    'local_syllabus_syllabus',
+    'subjectid',
+    array_map(fn($entry) => (int) $entry->subjectid, $entries),
+    '',
+    'subjectid, currentrevid'
+) : [];
 foreach ($entries as $entry) {
     $name = s($entry->name);
+    $currentrevid = (int) ($current[$entry->subjectid]->currentrevid ?? 0);
+    if ($currentrevid && $currentrevid !== (int) $entry->adoptedrevid) {
+        $label = syllabus_service::label(syllabus_service::get_revision($currentrevid), $entry->code);
+        $name .= ' ' . page::badge(get_string('plan:newrevision', 'local_syllabus', $label), 'info');
+        if ($canadopt) {
+            $name .= ' ' . page::row_action(
+                new \core\url(
+                    '/local/syllabus/plan_action.php',
+                    ['id' => $id, 'do' => 'adopt', 'participationid' => $entry->participationid, 'revid' => $currentrevid]
+                ),
+                'i/adoptar',
+                get_string('plan:adopt', 'local_syllabus') . ' · ' . $label,
+                'lila'
+            );
+        }
+    }
     if ($entry->credits !== null && !dedication::subject_is_consistent($entry)) {
         $name .= ' ' . page::badge(get_string('subject:inconsistent', 'local_syllabus'), 'warning');
     }
     $owner = $entry->common ? page::badge(get_string('subject:common', 'local_syllabus') . ' · ' . $entry->subjectunitcode, 'info')
         : s($entry->subjectunitcode);
     $actions = '';
-    if ($writable) {
-        $actions .= html_writer::link(
-            new \core\url('/local/syllabus/participation_edit.php', ['id' => $entry->participationid]),
-            get_string('edit'),
-            ['class' => bootstrap::margin_end(2)]
+    if ((int) $entry->adoptedrevid) {
+        // Objectives of the adopted revision and their contribution to the RAP of the programme (HU-PLA-11).
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/contribution.php', ['participationid' => $entry->participationid]),
+            'i/alineacion',
+            get_string('contribution:open', 'local_syllabus') . ' · ' . $entry->code
         );
-        $actions .= html_writer::link(
+    }
+    if ($writable) {
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/participation_edit.php', ['id' => $entry->participationid]),
+            'i/editar',
+            get_string('edit') . ' · ' . $entry->code
+        );
+        $actions .= page::row_action(
             new \core\url(
                 '/local/syllabus/plan_action.php',
                 ['id' => $id, 'do' => 'remove', 'participationid' => $entry->participationid]
             ),
-            get_string('participation:remove', 'local_syllabus')
+            'i/retirar',
+            get_string('participation:remove', 'local_syllabus') . ' · ' . $entry->code,
+            'rojo'
         );
     }
     $table->data[] = [
@@ -190,6 +226,21 @@ foreach ($entries as $entry) {
 }
 if ($entries) {
     echo html_writer::table($table);
+}
+
+// Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
+echo $OUTPUT->heading(get_string('contribution:matrix', 'local_syllabus'), 3);
+$matrix = contribution_service::matrix((int) $USER->id, $id);
+if (!$matrix) {
+    echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
+} else {
+    $articulation = new html_table();
+    $articulation->attributes['class'] = 'generaltable sy-tabla';
+    $articulation->head = [get_string('rap:plural', 'local_syllabus'), get_string('contribution:matrixsubjects', 'local_syllabus')];
+    foreach ($matrix as $rapcode => $subjectcodes) {
+        $articulation->data[] = [s($rapcode), s(implode(', ', $subjectcodes))];
+    }
+    echo html_writer::table($articulation);
 }
 
 // Decisions on every revision of the plan, with the act of each approval (HU-APR-11, CA-APR-04.6, CA-PLA-03.4).

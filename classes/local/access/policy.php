@@ -78,6 +78,19 @@ final class policy {
      */
     public const SITEADMIN_CAPABILITIES = ['local/syllabus:managecatalogs'];
 
+    /** @var string Read-only view of the whole plugin (D-083); site administrators hold it with doanything. */
+    public const VIEWALL_CAPABILITY = 'local/syllabus:viewall';
+
+    /** @var string Capacity of a reading done only through VIEWALL_CAPABILITY, recorded as admin_view (D-083). */
+    public const CAPACITY_ADMINVIEW = 'adminview';
+
+    /** @var string[] The consulting actions (*_view) that VIEWALL_CAPABILITY opens; never a write (D-083). */
+    public const VIEWALL_ACTIONS = [
+        action::UNIT_VIEW, action::TEAM_VIEW, action::REFERENT_VIEW, action::PLAN_VIEW, action::SUBJECT_VIEW,
+        action::SYLLABUS_VIEW, action::DELIVERY_VIEW, action::PACKAGE_VIEW, action::TRACKING_VIEW, action::ALERTS_VIEW,
+        action::HISTORY_VIEW, action::INDICATORS_VIEW,
+    ];
+
     /**
      * Roles of an assignment: entry capability, scope and capacity recorded in the history.
      *
@@ -223,10 +236,12 @@ final class policy {
             action::OUTCOME_EDIT => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             action::OUTCOME_APPROVE => ['roles' => $lead, 'authority' => true, 'unittypes' => $program],
             // Plans exist in programmes and in continuing programmes, never in departments (CA-PLA-01.4, CA-PLA-01.7).
-            // Every role of the unit reads them; the operations allowed by the classification are checked by the
-            // plan service with the table of D-020.
+            // Only the actors of the approved matrix read them (capabilities.md §4, HU-PLA-14): the lead or substitute,
+            // the supervisor and the institutional readers. A collaborator of one subject or the deanery does not read
+            // every plan of the unit nor its acts (review of S5 to S7, finding 1). The operations allowed by the
+            // classification are checked by the plan service with the table of D-020.
             action::PLAN_VIEW => [
-                'roles' => array_merge($lead, [$su, self::ROLE_DEANERY, $cc, $ci]),
+                'roles' => array_merge($lead, [$su]),
                 'institutional' => $gc + $cr,
                 'unittypes' => $planunits,
                 'unitwide' => true,

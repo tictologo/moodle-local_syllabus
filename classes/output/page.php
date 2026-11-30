@@ -17,6 +17,8 @@
 namespace local_syllabus\output;
 
 use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 
@@ -125,14 +127,104 @@ final class page {
     }
 
     /**
-     * Badge compatible with Bootstrap 4.6 (Moodle 4.5) and Bootstrap 5 (Moodle 5.x).
+     * Loads a component or relation of a syllabus received by id, before any other use of it.
+     *
+     * A missing id, one of another kind and one outside the scope of the user get the same answer and the same trace:
+     * a denial for «notfound» not attributed to the real record (review of S5 to S7, finding 3; CA-GEN-02.4). Any
+     * other refusal, such as the state of the revision, is left to the call that requires the action.
+     *
+     * @param string $table Table of the record.
+     * @param array $conditions Conditions with its id, and its kind when it is fixed.
+     * @param string $entitytype Entity type for the history.
+     * @return \stdClass The record, with its revid.
+     * @throws \moodle_exception With the generic message when it is not found or outside the scope.
+     */
+    public static function require_component(string $table, array $conditions, string $entitytype): \stdClass {
+        global $DB, $USER;
+        $userid = (int) $USER->id;
+        $id = (int) $conditions['id'];
+        try {
+            $record = $DB->get_record($table, $conditions);
+            if (!$record) {
+                permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
+            }
+            $decision = permission_service::check($userid, action::SYLLABUS_EDIT, target::syllabus_revision((int) $record->revid));
+            if (!$decision->allowed && $decision->reason === decision::REASON_SCOPE) {
+                permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
+            }
+            return $record;
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /** @var array Tone of a state pill by variant: class and icon (guide v0.5, section 6). */
+    private const PILLS = [
+        'success' => ['sy-avance', 'i/estadoavance'],
+        'warning' => ['sy-atencion', 'i/estadoatencion'],
+        'danger' => ['sy-atencion', 'i/estadoatencion'],
+        'info' => ['', 'i/estadoneutro'],
+        'secondary' => ['sy-inactivo', 'i/estadoinactivo'],
+    ];
+
+    /**
+     * State pill of the design guide: white, thin outline, silhouette icon and graphite text; colour only in the
+     * icon (teal advanced, orange needs attention, grey neutral). Same look with Bootstrap 4.6 and 5 (AG-03, AG-05).
      *
      * @param string $text Text, escaped here.
-     * @param string $variant secondary, success, warning, info or danger.
+     * @param string $variant success, warning, danger, info or secondary.
      * @return string HTML.
      */
     public static function badge(string $text, string $variant = 'secondary'): string {
-        $classes = 'badge bg-' . $variant . ($variant === 'warning' || $variant === 'info' ? ' text-dark' : ' text-white');
-        return \html_writer::span(s($text), $classes);
+        global $OUTPUT;
+        [$tone, $icon] = self::PILLS[$variant] ?? self::PILLS['secondary'];
+        return \html_writer::span(
+            $OUTPUT->pix_icon($icon, '', 'local_syllabus') . s($text),
+            trim('sy-estado ' . $tone)
+        );
+    }
+
+    /**
+     * Row action as a pastel icon button with an accessible name (D-068, AG-02).
+     *
+     * @param \core\url $url Destination.
+     * @param string $icon Pix key of local_syllabus.
+     * @param string $label Accessible name and tooltip, escaped here.
+     * @param string $tone azul (neutral), lila (state change) or rojo (removal).
+     * @return string HTML.
+     */
+    public static function row_action(\core\url $url, string $icon, string $label, string $tone = 'azul'): string {
+        global $OUTPUT;
+        return \html_writer::link($url, $OUTPUT->pix_icon($icon, '', 'local_syllabus'), [
+            'class' => 'sy-acc sy-acc-' . $tone,
+            'title' => $label,
+            'aria-label' => $label,
+        ]);
+    }
+
+    /**
+     * Tabs of the guide: the tab tree on a wide screen and a native selector under 768 px, so that a long set of
+     * tabs does not push the content out of the first screen (AG-08).
+     *
+     * @param \core\output\tabobject[] $tabs Tabs.
+     * @param string $selected Id of the selected tab.
+     * @param string $label Accessible label of the selector.
+     * @return string HTML.
+     */
+    public static function tabs(array $tabs, string $selected, string $label): string {
+        global $OUTPUT;
+        $urls = [];
+        $current = null;
+        foreach ($tabs as $tab) {
+            $key = $tab->link->out(false);
+            $urls[$key] = $tab->text;
+            if ($tab->id === $selected) {
+                $current = $key;
+            }
+        }
+        $select = new \core\output\url_select($urls, (string) $current, null);
+        $select->set_label($label, ['class' => bootstrap::visually_hidden()]);
+        return \html_writer::div($OUTPUT->render(new \core\output\tabtree($tabs, $selected)), 'sy-tabs d-none d-md-block')
+            . \html_writer::div($OUTPUT->render($select), 'sy-tabs-movil d-md-none mb-3');
     }
 }

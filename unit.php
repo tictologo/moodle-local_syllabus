@@ -141,7 +141,7 @@ if ($canhistory) {
     $tabs[] = new \core\output\tabobject('history', $historyurl, get_string('history', 'local_syllabus'));
 }
 $tab = in_array($tab, array_map(fn($t) => $t->id, $tabs), true) ? $tab : 'summary';
-echo $OUTPUT->render(new \core\output\tabtree($tabs, $tab));
+echo page::tabs($tabs, $tab, $title);
 
 if ($tab === 'summary') {
     $rows = [
@@ -228,8 +228,9 @@ if ($tab === 'registration') {
                 get_string('sniesstatus:' . $reg->sniesstatus, 'local_syllabus'),
                 s((string) $reg->degreetitle),
                 $reg->notes === null ? '' : format_text($reg->notes, FORMAT_PLAIN),
-                $canedit ? html_writer::link(
+                $canedit ? page::row_action(
                     new \core\url('/local/syllabus/registration_edit.php', ['unitid' => $id, 'id' => $reg->id]),
+                    'i/editar',
                     get_string('edit')
                 ) : '',
             ];
@@ -265,7 +266,8 @@ if ($tab === 'history' && $canhistory) {
                 : get_string('history:onbehalfof', 'local_syllabus', s(fullname($actors[$entry->details['onbehalfof']]))),
         ];
     }
-    echo html_writer::table($table);
+    // Without movements, an empty state instead of an empty table (AG-12).
+    echo $entries ? html_writer::table($table) : html_writer::div(get_string('history:empty', 'local_syllabus'), 'sy-vacio');
 }
 
 echo $OUTPUT->footer();

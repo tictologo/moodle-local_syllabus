@@ -56,6 +56,13 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
+    // N5: a new current revision of a syllabus, to the receiving plans that adopted an earlier one (HU-PLA-12).
+    'newrevision' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     // N9: assignment created, changed or revoked; start and end coming soon (RN-EQU-25, D-036).
     'assignment' => [
         'defaults' => [

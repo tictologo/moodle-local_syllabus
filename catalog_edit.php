@@ -33,15 +33,17 @@ use local_syllabus\output\page;
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
-$type = required_param('type', PARAM_ALPHA);
+// The type is read without failing first, so that whoever may not manage the catalogues gets the denial (AG-16).
+$type = optional_param('type', '', PARAM_ALPHA);
 $id = optional_param('id', 0, PARAM_INT);
-if (!in_array($type, array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]), true)) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-}
 $rai = $type === catalog_service::TYPE_RAI;
 
 $title = get_string('catalogs', 'local_syllabus');
 $url = page::setup('/catalog_edit.php', ['type' => $type, 'id' => $id], $title);
+page::require_action(action::CATALOG_MANAGE, new target(catalog_service::ENTITY_ITEM, 0, 0, ''));
+if (!in_array($type, array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]), true)) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
 $back = new \core\url('/local/syllabus/catalogs.php', ['type' => $type]);
 $PAGE->navbar->add($title, $back);
 $entity = $rai ? catalog_service::ENTITY_RAI : catalog_service::ENTITY_ITEM;
