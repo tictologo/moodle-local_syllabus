@@ -697,6 +697,31 @@ final class syllabus_editor_test extends \advanced_testcase {
     }
 
     /**
+     * A denied edit leaves its trace in the history even though the edit is a transaction: the permission is checked
+     * before it starts (review of S7 and S8, finding 7).
+     *
+     * Criterios: CA-GEN-02.4, CA-CAR-17.1
+     */
+    public function test_denied_edit_keeps_its_trace(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $revid = $this->rev('10106');
+        $topic = $this->topic($revid, 'Planeación');
+        $andres = $this->user('andres');
+        $edit = ['title' => 'Intento ajeno', 'parentid' => 0];
+        foreach ([$topic, 0] as $itemid) {
+            try {
+                item_service::save($andres, $revid, $itemid, item_service::TOPIC, $edit, []);
+                $this->fail('Expected an access_denied_exception');
+            } catch (access_denied_exception $e) {
+                $this->assertInstanceOf(access_denied_exception::class, $e);
+            }
+        }
+        $this->assertSame(2, $DB->count_records('local_syllabus_history', ['actorid' => $andres, 'action' => 'access_denied']));
+        $this->assertSame('Planeación', $DB->get_field(item_service::TABLE, 'title', ['id' => $topic]));
+    }
+
+    /**
      * A missing component and one of another unit get the same answer and the same trace, not attributed to the
      * real record (review of S5 to S7, finding 3).
      *

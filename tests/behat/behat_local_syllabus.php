@@ -236,4 +236,106 @@ class behat_local_syllabus extends behat_base {
             ['actdraftitemid' => $draftid, 'selfapproval' => true]
         );
     }
+
+    /**
+     * Makes the working revision of a subject current, as if it had been approved with its act (HU-CAR-10).
+     *
+     * @Given /^the Syllabus syllabus of "(?P<code>\d{5})" is current$/
+     * @param string $code Code of the subject.
+     */
+    public function the_syllabus_syllabus_is_current(string $code): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $revision = \local_syllabus\local\syllabus\syllabus_service::shown_revision($subjectid);
+        $DB->set_field('local_syllabus_syllabus_rev', 'status', 'current', ['id' => $revision->id]);
+        $DB->set_field('local_syllabus_syllabus', 'currentrevid', $revision->id, ['id' => $revision->syllabusid]);
+    }
+
+    /**
+     * Starts, as the academic lead, a full delivery of the current revision of a subject with one resource that holds
+     * a fictitious text file (HU-INS-01, HU-INS-04, HU-INS-05).
+     *
+     * @Given /^the Syllabus delivery of "(?P<code>\d{5})" started by "(?P<username>[^"]+)" has the file "(?P<filename>[^"]+)"$/
+     * @param string $code Code of the subject.
+     * @param string $username Academic lead of the owner unit.
+     * @param string $filename Name of the file.
+     */
+    public function the_syllabus_delivery_has_the_file(string $code, string $username, string $filename): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $revid = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid], MUST_EXIST);
+        $service = \local_syllabus\local\delivery\delivery_service::class;
+        $deliveryid = $service::start($userid, $subjectid, $revid, $service::FULL);
+        $now = \local_syllabus\local\time\institutional_clock::now();
+        $resourceid = $DB->insert_record('local_syllabus_resource', (object) [
+            'deliveryid' => $deliveryid,
+            'name' => 'Guía de estudio (ficticia)',
+            'typeid' => (int) $DB->get_field('local_syllabus_catalog_item', 'id', ['code' => 'documento'], MUST_EXIST),
+            'authorship' => 'Autor ficticio',
+            'usecondition' => 'own',
+            'intention' => 'Orientar el estudio (ficticio).',
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'usermodified' => $userid,
+        ]);
+        foreach ($DB->get_fieldset_select($service::TOPICS, 'id', 'deliveryid = ?', [$deliveryid]) as $dtid) {
+            $DB->insert_record('local_syllabus_resource_topic', (object) ['resourceid' => $resourceid, 'deliverytopicid' => $dtid]);
+        }
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\system::instance()->id,
+            'component' => 'local_syllabus',
+            'filearea' => \local_syllabus\local\delivery\resource_service::FILEAREA,
+            'itemid' => $resourceid,
+            'filepath' => '/',
+            'filename' => $filename,
+        ], 'Contenido ficticio de la guía de estudio.');
+    }
+
+    /**
+     * Opens the deliveries of academic inputs of a subject, found by its code.
+     *
+     * @Given /^I am on the Syllabus inputs of "(?P<code>\d{5})"$/
+     * @param string $code Code of the subject.
+     */
+    public function i_am_on_the_syllabus_inputs_of(string $code): void {
+        global $DB;
+        $subjectid = $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/deliveries.php?subjectid=' . $subjectid]);
+    }
+
+    /**
+     * Requests the direct link of a file of a resource with the session of the current user, as if the link had been
+     * copied from somewhere else, and checks whether the file is served. The request bypasses the page, so that the
+     * answer for a denied file (not found) is checked rather than reported as an error of the page (HU-INS-05).
+     *
+     * @Then /^the direct link of the Syllabus resource file "(?P<filename>[^"]+)" (?P<should>should|should not) serve it$/
+     * @param string $filename Name of the file.
+     * @param string $should should or should not.
+     */
+    public function the_direct_link_of_the_resource_file_serves_it(string $filename, string $should): void {
+        global $DB;
+        $file = $DB->get_record('files', [
+            'component' => 'local_syllabus',
+            'filearea' => \local_syllabus\local\delivery\resource_service::FILEAREA,
+            'filename' => $filename,
+        ], '*', MUST_EXIST);
+        $url = \core\url::make_pluginfile_url(
+            $file->contextid,
+            'local_syllabus',
+            $file->filearea,
+            $file->itemid,
+            '/',
+            $filename,
+            true
+        );
+        $headers = ['Cookie' => 'MoodleSession=' . $this->getSession()->getCookie('MoodleSession')];
+        $response = download_file_content($url->out(false), $headers, null, true);
+        $content = get_file_storage()->get_file_by_hash($file->pathnamehash)->get_content();
+        $served = $response && (int) $response->status === 200 && $response->results === $content;
+        if ($served !== ($should === 'should')) {
+            throw new \Behat\Mink\Exception\ExpectationException('The file ' . $filename . ' was '
+                . ($served ? '' : 'not ') . 'served (status ' . ($response->status ?? '?') . ')', $this->getSession());
+        }
+    }
 }

@@ -79,10 +79,14 @@ final class decision_service {
     /** @var string Action recorded when a user without lead assignment opens the inbox (CA-APR-01.4). */
     public const INBOX_ACTION = 'approval_inbox';
 
+    /** @var string[] Capacities of the academic lead and the current substitute, who act on any record of the unit. */
+    private const LEAD_CAPACITIES = ['principal', 'substitute'];
+
     /** @var array<string, string> Adapter class of each type of record. */
     private const ADAPTERS = [
         plan_revision_target::TYPE => plan_revision_target::class,
         syllabus_revision_target::TYPE => syllabus_revision_target::class,
+        delivery_target::TYPE => delivery_target::class,
     ];
 
     /** @var array<string, workflow_target> Adapters replaced by unit tests. */
@@ -119,8 +123,22 @@ final class decision_service {
      * @throws validation_exception If the record is not pending or the reason is missing.
      */
     public static function withdraw(int $userid, string $type, int $id, string $reason): int {
-        $work = function (workflow_target $adapter, \stdClass $record) use ($reason): array {
+        $work = function (
+            workflow_target $adapter,
+            \stdClass $record,
+            decision $decision,
+            array $access
+        ) use (
+            $userid,
+            $reason
+        ): array {
             self::require_status($record, self::PENDING);
+            // Only its author withdraws it as a collaborator; the academic lead or the current substitute withdraws any
+            // submission of the unit (D-034, CA-CAR-08.3; review of S7 and S8, finding 2).
+            $lead = in_array($decision->capacity, self::LEAD_CAPACITIES, true);
+            if (!$lead && self::author($adapter, (int) $record->id) !== $userid) {
+                permission_service::deny($userid, $access[0], $access[1], decision::REASON_AUTHOR);
+            }
             return ['hash' => $record->contenthash, 'reason' => self::required_text($reason)];
         };
         return self::run($userid, $type, $id, self::WITHDRAW, $work);
@@ -267,6 +285,81 @@ final class decision_service {
     public static function decisions(string $type, int $id): array {
         global $DB;
         return array_values($DB->get_records(self::TABLE, ['targettype' => $type, 'targetid' => $id], 'timecreated, id'));
+    }
+
+    /**
+     * Whether a user may withdraw a pending record now: the matrix and, for a collaborator, the authorship (D-034).
+     *
+     * Only to decide which buttons to show: withdraw() checks it again under the lock.
+     *
+     * @param int $userid User.
+     * @param string $type Type of record.
+     * @param int $id Record.
+     * @return bool
+     */
+    public static function can_withdraw(int $userid, string $type, int $id): bool {
+        $adapter = self::adapter($type);
+        $record = $adapter->load($id);
+        if (!$record || $record->status !== self::PENDING) {
+            return false;
+        }
+        [$action, $target] = $adapter->access($record, self::WITHDRAW);
+        $decision = permission_service::check($userid, $action, $target);
+        if (!$decision->allowed) {
+            return false;
+        }
+        return in_array($decision->capacity, self::LEAD_CAPACITIES, true) || self::author($adapter, $id) === $userid;
+    }
+
+    /**
+     * Decisions on several records of a type, newest first and bounded, keyed by id.
+     *
+     * @param string $type Type of record.
+     * @param int[] $ids Records, already authorised for reading.
+     * @param int $limit Most decisions.
+     * @return \stdClass[]
+     */
+    public static function decisions_of(string $type, array $ids, int $limit): array {
+        global $DB;
+        if (!$ids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_values($ids), SQL_PARAMS_NAMED);
+        return $DB->get_records_select(
+            self::TABLE,
+            "targettype = :type AND targetid {$insql}",
+            ['type' => $type] + $params,
+            'timecreated DESC, id DESC',
+            '*',
+            0,
+            $limit
+        );
+    }
+
+    /**
+     * The acts stored with several decisions, in one query, keyed by decision.
+     *
+     * @param int[] $decisionids Decisions.
+     * @return array<int, \stored_file>
+     */
+    public static function act_files(array $decisionids): array {
+        global $DB;
+        if (!$decisionids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_values($decisionids), SQL_PARAMS_NAMED);
+        $rows = $DB->get_records_select(
+            'files',
+            "contextid = :contextid AND component = :component AND filearea = :area AND itemid {$insql} AND filename <> '.'",
+            ['contextid' => \core\context\system::instance()->id, 'component' => 'local_syllabus', 'area' => self::ACTAREA]
+                + $params
+        );
+        $fs = get_file_storage();
+        $files = [];
+        foreach ($rows as $row) {
+            $files[(int) $row->itemid] = $fs->get_file_instance($row);
+        }
+        return $files;
     }
 
     /**
@@ -420,7 +513,8 @@ final class decision_service {
                 throw new validation_exception(['status' => get_string('error:decisionstate', 'local_syllabus')]);
             }
             $decision = permission_service::require_access($userid, $action, $target);
-            $result = $check($adapter, $record) + ['reason' => null, 'warnings' => [], 'selfapproval' => false];
+            $result = $check($adapter, $record, $decision, [$action, $target])
+                + ['reason' => null, 'warnings' => [], 'selfapproval' => false];
             $now = institutional_clock::now();
 
             $transaction = $DB->start_delegated_transaction();

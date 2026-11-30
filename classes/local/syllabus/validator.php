@@ -249,6 +249,33 @@ final class validator {
     }
 
     /**
+     * Names of the strategies of a set of components, in one query (review of S7 and S8, finding 9).
+     *
+     * @param \stdClass[] $items Components; only the strategies are named.
+     * @return array<int, string> «code · name» keyed by component id.
+     */
+    public static function strategy_names(array $items): array {
+        global $DB;
+        $strategies = array_filter($items, fn(\stdClass $item): bool => $item->kind === item_service::STRATEGY);
+        if (!$strategies) {
+            return [];
+        }
+        $catalog = $DB->get_records_list(
+            'local_syllabus_catalog_item',
+            'id',
+            array_unique(array_map(fn(\stdClass $item): int => (int) $item->catalogitemid, $strategies)),
+            '',
+            'id, code, name'
+        );
+        $names = [];
+        foreach ($strategies as $item) {
+            $entry = $catalog[(int) $item->catalogitemid] ?? null;
+            $names[(int) $item->id] = $entry ? $entry->code . ' · ' . $entry->name : '';
+        }
+        return $names;
+    }
+
+    /**
      * Whether a text is empty.
      *
      * @param string|null $text Text.

@@ -73,7 +73,9 @@ function local_syllabus_get_fontawesome_icon_map(): array {
  * Serves the files of Syllabus, after the effective permission on the record that owns them (ADR-007).
  *
  * Area act: item id = decision; the act is read by whoever reads the record decided (CA-PLA-03.1, CA-PLA-16.4,
- * CA-APR-04.6). A missing file and a denied one get the same answer, and the denial stays in the history.
+ * CA-APR-04.6). Areas topicdev (item id = topic of a delivery) and resource (item id = resource): only whoever may
+ * download the files of the delivery (HU-INS-05). A missing file and a denied one get the same answer, and the denial
+ * stays in the history.
  *
  * @param stdClass $course Course (the site).
  * @param stdClass|null $cm Course module (none).
@@ -86,14 +88,29 @@ function local_syllabus_get_fontawesome_icon_map(): array {
  */
 function local_syllabus_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     global $USER;
-    if ($context->contextlevel !== CONTEXT_SYSTEM || $filearea !== \local_syllabus\local\workflow\decision_service::ACTAREA) {
+    if ($context->contextlevel !== CONTEXT_SYSTEM) {
         return false;
     }
     require_login(null, false);
     $itemid = (int) array_shift($args);
-    $file = \local_syllabus\local\workflow\file_access::act((int) $USER->id, $itemid, (string) end($args));
+    $filename = (string) array_pop($args);
+    $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+    if ($filearea === \local_syllabus\local\workflow\decision_service::ACTAREA) {
+        $file = \local_syllabus\local\workflow\file_access::act((int) $USER->id, $itemid, $filename);
+        $forcedownload = true;
+    } else {
+        // Inputs: images of the disciplinary development and files of the resources (HU-INS-05).
+        $file = \local_syllabus\local\workflow\file_access::delivery_file(
+            (int) $USER->id,
+            (string) $filearea,
+            $itemid,
+            $filepath,
+            $filename
+        );
+        $forcedownload = $forcedownload || $filearea === \local_syllabus\local\delivery\resource_service::FILEAREA;
+    }
     if (!$file) {
         return false;
     }
-    send_stored_file($file, 0, 0, true, $options);
+    send_stored_file($file, 0, 0, $forcedownload, $options);
 }

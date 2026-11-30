@@ -129,9 +129,10 @@ final class page {
     /**
      * Loads a component or relation of a syllabus received by id, before any other use of it.
      *
-     * A missing id, one of another kind and one outside the scope of the user get the same answer and the same trace:
-     * a denial for «notfound» not attributed to the real record (review of S5 to S7, finding 3; CA-GEN-02.4). Any
-     * other refusal, such as the state of the revision, is left to the call that requires the action.
+     * A missing id, one of another kind and one outside the scope of the user, or of a user without the capability,
+     * get the same answer and the same trace: a denial for «notfound» not attributed to the real record (review of S5
+     * to S7, finding 3, and of S7 and S8, finding 7; CA-GEN-02.4). Any other refusal, such as the state of the revision,
+     * is left to the call that requires the action.
      *
      * @param string $table Table of the record.
      * @param array $conditions Conditions with its id, and its kind when it is fixed.
@@ -149,8 +150,39 @@ final class page {
                 permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
             }
             $decision = permission_service::check($userid, action::SYLLABUS_EDIT, target::syllabus_revision((int) $record->revid));
-            if (!$decision->allowed && $decision->reason === decision::REASON_SCOPE) {
+            if (!$decision->allowed && in_array($decision->reason, decision::OUT_OF_SCOPE, true)) {
                 permission_service::deny_not_found($userid, action::SYLLABUS_EDIT, $entitytype, $id);
+            }
+            return $record;
+        } catch (access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+
+    /**
+     * Loads a part of a delivery received by id (a topic or a resource) before any other use of it, with the same
+     * answer and trace for a missing one and one outside the scope of the user (CA-GEN-02.4, CA-INS-14.7). Any other
+     * refusal, such as the state of the delivery, is left to the call that requires the action.
+     *
+     * @param string $table Table of the record, with a deliveryid field.
+     * @param array $conditions Conditions with its id.
+     * @param string $entitytype Entity type for the history.
+     * @param string $action Action about to be required on the delivery.
+     * @return \stdClass The record.
+     * @throws \moodle_exception With the generic message when it is not found or outside the scope.
+     */
+    public static function require_delivery_part(string $table, array $conditions, string $entitytype, string $action): \stdClass {
+        global $DB, $USER;
+        $userid = (int) $USER->id;
+        $id = (int) $conditions['id'];
+        try {
+            $record = $DB->get_record($table, $conditions);
+            if (!$record) {
+                permission_service::deny_not_found($userid, $action, $entitytype, $id);
+            }
+            $decision = permission_service::check($userid, $action, target::delivery((int) $record->deliveryid));
+            if (!$decision->allowed && in_array($decision->reason, decision::OUT_OF_SCOPE, true)) {
+                permission_service::deny_not_found($userid, $action, $entitytype, $id);
             }
             return $record;
         } catch (access_denied_exception $e) {

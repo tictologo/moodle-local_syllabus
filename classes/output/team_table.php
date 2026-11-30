@@ -113,7 +113,11 @@ final class team_table {
             return '—';
         }
         $label = s($row->subjectcode . ' ' . $row->subjectname);
-        if ($team || $row->role !== \local_syllabus\local\access\policy::ROLE_SYLLABUSCOLLAB || empty($row->subjectid)) {
+        $pages = [
+            \local_syllabus\local\access\policy::ROLE_SYLLABUSCOLLAB => '/local/syllabus/syllabus.php',
+            \local_syllabus\local\access\policy::ROLE_INPUTCOLLAB => '/local/syllabus/deliveries.php',
+        ];
+        if ($team || !isset($pages[$row->role]) || empty($row->subjectid)) {
             return $label;
         }
         if ($row->state === validity_calculator::SCHEDULED) {
@@ -124,6 +128,6 @@ final class team_table {
         if ($row->state !== validity_calculator::ACTIVE) {
             return $label;
         }
-        return \html_writer::link(new \core\url('/local/syllabus/syllabus.php', ['subjectid' => $row->subjectid]), $label);
+        return \html_writer::link(new \core\url($pages[$row->role], ['subjectid' => $row->subjectid]), $label);
     }
 }

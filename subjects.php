@@ -85,6 +85,14 @@ foreach ($subjects as $subject) {
         'i/carta',
         get_string('syllabus', 'local_syllabus') . ' · ' . $subject->code
     );
+    if (page::can(action::DELIVERY_VIEW, target::subject_deliveries((int) $subject->id))) {
+        // Academic inputs of the subject (HU-INS-01): only for whoever reads them, so that no link ends in a denial.
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/deliveries.php', ['subjectid' => $subject->id]),
+            'i/insumos',
+            get_string('ins:title', 'local_syllabus') . ' · ' . $subject->code
+        );
+    }
     if (page::can(action::SUBJECT_MANAGE, target::subject((int) $subject->id))) {
         $links = [
             ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit'), 'i/editar', 'azul'],

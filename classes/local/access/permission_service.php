@@ -282,6 +282,21 @@ final class permission_service {
     }
 
     /**
+     * Denies an action that the matrix allowed but a rule of the operation refuses, such as the authorship of a
+     * withdrawal (D-034): the attempt stays in the history with the reason, the user gets the generic denial.
+     *
+     * @param int $userid User who acted.
+     * @param string $action Attempted action.
+     * @param target $target Record loaded from the server.
+     * @param string $reason One of the decision::REASON_ constants.
+     * @throws access_denied_exception Always.
+     */
+    public static function deny(int $userid, string $action, target $target, string $reason): never {
+        self::record_denial($userid, $action, $target, $reason);
+        throw new access_denied_exception();
+    }
+
+    /**
      * Writes a denied attempt to the history, with the precise reason (never shown to the user).
      *
      * @param int $userid User who acted; nothing is written for the guest or a visitor (0).
