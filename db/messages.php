@@ -63,6 +63,20 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
+    // N6: manual exception granted to the checklist of a request, to the academic lead of the unit (D-029).
+    'exceptiongranted' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    // N7: request sent to CREA, to CREA reception, with the reason of an exception (HU-SOL-06, CA-SOL-07.6).
+    'requestsent' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     // N9: assignment created, changed or revoked; start and end coming soon (RN-EQU-25, D-036).
     'assignment' => [
         'defaults' => [

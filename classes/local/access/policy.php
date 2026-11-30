@@ -87,8 +87,8 @@ final class policy {
     /** @var string[] The consulting actions (*_view) that VIEWALL_CAPABILITY opens; never a write nor a file of a delivery (D-083). */
     public const VIEWALL_ACTIONS = [
         action::UNIT_VIEW, action::TEAM_VIEW, action::REFERENT_VIEW, action::PLAN_VIEW, action::SUBJECT_VIEW,
-        action::SYLLABUS_VIEW, action::DELIVERY_VIEW, action::PACKAGE_VIEW, action::TRACKING_VIEW, action::ALERTS_VIEW,
-        action::HISTORY_VIEW, action::INDICATORS_VIEW,
+        action::SYLLABUS_VIEW, action::DELIVERY_VIEW, action::REQUEST_VIEW, action::PACKAGE_VIEW, action::TRACKING_VIEW,
+        action::ALERTS_VIEW, action::HISTORY_VIEW, action::INDICATORS_VIEW,
     ];
 
     /**
@@ -173,13 +173,15 @@ final class policy {
         action::DELIVERY_MIGRATE => [target::DELIVERY],
         action::DELIVERY_RELINK => [target::DELIVERY],
         action::FILE_DOWNLOAD => [target::DELIVERY],
-        action::REQUEST_EDIT => ['request'],
-        action::REQUEST_SEND => ['request'],
-        action::REQUEST_WITHDRAW => ['request'],
-        action::REQUEST_CANCEL => ['request'],
-        action::REQUEST_EXCEPTION => ['request'],
-        action::REQUEST_DECIDE => ['request'],
-        action::PACKAGE_VIEW => ['package', 'request'],
+        action::REQUEST_CREATE => [target::SUBJECT],
+        action::REQUEST_VIEW => [target::REQUEST],
+        action::REQUEST_EDIT => [target::REQUEST],
+        action::REQUEST_SEND => [target::REQUEST],
+        action::REQUEST_WITHDRAW => [target::REQUEST],
+        action::REQUEST_CANCEL => [target::REQUEST],
+        action::REQUEST_EXCEPTION => [target::REQUEST],
+        action::REQUEST_DECIDE => [target::REQUEST],
+        action::PACKAGE_VIEW => ['package', target::REQUEST],
         action::TRACKING_VIEW => [target::UNIT, 'request'],
         action::TRACKING_VIEW_RECEIVED => [target::UNIT, 'request'],
         action::ALERTS_VIEW => [target::UNIT],
@@ -343,13 +345,22 @@ final class policy {
             ],
             action::DELIVERY_RELINK => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'approved']],
             action::FILE_DOWNLOAD => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
-            action::REQUEST_EDIT => ['roles' => $lead, 'states' => ['draft', 'returned']],
+            // Requests to CREA (S11): only the academic lead of the owner unit, or the current substitute, prepares and
+            // sends them (RN-SOL-05, D-001, D-012); the principal displaced by a substitute only reads (D-015, D-078).
+            action::REQUEST_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
+            // The supervisor reads the request and its checklist (CA-SOL-03.9); CREA reception reads it (HU-SOL-11), and the
+            // technical administrator with the capability of exception reads what the exception covers (HU-SOL-07).
+            action::REQUEST_VIEW => [
+                'roles' => array_merge($lead, [$su]),
+                'institutional' => $cr + ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
+            ],
+            action::REQUEST_EDIT => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
             action::REQUEST_SEND => ['roles' => $lead, 'authority' => true, 'states' => ['draft']],
-            action::REQUEST_WITHDRAW => ['roles' => $lead, 'states' => ['sent']],
-            action::REQUEST_CANCEL => ['roles' => $lead, 'states' => ['draft', 'returned']],
+            action::REQUEST_WITHDRAW => ['roles' => $lead, 'authority' => true, 'states' => ['sent']],
+            action::REQUEST_CANCEL => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
             action::REQUEST_EXCEPTION => [
                 'institutional' => ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
-                'states' => ['draft'],
+                'states' => ['draft', 'returned'],
             ],
             action::REQUEST_DECIDE => ['institutional' => $cr, 'states' => ['sent', 'admitted']],
             action::PACKAGE_VIEW => ['roles' => array_merge($lead, [$su]), 'institutional' => $cr],

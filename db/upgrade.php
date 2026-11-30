@@ -182,5 +182,25 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026113003, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026113004) {
+        // Requests to CREA (S11): the disciplinary change and the affected topics of a partial intervention, and the
+        // existing or origin material and the adaptations of an intervention without new inputs (contratos §04).
+        $table = new xmldb_table('local_syllabus_request_item');
+        $definitions = [
+            ['disciplinary', XMLDB_TYPE_INTEGER, '1', XMLDB_NOTNULL, '0', 'scope'],
+            ['topics', XMLDB_TYPE_TEXT, null, null, null, 'disciplinary'],
+            ['material', XMLDB_TYPE_TEXT, null, null, null, 'nonewinputsjust'],
+            ['adaptations', XMLDB_TYPE_TEXT, null, null, null, 'material'],
+        ];
+        foreach ($definitions as [$name, $type, $length, $notnull, $default, $previous]) {
+            $field = new xmldb_field($name, $type, $length, null, $notnull, null, $default, $previous);
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026113004, 'local', 'syllabus');
+    }
+
     return true;
 }

@@ -93,7 +93,17 @@ foreach ($subjects as $subject) {
             get_string('ins:title', 'local_syllabus') . ' · ' . $subject->code
         );
     }
-    if (page::can(action::SUBJECT_MANAGE, target::subject((int) $subject->id))) {
+    $subjecttarget = target::subject((int) $subject->id);
+    $readable = new target(target::REQUEST, 0, $subjecttarget->unitid, $subjecttarget->unittype, (int) $subject->id);
+    if (page::can(action::REQUEST_CREATE, $subjecttarget) || page::can(action::REQUEST_VIEW, $readable)) {
+        // Requests to CREA of the subject (HU-SOL-01): for whoever prepares or reads them.
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id]),
+            'i/solicitud',
+            get_string('sol:title', 'local_syllabus') . ' · ' . $subject->code
+        );
+    }
+    if (page::can(action::SUBJECT_MANAGE, $subjecttarget)) {
         $links = [
             ['/local/syllabus/subject_edit.php', ['id' => $subject->id], get_string('edit'), 'i/editar', 'azul'],
             [

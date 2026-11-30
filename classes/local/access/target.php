@@ -49,6 +49,9 @@ final class target {
     /** @var string Entity type of a revision of a RAI or RAP (HU-PRO-10). */
     public const OUTCOME_REVISION = 'outcome_rev';
 
+    /** @var string Entity type of a request to CREA; its status is the state of the request (estados.md). */
+    public const REQUEST = 'request';
+
     /** @var string Entity type of a study plan; its status is the classification (D-020). */
     public const PLAN = 'plan';
 
@@ -303,6 +306,36 @@ final class target {
             0,
             $record->status
         );
+    }
+
+    /**
+     * Target of a request to CREA, with its state (draft, sent, admitted, returned, cancelled).
+     *
+     * The unit is the owner unit of the request (D-001, D-012); the subject is the one of its first item. A request in
+     * preparation of an archived unit or subject is read only (CA-PRO-05.3, RN-PLA-16).
+     *
+     * @param int $requestid Request.
+     * @return self
+     * @throws access_denied_exception If the request does not exist.
+     */
+    public static function request(int $requestid): self {
+        global $DB;
+        $sql = "SELECT r.id, r.status, r.unitid, u.unittype, u.status AS unitstatus, i.subjectid, s.status AS subjectstatus
+                  FROM {local_syllabus_request} r
+                  JOIN {local_syllabus_unit} u ON u.id = r.unitid
+             LEFT JOIN {local_syllabus_request_item} i ON i.requestid = r.id
+             LEFT JOIN {local_syllabus_subject} s ON s.id = i.subjectid
+                 WHERE r.id = :id
+              ORDER BY i.id";
+        $records = $DB->get_records_sql($sql, ['id' => $requestid], 0, 1);
+        $record = $records ? reset($records) : null;
+        if (!$record) {
+            throw new access_denied_exception();
+        }
+        $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
+        $status = $writable || !in_array($record->status, ['draft', 'returned'], true) ? $record->status : self::STATUS_ARCHIVED;
+        return new self(self::REQUEST, (int) $record->id, (int) $record->unitid, $record->unittype,
+            (int) $record->subjectid, 0, $status);
     }
 
     /**

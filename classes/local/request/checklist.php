@@ -1,0 +1,267 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\request;
+
+use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\delivery\resource_service;
+use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\syllabus\validator;
+use local_syllabus\local\unit\unit_service;
+
+/**
+ * Checklist of a request by type of intervention (HU-SOL-03, contratos §04, RN-SOL-02 to 04, 11, 21).
+ *
+ * One computation on the server serves the page, the progress of the list and the submission (RN-SOL-11,
+ * CA-SOL-03.8): the same function with the same data gives the same result. Each criterion says whether it is met and
+ * why not; the criteria about a justification without new inputs are marked «pending confirmation by CREA reception»
+ * when met (CA-SOL-03.4), since only reception checks them.
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class checklist {
+    /** @var string Description, scope and duration of the request. */
+    public const FIELDS = 'fields';
+
+    /** @var string At least one context of use, each with its modality of use. */
+    public const CONTEXTS = 'contexts';
+
+    /** @var string Institutional reference of each receiving plan verified (RN-SOL-04). */
+    public const INSTITUTIONAL = 'institutional';
+
+    /** @var string Every modality warning justified (D-030). */
+    public const MODALITY = 'modality';
+
+    /** @var string Applicable syllabus without blocking errors (RN-SOL-02). */
+    public const SYLLABUS = 'syllabus';
+
+    /** @var string Inputs required by the type of intervention (RN-SOL-03). */
+    public const INPUTS = 'inputs';
+
+    /** @var string No resource of the inputs pending verification (D-029). */
+    public const RESOURCES = 'resources';
+
+    /** @var string Origin material, correspondence and adaptations of a reuse (CA-SOL-03.5). */
+    public const REUSE = 'reuse';
+
+    /**
+     * Evaluates the checklist of a request now.
+     *
+     * @param int $requestid Request, already authorised.
+     * @return array<string, \stdClass> Criteria keyed by name, each with key, met, label, detail and pendingcrea.
+     */
+    public static function evaluate(int $requestid): array {
+        $request = request_service::get($requestid);
+        $item = request_service::item($requestid);
+        $contexts = request_service::contexts((int) $item->id);
+        $revision = syllabus_service::get_revision((int) $item->syllabusrevid);
+        $type = (string) $request->interventiontype;
+        $criteria = [];
+
+        $missing = [];
+        foreach (['description' => $request->description, 'scope' => $item->scope, 'duration' => $request->duration] as $field => $value) {
+            if (!self::filled($value)) {
+                $missing[] = get_string('sol:field:' . $field, 'local_syllabus');
+            }
+        }
+        $criteria[self::FIELDS] = self::criterion(self::FIELDS, !$missing, implode(', ', $missing));
+
+        $nomodality = array_filter($contexts, fn(\stdClass $c): bool => !(int) $c->usemodalityid);
+        $detail = !$contexts ? get_string('sol:check:nocontexts', 'local_syllabus')
+            : implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $nomodality));
+        $criteria[self::CONTEXTS] = self::criterion(self::CONTEXTS, $contexts && !$nomodality, $detail);
+
+        // Only formal programmes have their plans verified by the curriculum manager (HU-PLA-04, D-042).
+        $unverified = array_filter($contexts, fn(\stdClass $c): bool => $c->programtype === unit_service::TYPE_PROGRAM
+            && (int) $c->verification !== plan_service::VERIFIED);
+        $criteria[self::INSTITUTIONAL] = self::criterion(
+            self::INSTITUTIONAL,
+            !$unverified,
+            implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $unverified))
+        );
+
+        $unjustified = array_filter($contexts, fn(\stdClass $c): bool => (int) $c->modalitywarning
+            && !self::filled($c->justification));
+        $criteria[self::MODALITY] = self::criterion(
+            self::MODALITY,
+            !$unjustified,
+            implode(', ', array_map(fn(\stdClass $c): string => $c->programname, $unjustified))
+        );
+
+        $criteria[self::SYLLABUS] = self::syllabus_criterion($revision, $item);
+
+        [$met, $detail, $pending, $deliveries] = self::inputs($type, $item);
+        $criteria[self::INPUTS] = self::criterion(self::INPUTS, $met, $detail, $pending && $met);
+
+        $pendingresources = [];
+        foreach ($deliveries as $deliveryid) {
+            foreach (resource_service::pending_verification($deliveryid) as $resource) {
+                $pendingresources[] = format_string($resource->name);
+            }
+        }
+        $criteria[self::RESOURCES] = self::criterion(self::RESOURCES, !$pendingresources, implode(', ', $pendingresources));
+
+        if ($type === request_service::TYPE_REUSE) {
+            $ok = self::filled($item->material) && self::filled($item->adaptations);
+            $criteria[self::REUSE] = self::criterion(self::REUSE, $ok, '', $ok);
+        }
+        return $criteria;
+    }
+
+    /**
+     * Criteria not met.
+     *
+     * @param array<string, \stdClass> $criteria Result of evaluate().
+     * @return string[] Keys.
+     */
+    public static function unmet(array $criteria): array {
+        return array_keys(array_filter($criteria, fn(\stdClass $c): bool => !$c->met));
+    }
+
+    /**
+     * Progress of the list: criteria met and total (RN-SOL-11, CA-SOL-01.9).
+     *
+     * @param array<string, \stdClass> $criteria Result of evaluate().
+     * @return array{0: int, 1: int, 2: int} Met, total and percentage.
+     */
+    public static function progress(array $criteria): array {
+        $met = count(array_filter($criteria, fn(\stdClass $c): bool => $c->met));
+        $total = count($criteria);
+        return [$met, $total, delivery_service::percent($met, $total)];
+    }
+
+    /**
+     * Approved deliveries that the request takes as inputs, by type (fixed at the submission, RN-SOL-12).
+     *
+     * @param int $requestid Request.
+     * @return int[] Deliveries, the full one first.
+     */
+    public static function deliveries(int $requestid): array {
+        $request = request_service::get($requestid);
+        return self::inputs((string) $request->interventiontype, request_service::item($requestid))[3];
+    }
+
+    /**
+     * Criterion of the syllabus: the revision fixed is admissible and the validation of syllabi finds nothing blocking.
+     *
+     * @param \stdClass $revision Revision fixed.
+     * @param \stdClass $item Item.
+     * @return \stdClass
+     */
+    private static function syllabus_criterion(\stdClass $revision, \stdClass $item): \stdClass {
+        if ($revision->status === syllabus_service::HISTORIC) {
+            // A revision that is not current needs an approved delivery on it and the reason (D-014).
+            if (!request_service::approved_deliveries((int) $revision->id) || !self::filled($item->noncurrentreason)) {
+                return self::criterion(self::SYLLABUS, false, get_string('sol:error:noncurrent', 'local_syllabus'));
+            }
+        } else if ($revision->status !== syllabus_service::CURRENT) {
+            return self::criterion(self::SYLLABUS, false, get_string('sol:error:working', 'local_syllabus'));
+        }
+        $blocking = array_filter(validator::findings((int) $revision->id),
+            fn(\stdClass $f): bool => $f->severity === validator::BLOCKING);
+        $detail = implode(' · ', array_map(fn(\stdClass $f): string => (string) $f->message, $blocking));
+        return self::criterion(self::SYLLABUS, !$blocking, $detail);
+    }
+
+    /**
+     * Criterion of the inputs by type of intervention (contratos §04).
+     *
+     * @param string $type Type of intervention.
+     * @param \stdClass $item Item.
+     * @return array{0: bool, 1: string, 2: bool, 3: int[]} Met, detail, whether it awaits CREA and deliveries used.
+     */
+    private static function inputs(string $type, \stdClass $item): array {
+        global $DB;
+        $revid = (int) $item->syllabusrevid;
+        $approved = request_service::approved_deliveries($revid);
+        if (in_array($type, request_service::NEEDS_FULL_DELIVERY, true)) {
+            foreach ($approved as $delivery) {
+                if ($delivery->scope === delivery_service::FULL) {
+                    return [true, '', false, [(int) $delivery->id]];
+                }
+            }
+            return [false, get_string('sol:check:nofull', 'local_syllabus'), false, []];
+        }
+        if (in_array($type, request_service::NEEDS_TOPICS, true) && (int) $item->disciplinary) {
+            $keys = $item->topics ? (array) json_decode((string) $item->topics, true) : [];
+            if (!$keys) {
+                return [false, get_string('sol:check:notopics', 'local_syllabus'), false, []];
+            }
+            $finals = [];
+            foreach (delivery_service::final_topics($revid) as $topic) {
+                $finals[$topic->logicalkey] = $topic;
+            }
+            $covered = [];
+            if ($approved) {
+                [$in, $params] = $DB->get_in_or_equal(array_keys($approved), SQL_PARAMS_NAMED, 'dl');
+                foreach ($DB->get_records_select(delivery_service::TOPICS, "deliveryid {$in}", $params, 'id',
+                        'id, deliveryid, topicid') as $row) {
+                    $covered[(int) $row->topicid][] = (int) $row->deliveryid;
+                }
+            }
+            $used = [];
+            $uncovered = [];
+            foreach ($keys as $key) {
+                $topic = $finals[$key] ?? null;
+                if (!$topic || empty($covered[$topic->id])) {
+                    $uncovered[] = $topic ? $topic->number . ' ' . $topic->title : $key;
+                    continue;
+                }
+                // The newest approved delivery that covers the topic.
+                $used[] = max($covered[$topic->id]);
+            }
+            $used = array_values(array_unique($used));
+            sort($used);
+            $detail = $uncovered ? get_string('sol:check:uncovered', 'local_syllabus', implode(', ', $uncovered)) : '';
+            return [!$uncovered, $detail, false, $uncovered ? [] : $used];
+        }
+        // No new inputs: a ticked box is not enough; the justification and the applicable material are (contratos §04).
+        $ok = (int) $item->nonewinputs && self::filled($item->nonewinputsjust) && self::filled($item->material);
+        return [$ok, $ok ? '' : get_string('sol:check:nojustification', 'local_syllabus'), true, []];
+    }
+
+    /**
+     * Builds a criterion.
+     *
+     * @param string $key Key.
+     * @param bool $met Whether it is met.
+     * @param string $detail Why it is not met, or empty.
+     * @param bool $pendingcrea Whether, met, it still awaits the confirmation of CREA reception.
+     * @return \stdClass
+     */
+    private static function criterion(string $key, bool $met, string $detail = '', bool $pendingcrea = false): \stdClass {
+        return (object) [
+            'key' => $key,
+            'met' => $met,
+            'label' => get_string('sol:check:' . $key, 'local_syllabus'),
+            'detail' => $met ? '' : $detail,
+            'pendingcrea' => $pendingcrea,
+        ];
+    }
+
+    /**
+     * Whether a text has content beyond spaces and empty markup.
+     *
+     * @param string|null $text Text.
+     * @return bool
+     */
+    private static function filled(?string $text): bool {
+        return delivery_service::filled($text);
+    }
+}

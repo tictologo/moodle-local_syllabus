@@ -1,0 +1,95 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Operations on a request with confirmation: send to CREA (HU-SOL-06), cancel with a reason (D-062 e) and grant the
+ * manual exception to its checklist (HU-SOL-07).
+ *
+ * @package    local_syllabus
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_syllabus\form\request_action_form;
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\target;
+use local_syllabus\local\request\checklist;
+use local_syllabus\local\request\request_service;
+use local_syllabus\local\request\submission;
+use local_syllabus\local\validation_exception;
+use local_syllabus\output\page;
+
+require_once(__DIR__ . '/../../config.php');
+require_login(null, false);
+
+$id = required_param('id', PARAM_INT);
+$do = required_param('do', PARAM_ALPHA);
+$actions = ['send' => action::REQUEST_SEND, 'cancel' => action::REQUEST_CANCEL, 'exception' => action::REQUEST_EXCEPTION];
+if (!isset($actions[$do])) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$title = get_string('sol:' . $do, 'local_syllabus');
+$url = page::setup('/request_action.php', ['id' => $id, 'do' => $do], $title);
+page::require_by_id($actions[$do], target::REQUEST, $id);
+$request = request_service::get($id);
+$item = request_service::item($id);
+$back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
+$PAGE->navbar->add(s($item->code), $back);
+$PAGE->navbar->add($title);
+
+$summary = '';
+if ($do === 'exception') {
+    // The exception shows the criteria it covers, computed now (CA-SOL-07.1).
+    $criteria = checklist::evaluate($id);
+    $unmet = array_map(fn(string $key): string => html_writer::tag('li', s($criteria[$key]->label)),
+        checklist::unmet($criteria));
+    $summary = $unmet ? html_writer::div(s(get_string('sol:exception:unmet', 'local_syllabus')))
+        . html_writer::tag('ul', implode('', $unmet)) : '';
+}
+$form = new request_action_form($url, [
+    'requestid' => $id,
+    'do' => $do,
+    'lockversion' => (int) $request->lockversion,
+    'summary' => $summary,
+]);
+if ($form->is_cancelled()) {
+    redirect($back);
+}
+if ($data = $form->get_data()) {
+    $userid = (int) $USER->id;
+    try {
+        if ($do === 'send') {
+            $package = submission::send($userid, $id, (int) $data->lockversion, !empty($data->confirm));
+            $message = get_string('sol:sent', 'local_syllabus', (int) $package->version);
+        } else if ($do === 'cancel') {
+            request_service::cancel($userid, $id, (string) $data->reason);
+            $message = get_string('sol:cancelled', 'local_syllabus');
+        } else {
+            submission::grant_exception($userid, $id, (string) $data->reason);
+            $message = get_string('sol:exception:granted', 'local_syllabus');
+        }
+        redirect($back, $message, null, \core\output\notification::NOTIFY_SUCCESS);
+    } catch (validation_exception $e) {
+        \core\notification::error(implode(' ', array_map('s', $e->errors)));
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
+echo $OUTPUT->header();
+echo $OUTPUT->heading(s($item->code . ' · ' . $title));
+$form->display();
+echo $OUTPUT->footer();
