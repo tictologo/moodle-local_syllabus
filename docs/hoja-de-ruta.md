@@ -1,6 +1,6 @@
 # Hoja de ruta · Syllabus MVP
 
-Actualizada: 29 nov 2026 (S7 fusionada, PR #42) · Versión para comentar: [documento de la hoja de ruta](https://claude.ai/artifact/WSjiPDh46Xk5a8v5nwanDc)
+Actualizada: 29 nov 2026 (S7 fusionada, PR #42)
 
 Este archivo es la fuente de verdad del avance hacia el MVP. El documento enlazado es su versión para leer y comentar; los dos se actualizan a la par al cerrar cada sesión (ver «Cómo se mantiene al día»).
 
