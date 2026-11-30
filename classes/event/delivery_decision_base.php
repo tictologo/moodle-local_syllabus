@@ -58,6 +58,8 @@ abstract class delivery_decision_base extends \core\event\base {
             'other' => [
                 'subjectid' => (int) $delivery->subjectid,
                 'code' => (string) $delivery->code,
+                // The key that the contract names for every public event (contrato-virtualizacion.md section 4).
+                'subjectcode' => (string) $delivery->code,
                 'syllabusrevid' => (int) $delivery->syllabusrevid,
                 'letter' => (string) $delivery->letter,
                 'revnum' => (int) $delivery->revnum,

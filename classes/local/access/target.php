@@ -246,10 +246,10 @@ final class target {
         if (!$record) {
             throw new access_denied_exception();
         }
-        // An archived unit or subject is read only: a draft or pending delivery keeps its content but is neither
-        // written nor submitted (CA-PRO-05.3, RN-PLA-16).
+        // An archived unit or subject is read only: a delivery keeps its content but is neither written, submitted,
+        // decided, migrated nor linked again, whatever its state (CA-PRO-05.3, RN-PLA-16).
         $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
-        $status = $writable || !in_array($record->status, ['draft', 'pending'], true) ? $record->status : self::STATUS_ARCHIVED;
+        $status = $writable ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::DELIVERY,
             (int) $record->id,

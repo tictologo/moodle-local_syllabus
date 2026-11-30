@@ -63,6 +63,7 @@ final class revision_notifier {
                  WHERE n.id = :revid AND d.status IN ('draft', 'pending', 'approved')
               ORDER BY d.id";
         $sent = 0;
+        $recipients = null;
         foreach ($DB->get_records_sql($sql, ['revid' => $revid], 0, 200) as $delivery) {
             $a = (object) [
                 'record' => \local_syllabus\local\workflow\delivery_target::label_of($delivery),
@@ -71,7 +72,8 @@ final class revision_notifier {
             ];
             $key = $delivery->letter === $delivery->newletter ? 'notify:deliveryrelink' : 'notify:deliverymigrate';
             $url = new \core\url('/local/syllabus/delivery.php', ['id' => $delivery->id]);
-            $recipients = array_unique(array_merge(
+            // Every delivery of a syllabus is of the same subject and unit: the recipients are found once.
+            $recipients ??= array_unique(array_merge(
                 assignment_service::current_authorities((int) $delivery->unitid),
                 assignment_service::current_users((int) $delivery->unitid, policy::ROLE_INPUTCOLLAB, (int) $delivery->subjectid)
             ));

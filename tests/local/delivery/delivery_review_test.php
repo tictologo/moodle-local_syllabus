@@ -326,6 +326,17 @@ final class delivery_review_test extends \advanced_testcase {
     }
 
     /**
+     * What the confirmation of a migration or a correspondence showed of a delivery.
+     *
+     * @param int $id Delivery.
+     * @return array
+     */
+    private function confirmed(int $id): array {
+        $delivery = delivery_service::get($id);
+        return ['torevid' => (int) $delivery->currentrevid, 'lockversion' => (int) $delivery->lockversion];
+    }
+
+    /**
      * A rubric with every criterion in one rating, and some changes.
      *
      * @param array $changes Ratings or entries keyed by criterion.
@@ -836,9 +847,9 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame('relink', migration_service::offer(delivery_service::get($id)));
         $this->assert_rejected('revision', fn() => migration_service::preview($this->andres, $id));
 
-        $this->assert_denied(fn() => migration_service::relink($this->julian, $id, ''));
-        $this->assert_denied(fn() => migration_service::relink($this->marta, $id, ''));
-        migration_service::relink($this->andres, $id, 'Corrección de redacción (ficticio).');
+        $this->assert_denied(fn() => migration_service::relink($this->julian, $id, '', $this->confirmed($id)));
+        $this->assert_denied(fn() => migration_service::relink($this->marta, $id, '', $this->confirmed($id)));
+        migration_service::relink($this->andres, $id, 'Corrección de redacción (ficticio).', $this->confirmed($id));
         $this->assertSame($r2, (int) $DB->get_field(delivery_service::TABLE, 'syllabusrevid', ['id' => $id]));
         foreach ($DB->get_records(delivery_service::TOPICS, ['deliveryid' => $id]) as $row) {
             $this->assertSame($r2, (int) $DB->get_field(item_service::TABLE, 'revid', ['id' => $row->topicid]));
@@ -879,7 +890,7 @@ final class delivery_review_test extends \advanced_testcase {
         // The pending delivery on A1 is kept as it was and is not approved (QN-INS-2).
         $this->assertSame($before, hasher::hash(delivery_service::content($id)));
         $this->assert_rejected('blockers', fn() => $this->approve($id));
-        $this->assert_denied(fn() => migration_service::relink($this->andres, $id, ''));
+        $this->assert_denied(fn() => migration_service::relink($this->andres, $id, '', $this->confirmed($id)));
 
         $classes = migration_service::preview($this->andres, $id);
         $count = array_map('count', $classes);
@@ -888,10 +899,10 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame('Límites y continuidad', $classes[migration_service::AFFECTED][0]['title']);
         $this->assertSame(0, $DB->count_records_select(delivery_service::TABLE, 'originid = :id', ['id' => $id]));
 
-        $this->assert_denied(fn() => migration_service::migrate($this->laura, $id));
-        $this->assert_denied(fn() => migration_service::migrate($this->marta, $id));
+        $this->assert_denied(fn() => migration_service::migrate($this->laura, $id, $this->confirmed($id)));
+        $this->assert_denied(fn() => migration_service::migrate($this->marta, $id, $this->confirmed($id)));
         $sink = $this->redirectEvents();
-        $newid = migration_service::migrate($this->julian, $id);
+        $newid = migration_service::migrate($this->julian, $id, $this->confirmed($id));
         $events = array_values(array_filter($sink->get_events(), fn($e) => $e instanceof \local_syllabus\event\delivery_migrated));
         $sink->close();
         $this->assertCount(1, $events);
@@ -921,7 +932,7 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame($before, hasher::hash(delivery_service::content($id)));
         $this->assertSame(delivery_service::PENDING, $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));
         $this->assertSame([], decision_service::decisions(delivery_target::TYPE, $newid));
-        $this->assert_rejected('origin', fn() => migration_service::migrate($this->andres, $id));
+        $this->assert_rejected('origin', fn() => migration_service::migrate($this->andres, $id, $this->confirmed($id)));
         $entry = $DB->get_record('local_syllabus_history', ['entitytype' => 'delivery', 'entityid' => $newid,
             'action' => 'delivery_migrate']);
         $details = json_decode($entry->details, true);
@@ -932,7 +943,7 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assert_rejected('revision', fn() => migration_service::preview($this->andres, $newid));
         // Back to draft, the origin on A1 confirms no correspondence with B1: that is the assistant's job.
         decision_service::withdraw($this->andres, delivery_target::TYPE, $id, 'Pasa a B (ficticio).');
-        $this->assert_rejected('revision', fn() => migration_service::relink($this->andres, $id, ''));
+        $this->assert_rejected('revision', fn() => migration_service::relink($this->andres, $id, '', $this->confirmed($id)));
     }
 
     /**
@@ -977,5 +988,98 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame('Límites', $package['topics'][0]['title']);
         $this->assertTrue($package['resources'][0]['pendingverification']);
         $this->assertSame($this->andres, $package['approved']['actorid']);
+    }
+
+    /**
+     * Safeguards of the review: the collaborator of the subject is never its reviewer, a principal displaced by a
+     * substitute only reads the comments, the reviewer reads only the revision of its delivery, the correspondence
+     * never drops a source in use nor runs against a revision or a version that the user did not see, and an archived
+     * subject leaves every delivery read only.
+     *
+     * Criterios: CA-EQU-05.2, CA-INS-10.2, CA-INS-12.5, CA-INS-12.7, CA-PRO-05.3
+     */
+    public function test_review_safeguards(): void {
+        global $DB;
+        [$id, $topics] = $this->full_delivery();
+        $dtid = (int) reset($topics);
+        source_service::save($this->julian, $dtid, [$this->source => ['used' => true, 'notpertinent' => false, 'note' => '']]);
+        $this->develop_all($topics);
+        decision_service::submit($this->julian, delivery_target::TYPE, $id);
+
+        // The inputs collaborator of the subject does not review its inputs (QN-INS-9).
+        $start = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        $end = (new \DateTimeImmutable('2027-03-20', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        $this->assert_rejected('userids', fn() => assignment_service::assign_reviewer(
+            $this->andres,
+            $id,
+            ['userids' => [$this->julian], 'timestart' => $start, 'timeend' => $end]
+        ));
+        assignment_service::assign_reviewer(
+            $this->andres,
+            $id,
+            ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]
+        );
+
+        // During a substitution the principal reads the comments and does not write them (D-078).
+        $tomas = (int) $this->getDataGenerator()->create_user(['firstname' => 'Tomás', 'lastname' => 'Rey'])->id;
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $generator->create_assignment(['userid' => $tomas, 'role' => 'substitute',
+            'unitid' => (int) $this->pilot['units']['cba']->id, 'principalid' => (int) $this->pilot['assignments']['andres']->id,
+            'startdate' => '2027-03-01', 'enddate' => '2027-03-10']);
+        $this->clock_at('2027-03-05 10:00:00');
+        comment_service::add($this->elena, $id, 0, 'Comentario del revisor (ficticio).');
+        $this->assert_denied(fn() => comment_service::add($this->andres, $id, 0, 'x'));
+        $this->assertCount(1, comment_service::for_delivery($this->andres, $id));
+        comment_service::add($tomas, $id, 0, 'Comentario del suplente (ficticio).');
+
+        $this->clock_at('2027-03-15 10:00:00');
+        $this->approve($id);
+        // The formal correction replaces the source that the delivery uses with another one.
+        $old = $this->source;
+        $r2 = $this->new_revision('formal', function (int $revid) use ($DB, $old): void {
+            $source = item_service::add($this->andres, $revid, item_service::SOURCE, [
+                'description' => 'Otro autor ficticio (2021). Cálculo. Editorial ficticia.',
+                'classification' => item_service::BASIC,
+            ]);
+            foreach ($this->finals as $final) {
+                item_service::link_source($this->andres, $source, $this->same_item($final, $revid), ['chapters' => '1']);
+            }
+            $previous = $this->same_item($old, $revid);
+            $relations = $DB->get_fieldset_select(
+                item_service::RELATIONS,
+                'id',
+                'kind = :kind AND fromitemid = :id',
+                ['kind' => item_service::REL_SOURCE_TOPIC, 'id' => $previous]
+            );
+            foreach ($relations as $relid) {
+                item_service::unlink_source($this->andres, (int) $relid);
+            }
+            item_service::delete($this->andres, $previous);
+        });
+
+        // The reviewer reads the revision of its delivery, not the new one.
+        $this->assertTrue(permission_service::check(
+            $this->elena,
+            action::SYLLABUS_VIEW,
+            target::syllabus_revision($this->revid)
+        )->allowed);
+        $this->assertFalse(permission_service::check($this->elena, action::SYLLABUS_VIEW, target::syllabus_revision($r2))->allowed);
+
+        // What the user saw prevails: an older revision or version is rejected before anything else.
+        $stale = ['torevid' => $this->revid] + $this->confirmed($id);
+        $this->assert_rejected('status', fn() => migration_service::relink($this->andres, $id, '', $stale));
+        // The approved content never loses the use of a source in silence: the assistant applies instead.
+        $before = hasher::hash(delivery_service::content($id));
+        $this->assert_rejected('revision', fn() => migration_service::relink($this->andres, $id, '', $this->confirmed($id)));
+        $this->assertSame($before, hasher::hash(delivery_service::content($id)));
+        $this->assertSame($this->revid, (int) $DB->get_field(delivery_service::TABLE, 'syllabusrevid', ['id' => $id]));
+        $this->assertTrue($DB->record_exists(source_service::TABLE, ['deliverytopicid' => $dtid, 'sourceid' => $old]));
+
+        // An archived subject leaves the approved delivery read only.
+        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $this->subjectid]);
+        $this->assertSame(target::STATUS_ARCHIVED, target::delivery($id)->status);
+        $this->assert_denied(fn() => migration_service::relink($this->andres, $id, '', $this->confirmed($id)));
+        $this->assert_denied(fn() => migration_service::migrate($this->andres, $id, $this->confirmed($id)));
+        $this->assertTrue(permission_service::check($this->andres, action::DELIVERY_VIEW, target::delivery($id))->allowed);
     }
 }

@@ -732,6 +732,7 @@ final class delivery_service {
             'sources' => source_service::content($deliveryid, $keys),
         ];
     }
+
     /**
      * Inputs block of the academic package: an approved delivery with the exact revision, the scope, the developments
      * of its topics and its resources with their condition of use and authorship (HU-INS-15, contrato-virtualizacion.md

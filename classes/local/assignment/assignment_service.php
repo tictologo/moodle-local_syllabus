@@ -380,21 +380,28 @@ final class assignment_service {
         $userids = self::clean_ids($data['userids'] ?? []);
         self::check_people($errors, $actorid, $userids, false);
         [$start, $end] = self::check_dates($errors, policy::ROLE_REVIEWER, $data);
-        $delivery = $DB->get_record('local_syllabus_delivery', ['id' => $deliveryid], 'id, subjectid, status');
-        if (!$delivery || !in_array($delivery->status, ['draft', 'pending'], true)) {
-            // The review supports a valuation still to come: never on a decided delivery.
+        $delivery = $DB->get_record('local_syllabus_delivery', ['id' => $deliveryid], 'id, subjectid');
+        // The review supports a valuation still to come: never on a decided delivery, nor on one of an archived subject
+        // or unit, which the target reports as archived.
+        if (!$delivery || !in_array(target::delivery($deliveryid)->status, ['draft', 'pending'], true)) {
             $errors['userids'] = get_string('error:reviewerstate', 'local_syllabus');
         }
         if ($errors) {
             return $errors;
         }
         $unitid = (int) $DB->get_field('local_syllabus_subject', 'unitid', ['id' => $delivery->subjectid]);
-        $assignments = array_filter(
-            self::unit_assignments($unitid, [policy::ROLE_REVIEWER]),
+        $userid = (int) $userids[0];
+        $assignments = self::unit_assignments($unitid, [policy::ROLE_REVIEWER, policy::ROLE_INPUTCOLLAB]);
+        $reviewers = array_filter(
+            $assignments,
             fn(\stdClass $assignment): bool => (int) $assignment->deliveryid === $deliveryid
         );
-        if (self::overlapping($assignments, policy::ROLE_REVIEWER, $start, $end, (int) $userids[0])) {
+        if (self::overlapping($reviewers, policy::ROLE_REVIEWER, $start, $end, $userid)) {
             return ['userids' => get_string('error:reviewerduplicate', 'local_syllabus')];
+        }
+        // Whoever prepares the inputs of the subject does not review them nor reads the comments (QN-INS-9, D-087 c).
+        if (self::overlapping($assignments, policy::ROLE_INPUTCOLLAB, $start, $end, $userid, (int) $delivery->subjectid)) {
+            return ['userids' => get_string('error:reviewercollab', 'local_syllabus')];
         }
         return [];
     }

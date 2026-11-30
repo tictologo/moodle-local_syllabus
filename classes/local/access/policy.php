@@ -317,7 +317,12 @@ final class policy {
                 'states' => ['draft'],
                 'inputrule' => true,
             ],
-            action::DELIVERY_COMMENT => ['roles' => array_merge($lead, [$rd]), 'states' => ['draft', 'pending']],
+            // The principal displaced by a substitute only reads the comments (D-078); the authority rule binds only principals.
+            action::DELIVERY_COMMENT => [
+                'roles' => array_merge($lead, [$rd]),
+                'authority' => true,
+                'states' => ['draft', 'pending'],
+            ],
             action::DELIVERY_SUBMIT => [
                 'roles' => array_merge($lead, [$ci]),
                 'authority' => true,

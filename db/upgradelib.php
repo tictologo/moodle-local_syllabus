@@ -157,7 +157,7 @@ function local_syllabus_backfill_snapshots(): int {
         $DB->set_field(
             'local_syllabus_syllabus_rev',
             'snapshot',
-            json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+            json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ['id' => $revision->id]
         );
     }

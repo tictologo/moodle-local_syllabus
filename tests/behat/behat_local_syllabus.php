@@ -69,11 +69,14 @@ class behat_local_syllabus extends behat_base {
         foreach ($table->getHash() as $row) {
             $code = trim($row['subject'] ?? '');
             $subject = $code === '' ? 0 : $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+            // A disciplinary reviewer is assigned to the latest delivery of its subject (column delivery = yes).
+            $delivery = trim($row['delivery'] ?? '') === 'yes' ? $this->latest_delivery((int) $subject) : 0;
             $generator->create_assignment([
                 'userid' => $DB->get_field('user', 'id', ['username' => $row['user']], MUST_EXIST),
                 'role' => $row['role'],
                 'unitid' => $DB->get_field('local_syllabus_unit', 'id', ['code' => $row['unit']], MUST_EXIST),
                 'subjectid' => $subject,
+                'deliveryid' => $delivery,
                 'timestart' => $day($row['start']),
                 'timeend' => trim($row['end'] ?? '') === '' ? 0 : $day($row['end']),
             ]);
@@ -324,6 +327,33 @@ class behat_local_syllabus extends behat_base {
             \local_syllabus\local\workflow\delivery_target::TYPE,
             $deliveryid
         );
+    }
+
+    /**
+     * Opens the latest delivery of academic inputs of a subject, found by its code.
+     *
+     * @Given /^I am on the Syllabus delivery of "(?P<code>\d{5})"$/
+     * @param string $code Code of the subject.
+     */
+    public function i_am_on_the_syllabus_delivery_of(string $code): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/delivery.php?id=' . $this->latest_delivery($subjectid)]);
+    }
+
+    /**
+     * Latest delivery of a subject.
+     *
+     * @param int $subjectid Subject.
+     * @return int
+     */
+    private function latest_delivery(int $subjectid): int {
+        global $DB;
+        $ids = $DB->get_fieldset_select('local_syllabus_delivery', 'id', 'subjectid = ? ORDER BY id DESC', [$subjectid]);
+        if (!$ids) {
+            throw new \coding_exception('No delivery of the subject ' . $subjectid);
+        }
+        return (int) $ids[0];
     }
 
     /**

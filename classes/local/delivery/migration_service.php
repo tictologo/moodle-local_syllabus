@@ -149,15 +149,17 @@ final class migration_service {
      *
      * @param int $userid Academic lead, or inputs collaborator with a current assignment.
      * @param int $originid Delivery on an earlier curricular version.
+     * @param array $seen What the preview showed: torevid (current revision) and lockversion of the origin.
      * @return int New delivery.
      * @throws \local_syllabus\local\access\access_denied_exception If the user may not migrate it.
      * @throws validation_exception If the origin is on the current curricular version, a migrated delivery from it is in
-     *                              progress or a topic is taken by another delivery in progress.
+     *                              progress, a topic is taken by another delivery in progress, or the syllabus or the
+     *                              origin changed after the preview.
      */
-    public static function migrate(int $userid, int $originid): int {
+    public static function migrate(int $userid, int $originid, array $seen): int {
         global $DB;
         $origin = self::origin($userid, $originid, action::DELIVERY_MIGRATE);
-        $newid = code_generator::with_lock(function () use ($DB, $userid, $origin): int {
+        $newid = code_generator::with_lock(function () use ($DB, $userid, $origin, $seen): int {
             $target = permission_service::require_access_by_id(
                 $userid,
                 action::DELIVERY_MIGRATE,
@@ -166,6 +168,7 @@ final class migration_service {
             );
             $decision = permission_service::require_access($userid, action::DELIVERY_MIGRATE, $target);
             $origin = delivery_service::get((int) $origin->id);
+            self::require_seen($origin, $seen);
             self::require_other_version($origin);
             $current = (int) $origin->currentrevid;
             self::require_no_derived((int) $origin->id, $current);
@@ -237,10 +240,15 @@ final class migration_service {
             $transaction->allow_commit();
             return $newid;
         });
-        // After the commit, without the content of the inputs (CA-INS-15.1).
-        $record = (new delivery_target())->load($newid);
-        $record->status = '';
-        \local_syllabus\event\delivery_migrated::create_from_delivery($record, 0, $userid)->trigger();
+        try {
+            // After the commit, without the content of the inputs (CA-INS-15.1); the new delivery comes from no state. A
+            // failure of an observer does not undo it, and the user must not see an error that invites to migrate again.
+            $record = (new delivery_target())->load($newid);
+            $record->status = '';
+            \local_syllabus\event\delivery_migrated::create_from_delivery($record, 0, $userid)->trigger();
+        } catch (\Throwable $e) {
+            debugging('Delivery ' . $newid . ' migrated; its event failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
         return $newid;
     }
 
@@ -251,14 +259,17 @@ final class migration_service {
      * @param int $userid Academic lead of the owner unit with authority.
      * @param int $deliveryid Delivery in draft or approved.
      * @param string $note Observation, optional.
+     * @param array $seen What the confirmation showed: torevid (current revision) and lockversion of the delivery.
      * @throws \local_syllabus\local\access\access_denied_exception If the user may not confirm it.
-     * @throws validation_exception If the current revision is of another curricular version, a topic of the delivery is
-     *                              not in it, or a topic is taken by another delivery in progress.
+     * @throws validation_exception If the current revision is of another curricular version, a topic or a source used by
+     *                              the delivery is not in it, a full delivery would not cover a new topic, a topic is
+     *                              taken by another delivery in progress, or the syllabus or the delivery changed after
+     *                              the confirmation was shown.
      */
-    public static function relink(int $userid, int $deliveryid, string $note): void {
+    public static function relink(int $userid, int $deliveryid, string $note, array $seen): void {
         global $DB;
         $delivery = self::origin($userid, $deliveryid, action::DELIVERY_RELINK);
-        code_generator::with_lock(function () use ($DB, $userid, $delivery, $note): void {
+        code_generator::with_lock(function () use ($DB, $userid, $delivery, $note, $seen): void {
             $target = permission_service::require_access_by_id(
                 $userid,
                 action::DELIVERY_RELINK,
@@ -267,6 +278,7 @@ final class migration_service {
             );
             $decision = permission_service::require_access($userid, action::DELIVERY_RELINK, $target);
             $delivery = delivery_service::get((int) $delivery->id);
+            self::require_seen($delivery, $seen);
             $current = (int) $delivery->currentrevid;
             $revision = $current ? syllabus_service::get_revision($current) : null;
             if (!$revision || $current === (int) $delivery->syllabusrevid || $revision->letter !== $delivery->letter) {
@@ -290,6 +302,24 @@ final class migration_service {
             if ($missing) {
                 throw new validation_exception(['revision' => get_string('ins:error:relinkmissing', 'local_syllabus')]);
             }
+            if ($delivery->scope === delivery_service::FULL) {
+                // A full delivery stays full: a topic that the correction adds needs the assistant (CA-INS-12.7).
+                $covered = array_map(fn(\stdClass $row): int => $topics[(int) $row->topicid], $rows);
+                $uncovered = array_diff_key($finals, array_flip($covered));
+                if ($uncovered) {
+                    $names = implode('; ', array_map(
+                        fn(\stdClass $final): string => $final->number . ' ' . $final->title,
+                        $uncovered
+                    ));
+                    throw new validation_exception(['scope' => get_string('ins:error:relinkscope', 'local_syllabus', $names)]);
+                }
+            }
+            $sources = self::key_map((int) $delivery->syllabusrevid, $current, item_service::SOURCE);
+            $lost = self::unmapped_sources(array_keys($rows), $sources);
+            if ($lost) {
+                // The approved content never loses a use of a source in silence (D-087 e).
+                throw new validation_exception(['revision' => get_string('ins:error:relinksources', 'local_syllabus', $lost)]);
+            }
             if ($delivery->status === delivery_service::DRAFT) {
                 $newtopics = array_map(fn(\stdClass $row): int => $topics[(int) $row->topicid], $rows);
                 $overlap = delivery_service::in_progress_overlap($current, $newtopics, (int) $delivery->id);
@@ -302,8 +332,7 @@ final class migration_service {
             foreach ($rows as $row) {
                 $DB->set_field(delivery_service::TOPICS, 'topicid', $topics[(int) $row->topicid], ['id' => $row->id]);
             }
-            $sources = self::key_map((int) $delivery->syllabusrevid, $current, item_service::SOURCE);
-            $dropped = self::relink_sources(array_keys($rows), $sources);
+            self::relink_sources(array_keys($rows), $sources);
             $oldhash = $delivery->contenthash;
             $update = (object) [
                 'id' => (int) $delivery->id,
@@ -324,7 +353,6 @@ final class migration_service {
                 'to' => syllabus_service::label($revision, (string) $revision->code),
                 'torevid' => $current,
                 'note' => $note === '' ? null : $note,
-                'droppedsources' => $dropped,
             ];
             recorder::record(
                 delivery_service::ENTITY,
@@ -372,6 +400,22 @@ final class migration_service {
             permission_service::deny_not_found($userid, $action, delivery_service::ENTITY, $deliveryid);
         }
         return delivery_service::get($deliveryid);
+    }
+
+    /**
+     * Requires that the current revision and the delivery are those that the user saw when confirming (HU-APR-10).
+     *
+     * @param \stdClass $delivery Delivery, read inside the lock.
+     * @param array $seen torevid and lockversion.
+     * @throws validation_exception If either changed.
+     */
+    private static function require_seen(\stdClass $delivery, array $seen): void {
+        if (
+            (int) ($seen['torevid'] ?? -1) !== (int) $delivery->currentrevid
+            || (int) ($seen['lockversion'] ?? -1) !== (int) $delivery->lockversion
+        ) {
+            throw new validation_exception(['status' => get_string('ins:error:stale', 'local_syllabus')]);
+        }
     }
 
     /**
@@ -600,7 +644,7 @@ final class migration_service {
      *
      * @param int $originid Origin.
      * @param int $deliveryid New delivery.
-     * @param array<int, int> $map Topic of the origin => topic of the new delivery.
+     * @param array $map Topic of the origin => topic of the new delivery.
      * @param int $userid User.
      * @param int $now Instant.
      */
@@ -633,8 +677,8 @@ final class migration_service {
     /**
      * Copies the sources used or not pertinent of the copied topics, mapping each source by its key.
      *
-     * @param array<int, int> $map Topic of the origin => topic of the new delivery.
-     * @param array<int, int>|null $sources Source of the origin => source of the new revision; null for the same one.
+     * @param array $map Topic of the origin => topic of the new delivery.
+     * @param array|null $sources Source of the origin => source of the new revision; null for the same one.
      */
     private static function copy_sources(array $map, ?array $sources): void {
         global $DB;
@@ -657,29 +701,45 @@ final class migration_service {
     }
 
     /**
-     * Moves the sources used by some topics to the items of the new revision; those without a key there are removed.
+     * Sources used by some topics that have no item with the same key in the new revision.
      *
      * @param int[] $deliverytopicids Topics of the delivery.
-     * @param array<int, int> $sources Source of the old revision => source of the new one.
-     * @return int Uses removed.
+     * @param array $sources Source of the old revision => source of the new one.
+     * @return string Their names, separated by semicolons; empty when every one has its correspondence.
      */
-    private static function relink_sources(array $deliverytopicids, array $sources): int {
+    private static function unmapped_sources(array $deliverytopicids, array $sources): string {
         global $DB;
         if (!$deliverytopicids) {
-            return 0;
+            return '';
         }
         [$insql, $params] = $DB->get_in_or_equal($deliverytopicids, SQL_PARAMS_NAMED);
-        $dropped = 0;
-        foreach ($DB->get_records_select(source_service::TABLE, "deliverytopicid {$insql}", $params, '', 'id, sourceid') as $use) {
-            $newid = $sources[(int) $use->sourceid] ?? 0;
-            if ($newid) {
-                $DB->set_field(source_service::TABLE, 'sourceid', $newid, ['id' => $use->id]);
-            } else {
-                $DB->delete_records(source_service::TABLE, ['id' => $use->id]);
-                $dropped++;
-            }
+        $sql = "SELECT DISTINCT su.sourceid
+                  FROM {" . source_service::TABLE . "} su
+                 WHERE su.deliverytopicid {$insql}";
+        $lost = array_diff(array_map('intval', $DB->get_fieldset_sql($sql, $params)), array_keys($sources));
+        $names = [];
+        foreach ($lost ? $DB->get_records_list(item_service::TABLE, 'id', $lost, 'id', 'id, description') : [] as $item) {
+            // A source is named by the start of its reference.
+            $names[] = shorten_text(strip_tags((string) $item->description), 80);
         }
-        return $dropped;
+        return implode('; ', $names);
+    }
+
+    /**
+     * Moves the sources used by some topics to the items of the new revision, all of them with their correspondence.
+     *
+     * @param int[] $deliverytopicids Topics of the delivery.
+     * @param array $sources Source of the old revision => source of the new one.
+     */
+    private static function relink_sources(array $deliverytopicids, array $sources): void {
+        global $DB;
+        if (!$deliverytopicids) {
+            return;
+        }
+        [$insql, $params] = $DB->get_in_or_equal($deliverytopicids, SQL_PARAMS_NAMED);
+        foreach ($DB->get_records_select(source_service::TABLE, "deliverytopicid {$insql}", $params, '', 'id, sourceid') as $use) {
+            $DB->set_field(source_service::TABLE, 'sourceid', $sources[(int) $use->sourceid], ['id' => $use->id]);
+        }
     }
 
     /**

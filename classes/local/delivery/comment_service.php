@@ -18,7 +18,9 @@ namespace local_syllabus\local\delivery;
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\policy;
 use local_syllabus\local\access\target;
+use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\validation_exception;
@@ -52,7 +54,7 @@ final class comment_service {
     public const MAX_LIST = 500;
 
     /** @var string[] Capacities that read the comments (QN-INS-9). */
-    private const READERS = ['principal', 'substitute', 'supervisor', 'deanery', 'reviewer'];
+    private const READERS = ['principal', 'substitute', 'supervisor', 'reviewer'];
 
     /**
      * Adds a comment on a delivery or on one of its topics.
@@ -106,7 +108,7 @@ final class comment_service {
     }
 
     /**
-     * Whether a user reads the comments of a delivery: the academic lead, the supervisor, the deanery and the reviewers.
+     * Whether a user reads the comments of a delivery: the academic lead, the supervisor and the reviewers.
      *
      * @param int $userid User.
      * @param int $deliveryid Delivery.
@@ -115,7 +117,12 @@ final class comment_service {
     public static function can_read(int $userid, int $deliveryid): bool {
         $target = target::delivery($deliveryid);
         $decision = permission_service::check($userid, action::DELIVERY_VIEW, $target);
-        return $decision->allowed && in_array($decision->capacity, self::READERS, true);
+        if (!$decision->allowed || !in_array($decision->capacity, self::READERS, true)) {
+            return false;
+        }
+        // A current inputs collaborator of the subject never reads them, whatever other assignment it holds (QN-INS-9).
+        $collabs = assignment_service::current_users($target->unitid, policy::ROLE_INPUTCOLLAB, $target->subjectid);
+        return !in_array($userid, $collabs, true);
     }
 
     /**
@@ -131,7 +138,7 @@ final class comment_service {
     }
 
     /**
-     * Comments of a delivery, oldest first, for a user who reads them; nothing for anyone else.
+     * The newest comments of a delivery (up to MAX_LIST), oldest first, for a user who reads them; nothing for anyone else.
      *
      * @param int $userid User, already allowed to read the delivery.
      * @param int $deliveryid Delivery.
@@ -147,7 +154,7 @@ final class comment_service {
              LEFT JOIN {" . delivery_service::TOPICS . "} t ON c.targettype = :ontopic AND t.id = c.targetid
                  WHERE (c.targettype = :ondelivery AND c.targetid = :deliveryid)
                     OR (c.targettype = :ontopic2 AND t.deliveryid = :deliveryid2)
-              ORDER BY c.timecreated, c.id";
+              ORDER BY c.timecreated DESC, c.id DESC";
         $rows = $DB->get_records_sql($sql, [
             'ontopic' => self::ON_TOPIC,
             'ondelivery' => self::ON_DELIVERY,
@@ -158,6 +165,7 @@ final class comment_service {
         foreach ($rows as $row) {
             $row->deliverytopicid = $row->targettype === self::ON_TOPIC ? (int) $row->targetid : 0;
         }
-        return array_values($rows);
+        // The newest ones when there are more than the limit, shown oldest first.
+        return array_reverse(array_values($rows));
     }
 }

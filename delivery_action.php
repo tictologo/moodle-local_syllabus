@@ -111,14 +111,24 @@ switch ($do) {
     case 'migrate':
         // A new delivery from an approved one (HU-INS-11), or the assistant of migration (HU-INS-13).
         $derive = $do === 'derive';
-        page::require_by_id($derive ? action::DELIVERY_VIEW : action::DELIVERY_MIGRATE, target::DELIVERY, $id);
-        $back = new \core\url('/local/syllabus/delivery.php', ['id' => $id]);
+        page::require_by_id(action::DELIVERY_VIEW, target::DELIVERY, $id);
         $delivery = delivery_service::get($id);
+        if ($derive) {
+            page::require_by_id(action::DELIVERY_START, target::SUBJECT, (int) $delivery->subjectid);
+        } else {
+            page::require_by_id(action::DELIVERY_MIGRATE, target::DELIVERY, $id);
+        }
+        $back = new \core\url('/local/syllabus/delivery.php', ['id' => $id]);
         $label = delivery_target::label_of($delivery);
         if (optional_param('confirm', 0, PARAM_BOOL)) {
             require_sesskey();
+            // What the preview showed: the migration runs only against it (HU-APR-10).
+            $seen = [
+                'torevid' => required_param('torevid', PARAM_INT),
+                'lockversion' => required_param('lockversion', PARAM_INT),
+            ];
             try {
-                $newid = $derive ? migration_service::derive($userid, $id) : migration_service::migrate($userid, $id);
+                $newid = $derive ? migration_service::derive($userid, $id) : migration_service::migrate($userid, $id, $seen);
                 redirect(
                     new \core\url('/local/syllabus/delivery.php', ['id' => $newid]),
                     get_string($derive ? 'ins:derived' : 'ins:migrated', 'local_syllabus'),
@@ -166,7 +176,13 @@ switch ($do) {
         echo $preview;
         echo $OUTPUT->confirm(
             s(get_string($derive ? 'ins:deriveconfirm' : 'ins:migrateconfirm', 'local_syllabus', $label)),
-            new \core\url('/local/syllabus/delivery_action.php', ['do' => $do, 'id' => $id, 'confirm' => 1]),
+            new \core\url('/local/syllabus/delivery_action.php', [
+                'do' => $do,
+                'id' => $id,
+                'confirm' => 1,
+                'torevid' => (int) $delivery->currentrevid,
+                'lockversion' => (int) $delivery->lockversion,
+            ]),
             $back
         );
         echo $OUTPUT->footer();
@@ -179,7 +195,8 @@ switch ($do) {
         $label = delivery_target::label_of($delivery);
         $title = get_string('ins:relink', 'local_syllabus');
         $form = new \local_syllabus\form\note_form($url, [
-            'hidden' => [],
+            // What the confirmation showed; the posted values prevail over these (HU-APR-10).
+            'hidden' => ['torevid' => (int) $delivery->currentrevid, 'lockversion' => (int) $delivery->lockversion],
             'message' => html_writer::tag('p', s(get_string('ins:relinkconfirm', 'local_syllabus', $label))),
             'label' => get_string('ins:relinknote', 'local_syllabus'),
             'required' => false,
@@ -189,7 +206,11 @@ switch ($do) {
             redirect($back);
         }
         if ($data = $form->get_data()) {
-            local_syllabus_delivery_run(fn() => migration_service::relink($userid, $id, (string) ($data->note ?? '')), $back);
+            $seen = ['torevid' => (int) $data->torevid, 'lockversion' => (int) $data->lockversion];
+            local_syllabus_delivery_run(
+                fn() => migration_service::relink($userid, $id, (string) ($data->note ?? ''), $seen),
+                $back
+            );
         }
         $PAGE->navbar->add($label, $back);
         $PAGE->navbar->add($title);

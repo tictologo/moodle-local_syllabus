@@ -30,8 +30,8 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * grant anything: the list is a suggestion and the service validates whatever is sent (CA-EQU-01.3).
  *
  * Custom data: kind (responsible, supervisor, substitute, deanery, team or reviewer, with deliveryid), unitid, actorid,
- * candidates (labels by
- * user id), subjects (labels by subject id, for team), principal (label of the current principal or '').
+ * candidates (labels by user id), subjects (labels by subject id, for team), principal (label of the current principal
+ * or '').
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
