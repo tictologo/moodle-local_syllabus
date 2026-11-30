@@ -4,34 +4,67 @@
 # Documentación: docs/calidad/bateria-pruebas.md
 name: Moodle Plugin CI
 
+# Ahorro de minutos de GitHub Actions (aprobado por Alejandro, 30 nov 2026):
+# - Corre solo en pull requests (la protección de main ya lo exige ahí); no repite la batería al fusionar.
+#   Una corrida manual sobre cualquier rama sigue disponible con workflow_dispatch.
+# - Un push nuevo al mismo PR cancela la corrida anterior.
+# - En un PR en borrador corre solo Moodle 4.5 con PHP 8.1 y PostgreSQL; la matriz completa corre al marcarlo
+#   listo para revisión y en cada push posterior.
+# - Si el PR solo cambia documentación, la batería se omite y `test` queda en verde, para no bloquear la fusión.
+# - Caché de Composer y npm entre corridas.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # Mientras el plugin no tenga version.php (etapa de requisitos) la batería no puede
-  # instalarse; este job lo detecta y la batería queda omitida en lugar de fallar.
+  # Decide qué corre: sin version.php la batería no puede instalarse; si el PR solo cambia documentación
+  # no hace falta; en borrador basta una combinación.
   detect:
     runs-on: ubuntu-24.04
     outputs:
       plugin: ${{ steps.check.outputs.plugin }}
+      code: ${{ steps.check.outputs.code }}
+      matrix: ${{ steps.check.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           if [ -f version.php ]; then echo "plugin=true" >> "$GITHUB_OUTPUT"; else echo "plugin=false" >> "$GITHUB_OUTPUT"; fi
+          code=true
+          if [ -n "$BASE" ] && [ -n "$HEAD" ]; then
+            changed=$(git diff --name-only "$BASE...$HEAD")
+            echo "$changed"
+            if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '^docs/|\.md$'; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          first='{"moodle-branch":"MOODLE_405_STABLE","php":"8.1","database":"pgsql"}'
+          if [ "$DRAFT" = "true" ]; then
+            echo "matrix=[$first]" >> "$GITHUB_OUTPUT"
+          else
+            rest='{"moodle-branch":"MOODLE_405_STABLE","php":"8.3","database":"mariadb"},{"moodle-branch":"MOODLE_503_STABLE","php":"8.3","database":"pgsql"},{"moodle-branch":"MOODLE_503_STABLE","php":"8.4","database":"mariadb"}'
+            echo "matrix=[$first,$rest]" >> "$GITHUB_OUTPUT"
+          fi
 
   # Las cuatro combinaciones de la matriz. La protección de main exige el check `test`,
   # que es el job resumen del final: queda en verde solo si toda la matriz pasó.
   battery:
     needs: detect
-    if: needs.detect.outputs.plugin == 'true'
+    if: needs.detect.outputs.plugin == 'true' && needs.detect.outputs.code == 'true'
     runs-on: ubuntu-24.04
 
     services:
@@ -56,14 +89,10 @@ jobs:
 
     strategy:
       fail-fast: false
+      # Moodle 4.5 LTS: PHP mínimo 8.1 (el código debe seguir siendo compatible con 8.1) y 8.3 con MariaDB.
+      # Moodle 5.3: PHP mínimo 8.3 con PostgreSQL 17 y 8.4 con MariaDB 11.4. La lista la arma `detect`.
       matrix:
-        include:
-          # Moodle 4.5 LTS: PHP mínimo 8.1 (el código debe seguir siendo compatible con 8.1).
-          - { moodle-branch: 'MOODLE_405_STABLE', php: '8.1', database: 'pgsql' }
-          - { moodle-branch: 'MOODLE_405_STABLE', php: '8.3', database: 'mariadb' }
-          # Moodle 5.3: PHP mínimo 8.3, PostgreSQL 17, MariaDB 11.4.
-          - { moodle-branch: 'MOODLE_503_STABLE', php: '8.3', database: 'pgsql' }
-          - { moodle-branch: 'MOODLE_503_STABLE', php: '8.4', database: 'mariadb' }
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
 
     steps:
       - name: Check out repository code
@@ -78,6 +107,17 @@ jobs:
           php-version: ${{ matrix.php }}
           ini-values: max_input_vars=5000, opcache.enable_cli=1, opcache.jit=disable
           coverage: none
+
+      - name: Cache Composer and npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.composer/cache
+            ~/.cache/composer
+            ~/.npm
+          key: deps-${{ matrix.moodle-branch }}-${{ matrix.php }}-${{ hashFiles('plugin/version.php') }}
+          restore-keys: |
+            deps-${{ matrix.moodle-branch }}-${{ matrix.php }}-
 
       - name: Initialise moodle-plugin-ci
         run: |
@@ -159,11 +199,12 @@ jobs:
       - name: Resultado de la matriz
         env:
           PLUGIN: ${{ needs.detect.outputs.plugin }}
+          CODE: ${{ needs.detect.outputs.code }}
           DETECT: ${{ needs.detect.result }}
           BATTERY: ${{ needs.battery.result }}
         run: |
-          echo "detect=$DETECT plugin=$PLUGIN battery=$BATTERY"
+          echo "detect=$DETECT plugin=$PLUGIN code=$CODE battery=$BATTERY"
           if [ "$DETECT" != "success" ]; then exit 1; fi
           if [ "$BATTERY" = "success" ]; then exit 0; fi
-          if [ "$BATTERY" = "skipped" ] && [ "$PLUGIN" = "false" ]; then exit 0; fi
+          if [ "$BATTERY" = "skipped" ] && { [ "$PLUGIN" = "false" ] || [ "$CODE" = "false" ]; }; then exit 0; fi
           exit 1
