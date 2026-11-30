@@ -32,6 +32,7 @@ use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\syllabus\validator;
 use local_syllabus\output\page;
+use local_syllabus\local\workflow\syllabus_revision_target;
 use local_syllabus\output\syllabus_view;
 
 require_once(__DIR__ . '/../../config.php');
@@ -99,6 +100,55 @@ if ($findings) {
     );
 }
 echo html_writer::tag('p', $status . $summary, ['class' => 'sy-estado']);
+
+// Decisions on the revision (HU-CAR-08 to HU-CAR-10) and a new revision on the current one (HU-CAR-12). The buttons are a
+// guide only: decision.php and the services check the permission and the state again.
+$decisionurl = fn(string $do): \core\url => new \core\url(
+    '/local/syllabus/decision.php',
+    ['type' => syllabus_revision_target::TYPE, 'id' => $id, 'do' => $do]
+);
+$buttons = '';
+if ($revision->status === syllabus_service::DRAFT && page::can(action::SYLLABUS_SUBMIT, $target)) {
+    $buttons .= $OUTPUT->single_button($decisionurl('submit'), get_string('decision:submit', 'local_syllabus'), 'get');
+}
+if ($revision->status === syllabus_service::PENDING && page::can(action::SYLLABUS_WITHDRAW, $target)) {
+    $buttons .= $OUTPUT->single_button($decisionurl('withdraw'), get_string('decision:withdraw', 'local_syllabus'), 'get');
+}
+if ($revision->status === syllabus_service::PENDING && page::can(action::SYLLABUS_DECIDE, $target)) {
+    $buttons .= $OUTPUT->single_button(
+        $decisionurl('approve'),
+        get_string('decision:approve', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
+    $buttons .= $OUTPUT->single_button($decisionurl('return'), get_string('decision:return', 'local_syllabus'), 'get');
+}
+$subjecttarget = target::subject((int) $revision->subjectid);
+$working = syllabus_service::working_revision((int) $revision->syllabusid);
+if (!$working && (int) $revision->currentrevid && page::can(action::SYLLABUS_CREATE, $subjecttarget)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/syllabus_revise.php', ['subjectid' => (int) $revision->subjectid]),
+        get_string('syl:revise', 'local_syllabus'),
+        'get'
+    );
+}
+$reopened = $revision->status === syllabus_service::DRAFT && (int) $revision->baserevid;
+if ($reopened && page::can(action::SYLLABUS_CREATE, $subjecttarget)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/syllabus_revise.php', ['revid' => $id]),
+        get_string('syl:reclassify', 'local_syllabus'),
+        'get'
+    );
+}
+if ($revision->classification !== 'initial') {
+    echo html_writer::tag('p', s(get_string('syl:classof', 'local_syllabus', (object) [
+        'classification' => get_string('syl:class:' . $revision->classification, 'local_syllabus'),
+        'reason' => (string) $revision->reason,
+    ])), ['class' => 'sy-clasificacion']);
+}
+if ($buttons) {
+    echo html_writer::div($buttons, 'sy-acciones mb-3');
+}
 if ($revision->status === syllabus_service::DRAFT && !$canedit) {
     echo $OUTPUT->notification(get_string('syl:readonly', 'local_syllabus'), 'info', false);
 }

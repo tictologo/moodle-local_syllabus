@@ -82,6 +82,7 @@ final class decision_service {
     /** @var array<string, string> Adapter class of each type of record. */
     private const ADAPTERS = [
         plan_revision_target::TYPE => plan_revision_target::class,
+        syllabus_revision_target::TYPE => syllabus_revision_target::class,
     ];
 
     /** @var array<string, workflow_target> Adapters replaced by unit tests. */
@@ -470,7 +471,9 @@ final class decision_service {
             'contenthash' => $result['hash'],
             'reason' => $result['reason'],
             'warnings' => $result['warnings'] ? json_encode($result['warnings'], JSON_UNESCAPED_UNICODE) : null,
-            'classification' => null,
+            // A syllabus approval keeps the classification it confirms (CA-CAR-10.5); other records carry none.
+            'classification' => $operation === self::APPROVE && $adapter instanceof syllabus_revision_target
+                ? (string) $record->classification : null,
             'selfapproval' => $result['selfapproval'] ? 1 : 0,
             'timecreated' => $now,
         ]);

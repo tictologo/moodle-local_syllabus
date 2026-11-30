@@ -1,0 +1,358 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\syllabus;
+
+use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\policy;
+use local_syllabus\local\catalog\catalog_service;
+use local_syllabus\local\validation_exception;
+use local_syllabus\local\workflow\decision_service;
+use local_syllabus\local\workflow\syllabus_revision_target;
+use PHPUnit\Framework\Attributes\CoversClass;
+
+#[CoversClass(syllabus_revision_target::class)]
+#[CoversClass(syllabus_service::class)]
+/**
+ * Tests of the approval of the syllabus and of its new revisions (HU-CAR-07 to HU-CAR-12, HU-CAR-17).
+ *
+ * Every unit, subject, act and person is fictitious (D-005). The clock is frozen on 2026-12-10 12:00:00
+ * America/Bogota; Valeria is the syllabus collaborator of 10106 from 2026-12-01 to 2026-12-15 and Laura the academic
+ * lead of the owner unit.
+ *
+ * @package    local_syllabus
+ * @category   test
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\local\workflow\syllabus_revision_target
+ * @covers     \local_syllabus\local\syllabus\syllabus_service
+ */
+final class syllabus_workflow_test extends \advanced_testcase {
+    /** @var array Pilot records. */
+    private array $pilot;
+
+    /** @var array Catalogue elements by type and code. */
+    private array $cat;
+
+    /** @var int Syllabus collaborator of 10106. */
+    private int $valeria;
+
+    /** @var int Academic lead of the owner unit of 10106. */
+    private int $laura;
+
+    /**
+     * Creates the pilot with its catalogues, a collaborator of 10106 and freezes the clock.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->mock_clock_with_frozen(
+            (new \DateTimeImmutable('2026-12-10 12:00:00', new \DateTimeZone('America/Bogota')))->getTimestamp()
+        );
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $this->cat = $generator->create_pilot_catalogs();
+        $this->pilot = $generator->create_pilot();
+        $this->laura = (int) $this->pilot['users']['laura']->id;
+        $this->valeria = (int) $this->getDataGenerator()->create_user(['firstname' => 'Valeria', 'lastname' => 'Soto'])->id;
+        $generator->create_assignment([
+            'userid' => $this->valeria,
+            'role' => policy::ROLE_SYLLABUSCOLLAB,
+            'unitid' => $this->pilot['units']['adm']->id,
+            'subjectid' => $this->pilot['subjects']['10106']->id,
+            'startdate' => '2026-12-01',
+            'enddate' => '2026-12-15',
+        ]);
+    }
+
+    /**
+     * Fills the working revision of 10106 so that it passes every validation.
+     *
+     * @param bool $withsource False leaves the final topic without source: one warning (RN-CAR-47).
+     * @return int Revision.
+     */
+    private function complete(bool $withsource = true): int {
+        $revid = (int) $this->pilot['revisions']['10106']->id;
+        $user = $this->laura;
+        syllabus_service::save_section($user, $revid, 2, ['justification' => 'Justificación ficticia.']);
+        syllabus_service::save_section($user, $revid, 7, ['methodology' => 'Aprendizaje basado en proyectos (ficticio).',
+            'nospecialcond' => 1]);
+        syllabus_service::save_section($user, $revid, 8, ['evalhorizon' => 'Evaluación formativa y sumativa (ficticia).']);
+        $objective = item_service::add($user, $revid, item_service::OBJECTIVE, [
+            'title' => 'Planear un proyecto (ficticio)',
+            'objectivetype' => item_service::ESSENTIAL,
+            'cognitivelevel' => 'apply',
+        ]);
+        $planning = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Planeación', 'parentid' => 0]);
+        $schedule = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Cronograma', 'parentid' => $planning]);
+        item_service::set_links($user, $schedule, item_service::LINK_OBJECTIVES, [$objective]);
+        $source = item_service::add($user, $revid, item_service::SOURCE, [
+            'description' => 'Autor ficticio (2020). Gestión de proyectos. Editorial ficticia.',
+            'classification' => item_service::BASIC,
+        ]);
+        if ($withsource) {
+            item_service::link_source($user, $source, $schedule, ['chapters' => '2-3']);
+        } else {
+            $other = item_service::add($user, $revid, item_service::TOPIC, ['title' => 'Riesgos', 'parentid' => 0]);
+            item_service::set_links($user, $other, item_service::LINK_OBJECTIVES, [$objective]);
+            item_service::link_source($user, $source, $other, ['chapters' => '4']);
+        }
+        $strategy = item_service::add($user, $revid, item_service::STRATEGY, [
+            'catalogitemid' => (int) $this->cat[catalog_service::TYPE_EVALSTRATEGY]['est-01']->id,
+        ]);
+        item_service::set_links($user, $strategy, item_service::LINK_OBJECTIVES, [$objective]);
+        return $revid;
+    }
+
+    /**
+     * Draft area with a fictitious PDF act.
+     *
+     * @param int $userid User.
+     * @return int Draft item id.
+     */
+    private function act(int $userid): int {
+        $draftid = random_int(100000, 999999999);
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($userid)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftid,
+            'filepath' => '/',
+            'filename' => 'acta-ficticia.pdf',
+        ], "%PDF-1.4\n%ficticia\n");
+        return $draftid;
+    }
+
+    /**
+     * Fingerprint and version of a revision as the decider sees it now.
+     *
+     * @param int $revid Revision.
+     * @return array
+     */
+    private function seen(int $revid): array {
+        global $DB;
+        $record = $DB->get_record(syllabus_service::REVISIONS, ['id' => $revid], 'contenthash, lockversion');
+        return ['contenthash' => (string) $record->contenthash, 'lockversion' => (int) $record->lockversion];
+    }
+
+    /**
+     * Approves a revision as Laura with an act.
+     *
+     * @param int $revid Revision.
+     * @param string[] $acknowledged Warnings marked.
+     * @param bool $withact False approves without act.
+     * @return int Decision.
+     */
+    private function approve(int $revid, array $acknowledged = [], bool $withact = true): int {
+        return decision_service::approve($this->laura, syllabus_revision_target::TYPE, $revid, $this->seen($revid), [
+            'acknowledged' => $acknowledged,
+            'actdraftitemid' => $withact ? $this->act($this->laura) : 0,
+            'selfapproval' => true,
+        ]);
+    }
+
+    /**
+     * Status of a revision.
+     *
+     * @param int $revid Revision.
+     * @return string
+     */
+    private function status(int $revid): string {
+        global $DB;
+        return (string) $DB->get_field(syllabus_service::REVISIONS, 'status', ['id' => $revid]);
+    }
+
+    /**
+     * Asserts that a call is rejected by validation with a message for a field.
+     *
+     * @param string $field Field.
+     * @param callable $call Call.
+     */
+    private function assert_rejected(string $field, callable $call): void {
+        try {
+            $call();
+            $this->fail('Expected a validation_exception on ' . $field);
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey($field, $e->errors, implode(' | ', $e->errors));
+        }
+    }
+
+    /**
+     * Asserts that a call is denied.
+     *
+     * @param callable $call Call.
+     */
+    private function assert_denied(callable $call): void {
+        try {
+            $call();
+            $this->fail('Expected an access_denied_exception');
+        } catch (access_denied_exception $e) {
+            $this->assertInstanceOf(access_denied_exception::class, $e);
+        }
+    }
+
+    /**
+     * The collaborator submits a revision without blockers: it is pending with its fingerprint and nobody edits it;
+     * the lead approves it with the act, it becomes current and the approval event carries the identifier.
+     *
+     * Criterios: CA-CAR-08.1, CA-CAR-08.2, CA-CAR-10.5, CA-CAR-17.5, CA-CAR-07.2
+     */
+    public function test_submit_and_approve_with_the_act(): void {
+        global $DB;
+        $revid = $this->complete();
+        decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
+        $this->assertSame(syllabus_service::PENDING, $this->status($revid));
+        $this->assertSame(syllabus_service::fingerprint($revid), $DB->get_field(
+            syllabus_service::REVISIONS,
+            'contenthash',
+            ['id' => $revid]
+        ));
+        $this->assert_denied(fn() => syllabus_service::save_section($this->laura, $revid, 2, ['justification' => 'Otra.']));
+
+        $sink = $this->redirectEvents();
+        $decisionid = $this->approve($revid);
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\syllabus_revision_approved
+        ));
+        $sink->close();
+        $this->assertSame(syllabus_service::CURRENT, $this->status($revid));
+        $syllabusid = (int) $this->pilot['revisions']['10106']->syllabusid;
+        $this->assertSame($revid, (int) $DB->get_field(syllabus_service::TABLE, 'currentrevid', ['id' => $syllabusid]));
+        $this->assertCount(1, $events);
+        $this->assertSame('A', $events[0]->other['letter']);
+        $this->assertSame($decisionid, $events[0]->other['decisionid']);
+        $decision = $DB->get_record('local_syllabus_decision', ['id' => $decisionid]);
+        $this->assertSame('initial', $decision->classification);
+        $this->assertNotNull(decision_service::act_file($decisionid));
+    }
+
+    /**
+     * A revision with blocking findings stays in draft; without act it is not approved.
+     *
+     * Criterios: CA-CAR-07.1, CA-CAR-10.2
+     */
+    public function test_blockers_and_act(): void {
+        $revid = (int) $this->pilot['revisions']['10106']->id;
+        $this->assert_rejected('blockers', fn() => decision_service::submit(
+            $this->valeria,
+            syllabus_revision_target::TYPE,
+            $revid
+        ));
+        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+        $this->complete();
+        decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
+        $this->assert_rejected('act', fn() => $this->approve($revid, [], false));
+        $this->assertSame(syllabus_service::PENDING, $this->status($revid));
+    }
+
+    /**
+     * Each warning must be acknowledged; the decision keeps the list.
+     *
+     * Criterios: CA-CAR-11.1, CA-CAR-11.2
+     */
+    public function test_warnings_are_acknowledged(): void {
+        global $DB;
+        $revid = $this->complete(false);
+        decision_service::submit($this->valeria, syllabus_revision_target::TYPE, $revid);
+        $warnings = (new syllabus_revision_target())->warnings((new syllabus_revision_target())->load($revid));
+        $this->assertCount(1, $warnings);
+        $this->assert_rejected('warnings', fn() => $this->approve($revid));
+        $decisionid = $this->approve($revid, array_keys($warnings));
+        $decision = $DB->get_record('local_syllabus_decision', ['id' => $decisionid]);
+        $this->assertSame(decision_service::APPROVEWARN, $decision->action);
+        $this->assertCount(1, json_decode($decision->warnings, true));
+    }
+
+    /**
+     * Withdrawing needs a reason and returning needs observations; both go back to draft. The collaborator does not
+     * decide and a lead of another unit neither.
+     *
+     * Criterios: CA-CAR-08.3, CA-CAR-09.1, CA-CAR-09.2, CA-CAR-09.5, CA-CAR-10.10
+     */
+    public function test_withdraw_return_and_authority(): void {
+        $revid = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        decision_service::submit($this->valeria, $type, $revid);
+        $this->assert_rejected('reason', fn() => decision_service::withdraw($this->valeria, $type, $revid, ' '));
+        decision_service::withdraw($this->valeria, $type, $revid, 'Falta revisar la bibliografía (ficticio).');
+        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+
+        decision_service::submit($this->valeria, $type, $revid);
+        $this->assert_denied(fn() => decision_service::send_back($this->valeria, $type, $revid, 'No.', $this->seen($revid)));
+        $andres = (int) $this->pilot['users']['andres']->id;
+        $this->assert_denied(fn() => decision_service::send_back($andres, $type, $revid, 'No.', $this->seen($revid)));
+        $this->assert_rejected('reason', fn() => decision_service::send_back($this->laura, $type, $revid, '', $this->seen($revid)));
+        decision_service::send_back($this->laura, $type, $revid, 'Ajustar el objetivo (ficticio).', $this->seen($revid));
+        $this->assertSame(syllabus_service::DRAFT, $this->status($revid));
+    }
+
+    /**
+     * New revisions: a formal correction adds one to the revision, a substantive change opens the next letter; the
+     * content is copied, the previous one stays historic and unchanged, and only one working revision exists.
+     *
+     * Criterios: CA-CAR-12.1, CA-CAR-12.2, CA-CAR-12.5, CA-CAR-12.6, CA-CAR-12.8, CA-CAR-12.9, CA-CAR-12.10,
+     * CA-CAR-10.1, CA-CAR-10.8, CA-CAR-08.7
+     */
+    public function test_new_revisions(): void {
+        global $DB;
+        $first = $this->complete();
+        $subjectid = (int) $this->pilot['subjects']['10106']->id;
+        $type = syllabus_revision_target::TYPE;
+        $this->assert_rejected('status', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'formal', 'Errata.'));
+        decision_service::submit($this->valeria, $type, $first);
+        $this->approve($first);
+        $hash = syllabus_service::fingerprint($first);
+
+        $this->assert_rejected('reason', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'formal', ''));
+        $this->assert_rejected('classification', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'x', 'M.'));
+        $this->assert_denied(fn() => syllabus_service::open_revision($this->valeria, $subjectid, 'formal', 'Ortografía.'));
+        $second = syllabus_service::open_revision($this->laura, $subjectid, 'formal', 'Ortografía (ficticio).');
+        $revision = syllabus_service::get_revision($second);
+        $this->assertSame('10106A r2', syllabus_service::label($revision, '10106'));
+        $this->assertSame([], array_filter(validator::findings($second), fn($f) => $f->severity === validator::BLOCKING));
+        $this->assertCount(
+            $DB->count_records(item_service::TABLE, ['revid' => $first]),
+            $DB->get_records(item_service::TABLE, ['revid' => $second])
+        );
+        $this->assert_rejected('status', fn() => syllabus_service::open_revision($this->laura, $subjectid, 'formal', 'Otra.'));
+
+        syllabus_service::reclassify($this->laura, $second, 'substantive', 'Cambia un objetivo (ficticio).');
+        $this->assertSame('10106B r1', syllabus_service::label(syllabus_service::get_revision($second), '10106'));
+        $syllabusid = (int) $revision->syllabusid;
+        $this->assertSame($first, (int) $DB->get_field(syllabus_service::TABLE, 'currentrevid', ['id' => $syllabusid]));
+
+        decision_service::submit($this->laura, $type, $second);
+        $this->approve($second);
+        $this->assertSame(syllabus_service::HISTORIC, $this->status($first));
+        $this->assertSame(syllabus_service::CURRENT, $this->status($second));
+        $this->assertSame($hash, syllabus_service::fingerprint($first));
+        $this->assertSame(1, $DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $syllabusid,
+            'status' => syllabus_service::CURRENT]));
+    }
+
+    /**
+     * Curricular versions follow the Latin alphabet and go on with two letters.
+     *
+     * Criterios: CA-CAR-12.3
+     */
+    public function test_next_letter(): void {
+        $this->assertSame('O', syllabus_service::next_letter('N'));
+        $this->assertSame('AA', syllabus_service::next_letter('Z'));
+        $this->assertSame('AB', syllabus_service::next_letter('AA'));
+        $this->assertSame('BA', syllabus_service::next_letter('AZ'));
+        $this->assert_rejected('classification', fn() => syllabus_service::next_letter('ZZ'));
+    }
+}
