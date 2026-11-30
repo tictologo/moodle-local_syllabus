@@ -285,6 +285,12 @@ class local_syllabus_generator extends component_generator_base {
                 'generica' => 'Competencia genérica (ficticia)',
                 'especifica' => 'Competencia específica (ficticia)',
             ],
+            // Types of complementary resources of the inputs (HU-INS-04): fictitious (D-005).
+            $service::TYPE_RESOURCETYPE => [
+                'documento' => 'Documento (ficticio)',
+                'video' => 'Video (ficticio)',
+                'simulador' => 'Simulador (ficticio)',
+            ],
         ];
         foreach ($extra as $type => $elements) {
             foreach ($elements as $code => $name) {

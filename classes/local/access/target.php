@@ -212,9 +212,10 @@ final class target {
             throw new access_denied_exception();
         }
         // An archived unit or subject is read only: the revisions of its syllabus keep their state for reading, but a
-        // working revision is not written (CA-PRO-05.3, RN-PLA-16).
+        // working revision, draft or pending, is neither written, submitted, withdrawn nor decided (CA-PRO-05.3,
+        // RN-PLA-16; review of S7 and S8, finding 1). Current and historic revisions keep their state for reading.
         $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
-        $status = $writable || $record->status !== 'draft' ? $record->status : self::STATUS_ARCHIVED;
+        $status = $writable || !in_array($record->status, ['draft', 'pending'], true) ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::SYLLABUS_REVISION,
             (int) $record->id,
@@ -235,7 +236,8 @@ final class target {
      */
     public static function delivery(int $deliveryid): self {
         global $DB;
-        $sql = "SELECT d.id, d.status, s.id AS subjectid, s.unitid, u.unittype
+        $sql = "SELECT d.id, d.status, s.id AS subjectid, s.unitid, s.status AS subjectstatus, u.unittype,
+                       u.status AS unitstatus
                   FROM {local_syllabus_delivery} d
                   JOIN {local_syllabus_subject} s ON s.id = d.subjectid
                   JOIN {local_syllabus_unit} u ON u.id = s.unitid
@@ -244,6 +246,10 @@ final class target {
         if (!$record) {
             throw new access_denied_exception();
         }
+        // An archived unit or subject is read only: a draft or pending delivery keeps its content but is neither
+        // written nor submitted (CA-PRO-05.3, RN-PLA-16).
+        $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
+        $status = $writable || !in_array($record->status, ['draft', 'pending'], true) ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::DELIVERY,
             (int) $record->id,
@@ -251,8 +257,21 @@ final class target {
             $record->unittype,
             (int) $record->subjectid,
             (int) $record->id,
-            $record->status
+            $status
         );
+    }
+
+    /**
+     * The deliveries of a subject as a whole, to list them or start one: a delivery target without entity, in the scope
+     * of the subject, so that an inputs collaborator of another subject is denied (CA-INS-02.3).
+     *
+     * @param int $subjectid Subject.
+     * @return self
+     * @throws access_denied_exception If the subject does not exist.
+     */
+    public static function subject_deliveries(int $subjectid): self {
+        $subject = self::subject($subjectid);
+        return new self(self::DELIVERY, 0, $subject->unitid, $subject->unittype, $subject->subjectid, 0, null);
     }
 
     /**

@@ -149,7 +149,11 @@ final class home implements renderable, templatable {
         $moduleurls = [];
         if ($context->fullscope && permission_service::check($userid, action::UNIT_VIEW, target::unit((int) $unit->id))->allowed) {
             $subjects = (new \core\url('/local/syllabus/subjects.php', ['unitid' => $unit->id]))->out(false);
-            $moduleurls = [landing_resolver::COMMONSUBJECTS => $subjects, landing_resolver::SYLLABI => $subjects];
+            $moduleurls = [
+                landing_resolver::COMMONSUBJECTS => $subjects,
+                landing_resolver::SYLLABI => $subjects,
+                landing_resolver::INPUTS => $subjects,
+            ];
             $plan = new target(target::PLAN, 0, (int) $unit->id, (string) $unit->unittype);
             if (permission_service::check($userid, action::PLAN_VIEW, $plan)->allowed) {
                 $plans = new \core\url('/local/syllabus/plans.php', ['unitid' => $unit->id]);

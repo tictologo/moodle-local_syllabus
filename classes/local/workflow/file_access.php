@@ -17,7 +17,12 @@
 namespace local_syllabus\local\workflow;
 
 use local_syllabus\local\access\access_denied_exception;
+use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
+use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\delivery\resource_service;
+use local_syllabus\local\history\recorder;
 
 /**
  * Authorised access to the evidence files of the decisions (ADR-007, entry point pluginfile).
@@ -59,5 +64,66 @@ final class file_access {
         }
         $file = decision_service::act_file($decisionid);
         return $file && $file->get_filename() === $filename ? $file : null;
+    }
+
+    /**
+     * A file of a delivery of inputs, if the user may download the files of that delivery (HU-INS-05, CA-INS-05.2, 05.3).
+     *
+     * Area topicdev: item id = topic of the delivery; area resource: item id = resource (ADR-007). The owner delivery is
+     * resolved on the server from the item id; a missing file and a denied one get the same answer, without its name or
+     * size (CA-INS-05.3). Every download of CREA reception stays in the history (RN-EQU-29).
+     *
+     * @param int $userid User who asks.
+     * @param string $area topicdev or resource.
+     * @param int $itemid Item id of the area.
+     * @param string $filepath Path of the file.
+     * @param string $filename File name asked for.
+     * @return \stored_file|null Null when missing or denied.
+     */
+    public static function delivery_file(
+        int $userid,
+        string $area,
+        int $itemid,
+        string $filepath,
+        string $filename
+    ): ?\stored_file {
+        global $DB;
+        $owner = match ($area) {
+            delivery_service::DEVAREA => [delivery_service::TOPICS, delivery_service::ENTITY_TOPIC],
+            resource_service::FILEAREA => [resource_service::TABLE, 'resource'],
+            default => null,
+        };
+        if ($owner === null) {
+            return null;
+        }
+        try {
+            $deliveryid = (int) $DB->get_field($owner[0], 'deliveryid', ['id' => $itemid]);
+            if (!$deliveryid) {
+                permission_service::deny_not_found($userid, action::FILE_DOWNLOAD, $owner[1], $itemid);
+            }
+            $target = permission_service::require_access_by_id($userid, action::FILE_DOWNLOAD, target::DELIVERY, $deliveryid);
+            $decision = permission_service::check($userid, action::FILE_DOWNLOAD, $target);
+        } catch (access_denied_exception $e) {
+            return null;
+        }
+        $file = get_file_storage()->get_file(
+            \core\context\system::instance()->id,
+            'local_syllabus',
+            $area,
+            $itemid,
+            $filepath,
+            $filename
+        );
+        if (!$file || $file->is_directory()) {
+            return null;
+        }
+        if ($decision->capacity === 'crea') {
+            recorder::record(target::DELIVERY, $deliveryid, $target->unitid, 'file_download', $userid, $decision->capacity, [
+                'area' => $area,
+                'itemid' => $itemid,
+                'filename' => $filename,
+            ]);
+        }
+        return $file;
     }
 }

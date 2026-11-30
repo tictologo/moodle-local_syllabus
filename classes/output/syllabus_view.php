@@ -34,6 +34,9 @@ use local_syllabus\local\syllabus\validator;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class syllabus_view {
+    /** @var int Most decisions shown in the history of a syllabus, newest first. */
+    public const MAX_HISTORY = 100;
+
     /** @var \stdClass Revision with its subject. */
     private \stdClass $revision;
 

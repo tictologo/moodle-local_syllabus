@@ -18,7 +18,9 @@ namespace local_syllabus\local\plan;
 
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\unit\code_generator;
@@ -155,10 +157,7 @@ final class participation_service {
     public static function adopt(int $userid, int $participationid, int $revid): void {
         global $DB;
         code_generator::with_lock(function () use ($DB, $userid, $participationid, $revid): void {
-            $participation = $DB->get_record(self::TABLE, ['id' => $participationid]);
-            if (!$participation) {
-                permission_service::deny_not_found($userid, action::PLAN_EDIT, self::ENTITY, $participationid);
-            }
+            $participation = self::load($userid, $participationid, action::PLAN_EDIT);
             $decision = plan_service::require_edit($userid, (int) $participation->planid);
             $plan = plan_service::get((int) $participation->planid);
             if (!plan_service::allows($plan->classification, plan_service::OP_ADOPT)) {
@@ -171,6 +170,10 @@ final class participation_service {
             }
             if ((int) $participation->adoptedrevid === $current) {
                 throw new validation_exception(['revid' => get_string('error:adoptsame', 'local_syllabus')]);
+            }
+            if (!self::is_applicable($participationid)) {
+                // Kept only by a superseded revision of the plan: it is history (review of S7 and S8, finding 5).
+                throw new validation_exception(['revid' => get_string('error:participationremoved', 'local_syllabus')]);
             }
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
@@ -202,6 +205,75 @@ final class participation_service {
     }
 
     /**
+     * Loads a participation received by id. A missing one, and one whose plan the user may not reach at all (no
+     * capability, out of scope), get the same answer and trace: «notfound», not attributed to the real plan (review of
+     * S7 and S8, finding 7; CA-GEN-02.4). Any other refusal is left to the call that requires the action.
+     *
+     * @param int $userid User who acts.
+     * @param int $participationid Participation received.
+     * @param string $action Action the caller is about to require on the plan.
+     * @return \stdClass The participation.
+     * @throws access_denied_exception If it is missing or out of reach.
+     */
+    public static function load(int $userid, int $participationid, string $action): \stdClass {
+        global $DB;
+        $participation = $DB->get_record(self::TABLE, ['id' => $participationid]);
+        if (!$participation) {
+            permission_service::deny_not_found($userid, $action, self::ENTITY, $participationid);
+        }
+        $decision = permission_service::check($userid, $action, target::plan((int) $participation->planid));
+        if (!$decision->allowed && in_array($decision->reason, decision::OUT_OF_SCOPE, true)) {
+            permission_service::deny_not_found($userid, $action, self::ENTITY, $participationid);
+        }
+        return $participation;
+    }
+
+    /**
+     * SQL condition: the participation belongs to the applicable structure of its plan, that is, to a revision of the
+     * plan that is not superseded (the approved one or the working one). A participation kept only by a superseded
+     * revision is history: it takes no adoption, contribution, matrix nor notice (review of S7 and S8, finding 5).
+     *
+     * @param string $alias Alias of the participation table in the query.
+     * @return string Condition without parameters.
+     */
+    public static function applicable_sql(string $alias): string {
+        return "EXISTS (SELECT 1 FROM {" . self::ENTRIES . "} ae
+                          JOIN {local_syllabus_plan_rev} ar ON ar.id = ae.planrevid
+                         WHERE ae.participationid = {$alias}.id AND ar.status <> 'superseded')";
+    }
+
+    /**
+     * SQL condition: the participation belongs to a revision of its plan in one of some states, for instance the
+     * approved one for the official matrix, or the draft and pending ones for the working view (D-086 c).
+     *
+     * @param string $alias Alias of the participation table in the query.
+     * @param string[] $statuses States of the revision of the plan, from a fixed list of the code.
+     * @return string Condition without parameters.
+     */
+    public static function in_revision_sql(string $alias, array $statuses): string {
+        $allowed = [plan_service::DRAFT, plan_service::PENDING, plan_service::APPROVED];
+        $statuses = array_values(array_intersect($statuses, $allowed));
+        $list = $statuses ? "'" . implode("', '", $statuses) . "'" : "''";
+        return "EXISTS (SELECT 1 FROM {" . self::ENTRIES . "} re
+                          JOIN {local_syllabus_plan_rev} rr ON rr.id = re.planrevid
+                         WHERE re.participationid = {$alias}.id AND rr.status IN ({$list}))";
+    }
+
+    /**
+     * Whether a participation belongs to the applicable structure of its plan; see applicable_sql().
+     *
+     * @param int $participationid Participation.
+     * @return bool
+     */
+    public static function is_applicable(int $participationid): bool {
+        global $DB;
+        return $DB->record_exists_sql(
+            "SELECT 1 FROM {" . self::TABLE . "} pa WHERE pa.id = :id AND " . self::applicable_sql('pa'),
+            ['id' => $participationid]
+        );
+    }
+
+    /**
      * Participations of receiving plans whose adopted revision is not the current one of the subject, for the notice
      * of a new revision (CA-PLA-12.1). Historic plans are left out: they adopt nothing.
      *
@@ -214,7 +286,8 @@ final class participation_service {
                   FROM {local_syllabus_participation} pa
                   JOIN {local_syllabus_plan} p ON p.id = pa.planid
                   JOIN {local_syllabus_syllabus} y ON y.subjectid = pa.subjectid
-                 WHERE pa.subjectid = :subjectid AND pa.adoptedrevid <> y.currentrevid AND p.classification <> :historic";
+                 WHERE pa.subjectid = :subjectid AND pa.adoptedrevid <> y.currentrevid AND p.classification <> :historic
+                       AND " . self::applicable_sql('pa');
         return $DB->get_records_sql($sql, ['subjectid' => $subjectid, 'historic' => plan_service::HISTORIC]);
     }
 
@@ -332,11 +405,7 @@ final class participation_service {
      * @throws access_denied_exception If the participation is missing or the user may not edit its plan.
      */
     private static function require_edit(int $userid, int $participationid): array {
-        global $DB;
-        $participation = $DB->get_record(self::TABLE, ['id' => $participationid]);
-        if (!$participation) {
-            permission_service::deny_not_found($userid, action::PLAN_EDIT, self::ENTITY, $participationid);
-        }
+        $participation = self::load($userid, $participationid, action::PLAN_EDIT);
         $decision = plan_service::require_edit($userid, (int) $participation->planid);
         return [$participation, plan_service::get((int) $participation->planid), $decision];
     }

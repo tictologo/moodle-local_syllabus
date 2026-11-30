@@ -84,7 +84,7 @@ final class policy {
     /** @var string Capacity of a reading done only through VIEWALL_CAPABILITY, recorded as admin_view (D-083). */
     public const CAPACITY_ADMINVIEW = 'adminview';
 
-    /** @var string[] The consulting actions (*_view) that VIEWALL_CAPABILITY opens; never a write (D-083). */
+    /** @var string[] The consulting actions (*_view) that VIEWALL_CAPABILITY opens; never a write nor a file of a delivery (D-083). */
     public const VIEWALL_ACTIONS = [
         action::UNIT_VIEW, action::TEAM_VIEW, action::REFERENT_VIEW, action::PLAN_VIEW, action::SUBJECT_VIEW,
         action::SYLLABUS_VIEW, action::DELIVERY_VIEW, action::PACKAGE_VIEW, action::TRACKING_VIEW, action::ALERTS_VIEW,
@@ -296,15 +296,34 @@ final class policy {
             // the assignment of the subject (CA-CAR-03.6).
             action::SYLLABUS_EDIT => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['draft']],
             action::SYLLABUS_SUBMIT => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['draft']],
-            action::SYLLABUS_WITHDRAW => ['roles' => array_merge($lead, [$cc]), 'states' => ['pending']],
+            // The author with a current assignment or the academic lead withdraws (D-034); the engine checks the
+            // authorship of a collaborator, and a principal displaced by a substitute does not act (D-078).
+            action::SYLLABUS_WITHDRAW => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['pending']],
             action::SYLLABUS_DECIDE => ['roles' => $lead, 'authority' => true, 'states' => ['pending']],
             action::SYLLABUS_COPY => ['roles' => $lead],
+            // Inputs (S9): CREA reads every delivery, drafts too (D-002); the instructional designer does not (D-035).
             action::DELIVERY_VIEW => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
-            action::DELIVERY_START => ['roles' => $lead],
-            action::DELIVERY_EDIT => ['roles' => array_merge($lead, [$ci]), 'states' => ['draft'], 'inputrule' => true],
+            // Only the academic lead of the owner unit starts a delivery, with the authority, on an active subject
+            // (QN-INS-7, D-001, D-078): a receiving programme never does (CA-INS-01.6).
+            action::DELIVERY_START => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
+            // The lead writes and submits only when the subject has no current inputs collaborator (D-060), and the
+            // principal displaced by a substitute only reads (D-078).
+            action::DELIVERY_EDIT => [
+                'roles' => array_merge($lead, [$ci]),
+                'authority' => true,
+                'states' => ['draft'],
+                'inputrule' => true,
+            ],
             action::DELIVERY_COMMENT => ['roles' => array_merge($lead, [$rd]), 'states' => ['draft', 'pending']],
-            action::DELIVERY_SUBMIT => ['roles' => array_merge($lead, [$ci]), 'states' => ['draft'], 'inputrule' => true],
-            action::DELIVERY_WITHDRAW => ['roles' => array_merge($lead, [$ci]), 'states' => ['pending'], 'inputrule' => true],
+            action::DELIVERY_SUBMIT => [
+                'roles' => array_merge($lead, [$ci]),
+                'authority' => true,
+                'states' => ['draft'],
+                'inputrule' => true,
+            ],
+            // The author with a current assignment or the academic lead withdraws a pending delivery (D-034), also when
+            // the subject has an inputs collaborator; the engine checks the authorship of a collaborator.
+            action::DELIVERY_WITHDRAW => ['roles' => array_merge($lead, [$ci]), 'authority' => true, 'states' => ['pending']],
             action::DELIVERY_DECIDE => ['roles' => $lead, 'authority' => true, 'states' => ['pending']],
             action::FILE_DOWNLOAD => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
             action::REQUEST_EDIT => ['roles' => $lead, 'states' => ['draft', 'returned']],

@@ -316,6 +316,90 @@ final class syllabus_workflow_test extends \advanced_testcase {
     }
 
     /**
+     * A collaborator withdraws only the submission they made; the lead withdraws any; the history keeps the denial
+     * (D-034; review of S7 and S8, finding 2).
+     *
+     * Criterios: CA-CAR-08.3
+     */
+    public function test_only_the_author_or_the_lead_withdraws(): void {
+        global $DB;
+        $revid = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        $other = (int) $this->getDataGenerator()->create_user(['firstname' => 'Tomás', 'lastname' => 'Vélez'])->id;
+        $this->getDataGenerator()->get_plugin_generator('local_syllabus')->create_assignment([
+            'userid' => $other,
+            'role' => policy::ROLE_SYLLABUSCOLLAB,
+            'unitid' => $this->pilot['units']['adm']->id,
+            'subjectid' => $this->pilot['subjects']['10106']->id,
+            'startdate' => '2026-12-01',
+            'enddate' => '2026-12-15',
+        ]);
+        decision_service::submit($this->valeria, $type, $revid);
+        $this->assertFalse(decision_service::can_withdraw($other, $type, $revid));
+        $this->assert_denied(fn() => decision_service::withdraw($other, $type, $revid, 'No es mía (ficticio).'));
+        $this->assertTrue($DB->record_exists('local_syllabus_history', ['actorid' => $other, 'action' => 'access_denied']));
+        $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
+        $this->assertTrue(decision_service::can_withdraw($this->valeria, $type, $revid));
+        $this->assertTrue(decision_service::can_withdraw($this->laura, $type, $revid));
+        decision_service::withdraw($this->laura, $type, $revid, 'La retira el responsable (ficticio).');
+        $this->assertSame(syllabus_service::DRAFT, $this->rev_status($revid));
+    }
+
+    /**
+     * A pending revision whose subject or unit is archived is no longer decided nor withdrawn: it only reads, and the
+     * engine answers as for a record that moved on (review of S7 and S8, finding 1).
+     *
+     * Criterios: CA-CAR-16.1, CA-APR-10.1
+     */
+    public function test_pending_revision_of_an_archived_subject_is_not_decided(): void {
+        global $DB;
+        $revid = $this->complete();
+        $type = syllabus_revision_target::TYPE;
+        decision_service::submit($this->valeria, $type, $revid);
+        $subjectid = (int) $this->pilot['subjects']['10106']->id;
+        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $subjectid]);
+        $this->assert_rejected('status', fn() => $this->approve($revid));
+        $this->assert_rejected('status', fn() => decision_service::send_back(
+            $this->laura,
+            $type,
+            $revid,
+            'No.',
+            $this->seen($revid)
+        ));
+        $this->assert_rejected('status', fn() => decision_service::withdraw($this->laura, $type, $revid, 'No.'));
+        $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
+
+        $DB->set_field('local_syllabus_subject', 'status', 1, ['id' => $subjectid]);
+        $DB->set_field('local_syllabus_unit', 'status', 0, ['id' => $this->pilot['units']['adm']->id]);
+        $this->assert_rejected('status', fn() => $this->approve($revid));
+        $this->assertSame(syllabus_service::PENDING, $this->rev_status($revid));
+    }
+
+    /**
+     * The strategies of the approval page are named in one query, whatever their number (review of S7 and S8,
+     * finding 9).
+     *
+     * Criterios: CA-EVA-04.4
+     */
+    public function test_strategies_of_the_approval_in_a_bounded_number_of_queries(): void {
+        global $DB;
+        $revid = $this->complete();
+        $reads = function () use ($DB, $revid): int {
+            $before = $DB->perf_get_reads();
+            \local_syllabus\local\syllabus\alignment::strategies($revid);
+            return $DB->perf_get_reads() - $before;
+        };
+        $one = $reads();
+        foreach (['est-02', 'est-03'] as $code) {
+            item_service::add($this->laura, $revid, item_service::STRATEGY, [
+                'catalogitemid' => (int) $this->cat[catalog_service::TYPE_EVALSTRATEGY][$code]->id,
+            ]);
+        }
+        $this->assertCount(3, \local_syllabus\local\syllabus\alignment::strategies($revid));
+        $this->assertSame($one, $reads());
+    }
+
+    /**
      * New revisions: a formal correction adds one to the revision, a substantive change opens the next letter; the
      * content is copied, the previous one stays historic and unchanged, and only one working revision exists.
      *

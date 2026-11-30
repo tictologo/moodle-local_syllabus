@@ -61,6 +61,17 @@ final class decision {
     public const REASON_NOTFOUND = 'notfound';
 
     /**
+     * @var string[] Denials decided before the scope of the user is resolved, or by it: for a record received by id they
+     * are answered as a missing one, not attributed to the real record (review of S7 and S8, finding 7).
+     */
+    public const OUT_OF_SCOPE = [
+        self::REASON_TARGET, self::REASON_USER, self::REASON_UNITTYPE, self::REASON_CAPABILITY, self::REASON_SCOPE,
+    ];
+
+    /** @var string Denial: a collaborator acts on a submission of another person (D-034, CA-CAR-08.3). */
+    public const REASON_AUTHOR = 'author';
+
+    /**
      * Constructor.
      *
      * @param bool $allowed Whether the action is allowed.

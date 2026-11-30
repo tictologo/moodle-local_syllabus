@@ -320,6 +320,13 @@ final class item_service {
             throw new \coding_exception('Unknown kind of component: ' . $kind);
         }
         return code_generator::with_lock(function () use ($DB, $userid, $revid, $itemid, $kind, $data, $links): int {
+            // Authorise before the transaction, so that a denial stays in the history and is not rolled back with the
+            // edit (review of S7 and S8, finding 7). The lock keeps the permission valid until the commit.
+            if ($itemid) {
+                self::require_item($userid, $itemid);
+            } else {
+                syllabus_service::require_edit($userid, $revid);
+            }
             $transaction = $DB->start_delegated_transaction();
             try {
                 if ($itemid) {

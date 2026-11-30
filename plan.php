@@ -166,11 +166,19 @@ $current = $entries ? $DB->get_records_list(
     '',
     'subjectid, currentrevid'
 ) : [];
+// The current revisions in one query, not one per row (review of S7 and S8, finding 9).
+$currentrevs = $current ? $DB->get_records_list(
+    syllabus_service::REVISIONS,
+    'id',
+    array_filter(array_map(fn($row) => (int) $row->currentrevid, $current)),
+    '',
+    'id, letter, revnum'
+) : [];
 foreach ($entries as $entry) {
     $name = s($entry->name);
     $currentrevid = (int) ($current[$entry->subjectid]->currentrevid ?? 0);
-    if ($currentrevid && $currentrevid !== (int) $entry->adoptedrevid) {
-        $label = syllabus_service::label(syllabus_service::get_revision($currentrevid), $entry->code);
+    if ($currentrevid && $currentrevid !== (int) $entry->adoptedrevid && isset($currentrevs[$currentrevid])) {
+        $label = syllabus_service::label($currentrevs[$currentrevid], $entry->code);
         $name .= ' ' . page::badge(get_string('plan:newrevision', 'local_syllabus', $label), 'info');
         if ($canadopt) {
             $name .= ' ' . page::row_action(
@@ -229,14 +237,23 @@ if ($entries) {
 }
 
 // Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
-echo $OUTPUT->heading(get_string('contribution:matrix', 'local_syllabus'), 3);
-$matrix = contribution_service::matrix((int) $USER->id, $id);
-if (!$matrix) {
-    echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
-} else {
+// The official matrix follows the approved revision of the plan; the working revision has its own, apart (D-086 c).
+foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] as $heading => $working) {
+    $matrix = contribution_service::matrix((int) $USER->id, $id, $working);
+    if ($working && !$matrix) {
+        continue;
+    }
+    echo $OUTPUT->heading(get_string($heading, 'local_syllabus'), 3);
+    if (!$matrix) {
+        echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
+        continue;
+    }
     $articulation = new html_table();
     $articulation->attributes['class'] = 'generaltable sy-tabla';
-    $articulation->head = [get_string('rap:plural', 'local_syllabus'), get_string('contribution:matrixsubjects', 'local_syllabus')];
+    $articulation->head = [
+        get_string('rap:plural', 'local_syllabus'),
+        get_string('contribution:matrixsubjects', 'local_syllabus'),
+    ];
     foreach ($matrix as $rapcode => $subjectcodes) {
         $articulation->data[] = [s($rapcode), s(implode(', ', $subjectcodes))];
     }

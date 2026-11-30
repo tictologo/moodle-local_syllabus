@@ -9,7 +9,9 @@ name: Moodle Plugin CI
 #   Una corrida manual sobre cualquier rama sigue disponible con workflow_dispatch.
 # - Un push nuevo al mismo PR cancela la corrida anterior.
 # - En un PR en borrador corre solo Moodle 4.5 con PHP 8.1 y PostgreSQL; la matriz completa corre al marcarlo
-#   listo para revisión y en cada push posterior.
+#   listo para revisión y en cada push posterior. En borrador, `test` queda en rojo a propósito aunque esa
+#   combinación pase: el check que exige la protección de main solo se pone verde con las cuatro combinaciones
+#   (revisión Codex S7-S8, hallazgo 8). La combinación del borrador se lee en su propio check `battery`.
 # - Si el PR solo cambia documentación, la batería se omite y `test` queda en verde, para no bloquear la fusión.
 # - Caché de Composer y npm entre corridas.
 on:
@@ -33,6 +35,7 @@ jobs:
       plugin: ${{ steps.check.outputs.plugin }}
       code: ${{ steps.check.outputs.code }}
       matrix: ${{ steps.check.outputs.matrix }}
+      full: ${{ steps.check.outputs.full }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -55,7 +58,9 @@ jobs:
           first='{"moodle-branch":"MOODLE_405_STABLE","php":"8.1","database":"pgsql"}'
           if [ "$DRAFT" = "true" ]; then
             echo "matrix=[$first]" >> "$GITHUB_OUTPUT"
+            echo "full=false" >> "$GITHUB_OUTPUT"
           else
+            echo "full=true" >> "$GITHUB_OUTPUT"
             rest='{"moodle-branch":"MOODLE_405_STABLE","php":"8.3","database":"mariadb"},{"moodle-branch":"MOODLE_503_STABLE","php":"8.3","database":"pgsql"},{"moodle-branch":"MOODLE_503_STABLE","php":"8.4","database":"mariadb"}'
             echo "matrix=[$first,$rest]" >> "$GITHUB_OUTPUT"
           fi
@@ -189,8 +194,9 @@ jobs:
         run: exit 1
 
   # Check único que exige la protección de main. Una matriz publica un check por combinación
-  # («battery (MOODLE_405_STABLE, 8.1, pgsql)»…), así que este job las resume: falla si alguna
-  # combinación falla o se cancela, y solo acepta la omisión cuando aún no existe version.php.
+  # («battery (MOODLE_405_STABLE, 8.1, pgsql)»…), así que este job las resume. En un PR con código
+  # queda en verde solo si corrieron y pasaron las cuatro combinaciones (no en borrador) y existe
+  # version.php; un PR de solo documentación queda en verde sin batería.
   test:
     needs: [detect, battery]
     if: ${{ always() }}
@@ -202,9 +208,15 @@ jobs:
           CODE: ${{ needs.detect.outputs.code }}
           DETECT: ${{ needs.detect.result }}
           BATTERY: ${{ needs.battery.result }}
+          FULL: ${{ needs.detect.outputs.full }}
         run: |
-          echo "detect=$DETECT plugin=$PLUGIN code=$CODE battery=$BATTERY"
+          echo "detect=$DETECT plugin=$PLUGIN code=$CODE full=$FULL battery=$BATTERY"
           if [ "$DETECT" != "success" ]; then exit 1; fi
-          if [ "$BATTERY" = "success" ]; then exit 0; fi
-          if [ "$BATTERY" = "skipped" ] && { [ "$PLUGIN" = "false" ] || [ "$CODE" = "false" ]; }; then exit 0; fi
-          exit 1
+          if [ "$CODE" = "false" ]; then exit 0; fi
+          if [ "$PLUGIN" != "true" ]; then echo "Falta version.php en un PR con código."; exit 1; fi
+          if [ "$BATTERY" != "success" ]; then exit 1; fi
+          if [ "$FULL" != "true" ]; then
+            echo "Borrador: solo corrió una combinación. Marcar el PR listo para revisión corre las cuatro."
+            exit 1
+          fi
+          exit 0

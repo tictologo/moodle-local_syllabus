@@ -172,9 +172,15 @@ final class revision_adoption_test extends \advanced_testcase {
         $this->assert_rejected_on('raprevids', fn() => $relate($laura, [$foreign]));
         $this->assert_denied(fn() => contribution_service::relate($andres, $participationid, $objective, [$rap]));
         contribution_service::relate($laura, $participationid, $objective, [$rap]);
-        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
         $this->assertSame(1, contribution_service::confirm($laura, $participationid));
+        $this->assertSame(['RAP-3' => ['10401']], contribution_service::matrix($laura, $planid, true));
+        // The official matrix follows only the approved revision of the plan (D-086 c).
+        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $DB->set_field(plan_service::REVISIONS, 'status', plan_service::APPROVED, ['planid' => $planid]);
         $this->assertSame(['RAP-3' => ['10401']], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
+        $DB->set_field(plan_service::REVISIONS, 'status', plan_service::DRAFT, ['planid' => $planid]);
         $this->assert_denied(fn() => \local_syllabus\local\syllabus\item_service::update($laura, $objective, ['title' => 'Otro']));
 
         // Adopting r2 proposes again the contribution whose objective is still there; it is not confirmed.
@@ -188,7 +194,7 @@ final class revision_adoption_test extends \advanced_testcase {
         $this->assertSame(1, $DB->count_records(contribution_service::TABLE, [
             'participationid' => $participationid, 'syllabusrevid' => $second, 'status' => contribution_service::PROPOSED,
         ]));
-        $this->assertSame([], contribution_service::matrix($laura, $planid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
 
         $DB->set_field(plan_service::TABLE, 'classification', plan_service::HISTORIC, ['id' => $planid]);
         $this->assert_denied(fn() => contribution_service::confirm($laura, $participationid));
@@ -225,6 +231,94 @@ final class revision_adoption_test extends \advanced_testcase {
         $stranger = (int) $this->getDataGenerator()->create_user()->id;
         $this->assert_denied(fn() => contribution_service::for_participation($stranger, $participationid));
         $this->assert_denied(fn() => contribution_service::for_participation($laura, 999999));
+    }
+
+    /**
+     * Adds an objective to a revision directly, as the other tests of this class do.
+     *
+     * @param int $revid Revision.
+     * @param string $title Title.
+     * @return int Objective.
+     */
+    private function objective(int $revid, string $title): int {
+        global $DB;
+        return (int) $DB->insert_record(\local_syllabus\local\syllabus\item_service::TABLE, (object) [
+            'revid' => $revid, 'kind' => 'objective', 'logicalkey' => \core\uuid::generate(), 'title' => $title,
+            'objectivetype' => 'essential', 'cognitivelevel' => 'apply', 'parentid' => 0, 'sortorder' => 1,
+            'essential' => 0, 'catalogitemid' => 0, 'timecreated' => 0,
+        ]);
+    }
+
+    /**
+     * The form of the contribution is saved whole or not at all, and the confirmation carries the set reviewed: a set
+     * changed meanwhile is not confirmed (review of S7 and S8, finding 4).
+     *
+     * Criterios: CA-PLA-11.2, CA-PLA-11.4
+     */
+    public function test_contribution_form_is_atomic_and_confirmation_is_of_what_was_seen(): void {
+        global $DB;
+        [$participationid, $first] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $one = $this->objective($first, 'O1 (ficticio)');
+        $two = $this->objective($first, 'O2 (ficticio)');
+        $rap = (int) $this->getDataGenerator()->get_plugin_generator('local_syllabus')
+            ->create_outcome('rap', 'RAP-3', (int) $this->pilot['units']['adm']->id)->id;
+        $foreign = (int) $this->getDataGenerator()->get_plugin_generator('local_syllabus')
+            ->create_outcome('rap', 'RAP-9', (int) $this->pilot['units']['cba']->id)->id;
+
+        $this->assert_rejected_on('raprevids', fn() => contribution_service::relate_all(
+            $laura,
+            $participationid,
+            [$one => [$rap], $two => [$foreign]]
+        ));
+        $this->assertSame(0, $DB->count_records(contribution_service::TABLE, ['participationid' => $participationid]));
+        $this->assert_rejected_on('objectiveid', fn() => contribution_service::relate_all(
+            $laura,
+            $participationid,
+            [$one => [$rap], $two + 1000 => [$rap]]
+        ));
+        $this->assertSame(0, $DB->count_records(contribution_service::TABLE, ['participationid' => $participationid]));
+
+        contribution_service::relate_all($laura, $participationid, [$one => [$rap]]);
+        $seen = contribution_service::proposed_token($participationid, $first);
+        contribution_service::relate_all($laura, $participationid, [$two => [$rap]]);
+        $this->assert_rejected_on('confirm', fn() => contribution_service::confirm($laura, $participationid, $seen));
+        $this->assertSame(0, $DB->count_records(contribution_service::TABLE, ['status' => contribution_service::CONFIRMED]));
+        $now = contribution_service::proposed_token($participationid, $first);
+        $this->assertSame(2, contribution_service::confirm($laura, $participationid, $now));
+    }
+
+    /**
+     * A participation kept only by a superseded revision of the plan is history: it takes no adoption, no notice and
+     * no place in the matrix (review of S7 and S8, finding 5; D-085 i, D-086 c).
+     *
+     * Criterios: CA-PLA-11.5, CA-PLA-12.1
+     */
+    public function test_participation_of_a_superseded_plan_revision_is_history(): void {
+        global $DB;
+        [$participationid, $first, $second, $planid] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $subjectid = (int) $this->pilot['subjects']['10401']->id;
+        $objective = $this->objective($first, 'O1 (ficticio)');
+        $rap = (int) $this->getDataGenerator()->get_plugin_generator('local_syllabus')
+            ->create_outcome('rap', 'RAP-3', (int) $this->pilot['units']['adm']->id)->id;
+        contribution_service::relate($laura, $participationid, $objective, [$rap]);
+        contribution_service::confirm($laura, $participationid);
+        $this->assertArrayHasKey($participationid, participation_service::behind($subjectid));
+        $this->assertNotSame([], contribution_service::matrix($laura, $planid, true));
+
+        $planrevs = $DB->get_fieldset_select(
+            participation_service::ENTRIES,
+            'planrevid',
+            'participationid = ?',
+            [$participationid]
+        );
+        [$insql, $params] = $DB->get_in_or_equal($planrevs);
+        $DB->set_field_select('local_syllabus_plan_rev', 'status', 'superseded', "id {$insql}", $params);
+        $this->assertFalse(participation_service::is_applicable($participationid));
+        $this->assertArrayNotHasKey($participationid, participation_service::behind($subjectid));
+        $this->assertSame([], contribution_service::matrix($laura, $planid, true));
+        $this->assert_rejected(fn() => participation_service::adopt($laura, $participationid, $second));
     }
 
     /**

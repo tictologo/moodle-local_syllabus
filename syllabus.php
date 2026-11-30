@@ -132,7 +132,7 @@ $buttons = '';
 if ($revision->status === syllabus_service::DRAFT && page::can(action::SYLLABUS_SUBMIT, $target)) {
     $buttons .= $OUTPUT->single_button($decisionurl('submit'), get_string('decision:submit', 'local_syllabus'), 'get');
 }
-if ($revision->status === syllabus_service::PENDING && page::can(action::SYLLABUS_WITHDRAW, $target)) {
+if (decision_service::can_withdraw((int) $USER->id, syllabus_revision_target::TYPE, $id)) {
     $buttons .= $OUTPUT->single_button($decisionurl('withdraw'), get_string('decision:withdraw', 'local_syllabus'), 'get');
 }
 if ($revision->status === syllabus_service::PENDING && page::can(action::SYLLABUS_DECIDE, $target)) {
@@ -179,15 +179,21 @@ echo html_writer::div($view->navigation($section), 'col-md-3 mb-3');
 echo html_writer::div($view->section($section), 'col-md-9');
 echo html_writer::end_div();
 
-// Decisions on every revision of the syllabus, with the act of each approval (CA-CAR-10.5, CA-CAR-08.3, CA-CAR-09.1).
+// Decisions on the revisions of the syllabus that this user may read, with the act of each approval (CA-CAR-10.5,
+// CA-CAR-08.3, CA-CAR-09.1). A revision the user may not open does not show its decisions either (review of S7 and S8,
+// finding 3). The decisions and the acts are loaded in batches, the newest first and bounded.
 $revisions = $DB->get_records(syllabus_service::REVISIONS, ['syllabusid' => $revision->syllabusid], 'id', 'id, letter, revnum');
-$decisions = [];
+$readable = [];
 foreach ($revisions as $syllabusrev) {
-    foreach (decision_service::decisions(syllabus_revision_target::TYPE, (int) $syllabusrev->id) as $decision) {
-        $decision->label = syllabus_service::label($syllabusrev, $revision->code);
-        $decisions[] = $decision;
+    if ((int) $syllabusrev->id === $id || page::can(action::SYLLABUS_VIEW, target::syllabus_revision((int) $syllabusrev->id))) {
+        $readable[(int) $syllabusrev->id] = $syllabusrev;
     }
 }
+$decisions = decision_service::decisions_of(syllabus_revision_target::TYPE, array_keys($readable), syllabus_view::MAX_HISTORY);
+foreach ($decisions as $decision) {
+    $decision->label = syllabus_service::label($readable[(int) $decision->targetid], $revision->code);
+}
+$acts = decision_service::act_files(array_keys($decisions));
 if ($decisions) {
     $actors = $DB->get_records_list('user', 'id', array_unique(array_column($decisions, 'actorid')));
     $history = new html_table();
@@ -211,7 +217,7 @@ if ($decisions) {
         if ($decision->classification !== null && $decision->classification !== '') {
             $action .= ' · ' . s(get_string('syl:class:' . $decision->classification, 'local_syllabus'));
         }
-        $file = decision_service::act_file((int) $decision->id);
+        $file = $acts[(int) $decision->id] ?? null;
         $act = '—';
         if ($file) {
             $fileurl = \core\url::make_pluginfile_url(

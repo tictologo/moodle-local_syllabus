@@ -78,6 +78,7 @@ if ($canedit && $data['objectives']) {
     }
     if ($submitted = $form->get_data()) {
         try {
+            $changes = [];
             foreach ($data['objectives'] as $id => $objective) {
                 $chosen = array_map('intval', (array) ($submitted->{'obj' . $id} ?? []));
                 $before = array_keys($objective->raps);
@@ -85,9 +86,11 @@ if ($canedit && $data['objectives']) {
                 sort($before);
                 if ($chosen !== $before) {
                     // Only what changed goes back to «proposed» (Q-40).
-                    contribution_service::relate((int) $USER->id, $participationid, (int) $id, $chosen);
+                    $changes[(int) $id] = $chosen;
                 }
             }
+            // The whole form in one operation: saved whole or not at all (review of S7 and S8, finding 4).
+            contribution_service::relate_all((int) $USER->id, $participationid, $changes);
             redirect($url, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
         } catch (validation_exception $e) {
             \core\notification::error(implode(' ', $e->errors));
@@ -98,7 +101,7 @@ if ($canedit && $data['objectives']) {
 }
 if ($canedit && optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
     try {
-        $count = contribution_service::confirm((int) $USER->id, $participationid);
+        $count = contribution_service::confirm((int) $USER->id, $participationid, required_param('token', PARAM_ALPHANUM));
         $message = get_string('contribution:confirmed', 'local_syllabus', $count);
         redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {
@@ -153,7 +156,11 @@ echo html_writer::table($table);
 if ($form) {
     if ($data['pending']) {
         echo html_writer::div($OUTPUT->single_button(
-            new \core\url($url, ['confirm' => 1, 'sesskey' => sesskey()]),
+            new \core\url($url, [
+                'confirm' => 1,
+                'sesskey' => sesskey(),
+                'token' => contribution_service::proposed_token($participationid, (int) $participation->adoptedrevid),
+            ]),
             get_string('contribution:confirm', 'local_syllabus', $data['pending']),
             'post',
             ['type' => \core\output\single_button::BUTTON_PRIMARY]

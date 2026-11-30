@@ -70,11 +70,12 @@ final class alignment {
                 $linked[(int) $rel->fromitemid][$rel->kind][] = shorten_text((string) $target->title, 80);
             }
         }
+        $names = validator::strategy_names($items);
         $out = [];
         foreach ($items as $item) {
             if ($item->kind === item_service::STRATEGY) {
                 $out[] = [
-                    validator::strategy_name($item),
+                    $names[(int) $item->id],
                     $linked[(int) $item->id][item_service::REL_STRATEGY_OBJECTIVE] ?? [],
                     $linked[(int) $item->id][item_service::REL_STRATEGY_TOPIC] ?? [],
                 ];
@@ -102,13 +103,14 @@ final class alignment {
         foreach (item_service::selected_outcomes($revid) as $outcome) {
             $outcomes[(int) $outcome->id] = $outcome;
         }
-        $label = function (int $itemid) use ($items): string {
+        $names = validator::strategy_names($items);
+        $label = function (int $itemid) use ($items, $names): string {
             $item = $items[$itemid] ?? null;
             if (!$item) {
                 return '';
             }
             if ($item->kind === item_service::STRATEGY) {
-                return validator::strategy_name($item);
+                return $names[$itemid];
             }
             return shorten_text((string) $item->title, 80);
         };

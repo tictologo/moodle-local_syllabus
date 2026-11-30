@@ -17,8 +17,13 @@
 /**
  * Loads the fictitious pilot scenario (D-005) into a TEST site for manual and UI reviews.
  *
- * Usage: php local/syllabus/cli/seed_pilot.php --confirm [--password=Pilot.2026!]
- * Never run it on a production site: it creates users pilot_* and fictitious units.
+ * Three locks keep it away from a real site (review of S7 and S8, finding 6):
+ * 1. config.php of the test site must say so: $CFG->local_syllabus_allowpilot = true;
+ * 2. --confirm must repeat the short name of the site;
+ * 3. no fixed password: each pilot_* user gets a random one, written only to a file readable by the owner in the
+ *    data directory of the site, never to the screen or the logs.
+ *
+ * Usage: php local/syllabus/cli/seed_pilot.php --confirm=<short name of the site>
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -32,12 +37,26 @@ require_once($CFG->libdir . '/clilib.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
 require_once(__DIR__ . '/../tests/generator/lib.php');
 
-[$options, $unrecognised] = cli_get_params(['confirm' => false, 'password' => 'Pilot.2026!', 'help' => false], ['h' => 'help']);
-if ($options['help'] || $unrecognised || !$options['confirm']) {
-    cli_writeln("Carga el escenario piloto FICTICIO (usuarios pilot_*, unidades 101 y 104, asignaturas, cartas).\n" .
-        "Solo para sitios de PRUEBA.\n" .
-        "Uso: php local/syllabus/cli/seed_pilot.php --confirm [--password=...]");
+[$options, $unrecognised] = cli_get_params(['confirm' => '', 'help' => false], ['h' => 'help']);
+$usage = "Carga el escenario piloto FICTICIO (usuarios pilot_*, unidades 101 y 104, asignaturas, cartas).\n" .
+    "Solo para sitios de PRUEBA. Requisitos:\n" .
+    "  1. En config.php del sitio de prueba: \$CFG->local_syllabus_allowpilot = true;\n" .
+    "  2. --confirm con el nombre corto del sitio.\n" .
+    "Las contraseñas son aleatorias y se escriben en un archivo del directorio de datos, nunca en pantalla.\n" .
+    "Uso: php local/syllabus/cli/seed_pilot.php --confirm=<nombre corto del sitio>";
+if ($options['help'] || $unrecognised) {
+    cli_writeln($usage);
     exit($options['help'] ? 0 : 1);
+}
+$refusal = \local_syllabus\local\pilot_guard::refusal(
+    $CFG->local_syllabus_allowpilot ?? null,
+    (string) $options['confirm'],
+    (string) get_site()->shortname
+);
+if ($refusal === 'notallowed') {
+    cli_error("Este sitio no habilita el piloto: falta \$CFG->local_syllabus_allowpilot = true; en config.php.\n" . $usage);
+} else if ($refusal === 'noconfirm') {
+    cli_error("--confirm debe repetir el nombre corto de este sitio.\n" . $usage);
 }
 if ($DB->record_exists('user', ['username' => 'pilot_laura']) || $DB->record_exists('local_syllabus_unit', ['code' => '101'])) {
     cli_error('El escenario piloto ya existe (pilot_laura o unidad 101). No se carga de nuevo.');
@@ -50,10 +69,19 @@ $generator->create_pilot();
 $generator->create_techadmin();
 
 $users = ['pilot_laura', 'pilot_andres', 'pilot_marta', 'pilot_carlos', 'pilot_julian', 'pilot_sofia', 'pilot_tomas'];
+$lines = [];
 foreach ($users as $username) {
     $user = $DB->get_record('user', ['username' => $username], '*', MUST_EXIST);
-    update_internal_user_password($user, $options['password']);
+    // A random password per user, with every character class the default policy asks for.
+    $password = 'Py' . random_string(14) . '-' . random_int(10, 99);
+    update_internal_user_password($user, $password);
+    $lines[] = $username . "\t" . $password;
 }
+$file = $CFG->dataroot . '/local_syllabus_pilot_credentials.txt';
+$umask = umask(0077);
+file_put_contents($file, implode("\n", $lines) . "\n");
+umask($umask);
+chmod($file, 0600);
 cli_writeln('Escenario piloto cargado. Usuarios: ' . implode(', ', $users));
-cli_writeln('Contraseña de todos: ' . $options['password']);
+cli_writeln('Contraseñas: en ' . $file . ' (solo lectura del propietario). Bórralo cuando ya no lo necesites.');
 cli_writeln('Nota: Carlos y Julián tienen asignaciones con vigencia feb-jun 2027; fuera de esas fechas no operan.');

@@ -46,8 +46,7 @@ final class contribution_service {
     public const CONFIRMED = 'confirmed';
 
     /**
-     * Sets the RAP an objective of the adopted revision contributes to; the relations go back to «proposed» until
-     * they are confirmed.
+     * Sets the RAP an objective of the adopted revision contributes to; see relate_all().
      *
      * @param int $userid Academic lead of the programme of the plan.
      * @param int $participationid Participation of the receiving plan.
@@ -57,52 +56,98 @@ final class contribution_service {
      * @throws validation_exception If there is no adopted revision, the objective is not of it or a RAP is rejected.
      */
     public static function relate(int $userid, int $participationid, int $objectiveid, array $raprevids): void {
+        self::relate_all($userid, $participationid, [$objectiveid => $raprevids]);
+    }
+
+    /**
+     * Sets the RAP that several objectives of the adopted revision contribute to, as one operation: one lock, every
+     * objective and RAP checked before any write and one transaction, so a form is saved whole or not at all (review
+     * of S7 and S8, finding 4). The relations of each objective sent go back to «proposed» until they are confirmed.
+     *
+     * @param int $userid Academic lead of the programme of the plan.
+     * @param int $participationid Participation of the receiving plan.
+     * @param array $changes Revisions of approved RAP of the programme, keyed by objective of the adopted revision.
+     * @throws access_denied_exception If the user may not edit the plan or the plan is historic.
+     * @throws validation_exception If there is no adopted revision, an objective is not of it or a RAP is rejected.
+     */
+    public static function relate_all(int $userid, int $participationid, array $changes): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $participationid, $objectiveid, $raprevids): void {
+        if (!$changes) {
+            return;
+        }
+        code_generator::with_lock(function () use ($DB, $userid, $participationid, $changes): void {
             [$participation, $plan, $decision] = self::require_edit($userid, $participationid);
-            $objective = $DB->get_record(item_service::TABLE, ['id' => $objectiveid]);
-            if (
-                !$objective || (int) $objective->revid !== (int) $participation->adoptedrevid
-                || $objective->kind !== item_service::OBJECTIVE
-            ) {
-                throw new validation_exception(['objectiveid' => get_string('error:contributionobjective', 'local_syllabus')]);
-            }
+            $objectives = $DB->get_records_menu(
+                item_service::TABLE,
+                ['revid' => (int) $participation->adoptedrevid, 'kind' => item_service::OBJECTIVE],
+                '',
+                'id, revid'
+            );
             $allowed = rap_service::selectable((int) $plan->unitid);
-            $raprevids = array_values(array_unique(array_map('intval', $raprevids)));
-            foreach ($raprevids as $raprevid) {
-                if (!isset($allowed[$raprevid])) {
-                    // A RAP of another programme or not approved (CA-PLA-11.3).
-                    throw new validation_exception(['raprevids' => get_string('error:contributionrap', 'local_syllabus')]);
+            $clean = [];
+            foreach ($changes as $objectiveid => $raprevids) {
+                if (!isset($objectives[(int) $objectiveid])) {
+                    throw new validation_exception(['objectiveid' => get_string('error:contributionobjective', 'local_syllabus')]);
                 }
+                $raprevids = array_values(array_unique(array_map('intval', (array) $raprevids)));
+                foreach ($raprevids as $raprevid) {
+                    if (!isset($allowed[$raprevid])) {
+                        // A RAP of another programme or not approved (CA-PLA-11.3).
+                        throw new validation_exception(['raprevids' => get_string('error:contributionrap', 'local_syllabus')]);
+                    }
+                }
+                $clean[(int) $objectiveid] = $raprevids;
             }
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
-            $DB->delete_records(self::TABLE, [
-                'participationid' => $participationid,
-                'syllabusrevid' => $participation->adoptedrevid,
-                'objectiveid' => $objectiveid,
-            ]);
-            foreach ($raprevids as $raprevid) {
-                $DB->insert_record(self::TABLE, (object) [
+            foreach ($clean as $objectiveid => $raprevids) {
+                $DB->delete_records(self::TABLE, [
                     'participationid' => $participationid,
-                    'syllabusrevid' => (int) $participation->adoptedrevid,
+                    'syllabusrevid' => $participation->adoptedrevid,
                     'objectiveid' => $objectiveid,
-                    'raprevid' => $raprevid,
-                    'status' => self::PROPOSED,
-                    'timecreated' => $now,
                 ]);
+                foreach ($raprevids as $raprevid) {
+                    $DB->insert_record(self::TABLE, (object) [
+                        'participationid' => $participationid,
+                        'syllabusrevid' => (int) $participation->adoptedrevid,
+                        'objectiveid' => $objectiveid,
+                        'raprevid' => $raprevid,
+                        'status' => self::PROPOSED,
+                        'timecreated' => $now,
+                    ]);
+                }
+                recorder::record(
+                    participation_service::ENTITY,
+                    $participationid,
+                    (int) $plan->unitid,
+                    'contribution_relate',
+                    $userid,
+                    $decision->capacity,
+                    ['objectiveid' => $objectiveid, 'raprevids' => $raprevids] + $decision->history_details()
+                );
             }
-            recorder::record(
-                participation_service::ENTITY,
-                $participationid,
-                (int) $plan->unitid,
-                'contribution_relate',
-                $userid,
-                $decision->capacity,
-                ['objectiveid' => $objectiveid, 'raprevids' => $raprevids] + $decision->history_details()
-            );
             $transaction->allow_commit();
         });
+    }
+
+    /**
+     * Fingerprint of the proposed contributions of a participation on its adopted revision: the confirmation carries
+     * the one the user reviewed, so a set changed meanwhile is not confirmed blindly (review of S7 and S8, finding 4).
+     *
+     * @param int $participationid Participation.
+     * @param int $revid Adopted revision.
+     * @return string
+     */
+    public static function proposed_token(int $participationid, int $revid): string {
+        global $DB;
+        $rows = $DB->get_records(
+            self::TABLE,
+            ['participationid' => $participationid, 'syllabusrevid' => $revid, 'status' => self::PROPOSED],
+            'objectiveid, raprevid',
+            'id, objectiveid, raprevid'
+        );
+        $pairs = array_map(fn(\stdClass $r): string => (int) $r->objectiveid . '-' . (int) $r->raprevid, $rows);
+        return sha1(implode(',', $pairs));
     }
 
     /**
@@ -110,13 +155,17 @@ final class contribution_service {
      *
      * @param int $userid Academic lead of the programme of the plan.
      * @param int $participationid Participation.
+     * @param string|null $seen Fingerprint of the proposed set the user reviewed (proposed_token()); null skips it.
      * @return int Contributions confirmed.
      * @throws access_denied_exception If the user may not edit the plan or the plan is historic.
      */
-    public static function confirm(int $userid, int $participationid): int {
+    public static function confirm(int $userid, int $participationid, ?string $seen = null): int {
         global $DB;
-        return code_generator::with_lock(function () use ($DB, $userid, $participationid): int {
+        return code_generator::with_lock(function () use ($DB, $userid, $participationid, $seen): int {
             [$participation, $plan, $decision] = self::require_edit($userid, $participationid);
+            if ($seen !== null && $seen !== self::proposed_token($participationid, (int) $participation->adoptedrevid)) {
+                throw new validation_exception(['confirm' => get_string('error:contributionchanged', 'local_syllabus')]);
+            }
             $conditions = [
                 'participationid' => $participationid,
                 'syllabusrevid' => $participation->adoptedrevid,
@@ -204,10 +253,7 @@ final class contribution_service {
      */
     public static function for_participation(int $userid, int $participationid): array {
         global $DB;
-        $participation = $DB->get_record(participation_service::TABLE, ['id' => $participationid]);
-        if (!$participation) {
-            permission_service::deny_not_found($userid, action::PLAN_VIEW, participation_service::ENTITY, $participationid);
-        }
+        $participation = participation_service::load($userid, $participationid, action::PLAN_VIEW);
         permission_service::require_access_by_id(
             $userid,
             action::PLAN_VIEW,
@@ -248,14 +294,19 @@ final class contribution_service {
      * Articulation matrix of a plan: for each RAP of its programme, the subjects that contribute to it by confirmed
      * contributions on their adopted revision; no levels are asked (CA-PLA-11.2).
      *
+     * The official matrix follows the approved revision of the plan; the working one (draft or pending) is read apart
+     * and never mixed with it (D-086 c).
+     *
      * @param int $userid User who reads.
      * @param int $planid Plan.
+     * @param bool $working True for the matrix of the working revision of the plan.
      * @return array RAP code => list of subject codes.
      * @throws access_denied_exception If the user may not read the plan.
      */
-    public static function matrix(int $userid, int $planid): array {
+    public static function matrix(int $userid, int $planid, bool $working = false): array {
         global $DB;
         permission_service::require_access_by_id($userid, action::PLAN_VIEW, \local_syllabus\local\access\target::PLAN, $planid);
+        $states = $working ? [plan_service::DRAFT, plan_service::PENDING] : [plan_service::APPROVED];
         $sql = "SELECT c.id, o.code AS rapcode, s.code AS subjectcode
                   FROM {" . self::TABLE . "} c
                   JOIN {local_syllabus_participation} pa ON pa.id = c.participationid AND pa.adoptedrevid = c.syllabusrevid
@@ -263,6 +314,7 @@ final class contribution_service {
                   JOIN {local_syllabus_outcome_rev} r ON r.id = c.raprevid
                   JOIN {local_syllabus_outcome} o ON o.id = r.outcomeid
                  WHERE pa.planid = :planid AND c.status = :confirmed
+                       AND " . participation_service::in_revision_sql('pa', $states) . "
               ORDER BY o.code, s.code";
         $matrix = [];
         foreach ($DB->get_records_sql($sql, ['planid' => $planid, 'confirmed' => self::CONFIRMED]) as $row) {
@@ -282,10 +334,7 @@ final class contribution_service {
      */
     private static function require_edit(int $userid, int $participationid): array {
         global $DB;
-        $participation = $DB->get_record(participation_service::TABLE, ['id' => $participationid]);
-        if (!$participation) {
-            permission_service::deny_not_found($userid, action::PLAN_EDIT, participation_service::ENTITY, $participationid);
-        }
+        $participation = participation_service::load($userid, $participationid, action::PLAN_EDIT);
         $decision = plan_service::require_edit($userid, (int) $participation->planid);
         $plan = plan_service::get((int) $participation->planid);
         if (!plan_service::allows($plan->classification, plan_service::OP_CONTRIBUTION)) {
@@ -294,6 +343,10 @@ final class contribution_service {
         if (!(int) $participation->adoptedrevid) {
             // Without an adopted revision there is no contribution until it adopts one (E2).
             throw new validation_exception(['objectiveid' => get_string('error:contributionnorevision', 'local_syllabus')]);
+        }
+        if (!participation_service::is_applicable($participationid)) {
+            // Kept only by a superseded revision of the plan (review of S7 and S8, finding 5).
+            throw new validation_exception(['objectiveid' => get_string('error:participationremoved', 'local_syllabus')]);
         }
         return [$participation, $plan, $decision];
     }
