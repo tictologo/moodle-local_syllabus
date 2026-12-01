@@ -28,12 +28,18 @@ final class project_access {
     /** @var array<string, bool> Pairs userid-requestitemid assigned. */
     public static array $assigned = [];
 
+    /** @var callable|null What happens while Virtualización answers, such as a transition of the request. */
+    public static $during = null;
+
     /**
      * Callback of project_access_requested.
      *
      * @param \local_syllabus\hook\project_access_requested $hook Hook.
      */
     public static function answer(\local_syllabus\hook\project_access_requested $hook): void {
+        if (self::$during) {
+            (self::$during)($hook);
+        }
         if (!empty(self::$assigned[$hook->userid . '-' . $hook->requestitemid])) {
             $hook->grant();
         }

@@ -25,6 +25,7 @@
  */
 
 use local_syllabus\local\access\action;
+use local_syllabus\local\access\decision;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\package_builder;
@@ -44,8 +45,11 @@ $row = $DB->get_record_sql(
       WHERE p.id = :id",
     ['id' => $id]
 );
-if (!$row) {
-    // A missing package gets the generic answer and the trace of any other denial (CA-GEN-02.4).
+// A missing package and one outside the reach of the reader get the generic answer and the same trace: «notfound» on
+// the package id received, never attributed to the real request (CA-GEN-02.4, Codex S11-S12 H7).
+$decision = $row ? permission_service::check((int) $USER->id, action::PACKAGE_VIEW, target::request((int) $row->requestid))
+    : null;
+if (!$row || (!$decision->allowed && in_array($decision->reason, decision::OUT_OF_SCOPE, true))) {
     try {
         permission_service::deny_not_found((int) $USER->id, action::PACKAGE_VIEW, 'package', $id);
     } catch (\local_syllabus\local\access\access_denied_exception $e) {
@@ -79,6 +83,11 @@ if (!empty($package['request']['exception'])) {
     ]);
     echo $OUTPUT->notification(s(get_string('sol:exception:mark', 'local_syllabus') . ': '
         . $exception['reason'] . ' ' . $detail), 'warning', false);
+}
+if (!$read['intact']) {
+    // Only a reader who already had access sees the diagnosis of an altered version, with the warning that it is not
+    // valid evidence: the API never serves it and the admission refuses it (Codex S11-S12 H5).
+    echo $OUTPUT->notification(s(get_string('sol:package:alterednotice', 'local_syllabus')), 'error', false);
 }
 echo html_writer::div(page::badge(get_string(
     $read['intact'] ? 'sol:package:intact' : 'sol:package:altered',

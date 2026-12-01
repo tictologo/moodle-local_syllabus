@@ -335,7 +335,7 @@ final class permission_service {
      * @param int $userid User id.
      * @return bool
      */
-    private static function is_active_user(int $userid): bool {
+    public static function is_active_user(int $userid): bool {
         global $DB;
         if ($userid <= 0 || isguestuser($userid)) {
             return false;

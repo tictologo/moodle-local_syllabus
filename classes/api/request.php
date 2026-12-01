@@ -74,8 +74,9 @@ final class request {
      */
     public static function get(int $requestitemid, int $userid): request_detail {
         global $DB;
+        // The item and its request as read after the authorisation, a coherent view (Codex S11-S12 H4).
         $item = access::require_item($userid, $requestitemid, action::REQUEST_VIEW);
-        $request = request_service::get((int) $item->requestid);
+        $request = $item->request;
         $versions = package_builder::versions((int) $item->id);
         $latest = reset($versions);
         $summary = self::summary((object) [

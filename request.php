@@ -66,7 +66,7 @@ $preparing = in_array($request->status, [request_service::DRAFT, request_service
 // The checklist while the request is prepared: what blocks the submission and what the exception covers (AG-38, AG-39).
 $criteria = $preparing ? checklist::evaluate($id) : [];
 $unmet = $criteria ? checklist::unmet($criteria) : [];
-$stillunmet = array_diff($unmet, submission::covered($request));
+$stillunmet = $criteria ? submission::uncovered($request, $criteria) : [];
 $exceptionstate = request_service::exception_state($request);
 
 echo $OUTPUT->header();

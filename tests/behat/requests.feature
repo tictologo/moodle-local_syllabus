@@ -90,7 +90,7 @@ Feature: Requests of virtualisation to CREA with their checklist and academic pa
     And I visit the Syllabus request "10401A"
     And I should not see "Send to CREA"
     And I press "Grant exception"
-    And I should see "Inputs required by the type of intervention"
+    And I should see "Inputs required by the type of intervention: There is no approved full delivery on the fixed revision."
     And I set the field "Reason for the exception" to "Convenio con plazo institucional (ficticio)."
     And I press "Grant exception"
     And I should see "Exception granted."
