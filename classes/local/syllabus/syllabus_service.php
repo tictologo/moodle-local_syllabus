@@ -205,6 +205,124 @@ final class syllabus_service {
     }
 
     /**
+     * Creates the syllabus of a subject as a copy of an approved revision of another syllabus that the user reads
+     * (HU-CAR-14, D-026, QN-CAR-5).
+     *
+     * The new syllabus starts with its working revision A r1 in draft and records its origin. Its own components are
+     * copied with new logical keys: justification, objectives, competences, topics, methodology, evaluation,
+     * bibliography and their internal relations. The identification always comes from the target subject (CA-CAR-14.3),
+     * so the breakdown of direct accompaniment is not copied. A RAI or RAP that the target cannot select (a RAP of
+     * another programme, or one no longer approved) is left out with its relations and listed in the answer (QN-CAR-5).
+     * The copy never makes a subject common nor links it to the source (CA-CAR-14.4).
+     *
+     * @param int $userid Academic lead of the unit of the target subject.
+     * @param int $subjectid Target subject, without syllabus.
+     * @param int $sourcerevid Approved revision (current or historic) of the source syllabus.
+     * @return array{revid: int, omitted: string[]} New working revision and codes of the outcomes left out.
+     * @throws access_denied_exception If the user may not create the syllabus or read the source (CA-CAR-14.6).
+     * @throws validation_exception If the target has a syllabus or the source is not approved (CA-CAR-14.7).
+     */
+    public static function copy_from(int $userid, int $subjectid, int $sourcerevid): array {
+        global $DB;
+        return code_generator::with_lock(function () use ($DB, $userid, $subjectid, $sourcerevid): array {
+            $target = permission_service::require_access_by_id($userid, action::SYLLABUS_COPY, target::SUBJECT, $subjectid);
+            $decision = permission_service::require_access($userid, action::SYLLABUS_COPY, $target);
+            self::require_view($userid, $sourcerevid);
+            $source = self::get_revision($sourcerevid);
+            if (!in_array($source->status, [self::CURRENT, self::HISTORIC], true)) {
+                // Only an approved revision is a source (QN-CAR-5).
+                throw new validation_exception(['sourcerevid' => get_string('error:syllabuscopysource', 'local_syllabus')]);
+            }
+            if ($DB->record_exists(self::TABLE, ['subjectid' => $subjectid])) {
+                throw new validation_exception(['subjectid' => get_string('error:syllabusexists', 'local_syllabus')]);
+            }
+            $subject = subject_service::get($subjectid);
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $syllabusid = (int) $DB->insert_record(self::TABLE, (object) [
+                'subjectid' => $subjectid,
+                'currentrevid' => 0,
+                'copiedfromrevid' => $sourcerevid,
+                'timecreated' => $now,
+            ]);
+            $revid = (int) $DB->insert_record(self::REVISIONS, (object) [
+                'syllabusid' => $syllabusid,
+                'letter' => self::FIRST_LETTER,
+                'revnum' => 1,
+                'status' => self::DRAFT,
+                'classification' => 'initial',
+                'justification' => $source->justification,
+                'methodology' => $source->methodology,
+                'specialconditions' => $source->specialconditions,
+                'nospecialcond' => (int) $source->nospecialcond,
+                'evalhorizon' => $source->evalhorizon,
+                'baserevid' => 0,
+                'hashversion' => hasher::VERSION,
+                'lockversion' => 0,
+                'timeapproved' => 0,
+                'timecreated' => $now,
+                'timemodified' => $now,
+                'usermodified' => $userid,
+            ]);
+            $selectable = item_service::selectable_outcomes((object) [
+                'unitid' => $target->unitid,
+                'unittype' => $target->unittype,
+            ]);
+            $omitted = self::copy_components_from($sourcerevid, $revid, $now, $selectable);
+            $label = self::label((object) ['letter' => self::FIRST_LETTER, 'revnum' => 1], $subject->code);
+            recorder::record(self::ENTITY, $revid, $target->unitid, 'syllabus_copy', $userid, $decision->capacity, [
+                'subjectid' => $subjectid,
+                'code' => $subject->code,
+                'revision' => $label,
+                'source' => self::label($source, (string) $source->code),
+                'sourcerevid' => $sourcerevid,
+                'omitted' => implode(', ', $omitted),
+            ] + $decision->history_details());
+            \local_syllabus\event\syllabus_revision_created::create([
+                'context' => \core\context\system::instance(),
+                'objectid' => $revid,
+                'userid' => $userid,
+                'other' => [
+                    'syllabusid' => $syllabusid,
+                    'subjectid' => $subjectid,
+                    'unitid' => $target->unitid,
+                    'code' => (string) $subject->code,
+                    'letter' => self::FIRST_LETTER,
+                    'revnum' => 1,
+                ],
+            ])->trigger();
+            $transaction->allow_commit();
+            return ['revid' => $revid, 'omitted' => $omitted];
+        });
+    }
+
+    /**
+     * Approved revisions of other syllabi that the user may take as the source of a copy, by subject code.
+     *
+     * @param int $userid User who copies.
+     * @param int $subjectid Target subject, left out.
+     * @return array<int, string> Labels keyed by revision id.
+     */
+    public static function copy_sources(int $userid, int $subjectid): array {
+        global $DB;
+        $sql = "SELECT r.id, r.letter, r.revnum, r.status, s.code, s.name
+                  FROM {local_syllabus_syllabus_rev} r
+                  JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
+                  JOIN {local_syllabus_subject} s ON s.id = y.subjectid
+                 WHERE r.status IN (:current, :historic) AND s.id <> :subjectid
+              ORDER BY s.code, r.id DESC";
+        $params = ['current' => self::CURRENT, 'historic' => self::HISTORIC, 'subjectid' => $subjectid];
+        $options = [];
+        foreach ($DB->get_recordset_sql($sql, $params, 0, subject_service::MAX_LIST) as $row) {
+            if (permission_service::check($userid, action::SYLLABUS_VIEW, target::syllabus_revision((int) $row->id))->allowed) {
+                $options[(int) $row->id] = self::label($row, (string) $row->code) . ' · ' . $row->name
+                    . ($row->status === self::HISTORIC ? ' (' . get_string('syl:status:historic', 'local_syllabus') . ')' : '');
+            }
+        }
+        return $options;
+    }
+
+    /**
      * Opens a working revision on the current one, with a reason and a classification (HU-CAR-12).
      *
      * A formal correction keeps the curricular version and adds one to the revision (10106B r1 → 10106B r2); a
@@ -454,6 +572,62 @@ final class syllabus_service {
             $copy->toitemid = (int) $rel->toitemid ? $map[(int) $rel->toitemid] : 0;
             $DB->insert_record(item_service::RELATIONS, $copy);
         }
+    }
+
+    /**
+     * Copies the components and relations of a revision of another syllabus with new logical keys, leaving out the
+     * outcomes that the target cannot select and every relation to them (QN-CAR-5).
+     *
+     * @param int $fromrevid Source revision.
+     * @param int $torevid New revision.
+     * @param int $now Instant.
+     * @param array<int, string> $selectable Outcome revisions that the target may select, keyed by id.
+     * @return string[] Codes of the outcomes left out.
+     */
+    private static function copy_components_from(int $fromrevid, int $torevid, int $now, array $selectable): array {
+        global $DB;
+        $omitted = [];
+        $skip = [];
+        foreach (item_service::selected_outcomes($fromrevid) as $outcomerevid => $outcome) {
+            if (!array_key_exists((int) $outcomerevid, $selectable)) {
+                $omitted[] = (string) $outcome->code;
+                $skip[(int) $outcome->itemid] = true;
+            }
+        }
+        $map = [];
+        $items = $DB->get_records(item_service::TABLE, ['revid' => $fromrevid], 'id');
+        foreach ($items as $item) {
+            if (isset($skip[(int) $item->id])) {
+                continue;
+            }
+            $copy = clone $item;
+            unset($copy->id);
+            $copy->revid = $torevid;
+            $copy->parentid = 0;
+            $copy->logicalkey = \core\uuid::generate();
+            $copy->timecreated = $now;
+            $map[(int) $item->id] = (int) $DB->insert_record(item_service::TABLE, $copy);
+        }
+        foreach ($items as $item) {
+            if ((int) $item->parentid && isset($map[(int) $item->id], $map[(int) $item->parentid])) {
+                $DB->set_field(item_service::TABLE, 'parentid', $map[(int) $item->parentid], ['id' => $map[(int) $item->id]]);
+            }
+        }
+        foreach ($DB->get_records(item_service::RELATIONS, ['revid' => $fromrevid], 'id') as $rel) {
+            $outcomerevid = (int) $rel->outcomerevid;
+            $ends = isset($map[(int) $rel->fromitemid]) && (!(int) $rel->toitemid || isset($map[(int) $rel->toitemid]));
+            if (!$ends || ($outcomerevid && !array_key_exists($outcomerevid, $selectable))) {
+                continue;
+            }
+            $copy = clone $rel;
+            unset($copy->id);
+            $copy->revid = $torevid;
+            $copy->fromitemid = $map[(int) $rel->fromitemid];
+            $copy->toitemid = (int) $rel->toitemid ? $map[(int) $rel->toitemid] : 0;
+            $DB->insert_record(item_service::RELATIONS, $copy);
+        }
+        sort($omitted);
+        return array_values(array_unique($omitted));
     }
 
     /**

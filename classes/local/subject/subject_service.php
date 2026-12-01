@@ -184,40 +184,56 @@ final class subject_service {
      * @throws validation_exception If the data is rejected or the unit used its 99 codes.
      */
     public static function create(int $userid, int $unitid, array $data): int {
-        global $DB;
-        return code_generator::with_lock(function () use ($DB, $userid, $unitid, $data): int {
-            // Authorised and validated under the lock, right before the code is taken.
-            $target = permission_service::require_access_by_id($userid, action::SUBJECT_CREATE, target::UNIT, $unitid);
-            $decision = permission_service::require_access($userid, action::SUBJECT_CREATE, $target);
-            $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, lastsubjectseq, usescredits', MUST_EXIST);
-            validation_exception::throw_if(self::validate($unit, $data));
-            $sequence = (int) $unit->lastsubjectseq + 1;
-            if ($sequence > self::LAST_SEQUENCE) {
-                // Never a six-digit code: the curriculum manager gives the unit a new code first (D-018, CA-PLA-05.4).
-                throw new validation_exception(['name' => get_string('error:subjectcodeexhausted', 'local_syllabus')]);
-            }
-            $code = $unit->code . sprintf('%02d', $sequence);
-            $now = institutional_clock::now();
-            $record = self::fields($unit, $data) + [
-                'unitid' => $unitid,
-                'code' => $code,
-                'originsubjectid' => 0,
-                'status' => self::ACTIVE,
-                'timecreated' => $now,
-                'timemodified' => $now,
-                'usermodified' => $userid,
-            ];
+        return code_generator::with_lock(fn(): int => self::create_locked($userid, $unitid, $data, 0));
+    }
 
-            $transaction = $DB->start_delegated_transaction();
-            $DB->set_field('local_syllabus_unit', 'lastsubjectseq', $sequence, ['id' => $unitid]);
-            $subjectid = (int) $DB->insert_record(self::TABLE, (object) $record);
-            recorder::record(self::ENTITY, $subjectid, $unitid, 'subject_create', $userid, $decision->capacity, [
-                'code' => $code,
-                'institutionalcode' => $record['institutionalcode'],
-            ] + $decision->history_details());
-            $transaction->allow_commit();
-            return $subjectid;
-        });
+    /**
+     * Creates a subject; the caller already holds the lock of codes (code_generator::with_lock).
+     *
+     * A subject created to attend a request of a programme keeps the subject it comes from as a reading reference
+     * only: nothing of the origin is copied and no ownership link is made (D-011, CA-PLA-10.2).
+     *
+     * @param int $userid Academic lead of the owner unit.
+     * @param int $unitid Owner unit.
+     * @param array $data See validate().
+     * @param int $originsubjectid Subject it comes from, 0 if none.
+     * @return int Id of the subject.
+     * @throws access_denied_exception If the user may not create subjects in the unit.
+     * @throws validation_exception If the data is rejected or the unit used its 99 codes.
+     */
+    public static function create_locked(int $userid, int $unitid, array $data, int $originsubjectid): int {
+        global $DB;
+        // Authorised and validated under the lock, right before the code is taken.
+        $target = permission_service::require_access_by_id($userid, action::SUBJECT_CREATE, target::UNIT, $unitid);
+        $decision = permission_service::require_access($userid, action::SUBJECT_CREATE, $target);
+        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, lastsubjectseq, usescredits', MUST_EXIST);
+        validation_exception::throw_if(self::validate($unit, $data));
+        $sequence = (int) $unit->lastsubjectseq + 1;
+        if ($sequence > self::LAST_SEQUENCE) {
+            // Never a six-digit code: the curriculum manager gives the unit a new code first (D-018, CA-PLA-05.4).
+            throw new validation_exception(['name' => get_string('error:subjectcodeexhausted', 'local_syllabus')]);
+        }
+        $code = $unit->code . sprintf('%02d', $sequence);
+        $now = institutional_clock::now();
+        $record = self::fields($unit, $data) + [
+            'unitid' => $unitid,
+            'code' => $code,
+            'originsubjectid' => $originsubjectid,
+            'status' => self::ACTIVE,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'usermodified' => $userid,
+        ];
+
+        $transaction = $DB->start_delegated_transaction();
+        $DB->set_field('local_syllabus_unit', 'lastsubjectseq', $sequence, ['id' => $unitid]);
+        $subjectid = (int) $DB->insert_record(self::TABLE, (object) $record);
+        recorder::record(self::ENTITY, $subjectid, $unitid, 'subject_create', $userid, $decision->capacity, [
+            'code' => $code,
+            'institutionalcode' => $record['institutionalcode'],
+        ] + ($originsubjectid ? ['originsubjectid' => $originsubjectid] : []) + $decision->history_details());
+        $transaction->allow_commit();
+        return $subjectid;
     }
 
     /**

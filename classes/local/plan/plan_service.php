@@ -442,6 +442,8 @@ final class plan_service {
                 $entry->planrevid = $revid;
                 $DB->insert_record('local_syllabus_plan_entry', $entry);
             }
+            // Its prerequisites and corequisites too (HU-PLA-08).
+            requisite_service::copy((int) $plan->currentrevid, $revid);
         }
         return $revid;
     }

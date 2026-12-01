@@ -352,6 +352,10 @@ final class participation_service {
                 throw new validation_exception(['subjectid' => get_string('error:planoperation', 'local_syllabus')]);
             }
             plan_service::require_no_pending((int) $plan->id);
+            if (requisite_service::involves(requisite_service::editable_revision($plan), $participationid)) {
+                // A subject that requires or is required by another is removed after its requisites (E4 of HU-PLA-08).
+                throw new validation_exception(['subjectid' => get_string('error:requisiteinuse', 'local_syllabus')]);
+            }
             $transaction = $DB->start_delegated_transaction();
             $revid = plan_service::working_revision($plan, $userid);
             $DB->delete_records(self::ENTRIES, ['planrevid' => $revid, 'participationid' => $participationid]);

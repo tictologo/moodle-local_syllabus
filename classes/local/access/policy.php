@@ -162,7 +162,7 @@ final class policy {
         action::SYLLABUS_SUBMIT => [target::SYLLABUS_REVISION],
         action::SYLLABUS_WITHDRAW => [target::SYLLABUS_REVISION],
         action::SYLLABUS_DECIDE => [target::SYLLABUS_REVISION],
-        action::SYLLABUS_COPY => [target::SYLLABUS_REVISION],
+        action::SYLLABUS_COPY => [target::SUBJECT],
         action::DELIVERY_VIEW => [target::DELIVERY],
         action::DELIVERY_START => [target::SUBJECT],
         action::DELIVERY_EDIT => [target::DELIVERY],
@@ -283,8 +283,20 @@ final class policy {
             action::SUBJECT_MANAGE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             action::PARTICIPATION_ADOPT => ['roles' => $lead, 'unittypes' => $program],
             action::CONTRIBUTION_CONFIRM => ['roles' => $lead, 'unittypes' => $program],
-            action::SUBJECTREQUEST_CREATE => ['roles' => $lead, 'unittypes' => $program],
-            action::SUBJECTREQUEST_ATTEND => ['roles' => $lead, 'unittypes' => ['department']],
+            // A programme asks a department for a new subject; the department attends a sent request (HU-PLA-10, D-011).
+            // Both are writes of the unit: they need the authority and an active unit (D-078, CA-PRO-05.3).
+            action::SUBJECTREQUEST_CREATE => [
+                'roles' => $lead,
+                'authority' => true,
+                'unittypes' => $program,
+                'states' => [target::STATUS_ACTIVE],
+            ],
+            action::SUBJECTREQUEST_ATTEND => [
+                'roles' => $lead,
+                'authority' => true,
+                'unittypes' => ['department'],
+                'states' => ['sent'],
+            ],
             // Only the academic lead of the owner unit creates the syllabus of an active subject (HU-CAR-01, D-001): a
             // programme that takes a common subject never does (CA-CAR-16.2). During a substitution the principal only
             // reads (D-078).
@@ -306,7 +318,9 @@ final class policy {
             // authorship of a collaborator, and a principal displaced by a substitute does not act (D-078).
             action::SYLLABUS_WITHDRAW => ['roles' => array_merge($lead, [$cc]), 'authority' => true, 'states' => ['pending']],
             action::SYLLABUS_DECIDE => ['roles' => $lead, 'authority' => true, 'states' => ['pending']],
-            action::SYLLABUS_COPY => ['roles' => $lead],
+            // Duplicating a syllabus creates the syllabus of the target subject (HU-CAR-14, D-026): the same rule as creating
+            // it; the source must also be readable (SYLLABUS_VIEW, checked by the service).
+            action::SYLLABUS_COPY => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             // Inputs (S9): CREA reads every delivery, drafts too (D-002); the instructional designer does not (D-035).
             action::DELIVERY_VIEW => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
             // Only the academic lead of the owner unit starts a delivery, with the authority, on an active subject
