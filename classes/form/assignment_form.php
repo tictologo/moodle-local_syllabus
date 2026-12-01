@@ -39,13 +39,23 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  */
 class assignment_form extends \moodleform {
     /**
+     * Whether the kind of assignment takes a list of people (team, supervisors, deanery) or a single person.
+     *
+     * @param string $kind Kind of assignment.
+     * @return bool
+     */
+    public static function is_multiple(string $kind): bool {
+        return in_array($kind, ['team', 'supervisor', 'deanery'], true);
+    }
+
+    /**
      * Defines the fields.
      */
     protected function definition() {
         $mform = $this->_form;
         $kind = $this->_customdata['kind'];
         $team = $kind === 'team';
-        $several = $team || in_array($kind, ['supervisor', 'deanery'], true);
+        $several = self::is_multiple($kind);
 
         $mform->addElement('hidden', 'unitid', $this->_customdata['unitid']);
         $mform->setType('unitid', PARAM_INT);
