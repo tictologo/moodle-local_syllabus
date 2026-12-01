@@ -245,7 +245,7 @@ final class checklist {
     /**
      * Progress of the lists of every item together: criteria met and total.
      *
-     * @param array<int, array<string, \stdClass>> $lists Result of evaluate_items().
+     * @param array[] $lists Result of evaluate_items(): the criteria of each item, keyed by item.
      * @return array{0: int, 1: int, 2: int} Met, total and percentage.
      */
     public static function progress_items(array $lists): array {
