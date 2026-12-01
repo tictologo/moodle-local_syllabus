@@ -380,6 +380,15 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             $this->assertIsString($entry->timecreated);
         }
         $this->assertEmpty($writer->get_data([$pluginname, 'comment']));
+        $assignments = $writer->get_data([$pluginname, 'assignment'])->records;
+        $this->assertNotEmpty($assignments);
+        foreach ($assignments as $assignment) {
+            $this->assertEquals($julian, $assignment->userid);
+        }
+        // Delivery data reaches the export through his topic developments, each tied to the delivery.
+        foreach ($topics as $topic) {
+            $this->assertEquals($deliveryid, $topic->deliveryid);
+        }
 
         writer::reset();
         $this->export_context_data_for_user($andres, $context, 'local_syllabus');
@@ -387,6 +396,36 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertCount(1, $comments);
         $this->assertSame('Comentario ficticio del responsable.', $comments[0]->content);
         $this->assertIsString($comments[0]->timecreated);
+    }
+
+    /**
+     * The files that the user uploaded (resources and topic images) are exported to him; the files that other users
+     * uploaded to the same item and the acts are not.
+     *
+     * Criterios: CA-GEN-05.1
+     */
+    public function test_export_of_uploaded_files_only_of_their_author(): void {
+        $this->resetAfterTest();
+        [$pilot, $deliveryid] = $this->approved_delivery();
+        $julian = (int) $pilot['users']['julian']->id;
+        $andres = (int) $pilot['users']['andres']->id;
+        $context = \context_system::instance();
+        $pluginname = get_string('pluginname', 'local_syllabus');
+        $fs = get_file_storage();
+        $base = ['contextid' => $context->id, 'component' => 'local_syllabus', 'itemid' => 7, 'filepath' => '/'];
+        $fs->create_file_from_string($base + ['filearea' => 'resource', 'filename' => 'mine.txt', 'userid' => $julian], 'a');
+        $fs->create_file_from_string($base + ['filearea' => 'topicdev', 'filename' => 'img.png', 'userid' => $julian], 'b');
+        $fs->create_file_from_string($base + ['filearea' => 'resource', 'filename' => 'other.txt', 'userid' => $andres], 'c');
+        $fs->create_file_from_string($base + ['filearea' => 'act', 'filename' => 'acta.pdf', 'userid' => $julian], 'd');
+
+        $this->export_context_data_for_user($julian, $context, 'local_syllabus');
+        $writer = writer::with_context($context);
+        $this->assertTrue($writer->has_any_data());
+        $resource = $writer->get_files([$pluginname, 'files', 'resource', '7']);
+        $this->assertSame(['mine.txt'], array_keys($resource));
+        $images = $writer->get_files([$pluginname, 'files', 'topicdev', '7']);
+        $this->assertSame(['img.png'], array_keys($images));
+        $this->assertSame([], $writer->get_files([$pluginname, 'files', 'act', '7']));
     }
 
     /**
