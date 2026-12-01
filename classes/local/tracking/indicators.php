@@ -58,7 +58,7 @@ final class indicators {
      * @return bool
      */
     public static function reads_every_unit(int $userid): bool {
-        return permission_service::check($userid, action::INDICATORS_VIEW, new target(target::UNIT, 0, 0, ''))->allowed;
+        return permission_service::check_for_display($userid, action::INDICATORS_VIEW, new target(target::UNIT, 0, 0, ''))->allowed;
     }
 
     /**
@@ -93,7 +93,7 @@ final class indicators {
         foreach (unit_service::visible_units($userid) as $unit) {
             $status = (int) $unit->status === unit_service::ACTIVE ? target::STATUS_ACTIVE : target::STATUS_ARCHIVED;
             $probe = new target(target::UNIT, (int) $unit->id, (int) $unit->id, (string) $unit->unittype, 0, 0, $status);
-            if (permission_service::check($userid, action::INDICATORS_VIEW, $probe)->allowed) {
+            if (permission_service::check_for_display($userid, action::INDICATORS_VIEW, $probe)->allowed) {
                 $readable[(int) $unit->id] = $unit;
                 if ($first) {
                     break;

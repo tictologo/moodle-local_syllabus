@@ -87,7 +87,7 @@ final class page {
      */
     public static function can(string $action, target $target): bool {
         global $USER;
-        return permission_service::check((int) $USER->id, $action, $target)->allowed;
+        return permission_service::check_for_display((int) $USER->id, $action, $target)->allowed;
     }
 
     /**

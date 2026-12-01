@@ -474,7 +474,7 @@ final class unit_service {
     public static function visible_units(int $userid, int $limit = 0): array {
         global $DB;
         $fields = 'id, unittype, code, name, status, adminplaceid';
-        if (permission_service::check($userid, action::UNIT_VIEW, target::new_unit(self::TYPE_PROGRAM))->allowed) {
+        if (permission_service::check_for_display($userid, action::UNIT_VIEW, target::new_unit(self::TYPE_PROGRAM))->allowed) {
             return $DB->get_records(self::TABLE, null, 'code ASC', $fields, 0, $limit);
         }
         $sql = "SELECT u.id, u.unittype, u.code, u.name, u.status, u.adminplaceid
@@ -485,7 +485,7 @@ final class unit_service {
         foreach ($DB->get_records_sql($sql, ['userid' => $userid]) as $unit) {
             $status = (int) $unit->status === self::ACTIVE ? target::STATUS_ACTIVE : target::STATUS_ARCHIVED;
             $probe = new target(target::UNIT, (int) $unit->id, (int) $unit->id, $unit->unittype, 0, 0, $status);
-            if (permission_service::check($userid, action::UNIT_VIEW, $probe)->allowed) {
+            if (permission_service::check_for_display($userid, action::UNIT_VIEW, $probe)->allowed) {
                 $visible[$unit->id] = $unit;
                 if ($limit && count($visible) >= $limit) {
                     break;

@@ -68,6 +68,18 @@ final class checklist {
      * @return array<string, \stdClass> Criteria keyed by name, each with key, met, label, detail, refs and pendingcrea.
      */
     public static function evaluate(int $requestid, int $itemid = 0): array {
+        return self::evaluate_with_deliveries($requestid, $itemid)[0];
+    }
+
+    /**
+     * Evaluates the checklist and returns, with it, the deliveries its inputs criterion took, so that the submission
+     * fixes in the package exactly what the checklist evaluated, without resolving them again (Codex S11-S12 H8).
+     *
+     * @param int $requestid Request, already authorised.
+     * @param int $itemid Item, 0 for the first.
+     * @return array{0: array<string, \stdClass>, 1: int[]} Criteria keyed by name (see evaluate()) and the deliveries.
+     */
+    public static function evaluate_with_deliveries(int $requestid, int $itemid = 0): array {
         $request = request_service::get($requestid);
         $item = request_service::item($requestid, $itemid);
         $contexts = request_service::contexts((int) $item->id);
@@ -160,7 +172,7 @@ final class checklist {
             ));
             $criteria[self::REUSE] = self::criterion(self::REUSE, $ok, '', $ok, $missing);
         }
-        return $criteria;
+        return [$criteria, $deliveries];
     }
 
     /**

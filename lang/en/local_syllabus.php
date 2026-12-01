@@ -133,6 +133,7 @@ $string['assignment:timeend'] = 'Final date';
 $string['assignment:timestart'] = 'First date';
 $string['assignment:timezonenote'] = 'Dates are whole days in {$a}: the first and the last day are included.';
 $string['assignment:unit'] = 'Unit';
+$string['cachedef_displayaccess'] = 'Rows read by the effective permission to decide what a page shows (request only)';
 $string['capacity:collaborator'] = 'inputs collaborator';
 $string['capacity:principal'] = 'academic lead';
 $string['capacity:substitute'] = 'as substitute';

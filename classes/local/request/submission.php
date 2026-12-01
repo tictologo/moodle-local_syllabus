@@ -76,9 +76,15 @@ final class submission {
                     throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
                 }
                 $items = request_service::items($requestid);
+                // The deliveries the checklist took are the ones the package fixes: resolved once, under the lock
+                // (Codex S11-S12 H8).
                 $lists = [];
+                $taken = [];
                 foreach ($items as $item) {
-                    $lists[(int) $item->id] = checklist::evaluate($requestid, (int) $item->id);
+                    [$lists[(int) $item->id], $taken[(int) $item->id]] = checklist::evaluate_with_deliveries(
+                        $requestid,
+                        (int) $item->id
+                    );
                 }
                 $first = reset($items);
                 $criteria = $lists[(int) $first->id];
@@ -148,7 +154,7 @@ final class submission {
                 $packages = [];
                 $alldeliveries = [];
                 foreach ($items as $item) {
-                    $deliveries = checklist::deliveries($requestid, (int) $item->id);
+                    $deliveries = $taken[(int) $item->id];
                     $alldeliveries[(string) $item->code] = $deliveries;
                     $DB->update_record(request_service::ITEMS, (object) [
                         'id' => $item->id,
@@ -163,7 +169,7 @@ final class submission {
                     $packages[(int) $item->id] = package_builder::store($requestid, $userid, $resend ? get_string(
                         'sol:package:resend',
                         'local_syllabus'
-                    ) : null, null, (int) $item->id);
+                    ) : null, null, (int) $item->id, $deliveries);
                 }
                 $package = $packages[(int) $first->id];
                 $details = [

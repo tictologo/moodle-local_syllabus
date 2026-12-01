@@ -349,7 +349,7 @@ final class decision_service {
                 continue;
             }
             [$action, $target] = $adapter->access($record, self::VIEW);
-            $label = permission_service::check($userid, $action, $target)->allowed ? $adapter->label($record) : $key;
+            $label = permission_service::check_for_display($userid, $action, $target)->allowed ? $adapter->label($record) : $key;
             $reason = self::batch_exclusion($userid, $adapter, $record);
             if ($reason === 'denied') {
                 $label = $key;
@@ -509,7 +509,7 @@ final class decision_service {
             $record = isset(self::ADAPTERS[$type]) ? self::adapter($type)->load((int) $id) : null;
             if ($record) {
                 [$action, $target] = self::adapter($type)->access($record, self::VIEW);
-                if (permission_service::check($userid, $action, $target)->allowed) {
+                if (permission_service::check_for_display($userid, $action, $target)->allowed) {
                     $labels[$key] = self::adapter($type)->label($record);
                 }
             }
@@ -722,9 +722,9 @@ final class decision_service {
                 $key = $unitid . ':' . (int) ($record->subjectid ?? 0);
                 if (!isset($visible[$key])) {
                     [$action, $target] = $adapter->access($record, self::VIEW);
-                    $visible[$key] = permission_service::check($userid, $action, $target)->allowed;
+                    $visible[$key] = permission_service::check_for_display($userid, $action, $target)->allowed;
                     [$action, $target] = $adapter->access($record, self::APPROVE);
-                    $allowed[$key] = permission_service::check($userid, $action, $target);
+                    $allowed[$key] = permission_service::check_for_display($userid, $action, $target);
                 }
                 if (!$visible[$key]) {
                     continue;

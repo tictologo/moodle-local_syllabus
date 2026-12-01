@@ -32,6 +32,11 @@ use local_syllabus\local\time\institutional_clock;
  * act through an assignment, one indexed query for their assignments in the unit, plus one more
  * for the authority (D-015) or input (D-060) rules when the action needs it.
  *
+ * check_for_display() answers the same question to decide what a page shows (buttons, rows of a list): it keeps the
+ * rows it reads (user, assignments, substitutes and inputs collaborators) in a request cache, so a list with many
+ * rows reads them once per unit (BD-04, S19). The cache lives only for the request, is emptied by every change of an
+ * assignment, and is never read by check() nor require_access(): an operation always evaluates against the database.
+ *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -42,6 +47,9 @@ final class permission_service {
 
     /** @var string History action of a reading done through the read-only view of site administrators (D-083). */
     public const HISTORY_ADMINVIEW = 'admin_view';
+
+    /** @var bool Whether the evaluation in course only decides what a page shows (check_for_display()). */
+    private static bool $display = false;
 
     /** @var array<string, string> Loader of target for each entity type that an entry point may receive by id. */
     private const LOADERS = [
@@ -78,6 +86,54 @@ final class permission_service {
             return decision::allow(policy::CAPACITY_ADMINVIEW);
         }
         return $decision;
+    }
+
+    /**
+     * Evaluates an action only to decide what a page shows: a button, a link or a row of a list (BD-04, S19).
+     *
+     * Same answer as check(), with the rows it reads kept in the request cache. Never call it to authorise an
+     * operation: the operation calls require_access(), which does not read that cache.
+     *
+     * @param int $userid User who acts.
+     * @param string $action One of the constants of action.
+     * @param target $target Record loaded from the server.
+     * @return decision
+     */
+    public static function check_for_display(int $userid, string $action, target $target): decision {
+        $previous = self::$display;
+        self::$display = true;
+        try {
+            return self::check($userid, $action, $target);
+        } finally {
+            self::$display = $previous;
+        }
+    }
+
+    /**
+     * Empties the request cache of check_for_display(), after any change of an assignment.
+     */
+    public static function forget_display(): void {
+        \cache::make('local_syllabus', 'displayaccess')->purge();
+    }
+
+    /**
+     * Reads through the request cache when the evaluation is only for display; otherwise straight from the database.
+     *
+     * @param string $key Key of the cache (letters, digits and underscores).
+     * @param callable $read Reader of the value from the database.
+     * @return mixed
+     */
+    private static function remembered(string $key, callable $read): mixed {
+        if (!self::$display) {
+            return $read();
+        }
+        $cache = \cache::make('local_syllabus', 'displayaccess');
+        $value = $cache->get($key);
+        if ($value === false) {
+            $value = ['v' => $read()];
+            $cache->set($key, $value);
+        }
+        return $value['v'];
     }
 
     /**
@@ -137,12 +193,12 @@ final class permission_service {
         }
 
         // Assignments of the user in the owner unit of the record.
-        $assignments = $DB->get_records(
+        $assignments = self::remembered('a_' . $userid . '_' . $target->unitid, fn(): array => $DB->get_records(
             'local_syllabus_assignment',
             ['userid' => $userid, 'unitid' => $target->unitid],
             '',
             'id, role, subjectid, deliveryid, principalid, timestart, timeend, timerevoked'
-        );
+        ));
 
         $now = institutional_clock::now();
         $denial = decision::deny(decision::REASON_SCOPE);
@@ -355,8 +411,10 @@ final class permission_service {
         if ($userid <= 0 || isguestuser($userid)) {
             return false;
         }
-        $user = $DB->get_record('user', ['id' => $userid], 'id, deleted, suspended, auth');
-        return $user && !$user->deleted && !$user->suspended && $user->auth !== 'nologin';
+        return self::remembered('u_' . $userid, function () use ($DB, $userid): bool {
+            $user = $DB->get_record('user', ['id' => $userid], 'id, deleted, suspended, auth');
+            return $user && !$user->deleted && !$user->suspended && $user->auth !== 'nologin';
+        });
     }
 
     /**
@@ -389,7 +447,11 @@ final class permission_service {
             return false;
         }
         if ($target->entitytype === target::SYLLABUS_REVISION) {
-            $revid = (int) $DB->get_field('local_syllabus_delivery', 'syllabusrevid', ['id' => $deliveryid]);
+            $revid = (int) self::remembered('d_' . $deliveryid, fn(): int => (int) $DB->get_field(
+                'local_syllabus_delivery',
+                'syllabusrevid',
+                ['id' => $deliveryid]
+            ));
             return $revid > 0 && $revid === $target->entityid;
         }
         return $target->deliveryid === $deliveryid;
@@ -405,13 +467,14 @@ final class permission_service {
      */
     private static function is_displaced(int $assignmentid, int $unitid, int $now): bool {
         global $DB;
-        $substitutes = $DB->get_records_select(
+        // Revoked rows are filtered here, not in the query, so the rows kept for display do not depend on the instant.
+        $substitutes = self::remembered('s_' . $unitid . '_' . $assignmentid, fn(): array => $DB->get_records_select(
             'local_syllabus_assignment',
-            'unitid = :unitid AND role = :role AND principalid IN (0, :principalid) AND (timerevoked = 0 OR timerevoked > :now)',
-            ['unitid' => $unitid, 'role' => policy::ROLE_SUBSTITUTE, 'principalid' => $assignmentid, 'now' => $now],
+            'unitid = :unitid AND role = :role AND principalid IN (0, :principalid)',
+            ['unitid' => $unitid, 'role' => policy::ROLE_SUBSTITUTE, 'principalid' => $assignmentid],
             '',
             'id, timestart, timeend, timerevoked'
-        );
+        ));
         foreach ($substitutes as $substitute) {
             if (validity_calculator::is_active($substitute, $now)) {
                 return true;
@@ -429,13 +492,12 @@ final class permission_service {
      */
     private static function has_current_inputcollab(int $subjectid, int $now): bool {
         global $DB;
-        $collaborators = $DB->get_records_select(
+        $collaborators = self::remembered('c_' . $subjectid, fn(): array => $DB->get_records(
             'local_syllabus_assignment',
-            'subjectid = :subjectid AND role = :role AND (timerevoked = 0 OR timerevoked > :now)',
-            ['subjectid' => $subjectid, 'role' => policy::ROLE_INPUTCOLLAB, 'now' => $now],
+            ['subjectid' => $subjectid, 'role' => policy::ROLE_INPUTCOLLAB],
             '',
             'id, timestart, timeend, timerevoked'
-        );
+        ));
         foreach ($collaborators as $collaborator) {
             if (validity_calculator::is_active($collaborator, $now)) {
                 return true;

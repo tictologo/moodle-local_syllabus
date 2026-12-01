@@ -319,7 +319,8 @@ final class syllabus_service {
             if (count($options) >= subject_service::MAX_LIST) {
                 break;
             }
-            if (permission_service::check($userid, action::SYLLABUS_VIEW, target::syllabus_revision((int) $row->id))->allowed) {
+            $target = target::syllabus_revision((int) $row->id);
+            if (permission_service::check_for_display($userid, action::SYLLABUS_VIEW, $target)->allowed) {
                 $options[(int) $row->id] = self::label($row, (string) $row->code) . ' · ' . $row->name
                     . ($row->status === self::HISTORIC ? ' (' . get_string('syl:status:historic', 'local_syllabus') . ')' : '');
             }
