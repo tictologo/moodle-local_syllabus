@@ -827,11 +827,26 @@ final class delivery_service {
         $approval = $approval ? reset($approval) : null;
         $corrections = [];
         $approvedrev = (int) $delivery->syllabusrevid;
+        // The corrections are the relinks after the approval in the sequence of the history, not by the second: a relink
+        // of the draft in the same second as the approval is not a correction of it (Codex S11-S12, residual of H2 of
+        // S9-S10). Without the entry of the approval in the history, the time of the decision is the bound.
+        $approvalentry = $DB->get_records_select(
+            'local_syllabus_history',
+            "entitytype = :entity AND entityid = :id AND action IN ('decision_approve', 'decision_approvewarn')",
+            ['entity' => self::ENTITY, 'id' => $deliveryid],
+            'id DESC',
+            'id',
+            0,
+            1
+        );
+        $approvalentry = $approvalentry ? reset($approvalentry) : null;
+        [$bound, $boundparams] = $approvalentry ? ['id > :after', ['after' => (int) $approvalentry->id]]
+            : ['timecreated >= :since', ['since' => $approval ? (int) $approval->timecreated : 0]];
         $relinks = $DB->get_records_select(
             'local_syllabus_history',
-            "entitytype = :entity AND entityid = :id AND action = 'delivery_relink' AND timecreated >= :since",
-            ['entity' => self::ENTITY, 'id' => $deliveryid, 'since' => $approval ? (int) $approval->timecreated : 0],
-            'timecreated ASC, id ASC',
+            "entitytype = :entity AND entityid = :id AND action = 'delivery_relink' AND {$bound}",
+            ['entity' => self::ENTITY, 'id' => $deliveryid] + $boundparams,
+            'id ASC',
             'id, actorid, capacity, oldhash, newhash, details, timecreated'
         );
         foreach ($relinks as $relink) {

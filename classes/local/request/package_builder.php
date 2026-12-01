@@ -17,6 +17,7 @@
 namespace local_syllabus\local\request;
 
 use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\history\recorder;
 use local_syllabus\local\referent\referent_service;
 use local_syllabus\local\syllabus\alignment;
 use local_syllabus\local\syllabus\item_service;
@@ -87,7 +88,8 @@ final class package_builder {
      * The complete package of a stored version, as it was fixed.
      *
      * @param int $packageid Package, already authorised.
-     * @return array The seven blocks, plus intact (whether the fingerprint matches) and the row data.
+     * @return array The seven blocks, plus intact (whether the fingerprint matches), the fingerprint computed and the row
+     *     data.
      */
     public static function read(int $packageid): array {
         global $DB;
@@ -97,15 +99,45 @@ final class package_builder {
         foreach (self::BLOCKS as $block) {
             $package[$block] = $snapshot[$block] ?? null;
         }
+        $computed = hasher::hash($package);
         return [
             'package' => $package,
-            'intact' => hash_equals((string) $row->contenthash, hasher::hash($package)),
+            'intact' => hash_equals((string) $row->contenthash, $computed),
+            'computed' => $computed,
             'version' => (int) $row->version,
             'contenthash' => (string) $row->contenthash,
             'reason' => $row->reason,
             'createdby' => (int) $row->createdby,
             'timecreated' => (int) $row->timecreated,
         ];
+    }
+
+    /**
+     * Records that an altered version was refused: by the API, which never serves it, or by the admission, which needs
+     * an intact version (Codex S11-S12 H5). Only the version and the two fingerprints are stored, never the content.
+     *
+     * @param int $userid User on whose behalf the version was asked for.
+     * @param \stdClass $item Item, with requestid.
+     * @param array|null $read Result of read(), or null when the item has no version.
+     * @param string $channel Where it was refused: api or admit.
+     */
+    public static function record_altered(int $userid, \stdClass $item, ?array $read, string $channel): void {
+        $request = request_service::get((int) $item->requestid);
+        recorder::record(
+            request_service::ENTITY,
+            (int) $request->id,
+            (int) $request->unitid,
+            $read ? 'package_altered' : 'package_missing',
+            $userid,
+            null,
+            [
+                'channel' => $channel,
+                'requestitemid' => (int) $item->id,
+                'version' => $read ? $read['version'] : 0,
+                'stored' => $read ? $read['contenthash'] : null,
+                'computed' => $read ? $read['computed'] : null,
+            ]
+        );
     }
 
     /**

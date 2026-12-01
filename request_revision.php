@@ -62,7 +62,14 @@ foreach ($records as $record) {
     $revisions[(int) $record->id] = s(syllabus_service::label($record, $code) . ' · '
         . get_string('syl:status:' . $record->status, 'local_syllabus'));
 }
+$currentid = 0;
+foreach ($records as $record) {
+    if ($record->status === syllabus_service::CURRENT) {
+        $currentid = (int) $record->id;
+    }
+}
 $form = new request_revision_form($url, [
+    'currentid' => $currentid,
     'requestid' => $id,
     'lockversion' => (int) $request->lockversion,
     'revisions' => $revisions,

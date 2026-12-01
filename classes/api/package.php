@@ -18,14 +18,14 @@ namespace local_syllabus\api;
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\access_denied_exception;
-use local_syllabus\local\access\permission_service;
 use local_syllabus\local\request\package_builder;
 
 /**
  * Public API of the academic package for the Virtualization plugin (servicios-y-eventos.md section 2, CA-GEN-08.1).
  *
  * Serves a stored version exactly as it was fixed: identifiers, revisions and copies taken at the submission, equal
- * after a new revision or a formal correction (D-089). package::adopt belongs to tracking (HU-SEG-08), outside the MVP.
+ * after a new revision or a formal correction (D-089). A version whose fingerprint no longer matches is not served
+ * (Codex S11-S12 H5). package::adopt belongs to tracking (HU-SEG-08), outside the MVP.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -39,10 +39,10 @@ final class package {
      * @param int $version Version; 0 for the latest.
      * @param int $userid User on whose behalf the consumer reads.
      * @return dto\package
-     * @throws access_denied_exception If the user may not read it or the version does not exist.
+     * @throws access_denied_exception If the user may not read it, the version does not exist or it is altered.
      */
     public static function get(int $requestitemid, int $version, int $userid): dto\package {
-        $item = access::require_item($userid, $requestitemid, action::PACKAGE_VIEW);
+        $item = access::require_item($userid, $requestitemid, action::PACKAGE_VIEW, ['version' => $version]);
         $versions = package_builder::versions((int) $item->id);
         $row = null;
         foreach ($versions as $candidate) {
@@ -52,16 +52,17 @@ final class package {
             }
         }
         if (!$row) {
-            // A version that does not exist is recorded like any missing record (D-090 f).
-            permission_service::deny_not_found(
-                $userid,
-                action::PACKAGE_VIEW,
-                'package',
-                $version,
-                ['requestitemid' => $requestitemid]
-            );
+            // A version that does not exist leaves the trace of a missing item: the same reason, entity and unit as an
+            // item that does not exist or lies outside the reach of the user (D-090 f, Codex S11-S12 H7).
+            access::deny_unreachable($userid, action::PACKAGE_VIEW, $requestitemid, ['version' => $version]);
         }
         $read = package_builder::read((int) $row->id);
+        if (!$read['intact']) {
+            // An altered version is never served as operational content: the consumer gets the generic denial and the
+            // history keeps the attempt (Codex S11-S12 H5). The diagnosis stays on the page of the package.
+            package_builder::record_altered($userid, $item, $read, 'api');
+            throw new access_denied_exception();
+        }
         return new dto\package(
             (int) $item->id,
             (string) $item->code,

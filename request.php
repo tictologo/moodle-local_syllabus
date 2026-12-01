@@ -32,7 +32,9 @@ use local_syllabus\local\request\request_service;
 use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\request\submission;
 use local_syllabus\output\page;
+use local_syllabus\output\request_state;
 
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
@@ -61,13 +63,18 @@ $canpackage = page::can(action::PACKAGE_VIEW, $target);
 $candecide = page::can(action::REQUEST_DECIDE, $target);
 $sent = $request->status === request_service::SENT;
 $preparing = in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true);
+// The checklist while the request is prepared: what blocks the submission and what the exception covers (AG-38, AG-39).
+$criteria = $preparing ? checklist::evaluate($id) : [];
+$unmet = $criteria ? checklist::unmet($criteria) : [];
+$stillunmet = $criteria ? submission::uncovered($request, $criteria) : [];
+$exceptionstate = request_service::exception_state($request);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($item->code . ' · ' . $subject->name));
 $variant = $preparing ? 'warning' : ($request->status === request_service::CANCELLED ? 'secondary' : 'success');
 echo html_writer::div(
     page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
-    . ((int) $request->exceptionby ? ' ' . page::badge(get_string('sol:exception:mark', 'local_syllabus'), 'warning') : ''),
+    . request_state::exception_mark($request),
     'mb-3'
 );
 
@@ -77,7 +84,8 @@ $actions = [
     [$canedit, '/local/syllabus/request_contexts.php', ['id' => $id], 'sol:contexts:edit'],
     [$canedit, '/local/syllabus/request_revision.php', ['id' => $id], 'sol:revision:change'],
     [$cansend, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'send'], 'sol:send'],
-    [$canexception, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'exception'], 'sol:exception'],
+    // The exception is offered while some criterion is unmet and not covered yet (HU-SOL-07).
+    [$canexception && $stillunmet, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'exception'], 'sol:exception'],
     [$cancancel, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'cancel'], 'sol:cancel'],
     // CREA reception decides a sent request and closes an admitted one (HU-SOL-09, D-069).
     [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'admit'], 'sol:admit'],
@@ -88,12 +96,10 @@ foreach ($actions as [$allowed, $path, $params, $key]) {
     if ($allowed) {
         $primary = in_array($key, ['sol:send', 'sol:admit'], true);
         $type = $primary ? \core\output\single_button::BUTTON_PRIMARY : \core\output\single_button::BUTTON_SECONDARY;
-        $buttons .= $OUTPUT->single_button(
-            new \core\url($path, $params),
-            get_string($key, 'local_syllabus'),
-            'get',
-            ['type' => $type]
-        );
+        $button = new \core\output\single_button(new \core\url($path, $params), get_string($key, 'local_syllabus'), 'get', $type);
+        // Sending is blocked in the page while criteria remain unmet and uncovered; the server checks it again (AG-39).
+        $button->disabled = $key === 'sol:send' && $stillunmet;
+        $buttons .= $OUTPUT->render($button);
     }
 }
 if ($buttons) {
@@ -134,8 +140,9 @@ if ($item->material !== null) {
 if ($item->adaptations !== null) {
     $rows[get_string('sol:field:adaptations', 'local_syllabus')] = format_text($item->adaptations, FORMAT_PLAIN);
 }
-if ((int) $request->exceptionby) {
-    $rows[get_string('sol:exception:mark', 'local_syllabus')] = s($request->exceptionreason);
+if ($exceptionstate) {
+    $markkey = $exceptionstate === request_service::EXCEPTION_USED ? 'sol:exception:mark' : 'sol:exception:grantedmark';
+    $rows[get_string($markkey, 'local_syllabus')] = s($request->exceptionreason);
 }
 if ($item->admissibility === 'returned' && $item->admissreason !== null) {
     $rows[get_string('sol:return:reason', 'local_syllabus')] = format_text($item->admissreason, FORMAT_PLAIN);
@@ -196,10 +203,14 @@ if (!$contexts) {
 // Checklist: the same computation as the submission (RN-SOL-11).
 if ($preparing) {
     echo $OUTPUT->heading(get_string('sol:checklist', 'local_syllabus'), 3);
-    $criteria = checklist::evaluate($id);
     [$met, $total, $percent] = checklist::progress($criteria);
-    echo html_writer::div(s(get_string('sol:progress:value', 'local_syllabus', (object) ['met' => $met, 'total' => $total])
-        . ' (' . $percent . ' %)'), 'mb-2');
+    echo html_writer::div(page::progress_bar($met, $total, $percent), 'mb-2');
+    if ($cansend && $stillunmet) {
+        echo $OUTPUT->notification(s(get_string('sol:send:blocked', 'local_syllabus', implode('; ', array_map(
+            fn(string $key): string => $criteria[$key]->label,
+            $stillunmet
+        )))), 'info', false);
+    }
     $items = '';
     foreach ($criteria as $criterion) {
         $state = $criterion->met ? page::badge(get_string('sol:met', 'local_syllabus'), 'success')

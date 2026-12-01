@@ -110,6 +110,7 @@ final class syllabus_view {
         // Under 768 px the twelve sections become one selector above the content (AG-17).
         $select = new \core\output\url_select([$options], $selected, null);
         $select->set_label(get_string('syl:sections', 'local_syllabus'), ['class' => bootstrap::visually_hidden()]);
+        $select->attributes['aria-label'] = get_string('syl:sections', 'local_syllabus');
         return html_writer::div($OUTPUT->render($select), 'd-md-none mb-3')
             . html_writer::tag('nav', $out, [
                 'aria-label' => get_string('syl:sections', 'local_syllabus'),
@@ -541,7 +542,9 @@ final class syllabus_view {
             $rows[] = [
                 \local_syllabus\local\time\institutional_clock::format((int) $entry->timecreated, 'Y-m-d H:i'),
                 s(isset($users[$entry->actorid]) ? fullname($users[$entry->actorid]) : '—'),
-                s(get_string('history:' . $entry->action, 'local_syllabus')),
+                // An action without a string is shown as its code, never as a raw [[key]] (AG-18).
+                get_string_manager()->string_exists('history:' . $entry->action, 'local_syllabus')
+                    ? s(get_string('history:' . $entry->action, 'local_syllabus')) : s($entry->action),
             ];
         }
         $table = new \html_table();
@@ -591,7 +594,20 @@ final class syllabus_view {
             );
         }
         if ($item->kind !== item_service::OUTCOME) {
-            foreach (['up' => ['moveup', 'i/subir'], 'down' => ['movedown', 'i/bajar']] as $do => [$label, $icon]) {
+            // Only the directions with somewhere to go: a lone component or the first and last of its siblings (AG-30).
+            $siblings = array_keys(array_filter(
+                $this->items[$item->kind],
+                fn(\stdClass $other): bool => (int) $other->parentid === (int) $item->parentid
+            ));
+            $position = array_search((int) $item->id, $siblings, true);
+            $directions = [];
+            if ($position > 0) {
+                $directions['up'] = ['moveup', 'i/subir'];
+            }
+            if ($position !== false && $position < count($siblings) - 1) {
+                $directions['down'] = ['movedown', 'i/bajar'];
+            }
+            foreach ($directions as $do => [$label, $icon]) {
                 $links[] = page::row_action(
                     new \core\url(
                         '/local/syllabus/syllabus_action.php',

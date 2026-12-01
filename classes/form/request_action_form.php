@@ -28,7 +28,8 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * inputs, the explicit confirmation (CA-SOL-09.1, 09.4); return and close with their reason (CA-SOL-09.2, 09.9).
  *
  * Custom data: requestid, do (send, cancel, exception, admit, return or close), lockversion, summary (HTML already
- * escaped) and nonew (whether the request justifies not bringing new inputs).
+ * escaped), fingerprint (of the criteria not met shown with the exception), nonew (whether the request justifies not
+ * bringing new inputs) and exception (whether the submission goes by exception).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -47,11 +48,20 @@ class request_action_form extends \moodleform {
         $mform->setType('do', PARAM_ALPHA);
         $mform->addElement('hidden', 'lockversion', $this->_customdata['lockversion']);
         $mform->setType('lockversion', PARAM_INT);
+        if ($do === 'exception') {
+            // The confirmation carries the fingerprint of what was shown: the value posted, never recomputed (D-088 f).
+            $mform->addElement('hidden', 'fingerprint', $this->_customdata['fingerprint'] ?? '');
+            $mform->setType('fingerprint', PARAM_ALPHANUM);
+        }
         if ($this->_customdata['summary'] !== '') {
             $mform->addElement('static', 'summary', '', $this->_customdata['summary']);
         }
         if ($do === 'send') {
-            $mform->addElement('advcheckbox', 'confirm', '', get_string('sol:send:confirm', 'local_syllabus'));
+            // A request that goes by exception says so in what the lead confirms (AG-47).
+            $mform->addElement('advcheckbox', 'confirm', '', get_string(
+                !empty($this->_customdata['exception']) ? 'sol:send:confirmexception' : 'sol:send:confirm',
+                'local_syllabus'
+            ));
             $mform->addRule('confirm', get_string('sol:error:confirm', 'local_syllabus'), 'required', null, 'client');
             $label = get_string('sol:send', 'local_syllabus');
         } else if ($do === 'admit') {

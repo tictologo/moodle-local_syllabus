@@ -874,6 +874,33 @@ final class assignment_service {
     }
 
     /**
+     * Disciplinary reviewers of a delivery that are current or still to come (not revoked, not ended), to show who reviews
+     * it (HU-EQU-05, AG-41). The caller decides who may see the list.
+     *
+     * @param int $deliveryid Delivery.
+     * @return \stdClass[] id, userid, timestart, timeend and active (whether it is current now), by start.
+     */
+    public static function delivery_reviewers(int $deliveryid): array {
+        global $DB;
+        $now = institutional_clock::now();
+        $rows = $DB->get_records_select(
+            self::TABLE,
+            'role = :role AND deliveryid = :deliveryid AND timerevoked = 0',
+            ['role' => policy::ROLE_REVIEWER, 'deliveryid' => $deliveryid],
+            'timestart, id',
+            self::FIELDS
+        );
+        $list = [];
+        foreach ($rows as $row) {
+            $row->active = validity_calculator::is_active($row, $now);
+            if ($row->active || (int) $row->timestart > $now) {
+                $list[] = $row;
+            }
+        }
+        return $list;
+    }
+
+    /**
      * Users with a current assignment of a role in a unit.
      *
      * @param int $unitid Unit.

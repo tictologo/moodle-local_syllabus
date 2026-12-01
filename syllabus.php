@@ -45,23 +45,7 @@ $subjectid = optional_param('subjectid', 0, PARAM_INT);
 $section = optional_param('section', 1, PARAM_INT);
 $title = get_string('syllabus', 'local_syllabus');
 
-// Breadcrumbs of a syllabus: the unit and its subjects for whom reads the unit, «My work» for a collaborator, so that
-// no crumb ends in a denial (AG-13).
-$crumbs = function (int $unitid) use ($PAGE, $DB): void {
-    $unittarget = target::unit($unitid);
-    if (page::can(action::UNIT_VIEW, $unittarget)) {
-        $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
-        $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
-        $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
-        $PAGE->navbar->add(
-            get_string('subjects', 'local_syllabus'),
-            new \core\url('/local/syllabus/subjects.php', ['unitid' => $unitid])
-        );
-    } else {
-        $PAGE->navbar->add(get_string('mywork', 'local_syllabus'), new \core\url('/local/syllabus/mywork.php'));
-    }
-};
-
+// Breadcrumbs of a syllabus: see page::add_subject_crumbs (AG-13).
 if (!$id) {
     // By subject: the revision shown, or the creation of the syllabus.
     $url = page::setup('/syllabus.php', ['subjectid' => $subjectid], $title);
@@ -71,7 +55,7 @@ if (!$id) {
         redirect(new \core\url('/local/syllabus/syllabus.php', ['id' => $revision->id]));
     }
     $subject = subject_service::get($subjectid);
-    $crumbs((int) $subject->unitid);
+    page::add_subject_crumbs((int) $subject->unitid);
     $PAGE->navbar->add(s($subject->code));
     echo $OUTPUT->header();
     echo $OUTPUT->heading(s($subject->code . ' · ' . $subject->name . ' · ' . $title));
@@ -98,7 +82,7 @@ $revision = syllabus_service::get_revision($id);
 $label = syllabus_service::label($revision, $revision->code);
 $canedit = page::can(action::SYLLABUS_EDIT, $target);
 $PAGE->set_title($label . ' · ' . $revision->subjectname);
-$crumbs((int) $revision->unitid);
+page::add_subject_crumbs((int) $revision->unitid);
 $PAGE->navbar->add($label);
 
 $view = new syllabus_view($id, $canedit);
@@ -111,16 +95,13 @@ $status = page::badge(
 $findings = $revision->status === syllabus_service::DRAFT ? validator::findings($id) : [];
 $summary = '';
 if ($findings) {
-    $counts = array_count_values(array_map(fn(\stdClass $f): string => $f->severity, $findings));
     $summary = ' · ' . html_writer::link(
         new \core\url('/local/syllabus/syllabus.php', ['id' => $id, 'section' => 10]),
-        s(get_string('validation:summary', 'local_syllabus', (object) [
-            'blocking' => $counts[validator::BLOCKING] ?? 0,
-            'warning' => $counts[validator::WARNING] ?? 0,
-        ]))
+        s(validator::summary($findings))
     );
 }
-echo html_writer::tag('p', $status . $summary, ['class' => 'sy-estado']);
+// The pill is the badge alone: wrapping the line in another pill would draw two outlines (AG-22).
+echo html_writer::tag('p', $status . $summary, ['class' => 'sy-estado-linea']);
 
 // Decisions on the revision (HU-CAR-08 to HU-CAR-10) and a new revision on the current one (HU-CAR-12). The buttons are a
 // guide only: decision.php and the services check the permission and the state again.
@@ -129,13 +110,24 @@ $decisionurl = fn(string $do): \core\url => new \core\url(
     ['type' => syllabus_revision_target::TYPE, 'id' => $id, 'do' => $do]
 );
 $buttons = '';
+// One primary button per screen (D-041, AG-27): to submit, to approve or, when nothing is pending, a new revision.
+$primary = \core\output\single_button::BUTTON_PRIMARY;
+$secondary = \core\output\single_button::BUTTON_SECONDARY;
+$hasprimary = false;
 if ($revision->status === syllabus_service::DRAFT && page::can(action::SYLLABUS_SUBMIT, $target)) {
-    $buttons .= $OUTPUT->single_button($decisionurl('submit'), get_string('decision:submit', 'local_syllabus'), 'get');
+    $hasprimary = true;
+    $buttons .= $OUTPUT->single_button(
+        $decisionurl('submit'),
+        get_string('decision:submit', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
 }
 if (decision_service::can_withdraw((int) $USER->id, syllabus_revision_target::TYPE, $id)) {
     $buttons .= $OUTPUT->single_button($decisionurl('withdraw'), get_string('decision:withdraw', 'local_syllabus'), 'get');
 }
 if ($revision->status === syllabus_service::PENDING && page::can(action::SYLLABUS_DECIDE, $target)) {
+    $hasprimary = true;
     $buttons .= $OUTPUT->single_button(
         $decisionurl('approve'),
         get_string('decision:approve', 'local_syllabus'),
@@ -150,7 +142,8 @@ if (!$working && (int) $revision->currentrevid && page::can(action::SYLLABUS_CRE
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/syllabus_revise.php', ['subjectid' => (int) $revision->subjectid]),
         get_string('syl:revise', 'local_syllabus'),
-        'get'
+        'get',
+        ['type' => $hasprimary ? $secondary : $primary]
     );
 }
 $reopened = $revision->status === syllabus_service::DRAFT && (int) $revision->baserevid;

@@ -214,7 +214,7 @@ final class request_service {
             [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen);
             [$fields, $itemfields] = self::clean($data, (string) $request->interventiontype, (int) $item->syllabusrevid);
             $transaction = $DB->start_delegated_transaction();
-            self::touch($request, $userid, $fields);
+            $transition = self::touch($request, $userid, $fields);
             if ($itemfields) {
                 $DB->update_record(self::ITEMS, (object) ($itemfields + [
                     'id' => $item->id,
@@ -224,7 +224,7 @@ final class request_service {
             }
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_edit', $userid, $decision->capacity, [
                 'fields' => array_keys($fields + $itemfields),
-            ] + $decision->history_details());
+            ] + $transition + $decision->history_details());
             $transaction->allow_commit();
         });
     }
@@ -288,7 +288,7 @@ final class request_service {
                 $code = self::next_code((string) $revision->code, (string) $revision->letter, (int) $item->id);
             }
             $transaction = $DB->start_delegated_transaction();
-            self::touch($request, $userid);
+            $transition = self::touch($request, $userid);
             $DB->update_record(self::ITEMS, (object) [
                 'id' => $item->id,
                 'syllabusrevid' => $revid,
@@ -302,7 +302,7 @@ final class request_service {
                 'revision' => syllabus_service::label($revision, (string) $revision->code),
                 'code' => $code,
                 'reason' => $reason === '' ? null : $reason,
-            ] + $decision->history_details());
+            ] + $transition + $decision->history_details());
             $transaction->allow_commit();
         });
     }
@@ -356,7 +356,7 @@ final class request_service {
             }
             validation_exception::throw_if($errors);
             $transaction = $DB->start_delegated_transaction();
-            self::touch($request, $userid);
+            $transition = self::touch($request, $userid);
             $DB->delete_records(self::CONTEXTS, ['requestitemid' => $item->id]);
             if ($rows) {
                 $DB->insert_records(self::CONTEXTS, $rows);
@@ -368,7 +368,7 @@ final class request_service {
                     'warning' => (int) $row->modalitywarning,
                     'justification' => $row->justification,
                 ], $rows),
-            ] + $decision->history_details());
+            ] + $transition + $decision->history_details());
             $transaction->allow_commit();
         });
     }
@@ -405,6 +405,7 @@ final class request_service {
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_cancel', $userid, $decision->capacity, [
                 'code' => (string) $item->code,
                 'from' => (string) $request->status,
+                'to' => self::CANCELLED,
                 'reason' => $reason,
             ] + $decision->history_details());
             $transaction->allow_commit();
@@ -609,6 +610,46 @@ final class request_service {
         return $records ? reset($records) : null;
     }
 
+    /** @var string State of the exception: granted and waiting for the submission it covers (D-029, D-088 f). */
+    public const EXCEPTION_GRANTED = 'granted';
+
+    /** @var string State of the exception: the request was sent using it. */
+    public const EXCEPTION_USED = 'used';
+
+    /**
+     * State of the manual exception of a request, to show its mark only while it is true (AG-38).
+     *
+     * An exception serves one submission (D-088 f). From its grant on a draft until the request is sent it is «granted»;
+     * the request that was sent using it is «used»; after a return and a correction the exception no longer holds and
+     * nothing is marked, even if the record still keeps the data of the last one.
+     *
+     * @param \stdClass $request Request with status and exceptionby.
+     * @return string EXCEPTION_GRANTED, EXCEPTION_USED or an empty string.
+     */
+    public static function exception_state(\stdClass $request): string {
+        global $DB;
+        if (!(int) $request->exceptionby) {
+            return '';
+        }
+        $last = $DB->get_records_select(
+            'local_syllabus_history',
+            "entitytype = :entity AND entityid = :id AND action IN ('request_exception', 'request_send', 'request_resend')",
+            ['entity' => self::ENTITY, 'id' => $request->id],
+            'id DESC',
+            'id, action',
+            0,
+            1
+        );
+        $last = reset($last);
+        if (!$last) {
+            return '';
+        }
+        if ($last->action === 'request_exception') {
+            return $request->status === self::DRAFT ? self::EXCEPTION_GRANTED : '';
+        }
+        return in_array($request->status, [self::SENT, self::ADMITTED, self::CANCELLED], true) ? self::EXCEPTION_USED : '';
+    }
+
     /**
      * Requests of a subject, newest first, with their item and code.
      *
@@ -668,8 +709,10 @@ final class request_service {
      * @param \stdClass $request Request.
      * @param int $userid User who acts.
      * @param array $fields Further fields.
+     * @return array The change of state for the history, from and to, when the state changes; empty otherwise
+     *     (Codex S11-S12 H7).
      */
-    public static function touch(\stdClass $request, int $userid, array $fields = []): void {
+    public static function touch(\stdClass $request, int $userid, array $fields = []): array {
         global $DB;
         if ($request->status === self::RETURNED && !isset($fields['status'])) {
             $fields['status'] = self::DRAFT;
@@ -680,6 +723,10 @@ final class request_service {
             'timemodified' => institutional_clock::now(),
             'usermodified' => $userid,
         ]));
+        if (!isset($fields['status']) || $fields['status'] === $request->status) {
+            return [];
+        }
+        return ['from' => (string) $request->status, 'to' => (string) $fields['status']];
     }
 
     /**

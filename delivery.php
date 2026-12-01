@@ -28,6 +28,7 @@
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
+use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\delivery\delivery_service;
 use local_syllabus\local\delivery\migration_service;
 use local_syllabus\local\delivery\resource_service;
@@ -55,7 +56,17 @@ $candownload = page::can(action::FILE_DOWNLOAD, $target);
 $context = \core\context\system::instance();
 $PAGE->set_title($label);
 $list = new \core\url('/local/syllabus/deliveries.php', ['subjectid' => $delivery->subjectid]);
-$PAGE->navbar->add(s($delivery->code) . ' · ' . $title, $list);
+// The crumb of the list only links for whoever may open it: a disciplinary reviewer reads this delivery alone (AG-40).
+try {
+    $canlist = page::can(action::DELIVERY_VIEW, target::subject_deliveries((int) $delivery->subjectid));
+} catch (\local_syllabus\local\access\access_denied_exception $e) {
+    $canlist = false;
+}
+if ($canlist) {
+    $PAGE->navbar->add(s($delivery->code) . ' · ' . $title, $list);
+} else {
+    $PAGE->navbar->add(get_string('mywork', 'local_syllabus'), new \core\url('/local/syllabus/mywork.php'));
+}
 $PAGE->navbar->add($label);
 
 $topics = delivery_service::topics($id, (int) $delivery->syllabusrevid);
@@ -89,7 +100,8 @@ if ((int) $delivery->syllabusrevid !== (int) $delivery->currentrevid) {
     // A delivery on a version that is no longer current is kept but neither submitted nor approved (Q-48).
     $status .= ' ' . page::badge(get_string('ins:revnotcurrent', 'local_syllabus'), 'warning');
 }
-echo html_writer::tag('p', $status, ['class' => 'sy-estado']);
+// The line only holds the pills: each one draws its own outline (AG-22, AG-47).
+echo html_writer::tag('p', $status, ['class' => 'sy-estado-linea']);
 if (in_array($delivery->status, [delivery_service::APPROVED, delivery_service::SUPERSEDED], true)) {
     // The academic approval does not replace the pedagogical and didactic validation of CREA (RN-INS-40, CA-INS-08.7).
     echo $OUTPUT->notification(s(get_string('ins:approvalscope', 'local_syllabus')), 'info', false);
@@ -126,6 +138,19 @@ $figures = [
         default => get_string('ins:notassessed', 'local_syllabus'),
     },
 ];
+// Who reviews the delivery from the discipline, for whoever assigns the reviewers (HU-EQU-05, AG-41).
+if (page::can(action::ASSIGNMENT_MANAGE_TEAM, target::unit((int) $delivery->unitid))) {
+    $reviewers = assignment_service::delivery_reviewers($id);
+    if ($reviewers) {
+        $names = [];
+        foreach ($reviewers as $reviewer) {
+            $person = core_user::get_user((int) $reviewer->userid);
+            $names[] = ($person ? fullname($person) : '—') . ' (' . institutional_clock::format((int) $reviewer->timestart, 'Y-m-d')
+                . ' → ' . institutional_clock::format((int) $reviewer->timeend, 'Y-m-d') . ')';
+        }
+        $figures[get_string('role:reviewer', 'local_syllabus')] = implode('; ', $names);
+    }
+}
 $pending = resource_service::pending_count($id);
 if ($pending) {
     $figures[get_string('ins:res:pendingcount', 'local_syllabus')] = (string) $pending;
@@ -433,11 +458,15 @@ if ($decisions) {
     foreach ($decisions as $decision) {
         $actor = isset($actors[$decision->actorid]) ? s(fullname($actors[$decision->actorid])) : '—';
         $actor .= ' · ' . s(get_string('capacity:' . $decision->capacity, 'local_syllabus'));
+        if ((int) $decision->selfapproval) {
+            // Marked like the syllabi and the plans (D-060, AG-41).
+            $actor .= ' ' . page::badge(get_string('decision:selfapproval', 'local_syllabus'), 'warning');
+        }
         $history->data[] = [
             s(institutional_clock::format((int) $decision->timecreated, 'Y-m-d H:i')),
             s(get_string('decision:action' . $decision->action, 'local_syllabus')),
             $actor,
-            $decision->reason === null ? '' : s($decision->reason),
+            page::text_or_dash($decision->reason),
         ];
     }
     echo html_writer::table($history);

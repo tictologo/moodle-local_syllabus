@@ -63,7 +63,9 @@ final class team_table {
         }
         $day = fn(int $time): string => institutional_clock::format($time, 'Y-m-d');
         foreach ($rows as $row) {
-            $role = get_string('role:' . $row->role, 'local_syllabus');
+            // The name of the role starts a cell: capitalised there, lower case inside a sentence (AG-31).
+            $role = \core_text::strtoupper(\core_text::substr(get_string('role:' . $row->role, 'local_syllabus'), 0, 1))
+                . \core_text::substr(get_string('role:' . $row->role, 'local_syllabus'), 1);
             if ($row->principalname !== '') {
                 $role .= ' · ' . get_string('assignment:substituting', 'local_syllabus', $row->principalname);
             }
@@ -82,14 +84,14 @@ final class team_table {
                         $links[] = page::row_action(
                             new \core\url('/local/syllabus/assignment_action.php', ['id' => $row->id, 'do' => 'extend']),
                             'i/ampliar',
-                            get_string('assignment:extend', 'local_syllabus')
+                            get_string('assignment:extend', 'local_syllabus') . ' · ' . $row->fullname
                         );
                     }
                     if ($row->state === validity_calculator::ACTIVE || $row->state === validity_calculator::SCHEDULED) {
                         $links[] = page::row_action(
                             new \core\url('/local/syllabus/assignment_action.php', ['id' => $row->id, 'do' => 'revoke']),
                             'i/retirar',
-                            get_string('assignment:revoke', 'local_syllabus'),
+                            get_string('assignment:revoke', 'local_syllabus') . ' · ' . $row->fullname,
                             'rojo'
                         );
                     }

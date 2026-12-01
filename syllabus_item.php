@@ -62,6 +62,7 @@ $sections = [
 ];
 $back = new \core\url('/local/syllabus/syllabus.php', ['id' => $revid, 'section' => $sections[$kind]]);
 $label = syllabus_service::label($revision, $revision->code);
+page::add_subject_crumbs((int) $revision->unitid);
 $PAGE->navbar->add($label, $back);
 $PAGE->navbar->add($title);
 
@@ -135,5 +136,9 @@ if ($data = $form->get_data()) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($label . ' · ' . $title));
+if ($kind === item_service::OUTCOME && !$options['outcomes']) {
+    // Nothing to choose: said instead of an empty selector (AG-32).
+    echo $OUTPUT->notification(get_string('syl:nooutcomesavailable', 'local_syllabus'), 'info', false);
+}
 $form->display();
 echo $OUTPUT->footer();

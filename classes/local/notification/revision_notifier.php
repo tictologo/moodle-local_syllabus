@@ -128,6 +128,8 @@ final class revision_notifier {
             $plan = $DB->get_record('local_syllabus_plan', ['id' => $participation->planid], 'id, code, name');
             $a = (object) ['record' => $code . $letter . ' r' . $revnum, 'plan' => $plan->code . ' · ' . $plan->name];
             $url = new \core\url('/local/syllabus/plan.php', ['id' => $plan->id]);
+            // A plan that adopted nothing yet has no revision to keep: the text says so instead (N5, AG-31 and question 3).
+            $bodykey = (int) $participation->adoptedrevid ? 'notify:newrevision:body' : 'notify:newrevision:bodynone';
             foreach (assignment_service::current_authorities((int) $participation->unitid) as $userid) {
                 $key = $plan->id . '-' . $userid;
                 if (isset($done[$key])) {
@@ -139,7 +141,7 @@ final class revision_notifier {
                         dispatcher::PROVIDER_NEWREVISION,
                         (int) $userid,
                         'notify:newrevision:subject',
-                        'notify:newrevision:body',
+                        $bodykey,
                         $a,
                         $url
                     )

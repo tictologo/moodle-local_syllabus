@@ -56,7 +56,8 @@ final class reception {
      * @param bool $confirmnonew Explicit confirmation of the justification without new inputs, when the request has it.
      * @param string $note Optional observation.
      * @throws access_denied_exception If the user is not CREA reception or the request is not sent.
-     * @throws validation_exception If a verification or the confirmation is missing or the request changed meanwhile.
+     * @throws validation_exception If a verification or the confirmation is missing, the request changed meanwhile or the
+     *     version of its package is altered or missing.
      */
     public static function admit(
         int $userid,
@@ -79,6 +80,18 @@ final class reception {
                     throw new validation_exception(['confirmnonew' => get_string('sol:error:confirmnonew', 'local_syllabus')]);
                 }
                 $note = self::text($note, false, 'note');
+                // Admitting needs the version of the package that was sent, intact: an altered or missing version is
+                // refused and the refusal stays in the history, outside the transaction (Codex S11-S12 H5).
+                $versions = package_builder::versions((int) $item->id);
+                $package = reset($versions);
+                $read = $package ? package_builder::read((int) $package->id) : null;
+                if (!$read || !$read['intact']) {
+                    package_builder::record_altered($userid, $item, $read, 'admit');
+                    throw new validation_exception(['package' => get_string(
+                        $read ? 'sol:error:packagealtered' : 'sol:error:packagemissing',
+                        'local_syllabus'
+                    )]);
+                }
                 $now = institutional_clock::now();
                 // The complete reception is the submission admitted (RN-SOL-26): the review delay never moves it.
                 $timereceived = (int) $request->timesent;
@@ -98,8 +111,6 @@ final class reception {
                     'timemodified' => $now,
                     'usermodified' => $userid,
                 ]);
-                $versions = package_builder::versions((int) $item->id);
-                $package = reset($versions);
                 $entity = request_service::ENTITY;
                 recorder::record($entity, $requestid, $target->unitid, 'request_admit', $userid, $decision->capacity, [
                     'code' => (string) $item->code,
@@ -108,12 +119,12 @@ final class reception {
                     'checks' => array_values(self::CHECKS),
                     'nonewconfirmed' => $nonew,
                     'timereceived' => $timereceived,
-                    'package' => $package ? (int) $package->version : 0,
+                    'package' => (int) $package->version,
                     'note' => $note === '' ? null : $note,
-                ] + $decision->history_details(), null, $package ? (string) $package->contenthash : null);
+                ] + $decision->history_details(), null, (string) $package->contenthash);
                 $transaction->allow_commit();
                 return [request_service::get($requestid), request_service::item($requestid), $timereceived,
-                    $package ? (int) $package->version : 0];
+                    (int) $package->version];
             }
         );
         \local_syllabus\event\request_admitted::create_from_item($request, $item, $userid, [
@@ -267,7 +278,7 @@ final class reception {
      * @param string $reason Reason of a return.
      */
     private static function notify_lead(\stdClass $request, \stdClass $item, string $subject, string $body, string $reason): void {
-        $a = (object) ['code' => (string) $item->code, 'reason' => $reason];
+        $a = (object) ['code' => (string) $item->code, 'reason' => submission::reason_text($reason)];
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {

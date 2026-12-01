@@ -62,6 +62,37 @@ final class generator_test extends \advanced_testcase {
     }
 
     /**
+     * The technical administrator of the pilot holds the manual exception of the checklist and the plain reading to open
+     * the request (D-029, AG-35); another user with no role does not, and the plugin defaults are not touched.
+     *
+     * Criterios: CA-SOL-07.1, CA-SOL-07.3
+     */
+    public function test_techadmin_can_grant_the_exception(): void {
+        $this->resetAfterTest();
+        /** @var \local_syllabus_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $techadmin = $generator->create_techadmin();
+        $plain = $this->getDataGenerator()->create_user();
+        $system = \core\context\system::instance();
+        foreach (['managecatalogs', 'grantexception', 'view'] as $capability) {
+            $this->assertTrue(has_capability('local/syllabus:' . $capability, $system, $techadmin), $capability);
+            // The plain reading is granted to every authenticated user by default; the others are not.
+            $expected = $capability === 'view';
+            $this->assertSame($expected, has_capability('local/syllabus:' . $capability, $system, $plain), $capability);
+        }
+        // Neither reception nor the reading of the whole plugin: the exception gives no more than it must.
+        $this->assertFalse(has_capability('local/syllabus:receive', $system, $techadmin));
+        $this->assertFalse(has_capability('local/syllabus:viewall', $system, $techadmin));
+        // The role already existing is completed, not left as it was.
+        global $DB;
+        $roleid = (int) $DB->get_field('role', 'id', ['shortname' => 'syllabustechadmin']);
+        unassign_capability('local/syllabus:grantexception', $roleid, $system->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        $other = $generator->create_techadmin(['username' => 'pilot_tomas_2', 'email' => 'pilot_tomas_2@example.com']);
+        $this->assertTrue(has_capability('local/syllabus:grantexception', $system, $other));
+    }
+
+    /**
      * Units and subjects get consecutive codes when none is given.
      */
     public function test_consecutive_codes(): void {

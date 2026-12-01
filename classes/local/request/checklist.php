@@ -64,7 +64,7 @@ final class checklist {
      * Evaluates the checklist of a request now.
      *
      * @param int $requestid Request, already authorised.
-     * @return array<string, \stdClass> Criteria keyed by name, each with key, met, label, detail and pendingcrea.
+     * @return array<string, \stdClass> Criteria keyed by name, each with key, met, label, detail, refs and pendingcrea.
      */
     public static function evaluate(int $requestid): array {
         $request = request_service::get($requestid);
@@ -81,7 +81,13 @@ final class checklist {
                 $missing[] = get_string('sol:field:' . $field, 'local_syllabus');
             }
         }
-        $criteria[self::FIELDS] = self::criterion(self::FIELDS, !$missing, implode(', ', $missing));
+        $criteria[self::FIELDS] = self::criterion(
+            self::FIELDS,
+            !$missing,
+            implode(', ', $missing),
+            false,
+            array_keys(array_filter($fields, fn($value): bool => !self::filled($value)))
+        );
 
         // Checked again against the plans now: a plan that became historic or left the subject no longer admits it
         // (CA-SOL-02.2, CA-SOL-06.2).
@@ -90,7 +96,13 @@ final class checklist {
             || !isset($admissible[(int) $c->participationid]));
         $detail = !$contexts ? get_string('sol:check:nocontexts', 'local_syllabus')
             : implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $wrong));
-        $criteria[self::CONTEXTS] = self::criterion(self::CONTEXTS, $contexts && !$wrong, $detail);
+        $criteria[self::CONTEXTS] = self::criterion(
+            self::CONTEXTS,
+            $contexts && !$wrong,
+            $detail,
+            false,
+            $contexts ? self::participations($wrong) : ['none']
+        );
 
         // Only formal programmes have their plans verified by the curriculum manager (HU-PLA-04, D-042).
         $unverified = array_filter($contexts, fn(\stdClass $c): bool => $c->programtype === unit_service::TYPE_PROGRAM
@@ -98,7 +110,9 @@ final class checklist {
         $criteria[self::INSTITUTIONAL] = self::criterion(
             self::INSTITUTIONAL,
             !$unverified,
-            implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $unverified))
+            implode(', ', array_map(fn(\stdClass $c): string => $c->plancode, $unverified)),
+            false,
+            self::participations($unverified)
         );
 
         // The warning is computed again with the modalities that the programme authorises now (D-030).
@@ -108,25 +122,42 @@ final class checklist {
         $criteria[self::MODALITY] = self::criterion(
             self::MODALITY,
             !$unjustified,
-            implode(', ', array_map(fn(\stdClass $c): string => $c->programname, $unjustified))
+            implode(', ', array_map(fn(\stdClass $c): string => $c->programname, $unjustified)),
+            false,
+            array_map(
+                fn(\stdClass $c): string => (int) $c->participationid . ':' . (int) $c->usemodalityid,
+                array_values($unjustified)
+            )
         );
 
         $criteria[self::SYLLABUS] = self::syllabus_criterion($revision, $item);
 
-        [$met, $detail, $pending, $deliveries] = self::inputs($type, $item);
-        $criteria[self::INPUTS] = self::criterion(self::INPUTS, $met, $detail, $pending && $met);
+        [$met, $detail, $pending, $deliveries, $refs] = self::inputs($type, $item);
+        $criteria[self::INPUTS] = self::criterion(self::INPUTS, $met, $detail, $pending && $met, $refs);
 
         $pendingresources = [];
+        $resourceids = [];
         foreach ($deliveries as $deliveryid) {
             foreach (resource_service::pending_verification($deliveryid) as $resource) {
                 $pendingresources[] = format_string($resource->name, true, ['escape' => false]);
+                $resourceids[] = (string) (int) $resource->id;
             }
         }
-        $criteria[self::RESOURCES] = self::criterion(self::RESOURCES, !$pendingresources, implode(', ', $pendingresources));
+        $criteria[self::RESOURCES] = self::criterion(
+            self::RESOURCES,
+            !$pendingresources,
+            implode(', ', $pendingresources),
+            false,
+            $resourceids
+        );
 
         if ($type === request_service::TYPE_REUSE) {
             $ok = self::filled($item->material) && self::filled($item->adaptations);
-            $criteria[self::REUSE] = self::criterion(self::REUSE, $ok, '', $ok);
+            $missing = array_keys(array_filter(
+                ['material' => $item->material, 'adaptations' => $item->adaptations],
+                fn($value): bool => !self::filled($value)
+            ));
+            $criteria[self::REUSE] = self::criterion(self::REUSE, $ok, '', $ok, $missing);
         }
         return $criteria;
     }
@@ -139,6 +170,37 @@ final class checklist {
      */
     public static function unmet(array $criteria): array {
         return array_keys(array_filter($criteria, fn(\stdClass $c): bool => !$c->met));
+    }
+
+    /**
+     * Fingerprint of each criterion not met: its key and its references, independent of the language of the page.
+     *
+     * The exception is bound to these fingerprints: it covers the criteria not met with the references that the
+     * technical administrator saw, and a change of the plan, the resource or the revision behind a criterion makes
+     * the exception no longer cover it (D-088 f, Codex S11-S12 H2).
+     *
+     * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
+     * @return array<string, string> Fingerprint by key of each criterion not met, ordered by key.
+     */
+    public static function fingerprints(array $criteria): array {
+        $prints = [];
+        foreach (self::unmet($criteria) as $key) {
+            $refs = array_map('strval', (array) ($criteria[$key]->refs ?? []));
+            sort($refs, SORT_STRING);
+            $prints[$key] = hash('sha256', json_encode([$key, $refs], JSON_THROW_ON_ERROR));
+        }
+        ksort($prints, SORT_STRING);
+        return $prints;
+    }
+
+    /**
+     * Fingerprint of the whole set of criteria not met, the summary that the confirmation of the exception carries.
+     *
+     * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
+     * @return string Hexadecimal SHA-256.
+     */
+    public static function fingerprint(array $criteria): string {
+        return hash('sha256', json_encode(self::fingerprints($criteria), JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -165,6 +227,16 @@ final class checklist {
     }
 
     /**
+     * References of contexts of use: their participations, ordered.
+     *
+     * @param \stdClass[] $contexts Contexts.
+     * @return string[]
+     */
+    private static function participations(array $contexts): array {
+        return array_values(array_map(fn(\stdClass $c): string => (string) (int) $c->participationid, $contexts));
+    }
+
+    /**
      * Criterion of the syllabus: the revision fixed is admissible and the validation of syllabi finds nothing blocking.
      *
      * @param \stdClass $revision Revision fixed.
@@ -175,17 +247,30 @@ final class checklist {
         if ($revision->status === syllabus_service::HISTORIC) {
             // A revision that is not current needs an approved delivery on it and the reason (D-014).
             if (!request_service::approved_deliveries((int) $revision->id) || !self::filled($item->noncurrentreason)) {
-                return self::criterion(self::SYLLABUS, false, get_string('sol:error:noncurrent', 'local_syllabus'));
+                return self::criterion(
+                    self::SYLLABUS,
+                    false,
+                    get_string('sol:error:noncurrent', 'local_syllabus'),
+                    false,
+                    ['rev:' . (int) $revision->id, 'noncurrent']
+                );
             }
         } else if ($revision->status !== syllabus_service::CURRENT) {
-            return self::criterion(self::SYLLABUS, false, get_string('sol:error:working', 'local_syllabus'));
+            return self::criterion(
+                self::SYLLABUS,
+                false,
+                get_string('sol:error:working', 'local_syllabus'),
+                false,
+                ['rev:' . (int) $revision->id, 'working']
+            );
         }
         $blocking = array_filter(
             validator::findings((int) $revision->id),
             fn(\stdClass $f): bool => $f->severity === validator::BLOCKING
         );
         $detail = implode(' · ', array_map(fn(\stdClass $f): string => (string) $f->message, $blocking));
-        return self::criterion(self::SYLLABUS, !$blocking, $detail);
+        $refs = array_map(fn(\stdClass $f): string => $f->code . ':' . (int) ($f->itemid ?? 0), array_values($blocking));
+        return self::criterion(self::SYLLABUS, !$blocking, $detail, false, array_merge(['rev:' . (int) $revision->id], $refs));
     }
 
     /**
@@ -193,7 +278,8 @@ final class checklist {
      *
      * @param string $type Type of intervention.
      * @param \stdClass $item Item.
-     * @return array{0: bool, 1: string, 2: bool, 3: int[]} Met, detail, whether it awaits CREA and deliveries used.
+     * @return array{0: bool, 1: string, 2: bool, 3: int[], 4: string[]} Met, detail, whether it awaits CREA, deliveries
+     *     used and the references of what is missing.
      */
     private static function inputs(string $type, \stdClass $item): array {
         global $DB;
@@ -202,15 +288,15 @@ final class checklist {
         if (in_array($type, request_service::NEEDS_FULL_DELIVERY, true)) {
             foreach ($approved as $delivery) {
                 if ($delivery->scope === delivery_service::FULL) {
-                    return [true, '', false, [(int) $delivery->id]];
+                    return [true, '', false, [(int) $delivery->id], []];
                 }
             }
-            return [false, get_string('sol:check:nofull', 'local_syllabus'), false, []];
+            return [false, get_string('sol:check:nofull', 'local_syllabus'), false, [], ['rev:' . $revid, 'nofull']];
         }
         if (in_array($type, request_service::NEEDS_TOPICS, true) && (int) $item->disciplinary) {
             $keys = $item->topics ? (array) json_decode((string) $item->topics, true) : [];
             if (!$keys) {
-                return [false, get_string('sol:check:notopics', 'local_syllabus'), false, []];
+                return [false, get_string('sol:check:notopics', 'local_syllabus'), false, [], ['notopics']];
             }
             $finals = [];
             foreach (delivery_service::final_topics($revid) as $topic) {
@@ -233,10 +319,12 @@ final class checklist {
             }
             $used = [];
             $uncovered = [];
+            $missingkeys = [];
             foreach ($keys as $key) {
                 $topic = $finals[$key] ?? null;
                 if (!$topic || empty($covered[$topic->id])) {
                     $uncovered[] = $topic ? $topic->number . ' ' . $topic->title : $key;
+                    $missingkeys[] = (string) $key;
                     continue;
                 }
                 // The newest approved delivery that covers the topic.
@@ -245,11 +333,13 @@ final class checklist {
             $used = array_values(array_unique($used));
             sort($used);
             $detail = $uncovered ? get_string('sol:check:uncovered', 'local_syllabus', implode(', ', $uncovered)) : '';
-            return [!$uncovered, $detail, false, $uncovered ? [] : $used];
+            $refs = $uncovered ? array_merge(['rev:' . $revid], array_map(fn($key): string => 'topic:' . $key, $missingkeys)) : [];
+            return [!$uncovered, $detail, false, $uncovered ? [] : $used, $refs];
         }
         // No new inputs: a ticked box is not enough; the justification and the applicable material are (contratos §04).
         $ok = (int) $item->nonewinputs && self::filled($item->nonewinputsjust) && self::filled($item->material);
-        return [$ok, $ok ? '' : get_string('sol:check:nojustification', 'local_syllabus'), true, []];
+        $detail = $ok ? '' : get_string('sol:check:nojustification', 'local_syllabus');
+        return [$ok, $detail, true, [], $ok ? [] : ['nojustification']];
     }
 
     /**
@@ -259,14 +349,23 @@ final class checklist {
      * @param bool $met Whether it is met.
      * @param string $detail Why it is not met, or empty.
      * @param bool $pendingcrea Whether, met, it still awaits the confirmation of CREA reception.
+     * @param string[] $refs References of what is not met (fields, participations, resources, findings), independent
+     *     of the language: the fingerprint of the exception is computed on them.
      * @return \stdClass
      */
-    private static function criterion(string $key, bool $met, string $detail = '', bool $pendingcrea = false): \stdClass {
+    private static function criterion(
+        string $key,
+        bool $met,
+        string $detail = '',
+        bool $pendingcrea = false,
+        array $refs = []
+    ): \stdClass {
         return (object) [
             'key' => $key,
             'met' => $met,
             'label' => get_string('sol:check:' . $key, 'local_syllabus'),
             'detail' => $met ? '' : $detail,
+            'refs' => $met ? [] : array_values(array_map('strval', $refs)),
             'pendingcrea' => $pendingcrea,
         ];
     }

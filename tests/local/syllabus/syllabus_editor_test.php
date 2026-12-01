@@ -330,6 +330,24 @@ final class syllabus_editor_test extends \advanced_testcase {
     }
 
     /**
+     * The count of findings is written in singular or plural as the number asks (AG-25).
+     *
+     * Criterios: CA-CAR-11.1
+     */
+    public function test_validation_summary_agrees_in_number(): void {
+        $blocking = (object) ['severity' => validator::BLOCKING];
+        $warning = (object) ['severity' => validator::WARNING];
+        $one = get_string('validation:blocking:one', 'local_syllabus', 1) . ' · '
+            . get_string('validation:warning:one', 'local_syllabus', 1);
+        $this->assertSame($one, validator::summary([$blocking, $warning]));
+        $other = get_string('validation:blocking:other', 'local_syllabus', 2) . ' · '
+            . get_string('validation:warning:other', 'local_syllabus', 0);
+        $this->assertSame($other, validator::summary([$blocking, $blocking]));
+        $this->assertStringContainsString('1 blocking error ·', validator::summary([$blocking]));
+        $this->assertStringContainsString('2 warnings', validator::summary([$warning, $warning]));
+    }
+
+    /**
      * The identification reads credits and hours from the identity, and the service never writes them.
      *
      * Criterios: CA-CAR-02.1, CA-CAR-02.2

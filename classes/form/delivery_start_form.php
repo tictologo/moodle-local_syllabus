@@ -65,6 +65,8 @@ class delivery_start_form extends \moodleform {
             false
         );
         $mform->hideIf('topicsgroup', 'scope', 'neq', 'partial');
+        $mform->addElement('static', 'scopenote', '', s(get_string('ins:scopefullnote', 'local_syllabus')));
+        $mform->hideIf('scopenote', 'scope', 'neq', 'partial');
         $mform->addElement('static', 'structure', '', s(get_string('ins:structurenote', 'local_syllabus')));
         $this->add_action_buttons(true, get_string('ins:start', 'local_syllabus'));
     }

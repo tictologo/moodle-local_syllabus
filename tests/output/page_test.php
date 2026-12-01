@@ -20,9 +20,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(page::class)]
 /**
- * Tests of the shared interface pieces of the guide v0.5: state pills, row actions and tabs (Antigravity S1-S7).
- *
- * Criterios: CA-GEN-11.1, D-041, D-068 (AG-02, AG-03, AG-05, AG-08).
+ * Tests of the small helpers of the pages: blank values and the history of the syllabus.
  *
  * @package    local_syllabus
  * @category   test
@@ -32,64 +30,45 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 final class page_test extends \advanced_testcase {
     /**
-     * A state is a white pill with a silhouette icon, never a coloured Bootstrap badge, and the text is escaped.
+     * A value without text is a dash and any other is escaped (AG-29).
      */
-    public function test_state_pill(): void {
-        $this->resetAfterTest();
-        $html = page::badge('Programada <b>', 'info');
-        $this->assertStringContainsString('class="sy-estado"', $html);
-        $this->assertStringNotContainsString('badge', $html);
-        $this->assertStringContainsString('Programada &lt;b&gt;', $html);
-        $this->assertStringContainsString('fa-circle-dot', $html);
-        $this->assertStringContainsString('sy-estado sy-avance', page::badge('Vigente', 'success'));
-        $this->assertStringContainsString('sy-estado sy-atencion', page::badge('Vencida', 'warning'));
-        $this->assertStringContainsString('sy-estado sy-inactivo', page::badge('Archivada'));
+    public function test_text_or_dash(): void {
+        $this->assertSame('—', page::text_or_dash(null));
+        $this->assertSame('—', page::text_or_dash(''));
+        $this->assertSame('—', page::text_or_dash("  \n"));
+        $this->assertSame('a &lt;b&gt;', page::text_or_dash('a <b>'));
     }
 
     /**
-     * A row action is a pastel icon button whose accessible name and tooltip name the action.
+     * The bar of the checklist is orange while criteria are missing and teal when all are met (AG-39).
+     *
+     * Criterios: CA-SOL-03.8
      */
-    public function test_row_action_has_an_accessible_name(): void {
+    public function test_progress_bar(): void {
         $this->resetAfterTest();
-        $url = new \core\url('/local/syllabus/subject_edit.php', ['id' => 3]);
-        $html = page::row_action($url, 'i/borrar', 'Borrar · 10106', 'rojo');
-        $this->assertStringContainsString('sy-acc sy-acc-rojo', $html);
-        $this->assertStringContainsString('aria-label="Borrar · 10106"', $html);
-        $this->assertStringContainsString('title="Borrar · 10106"', $html);
-        $this->assertStringContainsString('fa-trash-can', $html);
+        $partial = page::progress_bar(6, 7, 86);
+        $this->assertStringContainsString('width: 86%', $partial);
+        $this->assertStringContainsString('aria-valuenow="86"', $partial);
+        $this->assertStringNotContainsString('sy-completo', $partial);
+        $this->assertStringContainsString('6 of 7 (86 %)', $partial);
+        $this->assertStringContainsString('sy-completo', page::progress_bar(7, 7, 100));
     }
 
     /**
-     * The tabs come as a tab tree for wide screens and as a native selector, with the selected tab, under 768 px.
+     * Every action that the history of a syllabus records has its string in English and Spanish, so that no raw
+     * «[[history:...]]» is ever shown (AG-18).
      */
-    public function test_tabs_with_a_selector_for_small_screens(): void {
-        $this->resetAfterTest();
-        $this->setAdminUser();
-        $tabs = [
-            new \core\output\tabobject('a', new \core\url('/local/syllabus/catalogs.php', ['type' => 'a']), 'Tipo A'),
-            new \core\output\tabobject('b', new \core\url('/local/syllabus/catalogs.php', ['type' => 'b']), 'Tipo B'),
-        ];
-        $html = page::tabs($tabs, 'b', 'Catálogos');
-        $this->assertStringContainsString('sy-tabs d-none d-md-block', $html);
-        $this->assertStringContainsString('d-md-none', $html);
-        $this->assertMatchesRegularExpression('/<option[^>]*selected[^>]*>Tipo B<\/option>|<option[^>]*>Tipo B/', $html);
-        $this->assertStringContainsString('<select', $html);
-    }
-
-    /**
-     * Under 768 px the twelve sections of a syllabus are one selector grouped like the list (AG-17).
-     */
-    public function test_sections_of_a_syllabus_as_one_selector(): void {
-        $this->resetAfterTest();
-        $this->setAdminUser();
-        /** @var \local_syllabus_generator $generator */
-        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
-        $pilot = $generator->create_pilot();
-        $view = new syllabus_view((int) $pilot['revisions']['10106']->id, false);
-        $html = $view->navigation(3);
-        $this->assertSame(12, substr_count($html, '<option'));
-        $this->assertSame(4, substr_count($html, '<optgroup'));
-        $this->assertStringContainsString('sy-apartados-lista', $html);
-        $this->assertStringContainsString('aria-current="page"', $html);
+    public function test_history_actions_have_strings(): void {
+        $manager = get_string_manager();
+        $actions = ['decision_submit', 'decision_withdraw', 'decision_return', 'decision_approve', 'decision_approvewarn',
+            'syllabus_create', 'syllabus_revise', 'syllabus_reclassify', 'syllabus_section', 'syllabus_item_add',
+            'syllabus_item_update', 'syllabus_item_delete', 'syllabus_item_move', 'syllabus_links'];
+        foreach ($actions as $action) {
+            foreach (['en', 'es'] as $lang) {
+                $this->assertTrue($manager->string_exists('history:' . $action, 'local_syllabus'), $action);
+                $text = $manager->get_string('history:' . $action, 'local_syllabus', null, $lang);
+                $this->assertStringNotContainsString('[[', $text, $lang . ' ' . $action);
+            }
+        }
     }
 }

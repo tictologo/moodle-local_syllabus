@@ -29,6 +29,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\validation_exception;
 use local_syllabus\output\page;
 
@@ -56,6 +57,7 @@ $titles = [
 ];
 $title = get_string($titles[$do], 'local_syllabus');
 $PAGE->set_title($plan->code . ' · ' . $title);
+page::add_plan_crumbs((int) $plan->unitid);
 $PAGE->navbar->add($plan->code, $back);
 $PAGE->navbar->add($title);
 
@@ -88,8 +90,20 @@ if ($do === 'classify') {
         ],
     ];
 } else if ($do === 'adopt') {
+    // The confirmation names the revision, read from the participation of this very plan so that no other id is shown.
+    $named = $DB->get_record_sql(
+        "SELECT s.code, r.letter, r.revnum
+           FROM {local_syllabus_participation} pa
+           JOIN {local_syllabus_subject} s ON s.id = pa.subjectid
+           JOIN {" . syllabus_service::TABLE . "} y ON y.subjectid = s.id
+           JOIN {" . syllabus_service::REVISIONS . "} r ON r.syllabusid = y.id
+          WHERE pa.id = :participationid AND pa.planid = :planid AND r.id = :revid",
+        ['participationid' => $participationid, 'planid' => $id, 'revid' => $revid]
+    );
     $custom += [
-        'message' => html_writer::tag('p', get_string('plan:adoptconfirm', 'local_syllabus')),
+        'message' => html_writer::tag('p', $named
+            ? s(get_string('plan:adoptconfirmrev', 'local_syllabus', syllabus_service::label($named, (string) $named->code)))
+            : get_string('plan:adoptconfirm', 'local_syllabus')),
         'label' => '',
         'required' => false,
     ];

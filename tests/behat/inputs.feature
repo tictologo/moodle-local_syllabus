@@ -51,3 +51,13 @@ Feature: Academic inputs and their protected files
     And I press "Mark as developed"
     And I should see "Developed"
     And I should see "1 of 1 topics developed (100 %)"
+
+  @hu_ins_04 @hu_ins_05
+  Scenario: CA-INS-04.1 AG-34 The collaborator opens the form to add a resource
+    Given I log in as "pilot_julian"
+    And I am on the Syllabus inputs of "10401"
+    And I follow "Open the delivery · 10401A r1"
+    When I press "Add a resource"
+    Then I should see "Give a file or a link, not both."
+    And I should see "Authorship"
+    And I should see "Condition of use"

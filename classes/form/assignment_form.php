@@ -65,13 +65,18 @@ class assignment_form extends \moodleform {
             );
         }
 
+        // Registered before the button is created: only then does Moodle mark it to skip the client validation, so the
+        // search works while the list of people is still empty (AG-33).
+        $mform->registerNoSubmitButton('dosearch');
         $search = [
-            $mform->createElement('text', 'search', get_string('assignment:search', 'local_syllabus'), ['size' => 30]),
+            $mform->createElement('text', 'search', get_string('assignment:search', 'local_syllabus'), [
+                'size' => 30,
+                'aria-label' => get_string('assignment:search', 'local_syllabus'),
+            ]),
             $mform->createElement('submit', 'dosearch', get_string('search')),
         ];
         $mform->addGroup($search, 'searchgroup', get_string('assignment:search', 'local_syllabus'), ' ', false);
         $mform->setType('search', PARAM_TEXT);
-        $mform->registerNoSubmitButton('dosearch');
         $mform->addHelpButton('searchgroup', 'assignment:search', 'local_syllabus');
 
         $label = get_string($several ? 'assignment:people' : 'assignment:person', 'local_syllabus');

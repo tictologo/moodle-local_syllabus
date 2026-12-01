@@ -153,6 +153,8 @@ final class home implements renderable, templatable {
                 landing_resolver::COMMONSUBJECTS => $subjects,
                 landing_resolver::SYLLABI => $subjects,
                 landing_resolver::INPUTS => $subjects,
+                // The requests of each subject open from the same list (S11, AG-45).
+                landing_resolver::REQUESTS => $subjects,
             ];
             $plan = new target(target::PLAN, 0, (int) $unit->id, (string) $unit->unittype);
             if (permission_service::check($userid, action::PLAN_VIEW, $plan)->allowed) {

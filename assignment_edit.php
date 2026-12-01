@@ -29,6 +29,8 @@ use local_syllabus\form\assignment_form;
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
 use local_syllabus\local\assignment\assignment_service;
+use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\workflow\delivery_target;
 use local_syllabus\local\validation_exception;
 use local_syllabus\output\page;
 
@@ -73,7 +75,12 @@ $back = $reviewer ? new \core\url('/local/syllabus/delivery.php', ['id' => $deli
     : new \core\url('/local/syllabus/team.php', ['unitid' => $unitid]);
 $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
 $PAGE->navbar->add($unit->code, new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
-$PAGE->navbar->add(get_string('team', 'local_syllabus'), $back);
+if ($reviewer) {
+    // The reviewer is added from the delivery, not from the team page: the crumb says so (AG-42).
+    $PAGE->navbar->add(s(delivery_target::label_of(delivery_service::get($deliveryid))), $back);
+} else {
+    $PAGE->navbar->add(get_string('team', 'local_syllabus'), $back);
+}
 $PAGE->navbar->add($title);
 
 // Candidates found on the server from the search, plus the people already chosen so the choice is kept.
@@ -108,6 +115,10 @@ $form = new assignment_form($url, [
     'deliveryid' => $deliveryid,
     'principal' => $principal,
 ]);
+if (!$form->is_submitted() && $search !== '') {
+    // The criterion of a search that came in the address fills the box again (AG-33, AG-42).
+    $form->set_data(['search' => $search]);
+}
 if ($form->is_cancelled()) {
     redirect($back);
 }
@@ -137,7 +148,9 @@ if ($data = $form->get_data()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($title . ' · ' . $unit->code . ' ' . $unit->name));
 if (!$candidates) {
-    echo $OUTPUT->notification(get_string('assignment:searchfirst', 'local_syllabus'), 'info', false);
+    $several = $team || in_array($kind, ['supervisor', 'deanery'], true);
+    $searchhint = $several ? 'assignment:searchfirst' : 'assignment:searchfirstone';
+    echo $OUTPUT->notification(get_string($searchhint, 'local_syllabus'), 'info', false);
 }
 $form->display();
 echo $OUTPUT->footer();

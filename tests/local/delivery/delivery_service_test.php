@@ -348,6 +348,35 @@ final class delivery_service_test extends \advanced_testcase {
     }
 
     /**
+     * A partial delivery with some final topics keeps its scope; choosing every final topic is the full scope, which the
+     * page tells the user instead of leaving it to be guessed (AG-37).
+     *
+     * Criterios: CA-INS-01.1, CA-INS-01.2, CA-INS-01.4
+     */
+    public function test_partial_scope_is_kept_unless_it_is_every_topic(): void {
+        global $DB;
+        $some = delivery_service::start(
+            $this->andres,
+            $this->subjectid,
+            $this->revid,
+            delivery_service::PARTIAL,
+            [$this->finals[1]]
+        );
+        $this->assertSame(delivery_service::PARTIAL, delivery_service::get($some)->scope);
+        $DB->delete_records(delivery_service::TOPICS, ['deliveryid' => $some]);
+        $DB->delete_records(delivery_service::TABLE, ['id' => $some]);
+
+        $all = delivery_service::start(
+            $this->andres,
+            $this->subjectid,
+            $this->revid,
+            delivery_service::PARTIAL,
+            $this->finals
+        );
+        $this->assertSame(delivery_service::FULL, delivery_service::get($all)->scope);
+    }
+
+    /**
      * A delivery starts only on the current revision, and only the lead of the owner unit starts it.
      *
      * Criterios: CA-INS-01.3, CA-INS-01.6, CA-INS-01.7

@@ -51,6 +51,7 @@ $planid = (int) $participation->planid;
 $plan = plan_service::get($planid);
 $subject = $DB->get_record('local_syllabus_subject', ['id' => $participation->subjectid], 'id, code, name', MUST_EXIST);
 $back = new \core\url('/local/syllabus/plan.php', ['id' => $planid]);
+page::add_plan_crumbs((int) $plan->unitid);
 $PAGE->navbar->add($plan->code, $back);
 $PAGE->navbar->add($title);
 $PAGE->set_title($plan->code . ' · ' . $subject->code . ' · ' . $title);

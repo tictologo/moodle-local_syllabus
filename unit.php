@@ -150,7 +150,7 @@ if ($tab === 'summary') {
         get_string('unit:academicunit', 'local_syllabus') => $name($view['academicunit']),
     ];
     if ($isprogram) {
-        $rows[get_string('unit:snies', 'local_syllabus')] = s($unit->snies);
+        $rows[get_string('unit:snies', 'local_syllabus')] = page::text_or_dash($unit->snies);
         $level = $view['level'] ? get_string('level:' . $view['level'], 'local_syllabus') : '—';
         $rows[get_string('unit:programtype', 'local_syllabus')] = $name($view['programtype']) . ' · ' . $level;
     }
@@ -173,7 +173,8 @@ if ($tab === 'summary') {
             }
             $offers[] = html_writer::tag('li', $text);
         }
-        $rows[get_string('unit:offers', 'local_syllabus')] = html_writer::tag('ul', implode('', $offers), ['class' => 'mb-0']);
+        $rows[get_string('unit:offers', 'local_syllabus')] = $offers
+            ? html_writer::tag('ul', implode('', $offers), ['class' => 'mb-0']) : '—';
     }
     if ($unit->unittype === unit_service::TYPE_CONTINUING) {
         $rows[get_string('unit:continuingcategory', 'local_syllabus')] = $name($view['continuingcategory']);
@@ -259,10 +260,10 @@ if ($tab === 'history' && $canhistory) {
         $key = 'history:' . $entry->action;
         $table->data[] = [
             institutional_clock::format((int) $entry->timecreated, 'Y-m-d H:i'),
-            get_string_manager()->string_exists($key, 'local_syllabus') ? get_string($key, 'local_syllabus') : s($entry->action),
+            get_string_manager()->string_exists($key, 'local_syllabus') ? s(get_string($key, 'local_syllabus')) : s($entry->action),
             isset($actors[$entry->actorid]) ? s(fullname($actors[$entry->actorid])) : '—',
             empty($entry->details['onbehalfof']) || !isset($actors[$entry->details['onbehalfof']])
-                ? s((string) $entry->capacity)
+                ? page::text_or_dash((string) $entry->capacity)
                 : get_string('history:onbehalfof', 'local_syllabus', s(fullname($actors[$entry->details['onbehalfof']]))),
         ];
     }

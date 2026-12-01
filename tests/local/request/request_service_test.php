@@ -258,9 +258,10 @@ final class request_service_test extends \advanced_testcase {
      * An approved delivery on A1, full or of the first topic, developed by Julián and approved by Andrés.
      *
      * @param string $scope full or partial.
+     * @param callable|null $beforeapproval Called with the delivery id just before it is approved.
      * @return int Delivery.
      */
-    private function approved_delivery(string $scope = delivery_service::FULL): int {
+    private function approved_delivery(string $scope = delivery_service::FULL, ?callable $beforeapproval = null): int {
         global $DB;
         $id = delivery_service::start(
             $this->andres,
@@ -278,6 +279,9 @@ final class request_service_test extends \advanced_testcase {
             delivery_service::mark_developed($this->julian, (int) $dtid);
         }
         decision_service::submit($this->julian, delivery_target::TYPE, $id);
+        if ($beforeapproval) {
+            $beforeapproval($id);
+        }
         $record = $DB->get_record(delivery_service::TABLE, ['id' => $id], 'contenthash, lockversion');
         $ratings = [];
         foreach (rubric::CRITERIA as $criterion) {
@@ -344,6 +348,25 @@ final class request_service_test extends \advanced_testcase {
      */
     private function send(int $id, ?int $userid = null): \stdClass {
         return submission::send($userid ?? $this->andres, $id, $this->version($id), true);
+    }
+
+    /**
+     * Grants the exception as the technical administrator, with the fingerprint of what the page shows now.
+     *
+     * @param int $userid User.
+     * @param int $id Request.
+     * @param string $reason Reason.
+     * @param int|null $seen Version seen; the current one by default.
+     * @param string|null $shown Fingerprint shown; the one computed now by default.
+     */
+    private function grant(int $userid, int $id, string $reason, ?int $seen = null, ?string $shown = null): void {
+        submission::grant_exception(
+            $userid,
+            $id,
+            $reason,
+            $seen ?? $this->version($id),
+            $shown ?? checklist::fingerprint(checklist::evaluate($id))
+        );
     }
 
     /**
@@ -901,12 +924,12 @@ final class request_service_test extends \advanced_testcase {
         $crea = $this->user_with(['local/syllabus:receive']);
         $plain = $this->user_with(['local/syllabus:managecatalogs']);
         foreach ([$this->andres, (int) $this->pilot['users']['sofia']->id, $crea, $plain] as $userid) {
-            $this->assert_denied(fn() => submission::grant_exception($userid, $id, 'Motivo (ficticio).', $this->version($id)));
+            $this->assert_denied(fn() => $this->grant($userid, $id, 'Motivo (ficticio).'));
         }
-        $this->assert_rejected('reason', fn() => submission::grant_exception($tech, $id, '   ', $this->version($id)));
+        $this->assert_rejected('reason', fn() => $this->grant($tech, $id, '   '));
         // A stale page: the criteria shown may not be the criteria covered.
-        $this->assert_rejected('lockversion', fn() => submission::grant_exception($tech, $id, 'Motivo.', $this->version($id) - 1));
-        submission::grant_exception($tech, $id, 'Convenio con plazo institucional (ficticio).', $this->version($id));
+        $this->assert_rejected('lockversion', fn() => $this->grant($tech, $id, 'Motivo.', $this->version($id) - 1));
+        $this->grant($tech, $id, 'Convenio con plazo institucional (ficticio).');
         $request = request_service::get($id);
         $this->assertSame(request_service::DRAFT, $request->status);
         $this->assertSame([checklist::INPUTS], json_decode($request->exceptioncriteria, true));
@@ -938,11 +961,68 @@ final class request_service_test extends \advanced_testcase {
         $this->assert_rejected('checklist', fn() => $this->send($id));
 
         // An exception that the submission does not need is spent and leaves no mark.
-        submission::grant_exception($tech, $id, 'Otra vez (ficticio).', $this->version($id));
+        $this->grant($tech, $id, 'Otra vez (ficticio).');
         $this->approved_delivery();
         $again = $this->send($id);
         $this->assertSame(0, (int) request_service::get($id)->exceptionby);
         $this->assertNull(package_builder::read((int) $again->id)['package']['request']['exception']);
+    }
+
+    /**
+     * The mark of the exception is true only while it holds: «granted» from the grant until the submission it covers,
+     * «used» once the request was sent with it and nothing after a return and a correction; a request that never had an
+     * exception is never marked, and the criteria covered follow the same line (D-088 f, AG-38).
+     *
+     * Criterios: CA-SOL-07.4, CA-SOL-07.5, CA-SOL-07.7
+     */
+    public function test_exception_mark(): void {
+        global $DB;
+        $id = $this->draft();
+        $tech = $this->user_with(['local/syllabus:grantexception']);
+        $this->assertSame('', request_service::exception_state(request_service::get($id)));
+        $this->assertSame([], submission::covered(request_service::get($id)));
+
+        $this->grant($tech, $id, 'Convenio con plazo institucional (ficticio).');
+        $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state(request_service::get($id)));
+        $this->assertSame([checklist::INPUTS], submission::covered(request_service::get($id)));
+
+        $this->send($id);
+        $this->assertSame(request_service::EXCEPTION_USED, request_service::exception_state(request_service::get($id)));
+
+        // Returned and corrected: the record keeps the data of the last exception, which no longer holds: no mark.
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        $this->assertSame('', request_service::exception_state(request_service::get($id)));
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $request = request_service::get($id);
+        $this->assertSame(request_service::DRAFT, $request->status);
+        $this->assertGreaterThan(0, (int) $request->exceptionby);
+        $this->assertSame('', request_service::exception_state($request));
+        $this->assertSame([], submission::covered($request));
+
+        // A new exception on the corrected request is «granted» again.
+        $this->grant($tech, $id, 'Otra vez (ficticio).');
+        $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state(request_service::get($id)));
+
+        // No exception can be granted on a returned request: it goes back to draft when corrected (D-088 f).
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        try {
+            $this->grant($tech, $id, 'Sobre la devuelta (ficticio).');
+            $this->fail('An exception on a returned request must be refused.');
+        } catch (access_denied_exception $e) {
+            $this->assertSame('', request_service::exception_state(request_service::get($id)));
+        }
+    }
+
+    /**
+     * The reason of an exception or of a return is placed before the full stop of the notice without repeating it (AG-43).
+     *
+     * Criterios: CA-SOL-07.6
+     */
+    public function test_reason_text(): void {
+        $typed = "  Convenio con plazo institucional (ficticio).\n";
+        $this->assertSame('Convenio con plazo institucional (ficticio)', submission::reason_text($typed));
+        $this->assertSame('Sin punto', submission::reason_text('Sin punto'));
+        $this->assertSame('Varios', submission::reason_text('Varios...'));
     }
 
     /**
@@ -1002,7 +1082,7 @@ final class request_service_test extends \advanced_testcase {
             fn(\ReflectionMethod $m): string => $m->getName(),
             (new \ReflectionClass(package_builder::class))->getMethods(\ReflectionMethod::IS_PUBLIC)
         );
-        $this->assertEqualsCanonicalizing(['store', 'read', 'versions', 'build', 'syllabus_blocks'], $methods);
+        $this->assertEqualsCanonicalizing(['store', 'read', 'versions', 'build', 'syllabus_blocks', 'record_altered'], $methods);
         $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
         $snapshot['request']['scope'] = 'Alterado';
         $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
@@ -1358,5 +1438,255 @@ final class request_service_test extends \advanced_testcase {
                 );
             }
         }
+    }
+
+    /**
+     * The exception is bound to the criteria not met and their references shown to the technical administrator: a change
+     * outside the request between the page and the grant refuses it; at the submission it covers a criterion only with
+     * the references it was granted on, so another plan unverified in its place refuses the submission (D-088 f, Codex
+     * S11-S12 H2). An exception recorded without fingerprints (0.8.5) covers nothing.
+     *
+     * Criterios: CA-SOL-07.1, CA-SOL-07.3, CA-SOL-07.4
+     */
+    public function test_exception_bound_to_what_was_shown(): void {
+        global $DB;
+        $id = $this->draft(request_service::TYPE_FULL, ['PADM' => ['presencial', ''], 'PNEG' => ['presencial', '']]);
+        $tech = $this->user_with(['local/syllabus:grantexception']);
+        // The page opens with the inputs unmet only.
+        $shown = checklist::fingerprint(checklist::evaluate($id));
+        $seen = $this->version($id);
+        // Meanwhile the plan PADM loses its verification: the request keeps its version, the set unmet changes.
+        $DB->set_field('local_syllabus_plan', 'verification', 0, ['id' => $this->plans['PADM']]);
+        $this->assertSame($seen, $this->version($id));
+        $this->assert_rejected('fingerprint', fn() => $this->grant($tech, $id, 'Motivo (ficticio).', $seen, $shown));
+        $this->assertSame(0, (int) request_service::get($id)->exceptionby);
+
+        // Granted on what is shown now: inputs and the institutional reference of PADM.
+        $this->grant($tech, $id, 'Convenio con plazo institucional (ficticio).');
+        $this->assertEqualsCanonicalizing(
+            [checklist::INPUTS, checklist::INSTITUTIONAL],
+            submission::covered(request_service::get($id))
+        );
+        $entry = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'request_exception'
+        ))[0];
+        $this->assertSame([(string) $this->part['PADM']], $entry->details['refs'][checklist::INSTITUTIONAL]);
+        $this->assertSame(checklist::fingerprints(checklist::evaluate($id)), $entry->details['fingerprints']);
+
+        // Same criterion, another reference: PADM verified again, PNEG unverified. The exception does not cover it.
+        $DB->set_field('local_syllabus_plan', 'verification', 1, ['id' => $this->plans['PADM']]);
+        $DB->set_field('local_syllabus_plan', 'verification', 0, ['id' => $this->plans['PNEG']]);
+        $request = request_service::get($id);
+        $this->assertSame([checklist::INSTITUTIONAL], submission::uncovered($request, checklist::evaluate($id)));
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+
+        // A criterion of the set resolved since the grant does not invalidate the rest: inputs keep their references.
+        $DB->set_field('local_syllabus_plan', 'verification', 1, ['id' => $this->plans['PNEG']]);
+        $this->assertSame([], submission::uncovered(request_service::get($id), checklist::evaluate($id)));
+
+        // An exception recorded before the fingerprints existed covers nothing: it must be granted again.
+        $details = $entry->details;
+        unset($details['fingerprints']);
+        $DB->set_field('local_syllabus_history', 'details', json_encode($details), ['id' => $entry->id]);
+        $this->assertSame([], submission::covered(request_service::get($id)));
+        $this->assert_rejected('checklist', fn() => $this->send($id));
+    }
+
+    /**
+     * The hook of Virtualización is asked outside any lock, and its answer is checked again: a closure or a suspension
+     * while it answers denies the read, recorded with its reason; the detail is read after the answer (Codex S11-S12 H4).
+     *
+     * Criterios: CA-SOL-11.3, CA-SOL-11.7, CA-SOL-10.6
+     */
+    public function test_api_hook_checked_again_after_its_answer(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        require_once(__DIR__ . '/../../fixtures/project_access.php');
+        \core\di::set(\core\hook\manager::class, \core\hook\manager::phpunit_get_instance([
+            'local_syllabus' => __DIR__ . '/../../fixtures/project_access_hooks.php',
+        ]));
+        \local_syllabus\fixtures\project_access::$assigned = [$designer . '-' . $itemid => true];
+        $denials = fn(): array => array_values(array_map(
+            fn(\stdClass $e): string => $e->details['reason'],
+            array_filter(
+                recorder::get_for_entity(request_service::ENTITY, $id),
+                fn(\stdClass $e): bool => $e->action === 'access_denied' && (int) $e->actorid === $designer
+            )
+        ));
+
+        // The answer arrives while nothing changes: the detail is the one read after it.
+        $this->assertSame(request_service::ADMITTED, \local_syllabus\api\request::get($itemid, $designer)->status);
+
+        // A suspension while Virtualización answers.
+        \local_syllabus\fixtures\project_access::$during = function () use ($DB, $designer): void {
+            $DB->set_field('user', 'suspended', 1, ['id' => $designer]);
+        };
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 0, $designer));
+        $this->assertSame(['user'], $denials());
+        $DB->set_field('user', 'suspended', 0, ['id' => $designer]);
+
+        // A closure by CREA reception while Virtualización answers: the lock is free, the closure goes through.
+        \local_syllabus\fixtures\project_access::$during = function () use ($crea, $id): void {
+            reception::close($crea, $id, (int) request_service::get($id)->lockversion, 'Cierre durante la consulta (ficticio).');
+        };
+        $this->assert_denied(fn() => \local_syllabus\api\request::get($itemid, $designer));
+        $this->assertSame(request_service::CANCELLED, request_service::get($id)->status);
+        $this->assertSame(['user', 'state'], $denials());
+        \local_syllabus\fixtures\project_access::$during = null;
+        \local_syllabus\fixtures\project_access::$assigned = [];
+    }
+
+    /**
+     * An altered version of the package is never served by the API nor admitted, and a request without a version is not
+     * admitted: each refusal stays in the history with the version and the fingerprints, without the content; the page
+     * keeps the diagnosis for its readers (Codex S11-S12 H5).
+     *
+     * Criterios: CA-SOL-08.6, CA-SOL-09.1, CA-GEN-08.1
+     */
+    public function test_altered_or_missing_package_refused(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        $row = $this->send($id);
+        $itemid = (int) request_service::item($id)->id;
+        $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
+        $snapshot['request']['scope'] = 'Alterado (ficticio)';
+        $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
+        $refusals = fn(string $action): array => array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === $action
+        ));
+
+        $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 0, $this->andres));
+        $altered = $refusals('package_altered');
+        $this->assertCount(1, $altered);
+        $this->assertSame('api', $altered[0]->details['channel']);
+        $this->assertSame(1, $altered[0]->details['version']);
+        $this->assertSame((string) $row->contenthash, $altered[0]->details['stored']);
+        $this->assertArrayNotHasKey('package', $altered[0]->details);
+        $this->assertStringNotContainsString('Alterado', json_encode($altered[0]->details));
+
+        $this->assert_rejected('package', fn() => reception::admit($crea, $id, $this->version($id), reception::CHECKS, false));
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+        $this->assertSame('admit', $refusals('package_altered')[1]->details['channel']);
+
+        $DB->delete_records(package_builder::TABLE, ['requestitemid' => $itemid]);
+        $this->assert_rejected('package', fn() => reception::admit($crea, $id, $this->version($id), reception::CHECKS, false));
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+        $missing = $refusals('package_missing');
+        $this->assertCount(1, $missing);
+        $this->assertSame(0, $missing[0]->details['version']);
+        $this->assertSame([], \local_syllabus\api\request::get_admitted(0, $this->user_with(['local/syllabus:readadmitted'])));
+    }
+
+    /**
+     * The service user of get_admitted is judged with the same predicate of an active account as the central evaluator:
+     * suspended, deleted, the guest and an account with authentication nologin are denied (Codex S11-S12 H6).
+     *
+     * Criterios: CA-GEN-08.8, CA-GEN-02.4
+     */
+    public function test_api_active_account(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->admitted($crea);
+        $service = $this->user_with(['local/syllabus:readadmitted']);
+        $this->assertCount(1, \local_syllabus\api\request::get_admitted(0, $service));
+        foreach (['auth' => 'nologin', 'suspended' => 1, 'deleted' => 1] as $field => $value) {
+            $previous = $DB->get_field('user', $field, ['id' => $service]);
+            $DB->set_field('user', $field, $value, ['id' => $service]);
+            $this->assert_denied(fn() => \local_syllabus\api\request::get_admitted(0, $service));
+            $DB->set_field('user', $field, $previous, ['id' => $service]);
+        }
+        $this->assert_denied(fn() => \local_syllabus\api\request::get_admitted(0, (int) guest_user()->id));
+        $this->assertCount(1, \local_syllabus\api\request::get_admitted(0, $service));
+    }
+
+    /**
+     * An item that does not exist, a version that does not exist and an item outside the reach of the reader leave the
+     * same trace: notfound on request_item with the id received, no entity nor unit, nothing of the request (Codex
+     * S11-S12 H7).
+     *
+     * Criterios: CA-GEN-02.4, CA-SOL-11.7
+     */
+    public function test_api_trace_of_absence_and_scope(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $stranger = (int) $this->getDataGenerator()->create_user()->id;
+        $cases = [
+            [$crea, $itemid + 1000, 0, fn() => \local_syllabus\api\package::get($itemid + 1000, 0, $crea)],
+            [$crea, $itemid, 7, fn() => \local_syllabus\api\package::get($itemid, 7, $crea)],
+            [$stranger, $itemid, 1, fn() => \local_syllabus\api\package::get($itemid, 1, $stranger)],
+            [$stranger, $itemid, null, fn() => \local_syllabus\api\request::get($itemid, $stranger)],
+        ];
+        foreach ($cases as [$userid, $requested, $version, $call]) {
+            $DB->delete_records('local_syllabus_history', ['action' => 'access_denied']);
+            $this->assert_denied($call);
+            $entries = array_values($DB->get_records('local_syllabus_history', ['action' => 'access_denied']));
+            $this->assertCount(1, $entries);
+            $this->assertSame((int) $userid, (int) $entries[0]->actorid);
+            $this->assertSame('request_item', $entries[0]->entitytype);
+            $this->assertSame(0, (int) $entries[0]->entityid);
+            $this->assertSame(0, (int) $entries[0]->unitid);
+            $details = json_decode($entries[0]->details, true);
+            $this->assertSame('notfound', $details['reason']);
+            $this->assertSame($requested, $details['requestedid']);
+            $this->assertSame($version, $details['version'] ?? null);
+            $this->assertEmpty($details['status'] ?? null);
+            $this->assertStringNotContainsString('10401A', (string) $entries[0]->details);
+        }
+    }
+
+    /**
+     * The writes of the history that change the state of a request carry from and to: the edition that brings a returned
+     * request back to draft and the cancellation (Codex S11-S12 H7).
+     *
+     * Criterios: CA-SOL-12.1, CA-SOL-09.2
+     */
+    public function test_history_of_state_changes(): void {
+        global $DB;
+        $id = $this->draft();
+        $last = function (string $action) use ($id): array {
+            $entries = array_filter(
+                recorder::get_for_entity(request_service::ENTITY, $id),
+                fn(\stdClass $e): bool => $e->action === $action
+            );
+            usort($entries, fn(\stdClass $a, \stdClass $b): int => (int) $b->id <=> (int) $a->id);
+            return $entries[0]->details;
+        };
+        request_service::update($this->andres, $id, ['duration' => '17 semanas'], $this->version($id));
+        $this->assertArrayNotHasKey('from', $last('request_edit'));
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $edit = $last('request_edit');
+        $this->assertSame(request_service::RETURNED, $edit['from']);
+        $this->assertSame(request_service::DRAFT, $edit['to']);
+        request_service::cancel($this->andres, $id, 'Ya no se requiere (ficticio).', $this->version($id));
+        $cancel = $last('request_cancel');
+        $this->assertSame(request_service::DRAFT, $cancel['from']);
+        $this->assertSame(request_service::CANCELLED, $cancel['to']);
+    }
+
+    /**
+     * The corrections of an approved delivery are the relinks after its approval in the sequence of the history: one of
+     * the draft in the same second as the approval is not one (Codex S11-S12, residual of H2 of S9-S10).
+     *
+     * Criterios: CA-INS-12.4
+     */
+    public function test_corrections_anchored_to_the_history(): void {
+        $deliveryid = $this->approved_delivery(delivery_service::FULL, function (int $deliveryid): void {
+            // The clock is frozen: this entry and the approval share the second.
+            recorder::record(delivery_service::ENTITY, $deliveryid, 0, 'delivery_relink', $this->andres, null, [
+                'fromrevid' => 1, 'from' => 'Z1', 'torevid' => $this->revid, 'to' => 'A1',
+            ]);
+        });
+        $this->assertSame([], delivery_service::package($deliveryid)['corrections']);
+        $this->assertSame($this->revid, delivery_service::package($deliveryid)['approved']['syllabusrevid']);
     }
 }

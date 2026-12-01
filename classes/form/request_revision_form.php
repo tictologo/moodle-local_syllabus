@@ -24,7 +24,7 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  * Revision of the syllabus fixed by a request: the current one, or a historic one with an approved delivery and a
  * reason (HU-SOL-02, D-014).
  *
- * Custom data: requestid, lockversion and revisions (id => label, already escaped).
+ * Custom data: requestid, lockversion, revisions (id => label, already escaped) and currentid (the current revision, 0 if none).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -49,6 +49,10 @@ class request_revision_form extends \moodleform {
         $mform->setType('syllabusrevid', PARAM_INT);
         $mform->addElement('textarea', 'reason', get_string('sol:revision:reason', 'local_syllabus'), ['rows' => 3]);
         $mform->setType('reason', PARAM_TEXT);
+        if (!empty($this->_customdata['currentid'])) {
+            // The reason is only for a revision that is not the current one (AG-46).
+            $mform->hideIf('reason', 'syllabusrevid', 'eq', (int) $this->_customdata['currentid']);
+        }
         $this->add_action_buttons(true, get_string('savechanges'));
     }
 }

@@ -54,22 +54,37 @@ $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
 $summary = '';
+$fingerprint = '';
 if ($do === 'exception') {
-    // The exception shows the criteria it covers, computed now (CA-SOL-07.1).
+    // The exception shows the criteria it covers and their references, computed now (CA-SOL-07.1); the confirmation
+    // carries their fingerprint, so a change before the grant is refused (D-088 f, Codex S11-S12 H2).
     $criteria = checklist::evaluate($id);
+    $fingerprint = checklist::fingerprint($criteria);
     $unmet = array_map(
-        fn(string $key): string => html_writer::tag('li', s($criteria[$key]->label)),
+        fn(string $key): string => html_writer::tag('li', s($criteria[$key]->detail !== ''
+            ? get_string('sol:exception:criterion', 'local_syllabus', (object) [
+                'label' => $criteria[$key]->label,
+                'detail' => $criteria[$key]->detail,
+            ]) : $criteria[$key]->label)),
         checklist::unmet($criteria)
     );
     $summary = $unmet ? html_writer::div(s(get_string('sol:exception:unmet', 'local_syllabus')))
         . html_writer::tag('ul', implode('', $unmet)) : '';
+}
+// Whether this submission would go by exception: criteria unmet that the exception granted covers (AG-47).
+$byexception = false;
+if ($do === 'send') {
+    $criteria = checklist::evaluate($id);
+    $byexception = checklist::unmet($criteria) && !submission::uncovered($request, $criteria);
 }
 $form = new request_action_form($url, [
     'requestid' => $id,
     'do' => $do,
     'lockversion' => (int) $request->lockversion,
     'summary' => $summary,
+    'fingerprint' => $fingerprint,
     'nonew' => (int) $item->nonewinputs === 1,
+    'exception' => $byexception,
 ]);
 if ($form->is_cancelled()) {
     redirect($back);
@@ -97,7 +112,13 @@ if ($data = $form->get_data()) {
             request_service::cancel($userid, $id, (string) $data->reason, (int) $data->lockversion);
             $message = get_string('sol:cancelled', 'local_syllabus');
         } else {
-            submission::grant_exception($userid, $id, (string) $data->reason, (int) $data->lockversion);
+            submission::grant_exception(
+                $userid,
+                $id,
+                (string) $data->reason,
+                (int) $data->lockversion,
+                (string) ($data->fingerprint ?? '')
+            );
             $message = get_string('sol:exception:granted', 'local_syllabus');
         }
         redirect($back, $message, null, \core\output\notification::NOTIFY_SUCCESS);

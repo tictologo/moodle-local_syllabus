@@ -20,7 +20,8 @@ namespace local_syllabus\api\dto;
  * A version of the academic package of a request item, as package::get serves it (contract 1.2.0, section 4).
  *
  * Immutable value object. The blocks are the fixed copy stored at the submission: a later revision, correction or
- * return never changes them (RN-SOL-20, D-089). intact tells whether the stored fingerprint still matches.
+ * return never changes them (RN-SOL-20, D-089). intact tells whether the stored fingerprint still matches; the API
+ * serves only intact versions (Codex S11-S12 H5).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó

@@ -78,10 +78,11 @@ final class submission {
                 $item = request_service::item($requestid);
                 $criteria = checklist::evaluate($requestid);
                 $unmet = checklist::unmet($criteria);
-                $covered = self::covered($request);
-                $exception = $unmet && !array_diff($unmet, $covered);
+                // The exception covers a criterion only with the references it was granted on (D-088 f, Codex H2).
+                $uncovered = self::uncovered($request, $criteria);
+                $exception = $unmet && !$uncovered;
                 if ($unmet && !$exception) {
-                    $labels = array_map(fn(string $key): string => $criteria[$key]->label, array_diff($unmet, $covered));
+                    $labels = array_map(fn(string $key): string => $criteria[$key]->label, $uncovered);
                     throw new validation_exception(['checklist' => get_string(
                         'sol:error:checklist',
                         'local_syllabus',
@@ -156,13 +157,23 @@ final class submission {
      * @param int $userid Technical administrator with the capability of exception.
      * @param int $requestid Request in draft or returned.
      * @param string $reason Reason, required.
-     * @param int $seen Version of the request the page was built on: the criteria shown are the criteria covered.
+     * @param int $seen Version of the request the page was built on.
+     * @param string $shown Fingerprint of the criteria not met and their references shown on the page
+     *     (checklist::fingerprint()): the criteria shown are the criteria covered (D-088 f).
      * @throws access_denied_exception If the user lacks the capability.
-     * @throws validation_exception If the reason is empty, the request changed meanwhile or every criterion is met.
+     * @throws validation_exception If the reason is empty, the request or the criteria not met changed meanwhile or every
+     *     criterion is met.
      */
-    public static function grant_exception(int $userid, int $requestid, string $reason, int $seen): void {
+    public static function grant_exception(int $userid, int $requestid, string $reason, int $seen, string $shown): void {
         global $DB;
-        [$request, $item, $unmet] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $reason, $seen): array {
+        [$request, $item, $unmet] = code_generator::with_lock(function () use (
+            $DB,
+            $userid,
+            $requestid,
+            $reason,
+            $seen,
+            $shown
+        ): array {
             $target = permission_service::require_access_by_id(
                 $userid,
                 action::REQUEST_EXCEPTION,
@@ -186,6 +197,11 @@ final class submission {
             if (!$unmet) {
                 throw new validation_exception(['reason' => get_string('sol:error:nothingunmet', 'local_syllabus')]);
             }
+            // A condition outside the request (the verification of a plan, a resource, the syllabus) may change without
+            // raising its version: the set shown must be the set granted (Codex S11-S12 H2).
+            if (!hash_equals(checklist::fingerprint($criteria), $shown)) {
+                throw new validation_exception(['fingerprint' => get_string('sol:error:exceptionchanged', 'local_syllabus')]);
+            }
             $transaction = $DB->start_delegated_transaction();
             // The exception does not edit the request: its version stays, so the page of the lead stays valid.
             $DB->update_record(request_service::TABLE, (object) [
@@ -206,6 +222,8 @@ final class submission {
                     'reason' => $reason,
                     'criteria' => array_values($unmet),
                     'labels' => array_values(array_map(fn(string $k): string => $criteria[$k]->label, $unmet)),
+                    'refs' => array_map(fn(string $k): array => $criteria[$k]->refs, array_combine($unmet, $unmet)),
+                    'fingerprints' => checklist::fingerprints($criteria),
                 ] + $decision->history_details()
             );
             $transaction->allow_commit();
@@ -213,7 +231,8 @@ final class submission {
         });
         \local_syllabus\event\request_exception_granted::create_from_item($request, $item, $userid)->trigger();
         // N6: the academic lead learns that the request may now be sent.
-        $a = (object) ['code' => (string) $item->code, 'reason' => (string) $request->exceptionreason];
+        // Without the final stop of the reason, which the text of the notice adds itself (AG-43).
+        $a = (object) ['code' => (string) $item->code, 'reason' => self::reason_text((string) $request->exceptionreason)];
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {
@@ -238,7 +257,40 @@ final class submission {
      * @param \stdClass $request Request.
      * @return string[] Keys of the criteria covered.
      */
-    private static function covered(\stdClass $request): array {
+    public static function covered(\stdClass $request): array {
+        return array_keys(self::covered_fingerprints($request));
+    }
+
+    /**
+     * Criteria not met now that the exception does not cover: not granted, or granted on other references (another
+     * plan, resource, finding or revision behind the same criterion). A submission with any of them is refused
+     * (D-088 f, Codex S11-S12 H2).
+     *
+     * @param \stdClass $request Request.
+     * @param \stdClass[] $criteria Result of checklist::evaluate() now.
+     * @return string[] Keys.
+     */
+    public static function uncovered(\stdClass $request, array $criteria): array {
+        $granted = self::covered_fingerprints($request);
+        $uncovered = [];
+        foreach (checklist::fingerprints($criteria) as $key => $print) {
+            if (!isset($granted[$key]) || !hash_equals($granted[$key], $print)) {
+                $uncovered[] = $key;
+            }
+        }
+        return $uncovered;
+    }
+
+    /**
+     * Fingerprints of the criteria covered by the exception in force, from the entry of its grant in the history.
+     *
+     * An exception granted before the fingerprints existed (0.8.5 and earlier) has none and covers nothing: it must be
+     * granted again on what is shown now.
+     *
+     * @param \stdClass $request Request.
+     * @return array<string, string> Fingerprint by key.
+     */
+    private static function covered_fingerprints(\stdClass $request): array {
         global $DB;
         if (!(int) $request->exceptionby) {
             return [];
@@ -248,7 +300,7 @@ final class submission {
             "entitytype = :entity AND entityid = :id AND action IN ('request_exception', 'request_send', 'request_resend')",
             ['entity' => request_service::ENTITY, 'id' => $request->id],
             'id DESC',
-            'id, action',
+            'id, action, details',
             0,
             1
         );
@@ -256,7 +308,10 @@ final class submission {
         if (!$last || $last->action !== 'request_exception') {
             return [];
         }
-        return (array) json_decode((string) $request->exceptioncriteria, true);
+        $details = (array) json_decode((string) $last->details, true);
+        $prints = (array) ($details['fingerprints'] ?? []);
+        $keys = (array) json_decode((string) $request->exceptioncriteria, true);
+        return array_intersect_key($prints, array_flip($keys));
     }
 
     /**
@@ -283,6 +338,16 @@ final class submission {
     }
 
     /**
+     * A reason to be placed before the full stop of a sentence: trimmed and without its own final stops.
+     *
+     * @param string $reason Reason as typed.
+     * @return string
+     */
+    public static function reason_text(string $reason): string {
+        return rtrim(trim($reason), ". \t\n\r");
+    }
+
+    /**
      * Notifies CREA reception of a submission (N7), with the reason and the criteria of an exception (CA-SOL-07.6).
      *
      * @param \stdClass $request Request sent.
@@ -303,7 +368,7 @@ final class submission {
         );
         $a = (object) [
             'code' => (string) $item->code,
-            'reason' => (string) $request->exceptionreason,
+            'reason' => self::reason_text((string) $request->exceptionreason),
             'criteria' => '',
         ];
         if ($exception) {
