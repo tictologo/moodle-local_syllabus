@@ -190,6 +190,72 @@ final class page {
         }
     }
 
+    /**
+     * Breadcrumbs from the unit down to its subjects, for the pages of a syllabus: the unit and its subjects for whoever
+     * reads the unit, «My work» for a collaborator, so that no crumb ends in a denial (AG-13, AG-28).
+     *
+     * @param int $unitid Unit that owns the subject.
+     */
+    public static function add_subject_crumbs(int $unitid): void {
+        global $PAGE, $DB;
+        if (self::can(action::UNIT_VIEW, target::unit($unitid))) {
+            $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+            $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
+            $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+            $PAGE->navbar->add(
+                get_string('subjects', 'local_syllabus'),
+                new \core\url('/local/syllabus/subjects.php', ['unitid' => $unitid])
+            );
+        } else {
+            $PAGE->navbar->add(get_string('mywork', 'local_syllabus'), new \core\url('/local/syllabus/mywork.php'));
+        }
+    }
+
+    /**
+     * Breadcrumbs from the unit down to the study plans of a programme (AG-28).
+     *
+     * @param int $unitid Unit that owns the plan.
+     */
+    public static function add_plan_crumbs(int $unitid): void {
+        global $PAGE, $DB;
+        $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+        $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
+        $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+        $PAGE->navbar->add(
+            get_string('plans', 'local_syllabus'),
+            new \core\url('/local/syllabus/plans.php', ['unitid' => $unitid])
+        );
+    }
+
+    /**
+     * Progress of a checklist: a thin bar, orange while criteria are missing and teal when all are met, with its text
+     * (guide v0.5, section 6; AG-39).
+     *
+     * @param int $met Criteria met.
+     * @param int $total Criteria.
+     * @param int $percent Percentage met.
+     * @return string HTML.
+     */
+    public static function progress_bar(int $met, int $total, int $percent): string {
+        $text = get_string('sol:progress:value', 'local_syllabus', (object) ['met' => $met, 'total' => $total]);
+        return \html_writer::div(
+            \html_writer::div('', 'progress-bar', ['style' => 'width: ' . $percent . '%']),
+            'progress sy-progreso' . ($met === $total ? ' sy-completo' : ''),
+            ['role' => 'progressbar', 'aria-valuenow' => $percent, 'aria-valuemin' => 0, 'aria-valuemax' => 100,
+                'aria-label' => $text]
+        ) . \html_writer::span(s($text . ' (' . $percent . ' %)'), 'small');
+    }
+
+    /**
+     * Escaped text of a value, or a dash when it has none, so that no cell nor field is left blank (AG-29).
+     *
+     * @param string|null $value Value as stored.
+     * @return string HTML, escaped.
+     */
+    public static function text_or_dash(?string $value): string {
+        return $value === null || trim($value) === '' ? '—' : s($value);
+    }
+
     /** @var array Tone of a state pill by variant: class and icon (guide v0.5, section 6). */
     private const PILLS = [
         'success' => ['sy-avance', 'i/estadoavance'],

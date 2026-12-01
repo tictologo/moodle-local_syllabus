@@ -129,11 +129,14 @@ final class delivery_review {
             $fields = html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
             $options = [0 => get_string('ins:comments:general', 'local_syllabus')] + $topicmenu;
             $fields .= html_writer::div(
-                html_writer::label(get_string('ins:comments:where', 'local_syllabus'), 'sy-comment-topic')
-                . html_writer::select($options, 'topic', 0, false, [
-                    'id' => 'sy-comment-topic',
-                    'class' => 'custom-select form-select',
-                ]),
+                html_writer::label(
+                    get_string('ins:comments:where', 'local_syllabus'),
+                    'sy-comment-topic',
+                    true,
+                    ['class' => 'd-block']
+                )
+                // The select adds the class of the theme itself: repeating it printed it twice (AG-47).
+                . html_writer::select($options, 'topic', 0, false, ['id' => 'sy-comment-topic']),
                 'mb-2'
             );
             $fields .= html_writer::div(

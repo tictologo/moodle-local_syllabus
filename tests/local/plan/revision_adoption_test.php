@@ -126,6 +126,58 @@ final class revision_adoption_test extends \advanced_testcase {
     }
 
     /**
+     * The notice says that the plan keeps the revision it adopted only when it adopted one; a plan that adopted none is
+     * told that it can adopt the new one, and the text is in the formal register (N5, AG-31).
+     *
+     * Criterios: CA-PLA-12.1
+     */
+    public function test_notice_text_depends_on_the_adopted_revision(): void {
+        global $DB;
+        [$participationid, , $second] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $subjectid = (int) $this->pilot['subjects']['10401']->id;
+        $code = 'ADM-P2';
+
+        $sink = $this->redirectMessages();
+        revision_notifier::notify($subjectid, '10401', 'A', 2);
+        $messages = array_values(array_filter($sink->get_messages(), fn($m) => (int) $m->useridto === $laura));
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString(get_string('notify:newrevision:body', 'local_syllabus', (object) [
+            'record' => '10401A r2', 'plan' => $code . ' · Plan ADM-P2 (ficticio)']), $messages[0]->fullmessage);
+        $sink->close();
+
+        $DB->set_field(participation_service::TABLE, 'adoptedrevid', 0, ['id' => $participationid]);
+        $sink = $this->redirectMessages();
+        revision_notifier::notify($subjectid, '10401', 'A', 2);
+        $messages = array_values(array_filter($sink->get_messages(), fn($m) => (int) $m->useridto === $laura));
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString(get_string('notify:newrevision:bodynone', 'local_syllabus', (object) [
+            'record' => '10401A r2', 'plan' => $code . ' · Plan ADM-P2 (ficticio)']), $messages[0]->fullmessage);
+        $this->assertStringNotContainsString('keeps the revision', $messages[0]->fullmessage);
+        $this->assertGreaterThan(0, $second);
+    }
+
+    /**
+     * The identification of a common syllabus lists the approved plans of the receiving programmes that include it, and
+     * not a draft plan of another unit (AG-19).
+     *
+     * Criterios: CA-CAR-02.5, CA-PLA-12.1
+     */
+    public function test_identification_lists_the_plans_that_include_a_common_subject(): void {
+        global $DB;
+        [, $first, $second, $planid] = $this->scenario();
+        $this->assertSame([], \local_syllabus\local\syllabus\syllabus_service::identification($second)->plans);
+
+        // The plan is approved: its revision becomes the current one.
+        $revision = (int) $DB->get_field(plan_service::REVISIONS, 'id', ['planid' => $planid]);
+        $DB->set_field(plan_service::TABLE, 'currentrevid', $revision, ['id' => $planid]);
+        $plans = \local_syllabus\local\syllabus\syllabus_service::identification($second)->plans;
+        $this->assertCount(1, $plans);
+        $this->assertSame('ADM-P2', reset($plans)->code);
+        $this->assertGreaterThan(0, $first);
+    }
+
+    /**
      * Only the current revision is adopted, not twice, never in a historic plan nor by the lead of the department;
      * a plan in transition adopts.
      *

@@ -289,3 +289,56 @@
         display: none;
     }
 }
+
+/* Row actions side by side in one line, never stacked (D-068; AG-24, AG-30). */
+.local-syllabus td:has(> .sy-acc) {
+    white-space: nowrap;
+}
+
+.local-syllabus td > .sy-acc {
+    margin-right: .25rem;
+}
+
+/* A list of people or subjects keeps a usable width even while it has no options (AG-42). */
+.local-syllabus #id_userids,
+.local-syllabus #id_subjectids {
+    min-width: 20rem;
+    max-width: 100%;
+}
+
+/* Package of a request: long values wrap instead of widening the page (AG-36). */
+.local-syllabus .sy-paquete {
+    overflow-wrap: anywhere;
+}
+
+.local-syllabus .sy-paquete dl {
+    min-width: 0;
+}
+
+.local-syllabus .sy-paquete dt {
+    font-weight: 600;
+}
+
+.local-syllabus .sy-paquete img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Two state pills side by side keep their own outline and a gap between them (AG-47). */
+.local-syllabus .sy-estado + .sy-estado {
+    margin-left: .35rem;
+}
+
+/* Progress of the checklist of a request: orange while criteria are missing, teal when all are met (AG-39). */
+.local-syllabus .sy-progreso {
+    height: .5rem;
+    margin-bottom: .35rem;
+}
+
+.local-syllabus .sy-progreso .progress-bar {
+    background-color: #c77700;
+}
+
+.local-syllabus .sy-progreso.sy-completo .progress-bar {
+    background-color: #007898;
+}

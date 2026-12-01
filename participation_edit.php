@@ -55,7 +55,7 @@ if ($id) {
 page::require_by_id(action::PLAN_EDIT, target::PLAN, $planid);
 $plan = plan_service::get($planid);
 $back = new \core\url('/local/syllabus/plan.php', ['id' => $planid]);
-$PAGE->navbar->add(get_string('plans', 'local_syllabus'), new \core\url('/local/syllabus/plans.php', ['unitid' => $plan->unitid]));
+page::add_plan_crumbs((int) $plan->unitid);
 $PAGE->navbar->add($plan->code, $back);
 $PAGE->navbar->add($title);
 

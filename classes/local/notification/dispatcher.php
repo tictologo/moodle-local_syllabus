@@ -113,7 +113,8 @@ final class dispatcher {
         $message->smallmessage = $subject;
         $message->notification = 1;
         $message->contexturl = $url->out(false);
-        $message->contexturlname = $strings->get_string('pluginname', 'local_syllabus', null, $lang);
+        // A short text for the link: the popover of the notifications shows it next to the subject (AG-23).
+        $message->contexturlname = $strings->get_string('notify:linkname', 'local_syllabus', null, $lang);
         return (bool) message_send($message);
     }
 

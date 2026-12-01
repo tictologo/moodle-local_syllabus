@@ -100,7 +100,8 @@ if ($draft) {
         $buttons .= $OUTPUT->single_button(
             new \core\url('/local/syllabus/rap_action.php', ['revid' => $currentid, 'do' => 'revise']),
             get_string('rap:revise', 'local_syllabus'),
-            'get'
+            'get',
+            ['type' => \core\output\single_button::BUTTON_PRIMARY]
         );
     }
 }

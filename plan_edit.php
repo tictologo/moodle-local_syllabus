@@ -55,8 +55,7 @@ $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, nam
 $back = $plan
     ? new \core\url('/local/syllabus/plan.php', ['id' => $id])
     : new \core\url('/local/syllabus/plans.php', ['unitid' => $unitid]);
-$PAGE->navbar->add($unit->code, new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
-$PAGE->navbar->add(get_string('plans', 'local_syllabus'), new \core\url('/local/syllabus/plans.php', ['unitid' => $unitid]));
+page::add_plan_crumbs($unitid);
 $PAGE->navbar->add($title);
 if ($plan && (int) $plan->currentrevid) {
     redirect($back, get_string('error:planapproved', 'local_syllabus'), null, \core\output\notification::NOTIFY_WARNING);

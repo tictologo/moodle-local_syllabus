@@ -46,8 +46,7 @@ $target = page::require_by_id(action::PLAN_VIEW, target::PLAN, $id);
 $plan = plan_service::get($id);
 $unit = $DB->get_record('local_syllabus_unit', ['id' => $plan->unitid], 'id, code, name', MUST_EXIST);
 $PAGE->set_title($plan->code . ' · ' . $plan->name);
-$PAGE->navbar->add($unit->code, new \core\url('/local/syllabus/unit.php', ['id' => $unit->id]));
-$PAGE->navbar->add(get_string('plans', 'local_syllabus'), new \core\url('/local/syllabus/plans.php', ['unitid' => $unit->id]));
+page::add_plan_crumbs((int) $unit->id);
 $PAGE->navbar->add($plan->code);
 
 $canedit = page::can(action::PLAN_EDIT, $target);
@@ -174,8 +173,20 @@ $currentrevs = $current ? $DB->get_records_list(
     '',
     'id, letter, revnum'
 ) : [];
+// The revision each participation adopted, in one query (AG-31).
+$adoptedids = array_filter(array_map(fn($entry) => (int) $entry->adoptedrevid, $entries));
+$adoptedrevs = $adoptedids ? $DB->get_records_list(syllabus_service::REVISIONS, 'id', $adoptedids, '', 'id, letter, revnum') : [];
 foreach ($entries as $entry) {
     $name = s($entry->name);
+    if (isset($adoptedrevs[(int) $entry->adoptedrevid])) {
+        $name .= html_writer::div(
+            s(get_string('plan:adoptedrevision', 'local_syllabus', syllabus_service::label(
+                $adoptedrevs[(int) $entry->adoptedrevid],
+                (string) $entry->code
+            ))),
+            'small text-muted'
+        );
+    }
     $currentrevid = (int) ($current[$entry->subjectid]->currentrevid ?? 0);
     if ($currentrevid && $currentrevid !== (int) $entry->adoptedrevid && isset($currentrevs[$currentrevid])) {
         $label = syllabus_service::label($currentrevs[$currentrevid], $entry->code);
@@ -243,13 +254,15 @@ foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] 
     if ($working && !$matrix) {
         continue;
     }
-    echo $OUTPUT->heading(get_string($heading, 'local_syllabus'), 3);
     if (!$matrix) {
+        echo $OUTPUT->heading(get_string($heading, 'local_syllabus'), 3);
         echo html_writer::div(get_string('contribution:matrixempty', 'local_syllabus'), 'sy-vacio mb-3');
         continue;
     }
     $articulation = new html_table();
     $articulation->attributes['class'] = 'generaltable sy-tabla';
+    // Titled like the other tables of the page, with a caption (AG-31).
+    $articulation->caption = get_string($heading, 'local_syllabus');
     $articulation->head = [
         get_string('rap:plural', 'local_syllabus'),
         get_string('contribution:matrixsubjects', 'local_syllabus'),
@@ -307,7 +320,7 @@ if ($decisions) {
             (int) $decision->revnum,
             s(get_string('decision:action' . $decision->action, 'local_syllabus')),
             $actor,
-            $decision->reason === null ? '' : s($decision->reason),
+            page::text_or_dash($decision->reason),
             $act,
         ];
     }

@@ -52,6 +52,7 @@ if ($revid) {
 }
 page::require_by_id(action::SYLLABUS_CREATE, target::SUBJECT, $subjectid);
 $subject = subject_service::get($subjectid);
+page::add_subject_crumbs((int) $subject->unitid);
 $PAGE->navbar->add(s($subject->code), $back);
 $PAGE->navbar->add($title);
 

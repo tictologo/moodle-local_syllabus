@@ -237,6 +237,22 @@ final class validator {
     }
 
     /**
+     * Text with the count of blocking errors and warnings, in singular or plural as the count asks (AG-25).
+     *
+     * @param \stdClass[] $findings Findings.
+     * @return string Plain text, to escape when printed.
+     */
+    public static function summary(array $findings): string {
+        $counts = array_count_values(array_map(fn(\stdClass $f): string => $f->severity, $findings));
+        $blocking = (int) ($counts[self::BLOCKING] ?? 0);
+        $warning = (int) ($counts[self::WARNING] ?? 0);
+        return get_string('validation:summary', 'local_syllabus', (object) [
+            'blocking' => get_string('validation:blocking:' . ($blocking === 1 ? 'one' : 'other'), 'local_syllabus', $blocking),
+            'warning' => get_string('validation:warning:' . ($warning === 1 ? 'one' : 'other'), 'local_syllabus', $warning),
+        ]);
+    }
+
+    /**
      * Name of a strategy: the element of the catalogue it references, kept even if retired (CA-EVA-02.5).
      *
      * @param \stdClass $strategy Strategy.

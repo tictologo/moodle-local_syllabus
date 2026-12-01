@@ -610,7 +610,9 @@ final class syllabus_service {
      *
      * An approved revision shows its snapshot: code, name, credits, hours, course type, modality and requisites as they
      * were approved (D-086 d). The owner unit, the plans and the graduate profile are the current institutional context,
-     * and a revision in elaboration reads everything from the identity of the subject.
+     * and a revision in elaboration reads everything from the identity of the subject. The plans are those of the owner
+     * unit and, for a common subject, the approved plans of the receiving programmes (AG-19); a draft plan of another
+     * unit is not listed.
      *
      * @param int $revid Revision, already authorised for reading.
      * @return \stdClass code, name, sui, unit, coursetype, modality, virtual, credits, hoursdirect, hoursindep, total,
@@ -629,7 +631,7 @@ final class syllabus_service {
                   JOIN {local_syllabus_plan} p ON p.id = pa.planid
              LEFT JOIN {local_syllabus_plan_rev} r ON r.id = p.currentrevid
              LEFT JOIN {local_syllabus_plan_entry} e ON e.planrevid = r.id AND e.participationid = pa.id
-                 WHERE pa.subjectid = :subjectid AND p.unitid = :unitid
+                 WHERE pa.subjectid = :subjectid AND (p.unitid = :unitid OR p.currentrevid > 0)
               ORDER BY p.code";
         $plans = array_values($DB->get_records_sql($sql, ['subjectid' => $subject->id, 'unitid' => $unit->id]));
         $profile = null;
