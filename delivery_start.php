@@ -71,9 +71,12 @@ if ($data = $form->get_data()) {
             (string) $data->scope,
             $form->chosen_topics($data)
         );
+        // Choosing every final topic is the full scope: the delivery says so instead of leaving it to be guessed (AG-37).
+        $widened = (string) $data->scope === delivery_service::PARTIAL
+            && delivery_service::get($id)->scope === delivery_service::FULL;
         redirect(
             new \core\url('/local/syllabus/delivery.php', ['id' => $id]),
-            get_string('ins:started', 'local_syllabus'),
+            get_string($widened ? 'ins:startedfull' : 'ins:started', 'local_syllabus'),
             null,
             \core\output\notification::NOTIFY_SUCCESS
         );

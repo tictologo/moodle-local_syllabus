@@ -28,6 +28,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\package_builder;
+use local_syllabus\output\package_view;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -58,31 +59,8 @@ $back = new \core\url('/local/syllabus/request.php', ['id' => $row->requestid]);
 $PAGE->navbar->add(s($package['traceability']['requestcode']), $back);
 $PAGE->navbar->add($title);
 
-// Each value of the package as nested definition lists, escaped.
-$render = function (mixed $value) use (&$render): string {
-    if (is_array($value)) {
-        if (!$value) {
-            return '—';
-        }
-        $list = '';
-        $sequential = array_is_list($value);
-        foreach ($value as $key => $entry) {
-            $label = $sequential ? '#' . ($key + 1) : s((string) $key);
-            $list .= html_writer::tag('dt', $label, ['class' => 'col-sm-3'])
-                . html_writer::tag('dd', $render($entry), ['class' => 'col-sm-9']);
-        }
-        return html_writer::tag('dl', $list, ['class' => 'row mb-0']);
-    }
-    if ($value === null || $value === '') {
-        return '—';
-    }
-    if (is_bool($value)) {
-        return $value ? get_string('yes') : get_string('no');
-    }
-    $text = (string) $value;
-    // The developments of the inputs are HTML written with the editor: shown cleaned, never raw.
-    return str_contains($text, '<') ? format_text($text, FORMAT_HTML) : s($text);
-};
+// Each block of the package as readable definition lists, escaped (AG-36).
+$view = new package_view();
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($package['traceability']['requestcode'] . ' · ' . $title . ' · '
@@ -93,7 +71,7 @@ if (!empty($package['request']['exception'])) {
     $by = core_user::get_user((int) $exception['by']);
     $detail = get_string('sol:exception:detail', 'local_syllabus', (object) [
         'by' => $by ? fullname($by) : '—',
-        'time' => $exception['time'] ? userdate((int) $exception['time']) : '—',
+        'time' => package_view::format_time((int) $exception['time']),
         'criteria' => implode('; ', array_map(
             fn(string $key): string => get_string('sol:check:' . $key, 'local_syllabus'),
             (array) $exception['criteria']
@@ -106,10 +84,12 @@ echo html_writer::div(page::badge(get_string(
     $read['intact'] ? 'sol:package:intact' : 'sol:package:altered',
     'local_syllabus'
 ), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3');
+echo html_writer::start_div('sy-paquete');
 foreach (package_builder::BLOCKS as $block) {
     echo html_writer::start_tag('section', ['class' => 'sy-bloque mb-4', 'data-block' => $block]);
     echo $OUTPUT->heading(get_string('sol:block:' . $block, 'local_syllabus'), 3);
-    echo $render($package[$block]);
+    echo $view->block($block, $package[$block]);
     echo html_writer::end_tag('section');
 }
+echo html_writer::end_div();
 echo $OUTPUT->footer();
