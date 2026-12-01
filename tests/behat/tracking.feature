@@ -185,6 +185,31 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
     And I should see "Not available" in the "10401" "table_row"
     And I should not see "Not virtualised"
 
+  @hu_pla_14 @hu_seg_04
+  Scenario: CA-PLA-14.5 CA-SEG-04.2 A curriculum manager who only reads the plan does not see the virtualisation
+    Given the following "users" exist:
+      | username     | firstname | lastname |
+      | pilot_gestor | Gloria    | Mesa     |
+    And the following "roles" exist:
+      | shortname      | name                     | archetype |
+      | syllabusgestor | Gestor curricular (ficticio) |           |
+    And the following "permission overrides" exist:
+      | capability                   | permission | role           | contextlevel | reference |
+      | local/syllabus:manageunits   | Allow      | syllabusgestor | System       |           |
+      | local/syllabus:view          | Allow      | syllabusgestor | System       |           |
+    And the following "role assigns" exist:
+      | user         | role           | contextlevel | reference |
+      | pilot_gestor | syllabusgestor | System       |           |
+    When I log in as "pilot_gestor"
+    And I am on the Syllabus plan "PADM"
+    Then I should see "Unique subjects"
+    And I should see "Current syllabus" in the "10401" "table_row"
+    And I should not see "Virtualised subjects"
+    And I should not see "Virtualisation"
+    And I should not see "In process"
+    And I should not see "Simulated"
+    And I should not see "Show only the virtualised subjects"
+
   @hu_seg_10 @hu_seg_02
   Scenario: CA-SEG-02.6 CA-SEG-10.2 CA-SEG-10.3 The operator simulates the delivery, the lead records a finding that appears in a new request
     Given the following "users" exist:

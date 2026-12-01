@@ -34,6 +34,7 @@ use local_syllabus\local\subject\dedication;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\tracking\plan_indicators;
+use local_syllabus\local\tracking\tracking_service;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\plan_revision_target;
 use local_syllabus\output\page;
@@ -43,7 +44,9 @@ require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
-$url = page::setup('/plan.php', ['id' => $id], get_string('plans', 'local_syllabus'));
+$onlyvirtualised = optional_param('virtualised', 0, PARAM_BOOL);
+$params = ['id' => $id] + ($onlyvirtualised ? ['virtualised' => 1] : []);
+$url = page::setup('/plan.php', $params, get_string('plans', 'local_syllabus'));
 $target = page::require_by_id(action::PLAN_VIEW, target::PLAN, $id);
 $plan = plan_service::get($id);
 $unit = $DB->get_record('local_syllabus_unit', ['id' => $plan->unitid], 'id, code, name', MUST_EXIST);
@@ -150,8 +153,20 @@ if (!$entries) {
 // Preparation and virtualisation of each subject, apart, and the indicators of the plan (HU-PLA-14, D-022). The state of
 // virtualisation comes from the provider (simulated in the MVP): without an answer it is "not available", never "not
 // virtualised", and the preparation never depends on it (CA-PLA-14.5).
-$onlyvirtualised = optional_param('virtualised', 0, PARAM_BOOL);
 $indicators = plan_indicators::for_entries($plan, $entries);
+// The virtualisation is shown only to who reads the tracking: of the own subjects with tracking_view, of the common
+// ones with tracking_view_received; whoever only reads the plan does not see it (HU-SEG-04, D-012).
+$planunit = target::unit((int) $plan->unitid);
+$seeown = page::can(action::TRACKING_VIEW, $planunit);
+$seecommon = page::can(action::TRACKING_VIEW_RECEIVED, $planunit);
+$showvirtual = $seeown || $seecommon;
+$visible = [];
+foreach ($entries as $entry) {
+    if ($entry->common ? $seecommon : $seeown) {
+        $visible[(int) $entry->subjectid] = true;
+    }
+}
+$onlyvirtualised = $onlyvirtualised && $showvirtual;
 $coursetypes = $DB->get_records_menu('local_syllabus_catalog_item', ['catalogtype' => 'coursetype'], '', 'id, name');
 if ($entries) {
     $total = (int) $indicators->unique;
@@ -159,20 +174,36 @@ if ($entries) {
         'plan:ind:unique' => $total,
         'plan:ind:syllabi' => $indicators->syllabi . ' / ' . $total,
         'plan:ind:deliveries' => $indicators->deliveries . ' / ' . $total,
-        'plan:ind:virtualised' => $indicators->virtualised . ' / ' . $total . ' ' . get_string('track:simulated', 'local_syllabus')
-            . ($indicators->unavailable
-                ? ' · ' . get_string('plan:ind:unavailable', 'local_syllabus', $indicators->unavailable) : ''),
     ];
+    if ($showvirtual) {
+        // Only the subjects whose tracking the user may read count, each with the origin its provider reported.
+        $counted = 0;
+        $unavailable = 0;
+        $origins = [];
+        foreach ($visible as $subjectid => $unused) {
+            $row = $indicators->rows[$subjectid];
+            $counted += $row->counted ? 1 : 0;
+            $unavailable += $row->item && !$row->status ? 1 : 0;
+            if ($row->status) {
+                $origins[tracking_presenter::origin_text($row->status)] = true;
+            }
+        }
+        $label = $origins ? implode(' · ', array_keys($origins)) : get_string('track:unavailable', 'local_syllabus');
+        $values['plan:ind:virtualised'] = $counted . ' / ' . count($visible) . ' ' . $label
+            . ($unavailable ? ' · ' . get_string('plan:ind:unavailable', 'local_syllabus', $unavailable) : '');
+    }
     $list = '';
     foreach ($values as $key => $value) {
         $list .= html_writer::tag('dt', s(get_string($key, 'local_syllabus')), ['class' => 'col-sm-3'])
             . html_writer::tag('dd', s($value), ['class' => 'col-sm-9', 'data-indicator' => $key]);
     }
     echo html_writer::tag('dl', $list, ['class' => 'row sy-ficha sy-indicadores']);
-    echo html_writer::div(html_writer::link(
-        new \core\url('/local/syllabus/plan.php', ['id' => $id] + ($onlyvirtualised ? [] : ['virtualised' => 1])),
-        s(get_string($onlyvirtualised ? 'plan:filter:all' : 'plan:filter:virtualised', 'local_syllabus'))
-    ), 'mb-3');
+    if ($showvirtual) {
+        echo html_writer::div(html_writer::link(
+            new \core\url('/local/syllabus/plan.php', ['id' => $id] + ($onlyvirtualised ? [] : ['virtualised' => 1])),
+            s(get_string($onlyvirtualised ? 'plan:filter:all' : 'plan:filter:virtualised', 'local_syllabus'))
+        ), 'mb-3');
+    }
 }
 $head = [
     get_string('subject:code', 'local_syllabus'),
@@ -183,9 +214,11 @@ $head = [
     get_string('participation:character', 'local_syllabus'),
     get_string('participation:owner', 'local_syllabus'),
     get_string('plan:preparation', 'local_syllabus'),
-    get_string('plan:virtualisation', 'local_syllabus'),
     get_string('actions'),
 ];
+if ($showvirtual) {
+    array_splice($head, -1, 0, [get_string('plan:virtualisation', 'local_syllabus')]);
+}
 // One table per level of the plan: the levels are separate blocks (CA-PLA-14.8).
 $tables = [];
 // A new current revision of a syllabus is adopted only by explicit decision (HU-PLA-12, D-012).
@@ -266,7 +299,7 @@ foreach ($entries as $entry) {
         );
     }
     $indicator = $indicators->rows[(int) $entry->subjectid];
-    if ($onlyvirtualised && !$indicator->counted) {
+    if ($onlyvirtualised && !($indicator->counted && isset($visible[(int) $entry->subjectid]))) {
         continue;
     }
     $level = (int) $entry->planlevel;
@@ -284,6 +317,7 @@ foreach ($entries as $entry) {
     if ($indicator->hasinputs) {
         $preparation .= ' ' . page::badge(get_string('plan:prep:inputs', 'local_syllabus'), 'success');
     }
+    $virtualisation = '';
     if (!$indicator->item) {
         $virtualisation = page::badge(get_string('track:stage:none', 'local_syllabus'), 'secondary');
     } else {
@@ -291,11 +325,12 @@ foreach ($entries as $entry) {
         if ($indicator->status) {
             $virtualisation .= ' ' . tracking_presenter::state($indicator->status) . ' · '
                 . tracking_presenter::progress($indicator->status) . ' ' . tracking_presenter::blocked($indicator->status);
-        } else {
+        } else if ($indicator->stage !== tracking_service::STAGE_UNAVAILABLE) {
+            // The stage "unavailable" already says "Not available": it is not repeated.
             $virtualisation .= ' ' . tracking_presenter::unavailable();
         }
     }
-    $tables[$level]->data[] = [
+    $cells = [
         s($entry->code),
         s($entry->institutionalcode),
         $name,
@@ -304,9 +339,12 @@ foreach ($entries as $entry) {
         get_string($entry->mandatory ? 'participation:mandatory' : 'participation:elective', 'local_syllabus'),
         $owner,
         $preparation,
-        $virtualisation,
-        $actions,
     ];
+    if ($showvirtual) {
+        $cells[] = isset($visible[(int) $entry->subjectid]) ? $virtualisation : '—';
+    }
+    $cells[] = $actions;
+    $tables[$level]->data[] = $cells;
 }
 ksort($tables);
 if ($tables) {

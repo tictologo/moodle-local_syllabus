@@ -17,6 +17,7 @@
 namespace local_syllabus\form;
 
 use local_syllabus\api\dto\project_status;
+use local_syllabus\local\syllabus\syllabus_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -68,6 +69,13 @@ class tracking_simulate_form extends \moodleform {
             $mform->addRule('elementtype', null, 'required', null, 'client');
             $mform->addElement('text', 'elementkey', get_string('track:novelty:key', 'local_syllabus'), ['size' => 40]);
             $mform->setType('elementkey', PARAM_TEXT);
+            $mform->addElement(
+                'select',
+                'syllabusrevid',
+                get_string('track:novelty:revision', 'local_syllabus'),
+                $this->revisions((int) $this->_customdata['itemid'])
+            );
+            $mform->setType('syllabusrevid', PARAM_INT);
             $mform->addElement('textarea', 'reason', get_string('track:novelty:reason', 'local_syllabus'), ['rows' => 3]);
             $mform->setType('reason', PARAM_TEXT);
             $mform->addRule('reason', null, 'required', null, 'client');
@@ -77,5 +85,38 @@ class tracking_simulate_form extends \moodleform {
             $label = get_string('track:novelty:add', 'local_syllabus');
         }
         $this->add_action_buttons(true, $label);
+    }
+
+    /**
+     * Revisions of the syllabus of the subject of the project, to say on which one the novelty was issued.
+     *
+     * @param int $itemid Item.
+     * @return string[] Label by revision; 0 is none.
+     */
+    private function revisions(int $itemid): array {
+        global $DB;
+        $options = [0 => get_string('none')];
+        $subject = $DB->get_record_sql(
+            "SELECT s.id, s.code
+               FROM {local_syllabus_request_item} i
+               JOIN {local_syllabus_subject} s ON s.id = i.subjectid
+              WHERE i.id = :id",
+            ['id' => $itemid]
+        );
+        if (!$subject) {
+            return $options;
+        }
+        $revisions = $DB->get_records_sql(
+            "SELECT v.id, v.letter, v.revnum
+               FROM {" . syllabus_service::REVISIONS . "} v
+               JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
+              WHERE y.subjectid = :subjectid
+           ORDER BY v.letter, v.revnum",
+            ['subjectid' => $subject->id]
+        );
+        foreach ($revisions as $revision) {
+            $options[(int) $revision->id] = syllabus_service::label($revision, (string) $subject->code);
+        }
+        return $options;
     }
 }

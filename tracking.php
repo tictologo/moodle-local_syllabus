@@ -27,6 +27,7 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\tracking\simulated_provider;
 use local_syllabus\local\tracking\tracking_service;
 use local_syllabus\output\page;
 use local_syllabus\output\tracking_presenter;
@@ -46,7 +47,9 @@ $userid = (int) $USER->id;
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($unit->code . ' · ' . $unit->name . ' · ' . $title));
 echo html_writer::div(s(get_string('track:intro', 'local_syllabus')), 'sy-intro mb-3');
-echo $OUTPUT->notification(get_string('track:notice', 'local_syllabus'), 'info', false);
+// Only the simulated provider makes every state simulated; otherwise each state carries the origin it reports.
+$notice = simulated_provider::enabled() ? 'track:notice' : 'track:notice:provider';
+echo $OUTPUT->notification(get_string($notice, 'local_syllabus'), 'info', false);
 
 $rows = tracking_service::unit_rows($userid, $unitid);
 $received = [];
@@ -82,9 +85,10 @@ $ownrow = function (stdClass $row) use ($unitid): array {
         $stage,
         $asked ? tracking_presenter::state($status) : '—',
         $asked ? tracking_presenter::progress($status) : '—',
-        $asked ? ($status && $status->queueposition ? (int) $status->queueposition : tracking_presenter::unavailable()) : '—',
+        $asked ? ($status && $status->queueposition
+            ? (int) $status->queueposition . ' ' . tracking_presenter::origin($status) : tracking_presenter::unavailable()) : '—',
         $asked ? ($status && $status->timecommitted
-            ? s(tracking_presenter::date($status->timecommitted)) . ' '
+            ? s(tracking_presenter::date($status->timecommitted)) . ' ' . tracking_presenter::origin($status) . ' '
                 . tracking_presenter::flag($status, (int) $item->desireddate)
             : tracking_presenter::unavailable()) : '—',
         $item ? s(syllabus_service::label($item, (string) $row->code)) : '—',

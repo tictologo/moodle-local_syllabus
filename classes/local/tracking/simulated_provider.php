@@ -23,6 +23,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\history\recorder;
+use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\unit\code_generator;
 use local_syllabus\local\validation_exception;
@@ -195,9 +196,21 @@ final class simulated_provider {
         if ($reason === '' || \core_text::strlen($reason) > 2000) {
             $errors['reason'] = get_string('track:error:novelty', 'local_syllabus');
         }
+        $revid = (int) ($data['syllabusrevid'] ?? 0);
+        $belongs = !$revid || $DB->record_exists_sql(
+            "SELECT 1
+               FROM {" . syllabus_service::REVISIONS . "} v
+               JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
+              WHERE v.id = :revid AND y.subjectid = :subjectid",
+            ['revid' => $revid, 'subjectid' => $item->subjectid]
+        );
+        if (!$belongs) {
+            // The revision must be one of the syllabus of the subject of the project.
+            $errors['syllabusrevid'] = get_string('track:error:revision', 'local_syllabus');
+        }
         validation_exception::throw_if($errors);
 
-        return code_generator::with_lock(function () use ($DB, $userid, $item, $type, $reason, $data): string {
+        return code_generator::with_lock(function () use ($DB, $userid, $item, $type, $reason, $revid, $data): string {
             $row = self::row((int) $item->id);
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
@@ -213,7 +226,7 @@ final class simulated_provider {
                 'id' => $id,
                 'elementtype' => $type,
                 'elementkey' => trim((string) ($data['elementkey'] ?? '')),
-                'syllabusrevid' => (int) ($data['syllabusrevid'] ?? 0),
+                'syllabusrevid' => $revid,
                 'reason' => $reason,
                 'responsible' => trim((string) ($data['responsible'] ?? '')),
                 'status' => 'open',
@@ -323,14 +336,14 @@ final class simulated_provider {
      *
      * @param int $userid User.
      * @param int $requestitemid Item received.
-     * @return \stdClass Item with code and unitid of the owner unit.
+     * @return \stdClass Item with code, subjectid and unitid of the owner unit.
      * @throws \local_syllabus\local\access\access_denied_exception If the item is missing or the user may not simulate.
      * @throws validation_exception If the item is not admitted or the simulation is off.
      */
-    private static function item(int $userid, int $requestitemid): \stdClass {
+    public static function item(int $userid, int $requestitemid): \stdClass {
         global $DB;
         $item = $DB->get_record_sql(
-            "SELECT i.id, i.code, i.admissibility, i.requestid, r.unitid
+            "SELECT i.id, i.code, i.admissibility, i.requestid, i.subjectid, r.unitid
                FROM {local_syllabus_request_item} i
                JOIN {local_syllabus_request} r ON r.id = i.requestid
               WHERE i.id = :id",

@@ -51,7 +51,7 @@ $title = get_string('track:' . $do, 'local_syllabus');
 $params = ['id' => $id, 'do' => $do] + ($observationid ? ['obs' => $observationid] : [])
     + ($noveltyid !== '' ? ['nov' => $noveltyid] : []);
 $url = page::setup('/tracking_action.php', $params, $title);
-$item = $DB->get_record('local_syllabus_request_item', ['id' => $id], 'id, code, requestid');
+$item = $DB->get_record('local_syllabus_request_item', ['id' => $id], 'id, code, requestid, admissibility');
 if (!$item) {
     // A missing item is denied like any other refusal and the attempt stays in the history (ADR-003).
     try {
@@ -62,6 +62,15 @@ if (!$item) {
 }
 page::require_by_id($actions[$do], target::REQUEST, (int) $item->requestid);
 $back = new \core\url('/local/syllabus/tracking_project.php', ['id' => $id]);
+if ($actions[$do] === action::TRACKING_SIMULATE) {
+    // The simulated provider works only while the simulation is on and on an item admitted (CA-SEG-02.7, RN-SOL-17).
+    if (!simulated_provider::enabled()) {
+        redirect($back, get_string('track:error:simulationoff', 'local_syllabus'), null, \core\output\notification::NOTIFY_ERROR);
+    }
+    if ($item->admissibility !== 'admitted') {
+        redirect($back, get_string('track:error:notadmitted', 'local_syllabus'), null, \core\output\notification::NOTIFY_ERROR);
+    }
+}
 $PAGE->navbar->add(get_string('nav:tracking', 'local_syllabus'));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);

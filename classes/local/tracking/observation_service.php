@@ -96,13 +96,8 @@ final class observation_service {
         if (!$observation) {
             permission_service::deny_not_found($userid, action::TRACKING_SIMULATE, 'observation', $observationid);
         }
-        $item = $DB->get_record(
-            'local_syllabus_request_item',
-            ['id' => $observation->requestitemid],
-            'id, code, requestid',
-            MUST_EXIST
-        );
-        permission_service::require_access_by_id($userid, action::TRACKING_SIMULATE, target::REQUEST, (int) $item->requestid);
+        // The same guards as every operation of the simulated provider: simulation on and item admitted (CA-SEG-02.7).
+        $item = simulated_provider::item($userid, (int) $observation->requestitemid);
         $response = self::text($response, 'response');
         code_generator::with_lock(function () use ($DB, $userid, $observation, $item, $response): void {
             $fresh = $DB->get_record(self::TABLE, ['id' => $observation->id], '*', MUST_EXIST);
@@ -110,7 +105,6 @@ final class observation_service {
                 throw new validation_exception(['response' => get_string('track:error:notopen', 'local_syllabus')]);
             }
             $now = institutional_clock::now();
-            $unitid = (int) $DB->get_field('local_syllabus_request', 'unitid', ['id' => $item->requestid], MUST_EXIST);
             $transaction = $DB->start_delegated_transaction();
             // Only the response fields change: the text, the author and the date of the observation stay as written.
             $DB->update_record(self::TABLE, (object) [
@@ -120,6 +114,7 @@ final class observation_service {
                 'responderid' => $userid,
                 'timeresponded' => $now,
             ]);
+            $unitid = (int) $item->unitid;
             recorder::record(simulated_provider::ENTITY, (int) $item->id, $unitid, 'observation_respond', $userid, 'operator', [
                 'code' => (string) $item->code,
                 'observation' => (int) $fresh->id,

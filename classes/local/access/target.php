@@ -312,7 +312,8 @@ final class target {
      * Target of a request to CREA, with its state (draft, sent, admitted, returned, cancelled).
      *
      * The unit is the owner unit of the request (D-001, D-012); the subject is the one of its first item. A request in
-     * preparation of an archived unit or subject is read only (CA-PRO-05.3, RN-PLA-16).
+     * preparation of an archived unit or subject is read only (CA-PRO-05.3, RN-PLA-16), and so is an admitted one: nothing
+     * is decided or observed on it (S13).
      *
      * @param int $requestid Request.
      * @return self
@@ -333,7 +334,8 @@ final class target {
             throw new access_denied_exception();
         }
         $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
-        $status = $writable || !in_array($record->status, ['draft', 'returned'], true) ? $record->status : self::STATUS_ARCHIVED;
+        $locks = in_array($record->status, ['draft', 'returned', 'admitted'], true);
+        $status = $writable || !$locks ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::REQUEST,
             (int) $record->id,

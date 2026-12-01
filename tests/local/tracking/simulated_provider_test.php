@@ -235,6 +235,26 @@ final class simulated_provider_test extends \advanced_testcase {
     }
 
     /**
+     * A novelty names a revision of the syllabus of the subject of the project, and no other.
+     *
+     * Criterios: CA-SEG-07.1
+     */
+    public function test_novelty_revision_belongs_to_the_subject(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'mediation', 40);
+        $other = (int) $this->pilot['revisions']['10402']->id;
+        $this->assert_rejected('syllabusrevid', fn() => simulated_provider::add_novelty($this->operator, $itemid, [
+            'elementtype' => 'topic', 'syllabusrevid' => $other, 'reason' => 'Otra asignatura (ficticio)']));
+        $this->assert_rejected('syllabusrevid', fn() => simulated_provider::add_novelty($this->operator, $itemid, [
+            'elementtype' => 'topic', 'syllabusrevid' => 999999, 'reason' => 'Inexistente (ficticio)']));
+        $this->assertCount(0, tracking_service::statuses([$itemid])[$itemid]->novelties);
+        $own = (int) $this->pilot['revisions']['10401']->id;
+        simulated_provider::add_novelty($this->operator, $itemid, [
+            'elementtype' => 'topic', 'syllabusrevid' => $own, 'reason' => 'Propia (ficticio)']);
+        $this->assertCount(1, tracking_service::statuses([$itemid])[$itemid]->novelties);
+    }
+
+    /**
      * A project delivered in the simulation changes nothing of the Moodle courses and creates no acceptance.
      *
      * Criterios: CA-SEG-11.2

@@ -24,6 +24,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_syllabus\api\dto\project_status;
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
@@ -52,7 +53,12 @@ try {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
 $item = $data->item;
+if ($data->owner && !tracking_service::is_project($item)) {
+    // An item that CREA reception has not admitted is not a project: the owner goes to the request (RN-SOL-17).
+    redirect(new \core\url('/local/syllabus/request.php', ['id' => $item->requestid]));
+}
 $status = $data->status;
+$origin = $status ? ' ' . tracking_presenter::origin($status) : '';
 $backunit = $viewerunitid ?: (int) $item->unitid;
 $PAGE->navbar->add($title, new \core\url('/local/syllabus/tracking.php', ['unitid' => $backunit]));
 $PAGE->navbar->add(s($item->code));
@@ -128,15 +134,17 @@ $rows = [
     get_string('track:state', 'local_syllabus') => tracking_presenter::state($status),
     get_string('track:phase', 'local_syllabus') => tracking_presenter::unavailable(),
     get_string('track:progress', 'local_syllabus') => tracking_presenter::progress($status),
-    get_string('track:queue', 'local_syllabus') => $status && $status->queueposition ? (int) $status->queueposition
-        : tracking_presenter::unavailable(),
+    get_string('track:queue', 'local_syllabus') => $status && $status->queueposition
+        ? (int) $status->queueposition . $origin : tracking_presenter::unavailable(),
     get_string('track:responsible', 'local_syllabus') => tracking_presenter::unavailable(),
     get_string('sol:date:received', 'local_syllabus') => s($when((int) $request->timereceived)),
     get_string('sol:date:admitted', 'local_syllabus') => $admission ? s($when((int) $admission->timecreated)) : '—',
-    get_string('track:accepted', 'local_syllabus') => tracking_presenter::reported_date($status ? $status->timeaccepted : null),
-    get_string('sol:date:production', 'local_syllabus') => tracking_presenter::reported_date($status ? $status->timestarted : null),
+    get_string('track:accepted', 'local_syllabus') => tracking_presenter::reported_date($status ? $status->timeaccepted : null)
+        . ($status && $status->timeaccepted ? $origin : ''),
+    get_string('sol:date:production', 'local_syllabus') => tracking_presenter::reported_date($status ? $status->timestarted : null)
+        . ($status && $status->timestarted ? $origin : ''),
     get_string('sol:date:committed', 'local_syllabus') => ($status && $status->timecommitted
-        ? s(tracking_presenter::date($status->timecommitted)) : tracking_presenter::unavailable())
+        ? s(tracking_presenter::date($status->timecommitted)) . $origin : tracking_presenter::unavailable())
         . ' ' . tracking_presenter::flag($status, (int) $item->desireddate),
     get_string('sol:field:desireddate', 'local_syllabus') => s(tracking_presenter::date((int) $item->desireddate)),
     get_string('track:package', 'local_syllabus') => '',
@@ -192,7 +200,7 @@ if (!$novelties) {
             $novelty->responsible ? s($novelty->responsible) : tracking_presenter::unavailable(),
             s(get_string($novelty->is_active() ? 'track:novelty:active' : 'track:novelty:resolved', 'local_syllabus')),
             page::badge(get_string($novelty->blocking ? 'track:novelty:blocking' : 'track:novelty:informative', 'local_syllabus')
-                . ' · ' . get_string('track:simulated', 'local_syllabus'), $novelty->blocking ? 'warning' : 'info'),
+                . ' · ' . tracking_presenter::origin_text($status), $novelty->blocking ? 'warning' : 'info'),
             $rev ? s(syllabus_service::label($rev, (string) $item->subjectcode)) : '—',
         ];
         if ($cansimulate) {
@@ -255,6 +263,7 @@ foreach ($data->observations as $observation) {
         'small text-muted'
     );
     if ($observation->status === observation_service::ATTENDED) {
+        // Only the simulated provider registers a response, so the origin recorded with it is always simulated.
         $text .= html_writer::div(
             s(get_string('track:response', 'local_syllabus')) . ': ' . format_text($observation->response, FORMAT_PLAIN)
             . html_writer::div(
@@ -324,7 +333,9 @@ foreach (array_reverse($data->history) as $entry) {
         $from = isset($details['from']) ? get_string('track:state:' . $details['from'], 'local_syllabus') . ' → ' : '';
         $text .= ' · ' . s($from . get_string('track:state:' . $details['to'], 'local_syllabus'));
     }
-    $text .= ' · ' . s(get_string('track:simulated', 'local_syllabus'));
+    // The origin recorded with the change; the entries of the simulation are all simulated.
+    $text .= ' · ' . s(($details['origin'] ?? project_status::ORIGIN_SIMULATED) === project_status::ORIGIN_SIMULATED
+        ? get_string('track:simulated', 'local_syllabus') : get_string('track:origin:real', 'local_syllabus'));
     $items .= html_writer::tag('li', $text);
 }
 echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);

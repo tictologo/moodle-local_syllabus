@@ -53,14 +53,24 @@ final class tracking_presenter {
     }
 
     /**
+     * Text of the origin of a state: "Simulated" for the simulated provider, the name of the plugin for the real one.
+     *
+     * @param project_status $status State reported.
+     * @return string Plain text, to escape.
+     */
+    public static function origin_text(project_status $status): string {
+        $simulated = $status->origin === project_status::ORIGIN_SIMULATED;
+        return get_string($simulated ? 'track:simulated' : 'track:origin:real', 'local_syllabus');
+    }
+
+    /**
      * Pill of the origin of a state: "Simulated" for the simulated provider, the name of the plugin for the real one.
      *
      * @param project_status $status State reported.
      * @return string HTML.
      */
     public static function origin(project_status $status): string {
-        $simulated = $status->origin === project_status::ORIGIN_SIMULATED;
-        return page::badge(get_string($simulated ? 'track:simulated' : 'track:origin:real', 'local_syllabus'), 'info');
+        return page::badge(self::origin_text($status), 'info');
     }
 
     /**

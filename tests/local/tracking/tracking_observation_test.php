@@ -162,6 +162,40 @@ final class tracking_observation_test extends \advanced_testcase {
     }
 
     /**
+     * The response of CREA is a simulated operation: with the simulation off, or on an item that is not admitted, it is
+     * rejected and the observation stays open.
+     *
+     * Criterios: CA-SEG-02.7, CA-SEG-06.2
+     */
+    public function test_response_needs_the_simulation_on_and_an_admitted_item(): void {
+        global $DB;
+        $id = observation_service::add($this->andres, $this->itemid, 'Pedimos ajustar el módulo 2 (ficticio).');
+        set_config('simulatedtracking', 0, 'local_syllabus');
+        $this->assert_rejected('simulation', fn() => observation_service::respond($this->operator, $id, 'Respuesta (ficticia).'));
+        $this->assertSame(observation_service::OPEN, $DB->get_field(observation_service::TABLE, 'status', ['id' => $id]));
+        set_config('simulatedtracking', 1, 'local_syllabus');
+
+        $DB->set_field('local_syllabus_request_item', 'admissibility', 'pending', ['id' => $this->itemid]);
+        $this->assert_rejected('requestitem', fn() => observation_service::respond($this->operator, $id, 'Respuesta (ficticia).'));
+        $this->assertSame(observation_service::OPEN, $DB->get_field(observation_service::TABLE, 'status', ['id' => $id]));
+        $DB->set_field('local_syllabus_request_item', 'admissibility', 'admitted', ['id' => $this->itemid]);
+        observation_service::respond($this->operator, $id, 'Ajuste hecho (ficticio).');
+        $this->assertSame(observation_service::ATTENDED, $DB->get_field(observation_service::TABLE, 'status', ['id' => $id]));
+    }
+
+    /**
+     * The lead of an archived unit does not record observations: the unit must be active.
+     *
+     * Criterios: CA-SEG-06.5
+     */
+    public function test_archived_unit_does_not_record(): void {
+        global $DB;
+        $DB->set_field('local_syllabus_unit', 'status', 0, ['id' => $this->pilot['units']['cba']->id]);
+        $this->assert_denied(fn() => observation_service::add($this->andres, $this->itemid, 'Unidad archivada (ficticio).'));
+        $this->assertSame(0, $DB->count_records(observation_service::TABLE));
+    }
+
+    /**
      * Nothing edits, deletes or changes the author or the date of an observation; a privacy erasure request keeps it.
      *
      * Criterios: CA-SEG-06.6, CA-SEG-10.6
