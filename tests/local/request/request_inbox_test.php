@@ -144,7 +144,7 @@ final class request_inbox_test extends \advanced_testcase {
      * evaluation of the permission per unit, never one per row, for the academic lead and for CREA reception, which reads
      * every unit (S17, measured in S19 for the production review).
      *
-     * Criterios: CA-SOL-11.1
+     * Criterios: ninguno (medición de rendimiento de listas grandes, D-098)
      */
     public function test_list_reads_do_not_grow_with_rows(): void {
         global $DB;

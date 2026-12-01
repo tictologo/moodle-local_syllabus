@@ -18,6 +18,7 @@ Fuente verificada: plantilla oficial `gha.dist.yml` de moodle-plugin-ci v4.5.13 
 | Grunt | `moodle-plugin-ci grunt --max-lint-warnings 0` | ESLint, Stylelint y que los AMD compilados (`amd/build`) estén al día con `amd/src`. | Sí |
 | PHPUnit | `moodle-plugin-ci phpunit --fail-on-warning` | Pruebas unitarias y de integración del plugin. | Sí |
 | Behat | `moodle-plugin-ci behat --profile chrome --scss-deprecations` | Pruebas de aceptación en navegador y uso de SCSS obsoleto. | Sí |
+| Actualización desde 0.9.0 (S19) | Paso propio del workflow: instala 0.9.0 (906d780) con el piloto ficticio, cambia al código del PR, `admin/cli/upgrade.php` y `admin/cli/check_database_schema.php` (en `public/` desde Moodle 5.1) | Que un sitio con datos de 0.9 actualice sin errores y quede con el esquema de `install.xml`. | Sí |
 
 ## Matriz
 

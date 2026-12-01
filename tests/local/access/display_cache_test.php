@@ -97,7 +97,7 @@ final class display_cache_test extends \advanced_testcase {
      * A page that shows the buttons of many rows reads the user and the assignments once per unit: the reads of
      * twenty rows are those of one row plus nothing per row, while the evaluation of an operation reads each time.
      *
-     * Criterios: CA-GEN-01.10
+     * Criterios: ninguno (medición de rendimiento de BD-04, D-098 b)
      */
     public function test_display_reads_once_per_unit(): void {
         global $DB;
@@ -129,7 +129,7 @@ final class display_cache_test extends \advanced_testcase {
      * the page showed the button and the moment the operation runs is denied, even when the revocation did not go
      * through the service and the page would still show the button.
      *
-     * Criterios: CA-GEN-01.9, CA-GEN-01.6
+     * Criterios: CA-GEN-01.9
      */
     public function test_operation_ignores_display_cache(): void {
         global $DB;

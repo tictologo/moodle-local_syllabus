@@ -33,9 +33,12 @@ use local_syllabus\local\time\institutional_clock;
  * for the authority (D-015) or input (D-060) rules when the action needs it.
  *
  * check_for_display() answers the same question to decide what a page shows (buttons, rows of a list): it keeps the
- * rows it reads (user, assignments, substitutes and inputs collaborators) in a request cache, so a list with many
- * rows reads them once per unit (BD-04, S19). The cache lives only for the request, is emptied by every change of an
- * assignment, and is never read by check() nor require_access(): an operation always evaluates against the database.
+ * rows it reads (user, assignments, substitutes, inputs collaborators and the revision of a delivery) in a request
+ * cache, so a list with many rows reads them once per unit (BD-04, S19). The cache starts empty in each request, so a
+ * page that decides at its start what to show (even whether to open) reads the database as check() would; it is emptied
+ * by every change of an assignment and of the revision of a delivery, and is never read by check() nor require_access():
+ * an operation always evaluates against the database. A suspension made in the same request applies to every operation
+ * at once and to what pages show from the next request.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -110,7 +113,8 @@ final class permission_service {
     }
 
     /**
-     * Empties the request cache of check_for_display(), after any change of an assignment.
+     * Empties the request cache of check_for_display(), after any change of an assignment or of the revision of a
+     * delivery.
      */
     public static function forget_display(): void {
         \cache::make('local_syllabus', 'displayaccess')->purge();
@@ -401,7 +405,8 @@ final class permission_service {
     /**
      * Whether the user exists, is not deleted nor suspended, is not the guest and can log in.
      *
-     * Read from the database on each check, so a suspension applies to sessions already open.
+     * Read from the database on each check, so a suspension applies to sessions already open; only the evaluation for
+     * display keeps it for the rest of the request (check_for_display()).
      *
      * @param int $userid User id.
      * @return bool
@@ -467,11 +472,10 @@ final class permission_service {
      */
     private static function is_displaced(int $assignmentid, int $unitid, int $now): bool {
         global $DB;
-        // Revoked rows are filtered here, not in the query, so the rows kept for display do not depend on the instant.
         $substitutes = self::remembered('s_' . $unitid . '_' . $assignmentid, fn(): array => $DB->get_records_select(
             'local_syllabus_assignment',
-            'unitid = :unitid AND role = :role AND principalid IN (0, :principalid)',
-            ['unitid' => $unitid, 'role' => policy::ROLE_SUBSTITUTE, 'principalid' => $assignmentid],
+            'unitid = :unitid AND role = :role AND principalid IN (0, :principalid) AND (timerevoked = 0 OR timerevoked > :now)',
+            ['unitid' => $unitid, 'role' => policy::ROLE_SUBSTITUTE, 'principalid' => $assignmentid, 'now' => $now],
             '',
             'id, timestart, timeend, timerevoked'
         ));
@@ -492,9 +496,10 @@ final class permission_service {
      */
     private static function has_current_inputcollab(int $subjectid, int $now): bool {
         global $DB;
-        $collaborators = self::remembered('c_' . $subjectid, fn(): array => $DB->get_records(
+        $collaborators = self::remembered('c_' . $subjectid, fn(): array => $DB->get_records_select(
             'local_syllabus_assignment',
-            ['subjectid' => $subjectid, 'role' => policy::ROLE_INPUTCOLLAB],
+            'subjectid = :subjectid AND role = :role AND (timerevoked = 0 OR timerevoked > :now)',
+            ['subjectid' => $subjectid, 'role' => policy::ROLE_INPUTCOLLAB, 'now' => $now],
             '',
             'id, timestart, timeend, timerevoked'
         ));

@@ -32,6 +32,6 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 ## Verificación de 1.0.0 (S19, 1 dic 2026)
 
 - Sin tablas nuevas ni paso de actualización (1.0.0, 2026120109: número de versión y madurez estable). Añade `db/caches.php` con una caché de petición (`cache_store::MODE_REQUEST`), API de MUC disponible igual en 4.5 y 5.3.
-- La batería suma el paso «Upgrade from 0.9.0 with the pilot»: instala 0.9.0 con el piloto ficticio, actualiza al código del PR y ejecuta `admin/cli/check_database_schema.php`, en las cuatro combinaciones. En 5.1 y posteriores el código de Moodle vive en `public/`, pero moodle-plugin-ci y los scripts de `admin/cli` siguen en la raíz del árbol; si la batería de 5.3 muestra una diferencia, se registra aquí antes de fusionar.
+- La batería suma el paso «Upgrade from 0.9.0 with the pilot»: instala 0.9.0 con el piloto ficticio, actualiza al código del PR y ejecuta `admin/cli/check_database_schema.php`, en las cuatro combinaciones. En 5.1 y posteriores el código de Moodle (plugins y `admin/cli`) vive en `public/` y `config.php` sigue en la raíz; el paso elige la carpeta según exista `public/`. Si la batería de 5.3 muestra otra diferencia, se registra aquí antes de fusionar.
 - R-08 sigue vigente: instalar en enero de 2027 sobre PostgreSQL 17 o MariaDB 11.4.
 

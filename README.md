@@ -17,7 +17,7 @@ Versión 0.9.0 (beta, candidata del MVP): recorre el camino completo de una asig
 
 Versión 0.9.2 (S16): añade los prerrequisitos y correquisitos del plan, la solicitud de un programa a un departamento de una asignatura nueva, la comparación de revisiones de una carta y la creación de una carta a partir de otra aprobada. Sin cambios de esquema.
 
-Versión 1.0.0 (S19, estable): preparación para producción. Caché de petición del permiso solo para decidir qué muestra una página (nunca para autorizar), envío a CREA que fija las entregas que evaluó la lista de chequeo sin resolverlas de nuevo, mediciones de consultas en listas grandes y en las lecturas por proyecto, y actualización probada desde 0.9.0 con datos del piloto en Moodle 4.5 y 5.3. Instala 42 tablas. Revisión de la base de datos en `docs/diseno/notas-bd-produccion.md` §3. Quedan abiertas con jurídica las alertas A15 y A16 (`docs/requisitos/cotejo-normativo-fase2.md`).
+Versión 1.0.0 (S19, estable): preparación para producción. Caché de petición del permiso solo para decidir qué muestra una página (nunca para autorizar), envío a CREA que fija las entregas que evaluó la lista de chequeo sin resolverlas de nuevo, mediciones de consultas en listas grandes y en las lecturas por proyecto, y actualización desde 0.9.0 con datos del piloto comprobada por la batería en Moodle 4.5 y 5.3. Instala 42 tablas. Revisión de la base de datos en `docs/diseno/notas-bd-produccion.md` §3. Quedan abiertas con jurídica las alertas A15 y A16 (`docs/requisitos/cotejo-normativo-fase2.md`).
 
 ## Instalación
 

@@ -184,25 +184,28 @@ jobs:
 
       # Actualización real desde 0.9.0 con el piloto ficticio cargado (S19): instala el sitio con la versión 0.9.0
       # (906d780), carga el piloto, cambia al código del PR, actualiza y compara el esquema con install.xml.
-      # La instalación limpia ya la comprueban PHPUnit y tests/install_test.php.
+      # La instalación limpia ya la comprueban PHPUnit y tests/install_test.php. Desde Moodle 5.1 el código (plugins y
+      # admin/cli) vive en public/ y config.php sigue en la raíz.
       - name: Upgrade from 0.9.0 with the pilot
         if: ${{ !cancelled() }}
         working-directory: moodle
         run: |
-          mv local/syllabus "$RUNNER_TEMP/syllabus-head"
-          mkdir local/syllabus
-          git -C ../plugin archive 906d780 | tar -x -C local/syllabus
+          R=.
+          if [ -d public ]; then R=public; fi
+          mv "$R/local/syllabus" "$RUNNER_TEMP/syllabus-head"
+          mkdir "$R/local/syllabus"
+          git -C "$GITHUB_WORKSPACE/plugin" archive 906d780 | tar -x -C "$R/local/syllabus"
           sed -i 's#^require_once#$CFG->local_syllabus_allowpilot = true;\nrequire_once#' config.php
-          php admin/cli/install_database.php --agree-license --adminpass='Syllabus-CI-1' \
+          php "$R/admin/cli/install_database.php" --agree-license --adminpass='Syllabus-CI-1' \
             --adminemail=admin@example.com --fullname='Syllabus CI' --shortname=syllabusci
           # 0.9.0 leía el ajuste ya normalizado a «1»; desde 1.0.0 se lee de config.php.
           sed -i 's#$CFG->local_syllabus_allowpilot ?? null,#$CFG->config_php_settings["local_syllabus_allowpilot"] ?? null,#' \
-            local/syllabus/cli/seed_pilot.php
-          php local/syllabus/cli/seed_pilot.php --confirm=syllabusci
-          rm -rf local/syllabus
-          mv "$RUNNER_TEMP/syllabus-head" local/syllabus
-          php admin/cli/upgrade.php --non-interactive
-          php admin/cli/check_database_schema.php
+            "$R/local/syllabus/cli/seed_pilot.php"
+          php "$R/local/syllabus/cli/seed_pilot.php" --confirm=syllabusci
+          rm -rf "$R/local/syllabus"
+          mv "$RUNNER_TEMP/syllabus-head" "$R/local/syllabus"
+          php "$R/admin/cli/upgrade.php" --non-interactive
+          php "$R/admin/cli/check_database_schema.php"
 
       - name: Upload Behat Faildump
         if: ${{ failure() && steps.behat.outcome == 'failure' }}
