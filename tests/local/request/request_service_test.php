@@ -622,7 +622,7 @@ final class request_service_test extends \advanced_testcase {
      * authorised modalities.
      *
      * Criterios: CA-SOL-04.1, CA-SOL-04.2, CA-SOL-04.3, CA-SOL-04.4, CA-SOL-04.5, CA-SOL-04.6, CA-SOL-04.7, CA-SOL-04.8,
-     * CA-SOL-04.9
+     * CA-SOL-04.9, CA-PRO-16.4
      */
     public function test_modality_warning(): void {
         global $DB;
@@ -1465,7 +1465,10 @@ final class request_service_test extends \advanced_testcase {
 
         // No query of Syllabus names a table of another plugin: only its own and those of the core (CA-GEN-08.4).
         $root = dirname(__DIR__, 3);
-        $core = ['user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'upgrade_log', 'bsprefix'];
+        $core = [
+            'user', 'files', 'context', 'role_assignments', 'role_capabilities', 'config_plugins', 'upgrade_log', 'bsprefix',
+            'course_categories',
+        ];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = $file->getPathname();

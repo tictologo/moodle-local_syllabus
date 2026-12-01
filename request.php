@@ -110,6 +110,10 @@ echo html_writer::div(
     'mb-3'
 );
 
+$archived = $candecide && $sent && \local_syllabus\local\request\reception::archived($request);
+if ($archived) {
+    echo $OUTPUT->notification(get_string('sol:archivedreturn', 'local_syllabus'), 'warning', false);
+}
 $buttons = '';
 $actions = [
     [$canedit, '/local/syllabus/request_edit.php', $itemparams, 'sol:edit'],
@@ -125,7 +129,8 @@ $actions = [
     ],
     [$cancancel, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'cancel'], 'sol:cancel'],
     // CREA reception decides a sent request and closes an admitted one (HU-SOL-09, D-069).
-    [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'admit'], 'sol:admit'],
+    // A request of an archived unit or subject is only returned (D-096 a).
+    [$candecide && $sent && !$archived, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'admit'], 'sol:admit'],
     [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'return'], 'sol:return'],
     [$candecide && !$sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'close'], 'sol:close'],
 ];

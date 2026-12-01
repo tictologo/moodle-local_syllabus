@@ -854,4 +854,44 @@ class behat_local_syllabus extends behat_base {
             );
         }
     }
+
+    /**
+     * Records, as reference data, a qualified registration of a programme whose validity ends some months after today
+     * in the institutional time zone (HU-PRO-15).
+     *
+     * @Given /^the Syllabus programme "(?P<code>\d{3})" has a qualified registration that ends in (?P<months>\d+) months$/
+     * @param string $code Code of the programme.
+     * @param string $months Months from today.
+     */
+    public function the_syllabus_programme_has_a_registration(string $code, string $months): void {
+        global $DB;
+        $unitid = (int) $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        $clock = \local_syllabus\local\time\institutional_clock::class;
+        $today = (new \DateTimeImmutable('@' . $clock::now()))->setTimezone($clock::timezone())->setTime(0, 0, 0);
+        $DB->insert_record('local_syllabus_registration', (object) [
+            'unitid' => $unitid,
+            'resolution' => '00000 (ficticia)',
+            'resolutiondate' => $today->modify('-6 years')->getTimestamp(),
+            'startdate' => $today->modify('-6 years')->getTimestamp(),
+            'expirydate' => $today->modify('+' . (int) $months . ' months')->getTimestamp(),
+            'sniesstatus' => 'active',
+            'timecreated' => $clock::now(),
+            'timemodified' => $clock::now(),
+            'usermodified' => 0,
+        ]);
+    }
+
+    /**
+     * Checks whether a page of the plugin about a unit (unitid) answers the user with the generic denial.
+     *
+     * @Then /^the Syllabus page "(?P<path>[a-z_]+\.php)" of the unit "(?P<code>\d{3})" (?P<should>should|should not) be denied$/
+     * @param string $path Script of the plugin.
+     * @param string $code Code of the unit.
+     * @param string $should should or should not.
+     */
+    public function the_syllabus_unit_page_is_denied(string $path, string $code, string $should): void {
+        global $DB;
+        $unitid = (int) $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        $this->check_denied('/local/syllabus/' . $path . '?unitid=' . $unitid, $should === 'should');
+    }
 }

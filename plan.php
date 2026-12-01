@@ -342,6 +342,14 @@ foreach ($entries as $entry) {
         $virtualisation = page::badge(get_string('track:stage:none', 'local_syllabus'), 'secondary');
     } else {
         $virtualisation = tracking_presenter::stage($indicator->stage, $indicator->status);
+        if ($indicator->item->letter !== null) {
+            // The revision the project uses (HU-SEG-09, CA-SEG-09.1); a reference only, never a transition (D-022).
+            $virtualisation .= ' ' . html_writer::span(s(get_string(
+                'plan:usedrevision',
+                'local_syllabus',
+                syllabus_service::label($indicator->item, (string) $indicator->item->subjectcode)
+            )), 'small');
+        }
         if ($indicator->status) {
             $virtualisation .= ' ' . tracking_presenter::state($indicator->status) . ' · '
                 . tracking_presenter::progress($indicator->status) . ' ' . tracking_presenter::blocked($indicator->status);

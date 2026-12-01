@@ -69,9 +69,12 @@ final class plan_indicators {
             $approved[(int) $delivery->subjectid][(int) $delivery->syllabusrevid] = true;
         }
         // The latest project (item admitted) of each subject; its contexts of use decide where it counts.
-        $sql = "SELECT i.id, i.subjectid, i.admissibility, r.status AS requeststatus
+        // With the revision the project uses (HU-SEG-09: revision used, CA-SEG-09.1).
+        $sql = "SELECT i.id, i.subjectid, i.admissibility, r.status AS requeststatus, s.code AS subjectcode, v.letter, v.revnum
                   FROM {local_syllabus_request_item} i
                   JOIN {local_syllabus_request} r ON r.id = i.requestid
+                  JOIN {local_syllabus_subject} s ON s.id = i.subjectid
+             LEFT JOIN {local_syllabus_syllabus_rev} v ON v.id = i.syllabusrevid
                  WHERE i.admissibility = :admitted AND i.subjectid {$insql}
               ORDER BY i.id";
         $items = [];

@@ -23,8 +23,9 @@ namespace local_syllabus\local\notification;
  * active (deleted, suspended, without login or the guest), so a notification never reaches an account that
  * could not open it. The link of every message points to a page that evaluates the permission again
  * (CA-GEN-06.7). Providers are declared in db/messages.php, one per approved row with an event of origin
- * (CA-GEN-06.9): in this version, submitted (N1), returned (N2), withdrawn (N3), approvalwarnings (N4) and
- * assignment (N9).
+ * (CA-GEN-06.9): submitted (N1), returned (N2 and N8), withdrawn (N3), approvalwarnings (N4), newrevision (N5),
+ * exceptiongranted (N6), requestsent (N7), assignment (N9), trackingblocked (N10), and since S18 observationattended
+ * and registrationexpiry.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -55,6 +56,15 @@ final class dispatcher {
     /** @var string Provider N7: request sent to CREA (HU-SOL-06). */
     public const PROVIDER_REQUESTSENT = 'requestsent';
 
+    /** @var string Provider N10: simulated block of a project by an academic novelty (D-033). */
+    public const PROVIDER_BLOCKED = 'trackingblocked';
+
+    /** @var string Provider: response of CREA to an observation of tracking (HU-SEG-06). */
+    public const PROVIDER_ATTENDED = 'observationattended';
+
+    /** @var string Provider: coming end of the recorded validity of a qualified registration (HU-PRO-15). */
+    public const PROVIDER_REGISTRATION = 'registrationexpiry';
+
     /** @var string[] Providers declared in db/messages.php. */
     public const PROVIDERS = [
         self::PROVIDER_SUBMITTED,
@@ -65,6 +75,9 @@ final class dispatcher {
         self::PROVIDER_EXCEPTION,
         self::PROVIDER_REQUESTSENT,
         self::PROVIDER_ASSIGNMENT,
+        self::PROVIDER_BLOCKED,
+        self::PROVIDER_ATTENDED,
+        self::PROVIDER_REGISTRATION,
     ];
 
     /**

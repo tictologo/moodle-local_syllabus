@@ -108,6 +108,11 @@ erDiagram
         char code
         int formerunitid
     }
+    unit_category {
+        int unitid FK
+        char purpose
+        int categoryid FK
+    }
     unit }o--|| catalog_item : "academicunitid"
     unit }o--|| catalog_item : "programtypeid"
     unit }o--|| catalog_item : "adminplaceid"
@@ -118,6 +123,7 @@ erDiagram
     unit_offer_component }o--|| unit_offer : "offerid"
     unit_offer_component }o--|| catalog_item : "modalityid"
     registration }o--|| unit : "unitid"
+    unit_category }o--|| unit : "unitid"
 ```
 
 ## Planes y asignaturas
@@ -290,6 +296,15 @@ erDiagram
     syllabus_rel }o--|| syllabus_item : "fromitemid"
     syllabus_rel }o--|| syllabus_item : "toitemid"
     syllabus_rel }o--|| outcome_rev : "outcomerevid"
+    update_alert {
+        int syllabusrevid FK
+        int unitid FK
+        text reason
+        int userid FK
+        char capacity
+    }
+    update_alert }o--|| syllabus_rev : "syllabusrevid"
+    update_alert }o--|| unit : "unitid"
 ```
 
 ## Insumos académicos

@@ -15,7 +15,7 @@ Feature: Programmes, departments and continuing education programmes
       | sofia | manager | System       |           |
 
   @hu_pro_01 @hu_pro_02 @hu_pro_03
-  Scenario: CA-PRO-03.1 The curriculum manager creates Administración de Empresas and Ciencias Básicas and each receives its code
+  Scenario: CA-PRO-03.1 CA-PRO-02.2 The curriculum manager creates Administración de Empresas and Ciencias Básicas and each receives its code
     Given I log in as "sofia"
     And I am on site homepage
     And I visit "/local/syllabus/index.php"
@@ -46,6 +46,9 @@ Feature: Programmes, departments and continuing education programmes
     And I press "Create unit"
     And I should see "Unit created with code 102."
     And I should see "Managed from the central campus (Medellín)"
+    And I should see "Common subjects (it has no study plans)"
+    And "Study plans" "button" should not exist
+    And "Subjects" "button" should exist
     And I visit "/local/syllabus/units.php"
     And I should see "Administración de Empresas (ficticio)" in the "101" "table_row"
     And I should see "Ciencias Básicas (ficticio)" in the "102" "table_row"

@@ -321,6 +321,7 @@ final class unit_service {
             // Checked again inside the transaction: a plan or an assignment may have arrived meanwhile.
             self::require_no_dependencies((int) $unit->id);
             self::delete_offers((int) $unit->id);
+            $DB->delete_records(category_link::TABLE, ['unitid' => $unit->id]);
             $DB->delete_records(self::TABLE, ['id' => $unit->id]);
             code_generator::retire($unit->code, (int) $unit->id);
             recorder::record(target::UNIT, (int) $unit->id, (int) $unit->id, 'unit_delete', $userid, $decision->capacity, [
@@ -426,6 +427,10 @@ final class unit_service {
                     if ((string) $old->$field !== (string) $value) {
                         $changes[$field] = ['old' => $old->$field, 'new' => $value];
                     }
+                }
+                if (isset($changes['expirydate'])) {
+                    // A new end of the validity is a new alert: the notices already sent for the old end are forgotten.
+                    registration_alert::forget($registrationid);
                 }
                 if ($changes) {
                     $DB->update_record('local_syllabus_registration', (object) ($record + [

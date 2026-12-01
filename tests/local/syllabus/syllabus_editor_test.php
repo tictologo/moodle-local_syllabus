@@ -588,7 +588,7 @@ final class syllabus_editor_test extends \advanced_testcase {
     /**
      * A department or a continuing programme is offered no RAP and is never warned about it; RAI stay available.
      *
-     * Criterios: CA-CAR-04.6, CA-CAR-04.9
+     * Criterios: CA-CAR-04.6, CA-CAR-04.9, CA-PRO-16.4
      */
     public function test_no_rap_in_departments_or_continuing(): void {
         $rap = $this->generator->create_outcome('rap', 'RAP-1', (int) $this->pilot['units']['adm']->id);

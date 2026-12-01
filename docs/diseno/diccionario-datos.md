@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**40 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**42 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -19,6 +19,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Unidades | [`local_syllabus_unit_offer`](#local_syllabus_unit_offer) | Modalidad autorizada de un programa y, si aplica, su lugar de desarrollo. | Relación múltiple modalidad-lugar (HU-PRO-01; Decreto 0529/2024). |
 | Unidades | [`local_syllabus_unit_offer_component`](#local_syllabus_unit_offer_component) | Modalidades que combina una modalidad híbrida autorizada. | La híbrida registra sus componentes (A9, D-069); el decreto la define como combinación con la virtual. |
 | Unidades | [`local_syllabus_registration`](#local_syllabus_registration) | Registro calificado de un programa, como referencia. | Historial de registros y base de la alerta de vencimiento (HU-PRO-06, HU-PRO-15). |
+| Unidades | [`local_syllabus_unit_category`](#local_syllabus_unit_category) | Vínculo opcional de una unidad con una categoría Moodle por propósito. | HU-PRO-14, D-096 c (S18); informativo, no concede autoridad. |
 | Unidades | [`local_syllabus_retired_code`](#local_syllabus_retired_code) | Código de unidad retirado al eliminar una unidad sin dependencias. | Un código eliminado no se reutiliza (RN-PRO-04, CA-PRO-03.3, CA-PRO-05.1); quién lo retiró queda en el historial. |
 | Planes y asignaturas | [`local_syllabus_subject`](#local_syllabus_subject) | Identidad de una asignatura (código de 5 dígitos, D-010). | Separada de su participación en planes (ADR-05 del maestro). |
 | Planes y asignaturas | [`local_syllabus_subject_request`](#local_syllabus_subject_request) | Solicitud de un programa a un departamento por una asignatura nueva. | Q-39 (HU-PLA-10). |
@@ -32,6 +33,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Cartas descriptivas | [`local_syllabus_syllabus_rev`](#local_syllabus_syllabus_rev) | Revisión de una carta: versión curricular (letra) y revisión (número). | ADR-004; contiene los apartados de valor único. |
 | Cartas descriptivas | [`local_syllabus_syllabus_item`](#local_syllabus_syllabus_item) | Componente tipado de una revisión: objetivo, competencia, temática, fuente o estrategia. | Elementos tipados con clave lógica (ADR-004). |
 | Cartas descriptivas | [`local_syllabus_syllabus_rel`](#local_syllabus_syllabus_rel) | Relación entre componentes de la misma revisión o con un RAI/RAP. | N:M controladas (maestro §09). |
+| Cartas descriptivas | [`local_syllabus_update_alert`](#local_syllabus_update_alert) | Alerta de necesidad de actualización de la revisión vigente. | RN-CAR-41, CA-CAR-13.4, D-096 f (S18). |
 | Insumos académicos | [`local_syllabus_delivery`](#local_syllabus_delivery) | Entrega de insumos ligada a una revisión exacta de carta y a un alcance. | RN-INS-01, D-013, D-014. |
 | Insumos académicos | [`local_syllabus_delivery_topic`](#local_syllabus_delivery_topic) | Desarrollo de una temática final dentro de la entrega (tres secciones). | Unidad de escritura (glosario); una fila por temática del alcance. |
 | Insumos académicos | [`local_syllabus_resource`](#local_syllabus_resource) | Recurso complementario de una entrega. | RN-INS-24 a 28; archivos en el área resource. |
@@ -235,6 +237,22 @@ Registro calificado de un programa, como referencia. Historial de registros y ba
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
 
 Índices: (unitid); (expirydate).
+
+### local_syllabus_unit_category
+
+Vínculo opcional de una unidad con una categoría Moodle por propósito; informativo, no concede autoridad (HU-PRO-14, RN-GEN-04, D-096 c).
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| unitid | int(10) | no | — | Unidad. → `local_syllabus_unit` |
+| purpose | char(10) | no | — | offer, design, seed, history. |
+| categoryid | int(10) | no | — | Categoría de cursos de Moodle; si se elimina, el vínculo queda como no disponible. → `course_categories` |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+| timemodified | int(10) | no | 0 | Fecha de última modificación. |
+| usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
+
+Índices: (unitid, purpose) único.
 
 ### local_syllabus_retired_code
 
@@ -501,6 +519,20 @@ Relación entre componentes de la misma revisión o con un RAI/RAP. N:M controla
 Únicos: (fromitemid, toitemid, outcomerevid, kind).
 
 Índices: (revid).
+
+### local_syllabus_update_alert
+
+Alerta de necesidad de actualización de la revisión vigente de una carta; no cambia su estado ni se edita ni se elimina (RN-CAR-41, CA-CAR-13.4, D-096 f).
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| syllabusrevid | int(10) | no | — | Revisión vigente al registrar la alerta. → `local_syllabus_syllabus_rev` |
+| unitid | int(10) | no | — | Unidad propietaria. → `local_syllabus_unit` |
+| reason | text | no | — | Motivo. |
+| userid | int(10) | no | — | Autor. → `user` |
+| capacity | char(12) | sí | — | Calidad del autor: principal o substitute. |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 
 ## Insumos académicos
 
@@ -855,7 +887,7 @@ Recordatorio ya enviado, para no repetirlo. Tareas programadas (ADR-011).
 | kind | char(20) | no | — | assignmentend, assignmentstart, registration. |
 | itemid | int(10) | no | — | Asignación o registro calificado. |
 | userid | int(10) | no | — | Destinatario. → `user` |
-| offsetdays | int(5) | no | — | Antelación en días. |
+| offsetdays | int(5) | no | — | Antelación: días en las asignaciones; meses en el registro calificado (HU-PRO-15). |
 | timesent | int(10) | no | — | Envío. |
 
 Únicos: (kind, itemid, userid, offsetdays).

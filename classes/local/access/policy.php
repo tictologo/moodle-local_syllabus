@@ -163,6 +163,7 @@ final class policy {
         action::SYLLABUS_WITHDRAW => [target::SYLLABUS_REVISION],
         action::SYLLABUS_DECIDE => [target::SYLLABUS_REVISION],
         action::SYLLABUS_COPY => [target::SUBJECT],
+        action::SYLLABUS_ALERT => [target::SYLLABUS_REVISION],
         action::DELIVERY_VIEW => [target::DELIVERY],
         action::DELIVERY_START => [target::SUBJECT],
         action::DELIVERY_EDIT => [target::DELIVERY],
@@ -321,6 +322,9 @@ final class policy {
             // Duplicating a syllabus creates the syllabus of the target subject (HU-CAR-14, D-026): the same rule as creating
             // it; the source must also be readable (SYLLABUS_VIEW, checked by the service).
             action::SYLLABUS_COPY => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
+            // The academic lead of the owner unit records that the current revision needs an update, with a reason; the
+            // revision stays current (RN-CAR-41, QN-CAR-4, CA-CAR-13.4). The service refuses it on an archived unit or subject.
+            action::SYLLABUS_ALERT => ['roles' => $lead, 'authority' => true, 'states' => ['current']],
             // Inputs (S9): CREA reads every delivery, drafts too (D-002); the instructional designer does not (D-035).
             action::DELIVERY_VIEW => ['roles' => array_merge($lead, [$su, $ci, $rd]), 'institutional' => $cr],
             // Only the academic lead of the owner unit starts a delivery, with the authority, on an active subject
@@ -385,7 +389,12 @@ final class policy {
             action::TRACKING_VIEW_RECEIVED => ['roles' => array_merge($lead, [$su])],
             action::ALERTS_VIEW => ['roles' => array_merge($lead, [$su, self::ROLE_DEANERY])],
             action::HISTORY_VIEW => ['roles' => array_merge($lead, [$su, $cc, $ci]), 'institutional' => $cr + $gc],
-            action::INDICATORS_VIEW => ['institutional' => ['local/syllabus:viewindicators' => 'indicators']],
+            // Operational indicators (HU-SEG-13, QN-SEG-3): the academic lead and the supervisor of their unit; CREA reception
+            // and the curriculum manager with the capability, for every unit (CA-SEG-13.4).
+            action::INDICATORS_VIEW => [
+                'roles' => array_merge($lead, [$su]),
+                'institutional' => ['local/syllabus:viewindicators' => 'indicators'],
+            ],
             action::TRACKING_SIMULATE => ['institutional' => ['local/syllabus:simulatetracking' => 'operator']],
             // Observations and later findings are the academic lead's of the owner unit (RN-SEG-10, D-012): never the
             // supervisor, the collaborators nor a receiving programme; the principal displaced by a substitute only reads.
