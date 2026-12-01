@@ -64,11 +64,12 @@ final class checklist {
      * Evaluates the checklist of a request now.
      *
      * @param int $requestid Request, already authorised.
+     * @param int $itemid Item, 0 for the first (each item of a grouped request has its own list, HU-SOL-05).
      * @return array<string, \stdClass> Criteria keyed by name, each with key, met, label, detail, refs and pendingcrea.
      */
-    public static function evaluate(int $requestid): array {
+    public static function evaluate(int $requestid, int $itemid = 0): array {
         $request = request_service::get($requestid);
-        $item = request_service::item($requestid);
+        $item = request_service::item($requestid, $itemid);
         $contexts = request_service::contexts((int) $item->id);
         $revision = syllabus_service::get_revision((int) $item->syllabusrevid);
         $type = (string) $request->interventiontype;
@@ -219,11 +220,43 @@ final class checklist {
      * Approved deliveries that the request takes as inputs, by type (fixed at the submission, RN-SOL-12).
      *
      * @param int $requestid Request.
+     * @param int $itemid Item, 0 for the first.
      * @return int[] Deliveries, the full one first.
      */
-    public static function deliveries(int $requestid): array {
+    public static function deliveries(int $requestid, int $itemid = 0): array {
         $request = request_service::get($requestid);
-        return self::inputs((string) $request->interventiontype, request_service::item($requestid))[3];
+        return self::inputs((string) $request->interventiontype, request_service::item($requestid, $itemid))[3];
+    }
+
+    /**
+     * Evaluates the list of every item of a request now (HU-SOL-05, CA-SOL-05.1).
+     *
+     * @param int $requestid Request, already authorised.
+     * @return array<int, array<string, \stdClass>> Criteria of each item, keyed by item.
+     */
+    public static function evaluate_items(int $requestid): array {
+        $lists = [];
+        foreach (request_service::items($requestid) as $item) {
+            $lists[(int) $item->id] = self::evaluate($requestid, (int) $item->id);
+        }
+        return $lists;
+    }
+
+    /**
+     * Progress of the lists of every item together: criteria met and total.
+     *
+     * @param array<int, array<string, \stdClass>> $lists Result of evaluate_items().
+     * @return array{0: int, 1: int, 2: int} Met, total and percentage.
+     */
+    public static function progress_items(array $lists): array {
+        $met = 0;
+        $total = 0;
+        foreach ($lists as $criteria) {
+            [$m, $t] = self::progress($criteria);
+            $met += $m;
+            $total += $t;
+        }
+        return [$met, $total, delivery_service::percent($met, $total)];
     }
 
     /**

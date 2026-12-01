@@ -64,7 +64,7 @@ final class submission {
      */
     public static function send(int $userid, int $requestid, int $seen, bool $confirmed): \stdClass {
         global $DB;
-        [$package, $request, $item, $exception] = code_generator::with_lock(
+        [$packages, $request, $items, $exception] = code_generator::with_lock(
             function () use ($DB, $userid, $requestid, $seen, $confirmed): array {
                 $target = permission_service::require_access_by_id($userid, action::REQUEST_SEND, target::REQUEST, $requestid);
                 $decision = permission_service::require_access($userid, action::REQUEST_SEND, $target);
@@ -75,32 +75,60 @@ final class submission {
                 if ((int) $request->lockversion !== $seen) {
                     throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
                 }
-                $item = request_service::item($requestid);
-                $criteria = checklist::evaluate($requestid);
-                $unmet = checklist::unmet($criteria);
-                // The exception covers a criterion only with the references it was granted on (D-088 f, Codex H2).
-                $uncovered = self::uncovered($request, $criteria);
-                $exception = $unmet && !$uncovered;
-                if ($unmet && !$exception) {
-                    $labels = array_map(fn(string $key): string => $criteria[$key]->label, $uncovered);
-                    throw new validation_exception(['checklist' => get_string(
-                        'sol:error:checklist',
-                        'local_syllabus',
-                        implode('; ', $labels)
-                    )]);
+                $items = request_service::items($requestid);
+                $lists = [];
+                foreach ($items as $item) {
+                    $lists[(int) $item->id] = checklist::evaluate($requestid, (int) $item->id);
                 }
-                $duplicate = self::duplicate($request, $item);
-                if ($duplicate) {
-                    throw new validation_exception(['duplicate' => get_string(
-                        'sol:error:duplicate',
-                        'local_syllabus',
-                        $duplicate
-                    )]);
+                $first = reset($items);
+                $criteria = $lists[(int) $first->id];
+                $unmet = checklist::unmet($criteria);
+                $exception = false;
+                if ((int) $request->grouped) {
+                    // Each subject with its own list: the refusal names the subject and the criterion (CA-SOL-05.3). The
+                    // manual exception is for individual requests only (D-095 c).
+                    $lines = [];
+                    foreach ($items as $item) {
+                        $missing = checklist::unmet($lists[(int) $item->id]);
+                        if ($missing) {
+                            $labels = array_map(fn(string $key): string => $lists[(int) $item->id][$key]->label, $missing);
+                            $lines[] = $item->code . ': ' . implode('; ', $labels);
+                        }
+                    }
+                    if ($lines) {
+                        throw new validation_exception(['checklist' => get_string(
+                            'sol:error:checklist',
+                            'local_syllabus',
+                            implode(' | ', $lines)
+                        )]);
+                    }
+                    $unmet = [];
+                } else {
+                    // The exception covers a criterion only with the references it was granted on (D-088 f, Codex H2).
+                    $uncovered = self::uncovered($request, $criteria);
+                    $exception = $unmet && !$uncovered;
+                    if ($unmet && !$exception) {
+                        $labels = array_map(fn(string $key): string => $criteria[$key]->label, $uncovered);
+                        throw new validation_exception(['checklist' => get_string(
+                            'sol:error:checklist',
+                            'local_syllabus',
+                            implode('; ', $labels)
+                        )]);
+                    }
+                }
+                foreach ($items as $item) {
+                    $duplicate = self::duplicate($request, $item);
+                    if ($duplicate) {
+                        throw new validation_exception(['duplicate' => get_string(
+                            'sol:error:duplicate',
+                            'local_syllabus',
+                            $duplicate
+                        )]);
+                    }
                 }
                 $now = institutional_clock::now();
                 $resend = (int) $request->timesent > 0;
                 $from = (string) $request->status;
-                $deliveries = checklist::deliveries($requestid);
                 $transaction = $DB->start_delegated_transaction();
                 $fields = [
                     'id' => $request->id,
@@ -115,40 +143,68 @@ final class submission {
                     $fields += ['exceptionby' => 0, 'exceptionreason' => null, 'exceptioncriteria' => null];
                 }
                 $DB->update_record(request_service::TABLE, (object) $fields);
-                $DB->update_record(request_service::ITEMS, (object) [
-                    'id' => $item->id,
-                    'deliveryid' => $deliveries ? (int) reset($deliveries) : 0,
-                    'checklist' => json_encode(array_map(fn(\stdClass $c): array => ['met' => $c->met,
-                        'pendingcrea' => $c->pendingcrea], $criteria)),
-                    'admissibility' => 'pending',
-                    'admissreason' => null,
-                    'timemodified' => $now,
-                    'usermodified' => $userid,
-                ]);
                 $request = request_service::get($requestid);
-                $package = package_builder::store($requestid, $userid, $resend ? get_string(
-                    'sol:package:resend',
-                    'local_syllabus'
-                ) : null);
-                recorder::record(request_service::ENTITY, $requestid, $target->unitid, $resend ? 'request_resend'
-                    : 'request_send', $userid, $decision->capacity, [
-                    'code' => (string) $item->code,
+                // One package per item, each with its own identifiers and the reference to the request (CA-SOL-05.4).
+                $packages = [];
+                $alldeliveries = [];
+                foreach ($items as $item) {
+                    $deliveries = checklist::deliveries($requestid, (int) $item->id);
+                    $alldeliveries[(string) $item->code] = $deliveries;
+                    $DB->update_record(request_service::ITEMS, (object) [
+                        'id' => $item->id,
+                        'deliveryid' => $deliveries ? (int) reset($deliveries) : 0,
+                        'checklist' => json_encode(array_map(fn(\stdClass $c): array => ['met' => $c->met,
+                            'pendingcrea' => $c->pendingcrea], $lists[(int) $item->id])),
+                        'admissibility' => 'pending',
+                        'admissreason' => null,
+                        'timemodified' => $now,
+                        'usermodified' => $userid,
+                    ]);
+                    $packages[(int) $item->id] = package_builder::store($requestid, $userid, $resend ? get_string(
+                        'sol:package:resend',
+                        'local_syllabus'
+                    ) : null, (int) $item->id);
+                }
+                $package = $packages[(int) $first->id];
+                $details = [
+                    'code' => request_service::codes($items),
                     'from' => $from,
                     'to' => request_service::SENT,
                     'package' => (int) $package->version,
                     'exception' => $exception,
                     'unmet' => $exception ? $unmet : [],
-                    'deliveries' => $deliveries,
-                ] + $decision->history_details(), null, (string) $package->contenthash);
+                    'deliveries' => (int) $request->grouped ? $alldeliveries : reset($alldeliveries),
+                ];
+                if ((int) $request->grouped) {
+                    $details['packages'] = array_map(fn(\stdClass $p): int => (int) $p->version, $packages);
+                }
+                recorder::record(
+                    request_service::ENTITY,
+                    $requestid,
+                    $target->unitid,
+                    $resend ? 'request_resend' : 'request_send',
+                    $userid,
+                    $decision->capacity,
+                    $details + $decision->history_details(),
+                    null,
+                    (string) $package->contenthash
+                );
                 $transaction->allow_commit();
-                return [$package, $request, request_service::item($requestid), $exception];
+                return [$packages, $request, request_service::items($requestid), $exception];
             }
         );
-        // Events and notices after the commit: a failure here never undoes the submission.
-        \local_syllabus\event\request_sent::create_from_item($request, $item, $userid)->trigger();
-        \local_syllabus\event\package_version_created::create_from_package($request, $item, $package, $userid)->trigger();
-        self::notify_reception($request, $item, $exception);
-        return $package;
+        // Events and notices after the commit: a failure here never undoes the submission. One project per item.
+        foreach ($items as $item) {
+            \local_syllabus\event\request_sent::create_from_item($request, $item, $userid)->trigger();
+            \local_syllabus\event\package_version_created::create_from_package(
+                $request,
+                $item,
+                $packages[(int) $item->id],
+                $userid
+            )->trigger();
+        }
+        self::notify_reception($request, $items, $exception);
+        return reset($packages);
     }
 
     /**
@@ -191,6 +247,10 @@ final class submission {
             $request = request_service::get($requestid);
             if ((int) $request->lockversion !== $seen) {
                 throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
+            }
+            if ((int) $request->grouped) {
+                // A grouped request is sent only with every list complete (D-095 c).
+                throw new validation_exception(['reason' => get_string('sol:error:groupexception', 'local_syllabus')]);
             }
             $criteria = checklist::evaluate($requestid);
             $unmet = checklist::unmet($criteria);
@@ -351,10 +411,10 @@ final class submission {
      * Notifies CREA reception of a submission (N7), with the reason and the criteria of an exception (CA-SOL-07.6).
      *
      * @param \stdClass $request Request sent.
-     * @param \stdClass $item Its item.
+     * @param \stdClass[] $items Its items.
      * @param bool $exception Whether it was sent by exception.
      */
-    private static function notify_reception(\stdClass $request, \stdClass $item, bool $exception): void {
+    private static function notify_reception(\stdClass $request, array $items, bool $exception): void {
         $recipients = get_users_by_capability(
             \core\context\system::instance(),
             self::CAP_RECEIVE,
@@ -367,7 +427,7 @@ final class submission {
             false
         );
         $a = (object) [
-            'code' => (string) $item->code,
+            'code' => request_service::codes($items),
             'reason' => self::reason_text((string) $request->exceptionreason),
             'criteria' => '',
         ];

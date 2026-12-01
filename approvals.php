@@ -82,7 +82,8 @@ foreach ($types as $option) {
     $options .= html_writer::tag('option', s(get_string('approvals:type' . $option, 'local_syllabus')), $attributes);
 }
 $filters = html_writer::label(get_string('approvals:type', 'local_syllabus'), 'sy-approvals-type', true, ['class' => 'me-2 mr-2'])
-    . html_writer::tag('select', $options, ['name' => 'type', 'id' => 'sy-approvals-type', 'class' => 'custom-select form-select me-3 mr-3 w-auto'])
+    . html_writer::tag('select', $options, ['name' => 'type', 'id' => 'sy-approvals-type',
+        'class' => 'custom-select form-select me-3 mr-3 w-auto'])
     . html_writer::label(get_string('approvals:search', 'local_syllabus'), 'sy-approvals-q', true, ['class' => 'me-2 mr-2'])
     . html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'sy-approvals-q', 'value' => $query,
         'class' => 'form-control me-3 mr-3 w-auto'])
@@ -156,8 +157,9 @@ foreach ($rows as $row) {
             'keys[]',
             decision_service::batch_key($row->type, $row->id),
             false,
-            '',
-            ['aria-label' => get_string('approvals:selectrecord', 'local_syllabus', $row->label)]
+            get_string('approvals:selectrecord', 'local_syllabus', $row->label),
+            ['id' => 'sy-batch-' . $row->type . '-' . (int) $row->id],
+            ['class' => 'sr-only visually-hidden']
         ) : '');
     }
     $table->data[] = $cells;

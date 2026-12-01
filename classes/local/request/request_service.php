@@ -26,6 +26,7 @@ use local_syllabus\local\delivery\delivery_service;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\unit\code_generator;
@@ -37,7 +38,8 @@ use local_syllabus\local\validation_exception;
  * (HU-SOL-01 to 04, D-001, D-012, D-014, D-020, D-030, D-062).
  *
  * A request belongs to the owner unit of its subject: only its academic lead, or the current substitute, prepares it
- * (RN-SOL-05). In the MVP each request has one item (HU-SOL-05, grouped, is out of scope). The item carries the code of
+ * (RN-SOL-05). An individual request has one item; a grouped one has one item per subject of the same unit (HU-SOL-05,
+ * D-032, since S17). The item carries the code of
  * the project in CREA: code of the subject, letter of the curricular version and a consecutive when an earlier request
  * on the same subject and version exists (D-062). Only one request is active per subject and version: a new one is
  * refused and the active one is offered instead (CA-SOL-06.13).
@@ -121,6 +123,9 @@ final class request_service {
     /** @var int Longest duration, the size of its column. */
     public const MAX_DURATION = 100;
 
+    /** @var int Most subjects of a grouped request: bounded work per submission (HU-SOL-05). */
+    public const MAX_ITEMS = 20;
+
     /**
      * Creates a draft request of one subject (HU-SOL-01).
      *
@@ -138,60 +143,229 @@ final class request_service {
      *                              request already exists.
      */
     public static function create(int $userid, int $subjectid, string $type, array $data = []): int {
+        return self::create_request($userid, [$subjectid], $type, $data, false);
+    }
+
+    /**
+     * Creates a draft grouped request of several subjects of the same owner unit (HU-SOL-05, D-032, RN-SOL-09).
+     *
+     * Each subject becomes an item with its own revision fixed, code, contexts, scope, checklist and history
+     * (CA-SOL-05.1, 05.6). A subject of another owner unit is refused, even when the user leads both units (CA-SOL-05.2);
+     * a subject with an active request is refused with the code of that request (CA-SOL-05.7).
+     *
+     * @param int $userid Academic lead or current substitute of the owner unit.
+     * @param int[] $subjectids Subjects, at least two.
+     * @param string $type One of TYPES, common to the whole request.
+     * @param array $data Fields of REQUEST_FIELDS, optional (D-029).
+     * @return int Request.
+     * @throws access_denied_exception If a subject is missing or the user may not request it.
+     * @throws validation_exception If the subjects are fewer than two or too many, of another unit, without current syllabus
+     *                              or admissible plan, or with an active request.
+     */
+    public static function create_grouped(int $userid, array $subjectids, string $type, array $data = []): int {
+        $subjectids = array_values(array_unique(array_filter(array_map('intval', $subjectids))));
+        if (count($subjectids) < 2) {
+            throw new validation_exception(['subjectids' => get_string('sol:error:grouptwo', 'local_syllabus')]);
+        }
+        $fields = array_intersect_key($data, array_flip(self::REQUEST_FIELDS));
+        return self::create_request($userid, $subjectids, $type, $fields, true);
+    }
+
+    /**
+     * Creates a request with one item per subject, under the common lock.
+     *
+     * @param int $userid Academic lead.
+     * @param int[] $subjectids Subjects, the first one decides the owner unit.
+     * @param string $type Type of intervention.
+     * @param array $data Fields of the request and, for a single subject, of its item.
+     * @param bool $grouped Whether it is a grouped request.
+     * @return int Request.
+     */
+    private static function create_request(int $userid, array $subjectids, string $type, array $data, bool $grouped): int {
         global $DB;
-        return code_generator::with_lock(function () use ($DB, $userid, $subjectid, $type, $data): int {
-            $target = permission_service::require_access_by_id($userid, action::REQUEST_CREATE, target::SUBJECT, $subjectid);
-            $decision = permission_service::require_access($userid, action::REQUEST_CREATE, $target);
-            if (!in_array($type, self::TYPES, true)) {
-                throw new validation_exception(['interventiontype' => get_string('sol:error:type', 'local_syllabus')]);
+        if (count($subjectids) > self::MAX_ITEMS) {
+            throw new validation_exception([
+                'subjectids' => get_string('sol:error:grouptoomany', 'local_syllabus', self::MAX_ITEMS),
+            ]);
+        }
+        return code_generator::with_lock(function () use ($DB, $userid, $subjectids, $type, $data, $grouped): int {
+            $prepared = [];
+            $unitid = 0;
+            foreach ($subjectids as $index => $subjectid) {
+                [$target, $decision, $revision] = self::admit_subject($userid, (int) $subjectid, $unitid, $grouped);
+                $unitid = $target->unitid;
+                $prepared[] = [$target, $decision, $revision];
+                if ($index === 0 && !in_array($type, self::TYPES, true)) {
+                    // The permission first, as for any operation; then the values.
+                    throw new validation_exception(['interventiontype' => get_string('sol:error:type', 'local_syllabus')]);
+                }
             }
-            $syllabus = syllabus_service::for_subject($subjectid);
-            $revid = $syllabus ? (int) $syllabus->currentrevid : 0;
-            if (!$revid) {
-                throw new validation_exception(['subjectid' => get_string('sol:error:nocurrent', 'local_syllabus')]);
-            }
-            if (!self::admissible_contexts($subjectid)) {
-                throw new validation_exception(['subjectid' => get_string('sol:error:noplan', 'local_syllabus')]);
-            }
-            $revision = syllabus_service::get_revision($revid);
-            $active = self::active_for($subjectid, (string) $revision->letter);
-            if ($active) {
-                throw new validation_exception(['subjectid' => get_string('sol:error:active', 'local_syllabus', $active->code)]);
-            }
+            [, $decision] = $prepared[0];
+            $revid = (int) $prepared[0][2]->id;
             [$request, $item] = self::clean($data, $type, $revid);
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
             $requestid = (int) $DB->insert_record(self::TABLE, (object) ($request + [
-                'unitid' => $target->unitid,
+                'unitid' => $unitid,
                 'interventiontype' => $type,
-                'grouped' => 0,
+                'grouped' => $grouped ? 1 : 0,
                 'status' => self::DRAFT,
                 'lockversion' => 0,
                 'timecreated' => $now,
                 'timemodified' => $now,
                 'usermodified' => $userid,
             ]));
-            $code = self::next_code((string) $revision->code, (string) $revision->letter);
-            $itemid = (int) $DB->insert_record(self::ITEMS, (object) ($item + [
-                'requestid' => $requestid,
-                'subjectid' => $subjectid,
-                'code' => $code,
-                'syllabusrevid' => $revid,
-                'deliveryid' => 0,
-                'admissibility' => 'pending',
-                'timecreated' => $now,
-                'timemodified' => $now,
-                'usermodified' => $userid,
-            ]));
-            recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_create', $userid, $decision->capacity, [
-                'requestitemid' => $itemid,
-                'code' => $code,
-                'type' => $type,
-                'to' => self::DRAFT,
-                'revision' => syllabus_service::label($revision, (string) $revision->code),
-            ] + $decision->history_details());
+            foreach ($prepared as [$target, , $revision]) {
+                [$itemid, $code] = self::insert_item($userid, $requestid, $revision, $grouped ? [] : $item);
+                recorder::record(self::ENTITY, $requestid, $unitid, 'request_create', $userid, $decision->capacity, [
+                    'requestitemid' => $itemid,
+                    'code' => $code,
+                    'type' => $type,
+                    'to' => self::DRAFT,
+                    'revision' => syllabus_service::label($revision, (string) $revision->code),
+                ] + ($grouped ? ['grouped' => 1] : []) + $decision->history_details());
+            }
             $transaction->allow_commit();
             return $requestid;
+        });
+    }
+
+    /**
+     * Checks that a subject may enter a request now: the permission, the owner unit, a current syllabus, an admissible
+     * plan and no active request of the same subject and version (CA-SOL-01.8, D-032, D-062 e).
+     *
+     * @param int $userid Academic lead.
+     * @param int $subjectid Subject.
+     * @param int $unitid Owner unit of the request, 0 if not decided yet.
+     * @param bool $grouped Whether the subject enters a grouped request.
+     * @param int $exceptid Request left out of the active ones.
+     * @return array{0: target, 1: decision, 2: \stdClass} Target of the subject, allowed decision and current revision.
+     * @throws access_denied_exception If the subject is missing or the user may not request it.
+     * @throws validation_exception If it is of another unit or not admissible.
+     */
+    private static function admit_subject(int $userid, int $subjectid, int $unitid, bool $grouped, int $exceptid = 0): array {
+        $target = permission_service::require_access_by_id($userid, action::REQUEST_CREATE, target::SUBJECT, $subjectid);
+        $decision = permission_service::require_access($userid, action::REQUEST_CREATE, $target);
+        $subject = subject_service::get($subjectid);
+        if ($unitid && $target->unitid !== $unitid) {
+            // Only subjects of the same owner unit, whatever other units the user leads (D-032, CA-SOL-05.2).
+            throw new validation_exception(['subjectids' => get_string('sol:error:groupunit', 'local_syllabus', $subject->code)]);
+        }
+        $syllabus = syllabus_service::for_subject($subjectid);
+        $revid = $syllabus ? (int) $syllabus->currentrevid : 0;
+        // In a grouped request the message names the subject (CA-SOL-05.3).
+        $prefix = $grouped ? $subject->code . ': ' : '';
+        if (!$revid) {
+            throw new validation_exception(['subjectid' => $prefix . get_string('sol:error:nocurrent', 'local_syllabus')]);
+        }
+        if (!self::admissible_contexts($subjectid)) {
+            throw new validation_exception(['subjectid' => $prefix . get_string('sol:error:noplan', 'local_syllabus')]);
+        }
+        $revision = syllabus_service::get_revision($revid);
+        $active = self::active_for($subjectid, (string) $revision->letter, $exceptid);
+        if ($active) {
+            throw new validation_exception(['subjectid' => get_string('sol:error:active', 'local_syllabus', $active->code)]);
+        }
+        return [$target, $decision, $revision];
+    }
+
+    /**
+     * Inserts the item of a subject with its current revision and the next code (D-062).
+     *
+     * @param int $userid User who acts.
+     * @param int $requestid Request.
+     * @param \stdClass $revision Current revision of the subject, with its code.
+     * @param array $fields Fields of the item.
+     * @return array{0: int, 1: string} Item and code.
+     */
+    private static function insert_item(int $userid, int $requestid, \stdClass $revision, array $fields): array {
+        global $DB;
+        $now = institutional_clock::now();
+        $code = self::next_code((string) $revision->code, (string) $revision->letter);
+        $itemid = (int) $DB->insert_record(self::ITEMS, (object) ($fields + [
+            'requestid' => $requestid,
+            'subjectid' => (int) $revision->subjectid,
+            'code' => $code,
+            'syllabusrevid' => (int) $revision->id,
+            'deliveryid' => 0,
+            'admissibility' => 'pending',
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'usermodified' => $userid,
+        ]));
+        return [$itemid, $code];
+    }
+
+    /**
+     * Adds a subject of the same owner unit to a grouped request in preparation (HU-SOL-05).
+     *
+     * @param int $userid Academic lead.
+     * @param int $requestid Grouped request in draft or returned.
+     * @param int $subjectid Subject.
+     * @param int $seen Version of the request the page was built on.
+     * @return int Item.
+     * @throws access_denied_exception If the user may not edit the request or request the subject.
+     * @throws validation_exception If the request is not grouped, full, or the subject is not admissible or already in it.
+     */
+    public static function add_item(int $userid, int $requestid, int $subjectid, int $seen): int {
+        global $DB;
+        return code_generator::with_lock(function () use ($DB, $userid, $requestid, $subjectid, $seen): int {
+            [$request, , $target, $decision] = self::require_edit($userid, $requestid, $seen);
+            if (!(int) $request->grouped) {
+                throw new validation_exception(['subjectid' => get_string('sol:error:notgrouped', 'local_syllabus')]);
+            }
+            $items = self::items($requestid);
+            if (count($items) >= self::MAX_ITEMS) {
+                throw new validation_exception([
+                    'subjectid' => get_string('sol:error:grouptoomany', 'local_syllabus', self::MAX_ITEMS),
+                ]);
+            }
+            if (in_array($subjectid, array_map(fn($i) => (int) $i->subjectid, $items), true)) {
+                throw new validation_exception(['subjectid' => get_string('sol:error:groupduplicate', 'local_syllabus')]);
+            }
+            [, , $revision] = self::admit_subject($userid, $subjectid, (int) $request->unitid, true, $requestid);
+            $transaction = $DB->start_delegated_transaction();
+            $transition = self::touch($request, $userid);
+            [$itemid, $code] = self::insert_item($userid, $requestid, $revision, []);
+            recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_additem', $userid, $decision->capacity, [
+                'requestitemid' => $itemid,
+                'code' => $code,
+                'revision' => syllabus_service::label($revision, (string) $revision->code),
+            ] + $transition + $decision->history_details());
+            $transaction->allow_commit();
+            return $itemid;
+        });
+    }
+
+    /**
+     * Removes a subject from a grouped request that was never sent: its code was not given to CREA yet (D-062 e).
+     *
+     * @param int $userid Academic lead.
+     * @param int $requestid Grouped request in draft.
+     * @param int $itemid Item.
+     * @param int $seen Version of the request the page was built on.
+     * @throws access_denied_exception If the user may not edit the request or the item is not of it.
+     * @throws validation_exception If the request was sent before or the item is its last one.
+     */
+    public static function remove_item(int $userid, int $requestid, int $itemid, int $seen): void {
+        global $DB;
+        code_generator::with_lock(function () use ($DB, $userid, $requestid, $itemid, $seen): void {
+            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
+            if ((int) $request->timesent) {
+                throw new validation_exception(['itemid' => get_string('sol:error:removesent', 'local_syllabus')]);
+            }
+            if (count(self::items($requestid)) <= 1) {
+                throw new validation_exception(['itemid' => get_string('sol:error:removelast', 'local_syllabus')]);
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $transition = self::touch($request, $userid);
+            $DB->delete_records(self::CONTEXTS, ['requestitemid' => $item->id]);
+            $DB->delete_records(self::ITEMS, ['id' => $item->id]);
+            recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_removeitem', $userid, $decision->capacity, [
+                'requestitemid' => (int) $item->id,
+                'code' => (string) $item->code,
+            ] + $transition + $decision->history_details());
+            $transaction->allow_commit();
         });
     }
 
@@ -205,13 +379,14 @@ final class request_service {
      * @param int $requestid Request.
      * @param array $data Fields of REQUEST_FIELDS and ITEM_FIELDS present in the form.
      * @param int $seen Version of the request the form was built on.
+     * @param int $itemid Item whose fields change, 0 for the first (HU-SOL-05).
      * @throws access_denied_exception If the user may not edit the request.
      * @throws validation_exception If a value is rejected or the request changed meanwhile.
      */
-    public static function update(int $userid, int $requestid, array $data, int $seen): void {
+    public static function update(int $userid, int $requestid, array $data, int $seen, int $itemid = 0): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $requestid, $data, $seen): void {
-            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen);
+        code_generator::with_lock(function () use ($DB, $userid, $requestid, $data, $seen, $itemid): void {
+            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
             [$fields, $itemfields] = self::clean($data, (string) $request->interventiontype, (int) $item->syllabusrevid);
             $transaction = $DB->start_delegated_transaction();
             $transition = self::touch($request, $userid, $fields);
@@ -224,7 +399,7 @@ final class request_service {
             }
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_edit', $userid, $decision->capacity, [
                 'fields' => array_keys($fields + $itemfields),
-            ] + $transition + $decision->history_details());
+            ] + ($itemfields ? ['requestitemid' => (int) $item->id] : []) + $transition + $decision->history_details());
             $transaction->allow_commit();
         });
     }
@@ -241,13 +416,21 @@ final class request_service {
      * @param int $revid Revision of the syllabus of the subject.
      * @param string $reason Reason for a revision that is not current.
      * @param int $seen Version of the request the form was built on.
+     * @param int $itemid Item, 0 for the first (HU-SOL-05).
      * @throws access_denied_exception If the user may not edit the request.
      * @throws validation_exception If the revision is not admissible.
      */
-    public static function set_revision(int $userid, int $requestid, int $revid, string $reason, int $seen): void {
+    public static function set_revision(
+        int $userid,
+        int $requestid,
+        int $revid,
+        string $reason,
+        int $seen,
+        int $itemid = 0
+    ): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $requestid, $revid, $reason, $seen): void {
-            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen);
+        code_generator::with_lock(function () use ($DB, $userid, $requestid, $revid, $reason, $seen, $itemid): void {
+            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
             $revision = $DB->record_exists(syllabus_service::REVISIONS, ['id' => $revid])
                 ? syllabus_service::get_revision($revid) : null;
             if (!$revision || (int) $revision->subjectid !== (int) $item->subjectid) {
@@ -299,6 +482,7 @@ final class request_service {
                 'usermodified' => $userid,
             ]);
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_revision', $userid, $decision->capacity, [
+                'requestitemid' => (int) $item->id,
                 'revision' => syllabus_service::label($revision, (string) $revision->code),
                 'code' => $code,
                 'reason' => $reason === '' ? null : $reason,
@@ -318,13 +502,14 @@ final class request_service {
      * @param int $requestid Request.
      * @param array $contexts Keyed by participation: modalityid (int) and justification (string).
      * @param int $seen Version of the request the form was built on.
+     * @param int $itemid Item, 0 for the first (HU-SOL-05).
      * @throws access_denied_exception If the user may not edit the request.
      * @throws validation_exception If a participation or modality is not admissible.
      */
-    public static function set_contexts(int $userid, int $requestid, array $contexts, int $seen): void {
+    public static function set_contexts(int $userid, int $requestid, array $contexts, int $seen, int $itemid = 0): void {
         global $DB;
-        code_generator::with_lock(function () use ($DB, $userid, $requestid, $contexts, $seen): void {
-            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen);
+        code_generator::with_lock(function () use ($DB, $userid, $requestid, $contexts, $seen, $itemid): void {
+            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
             $admissible = self::admissible_contexts((int) $item->subjectid);
             $kept = $DB->get_fieldset_select(self::CONTEXTS, 'usemodalityid', 'requestitemid = :id', ['id' => $item->id]);
             $modalities = catalog_service::selectable(catalog_service::TYPE_MODALITY, $kept);
@@ -362,6 +547,7 @@ final class request_service {
                 $DB->insert_records(self::CONTEXTS, $rows);
             }
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_contexts', $userid, $decision->capacity, [
+                'requestitemid' => (int) $item->id,
                 'contexts' => array_map(fn(\stdClass $row): array => [
                     'plan' => (string) $admissible[$row->participationid]->plancode,
                     'modalityid' => (int) $row->usemodalityid,
@@ -399,17 +585,19 @@ final class request_service {
             if ((int) $request->lockversion !== $seen) {
                 throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
             }
-            $item = self::item($requestid);
+            $items = self::items($requestid);
             $transaction = $DB->start_delegated_transaction();
             self::touch($request, $userid, ['status' => self::CANCELLED]);
             recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_cancel', $userid, $decision->capacity, [
-                'code' => (string) $item->code,
+                'code' => self::codes($items),
                 'from' => (string) $request->status,
                 'to' => self::CANCELLED,
                 'reason' => $reason,
             ] + $decision->history_details());
             $transaction->allow_commit();
-            \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid)->trigger();
+            foreach ($items as $item) {
+                \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid)->trigger();
+            }
         });
     }
 
@@ -419,18 +607,19 @@ final class request_service {
      * @param int $userid User who acts.
      * @param int $requestid Request.
      * @param int $seen Version seen.
+     * @param int $itemid Item, 0 for the first.
      * @return array{0: \stdClass, 1: \stdClass, 2: target, 3: decision} Request, item, target and allowed decision.
      * @throws access_denied_exception If the user may not edit the request.
      * @throws validation_exception If the request changed meanwhile.
      */
-    public static function require_edit(int $userid, int $requestid, int $seen): array {
+    public static function require_edit(int $userid, int $requestid, int $seen, int $itemid = 0): array {
         $target = permission_service::require_access_by_id($userid, action::REQUEST_EDIT, target::REQUEST, $requestid);
         $decision = permission_service::require_access($userid, action::REQUEST_EDIT, $target);
         $request = self::get($requestid);
         if ((int) $request->lockversion !== $seen) {
             throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
         }
-        return [$request, self::item($requestid), $target, $decision];
+        return [$request, self::item($requestid, $itemid), $target, $decision];
     }
 
     /**
@@ -457,18 +646,72 @@ final class request_service {
     }
 
     /**
-     * The item of a request of one subject (the MVP has no grouped requests).
+     * An item of a request: the one given, or the first (the only one of an individual request).
      *
      * @param int $requestid Request.
+     * @param int $itemid Item, 0 for the first.
      * @return \stdClass
+     * @throws access_denied_exception If the item given is not of the request: told as missing.
      */
-    public static function item(int $requestid): \stdClass {
+    public static function item(int $requestid, int $itemid = 0): \stdClass {
         global $DB;
+        if ($itemid > 0) {
+            $item = $DB->get_record(self::ITEMS, ['id' => $itemid, 'requestid' => $requestid]);
+            if (!$item) {
+                throw new access_denied_exception();
+            }
+            return $item;
+        }
         $items = $DB->get_records(self::ITEMS, ['requestid' => $requestid], 'id', '*', 0, 1);
         if (!$items) {
             throw new \coding_exception('Request without item: ' . $requestid);
         }
         return reset($items);
+    }
+
+    /**
+     * Every item of a request, in the order they were added (one for an individual request, HU-SOL-05).
+     *
+     * @param int $requestid Request.
+     * @return \stdClass[] Keyed by id.
+     */
+    public static function items(int $requestid): array {
+        global $DB;
+        return $DB->get_records(self::ITEMS, ['requestid' => $requestid], 'id', '*', 0, self::MAX_ITEMS);
+    }
+
+    /**
+     * Codes of some items, separated by commas: what identifies a request to people (D-062).
+     *
+     * @param \stdClass[] $items Items.
+     * @return string
+     */
+    public static function codes(array $items): string {
+        return implode(', ', array_map(fn(\stdClass $item): string => (string) $item->code, $items));
+    }
+
+    /**
+     * Subjects of a unit that may enter a grouped request: active, with a current syllabus, not in the request yet.
+     *
+     * Only what the page offers; the service admits every subject again (HU-SOL-05).
+     *
+     * @param int $unitid Owner unit, already authorised.
+     * @param int $requestid Request whose subjects are left out, 0 when it is being created.
+     * @return array<int, string> Labels «code · name» keyed by subject id, ordered by code.
+     */
+    public static function groupable(int $unitid, int $requestid = 0): array {
+        global $DB;
+        $sql = "SELECT s.id, s.code, s.name
+                  FROM {local_syllabus_subject} s
+                  JOIN {local_syllabus_syllabus} sy ON sy.subjectid = s.id AND sy.currentrevid > 0
+             LEFT JOIN {" . self::ITEMS . "} i ON i.subjectid = s.id AND i.requestid = :requestid
+                 WHERE s.unitid = :unitid AND s.status = 1 AND i.id IS NULL
+              ORDER BY s.code";
+        $options = [];
+        foreach ($DB->get_records_sql($sql, ['unitid' => $unitid, 'requestid' => $requestid], 0, 500) as $subject) {
+            $options[(int) $subject->id] = $subject->code . ' · ' . format_string($subject->name, true, ['escape' => false]);
+        }
+        return $options;
     }
 
     /**
@@ -658,8 +901,8 @@ final class request_service {
      */
     public static function for_subject(int $subjectid): array {
         global $DB;
-        $sql = "SELECT r.id, r.status, r.interventiontype, r.timesent, r.timecreated, r.exceptionby, i.id AS itemid,
-                       i.code, i.syllabusrevid
+        $sql = "SELECT r.id, r.status, r.interventiontype, r.timesent, r.timecreated, r.exceptionby, r.grouped,
+                       i.id AS itemid, i.code, i.syllabusrevid
                   FROM {" . self::TABLE . "} r
                   JOIN {" . self::ITEMS . "} i ON i.requestid = r.id
                  WHERE i.subjectid = :subjectid

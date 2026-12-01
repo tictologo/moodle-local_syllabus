@@ -16,7 +16,7 @@
 
 /**
  * A request to CREA: identification, fields, contexts of use with their warnings, checklist, packages and history
- * (HU-SOL-01 to 04, 06 to 08).
+ * (HU-SOL-01 to 04, 06 to 08); a grouped request shows its subjects and one of them at a time (HU-SOL-05).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -41,17 +41,34 @@ require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
+$itemid = optional_param('itemid', 0, PARAM_INT);
 $title = get_string('sol:title', 'local_syllabus');
-$url = page::setup('/request.php', ['id' => $id], $title);
+$url = page::setup('/request.php', array_filter(['id' => $id, 'itemid' => $itemid]), $title);
 $target = page::require_by_id(action::REQUEST_VIEW, target::REQUEST, $id);
 $request = request_service::get($id);
-$item = request_service::item($id);
+$grouped = (int) $request->grouped === 1;
+$allitems = request_service::items($id);
+try {
+    // The subject shown: the one asked for, which must belong to the request, or the first (HU-SOL-05).
+    $item = request_service::item($id, $itemid);
+} catch (\local_syllabus\local\access\access_denied_exception $e) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$itemid = (int) $item->id;
+$itemparams = $grouped ? ['id' => $id, 'itemid' => $itemid] : ['id' => $id];
 $subject = subject_service::get((int) $item->subjectid);
 $revision = syllabus_service::get_revision((int) $item->syllabusrevid);
-$PAGE->navbar->add(
-    s($subject->code) . ' · ' . $title,
-    new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id])
-);
+if ($grouped) {
+    $PAGE->navbar->add(
+        get_string('sol:unitlist', 'local_syllabus'),
+        new \core\url('/local/syllabus/requests.php', ['unitid' => $request->unitid])
+    );
+} else {
+    $PAGE->navbar->add(
+        s($subject->code) . ' · ' . $title,
+        new \core\url('/local/syllabus/requests.php', ['subjectid' => $subject->id])
+    );
+}
 $PAGE->navbar->add(s($item->code));
 $PAGE->set_title($item->code . ' · ' . $title);
 
@@ -65,13 +82,27 @@ $candecide = page::can(action::REQUEST_DECIDE, $target);
 $sent = $request->status === request_service::SENT;
 $preparing = in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true);
 // The checklist while the request is prepared: what blocks the submission and what the exception covers (AG-38, AG-39).
-$criteria = $preparing ? checklist::evaluate($id) : [];
+// A grouped request is sent only with the list of every subject complete and has no exception (D-095 c).
+$lists = $preparing ? checklist::evaluate_items($id) : [];
+$criteria = $lists[$itemid] ?? [];
 $unmet = $criteria ? checklist::unmet($criteria) : [];
-$stillunmet = $criteria ? submission::uncovered($request, $criteria) : [];
+if ($grouped) {
+    $stillunmet = [];
+    foreach ($lists as $listid => $list) {
+        foreach (checklist::unmet($list) as $key) {
+            $stillunmet[] = $listid . ':' . $key;
+        }
+    }
+} else {
+    $stillunmet = $criteria ? submission::uncovered($request, $criteria) : [];
+}
 $exceptionstate = request_service::exception_state($request);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($item->code . ' · ' . $subject->name));
+if ($grouped) {
+    echo html_writer::div(s(get_string('sol:group:of', 'local_syllabus', request_service::codes($allitems))), 'mb-2');
+}
 $variant = $preparing ? 'warning' : ($request->status === request_service::CANCELLED ? 'secondary' : 'success');
 echo html_writer::div(
     page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
@@ -81,12 +112,17 @@ echo html_writer::div(
 
 $buttons = '';
 $actions = [
-    [$canedit, '/local/syllabus/request_edit.php', ['id' => $id], 'sol:edit'],
-    [$canedit, '/local/syllabus/request_contexts.php', ['id' => $id], 'sol:contexts:edit'],
-    [$canedit, '/local/syllabus/request_revision.php', ['id' => $id], 'sol:revision:change'],
+    [$canedit, '/local/syllabus/request_edit.php', $itemparams, 'sol:edit'],
+    [$canedit, '/local/syllabus/request_contexts.php', $itemparams, 'sol:contexts:edit'],
+    [$canedit, '/local/syllabus/request_revision.php', $itemparams, 'sol:revision:change'],
     [$cansend, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'send'], 'sol:send'],
     // The exception is offered while some criterion is unmet and not covered yet (HU-SOL-07).
-    [$canexception && $stillunmet, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'exception'], 'sol:exception'],
+    [
+        $canexception && $stillunmet && !$grouped,
+        '/local/syllabus/request_action.php',
+        ['id' => $id, 'do' => 'exception'],
+        'sol:exception',
+    ],
     [$cancancel, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'cancel'], 'sol:cancel'],
     // CREA reception decides a sent request and closes an admitted one (HU-SOL-09, D-069).
     [$candecide && $sent, '/local/syllabus/request_action.php', ['id' => $id, 'do' => 'admit'], 'sol:admit'],
@@ -105,6 +141,76 @@ foreach ($actions as [$allowed, $path, $params, $key]) {
 }
 if ($buttons) {
     echo html_writer::div($buttons, 'sy-acciones mb-3');
+}
+
+// Subjects of a grouped request: each with its list, the one shown marked; removed only while never sent (HU-SOL-05).
+if ($grouped) {
+    echo $OUTPUT->heading(get_string('sol:subjects', 'local_syllabus'), 3);
+    $removable = $canedit && !(int) $request->timesent && count($allitems) > 1;
+    $table = new html_table();
+    $table->attributes['class'] = 'generaltable sy-tabla sy-items';
+    $table->head = [get_string('sol:code', 'local_syllabus'), get_string('subject:name', 'local_syllabus'),
+        get_string('sol:checklist', 'local_syllabus'), get_string('actions')];
+    $names = $DB->get_records_list('local_syllabus_subject', 'id', array_map(
+        fn(\stdClass $row): int => (int) $row->subjectid,
+        $allitems
+    ), '', 'id, name');
+    foreach ($allitems as $row) {
+        $progress = '—';
+        if (isset($lists[(int) $row->id])) {
+            [$met, $total, $percent] = checklist::progress($lists[(int) $row->id]);
+            $progress = page::progress_bar($met, $total, $percent);
+        }
+        $actions = page::row_action(
+            new \core\url('/local/syllabus/request.php', ['id' => $id, 'itemid' => $row->id]),
+            'i/abrir',
+            get_string('sol:open', 'local_syllabus', $row->code)
+        );
+        if ($removable) {
+            $actions .= html_writer::start_tag('form', ['method' => 'post', 'class' => 'd-inline',
+                'action' => (new \core\url('/local/syllabus/request_items.php'))->out(false)])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'do', 'value' => 'remove'])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'itemid', 'value' => $row->id])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'lockversion',
+                    'value' => (int) $request->lockversion])
+                . html_writer::tag('button', s(get_string('sol:group:remove', 'local_syllabus')), [
+                    'type' => 'submit', 'class' => 'btn btn-sm btn-outline-secondary',
+                    'aria-label' => get_string('sol:group:removeitem', 'local_syllabus', $row->code)])
+                . html_writer::end_tag('form');
+        }
+        $label = s($row->code);
+        $table->data[] = [
+            (int) $row->id === $itemid ? html_writer::tag('strong', $label, ['aria-current' => 'true']) : $label,
+            s(format_string($names[(int) $row->subjectid]->name ?? '', true, ['escape' => false])),
+            $progress,
+            $actions,
+        ];
+    }
+    echo html_writer::table($table);
+    if ($canedit && count($allitems) < request_service::MAX_ITEMS) {
+        $offered = request_service::groupable((int) $request->unitid, $id);
+        if ($offered) {
+            $label = get_string('sol:group:add', 'local_syllabus');
+            $select = html_writer::label($label, 'sy-additem', true, ['class' => 'me-2 mr-2'])
+                . html_writer::select($offered, 'subjectid', '', ['' => 'choosedots'], ['id' => 'sy-additem',
+                    'class' => 'custom-select form-select w-auto me-2 mr-2', 'required' => 'required']);
+            echo html_writer::tag('form', html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey',
+                    'value' => sesskey()])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'do', 'value' => 'add'])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'lockversion',
+                    'value' => (int) $request->lockversion])
+                . $select
+                . html_writer::tag('button', s(get_string('add')), ['type' => 'submit', 'class' => 'btn btn-secondary']), [
+                'method' => 'post',
+                'class' => 'form-inline d-flex align-items-center mb-3',
+                'action' => (new \core\url('/local/syllabus/request_items.php'))->out(false),
+            ]);
+        }
+    }
+    echo $OUTPUT->heading(s($item->code . ' · ' . $subject->name), 3);
 }
 
 // Identification and fields of the request.
@@ -206,7 +312,9 @@ if ($preparing) {
     echo $OUTPUT->heading(get_string('sol:checklist', 'local_syllabus'), 3);
     [$met, $total, $percent] = checklist::progress($criteria);
     echo html_writer::div(page::progress_bar($met, $total, $percent), 'mb-2');
-    if ($cansend && $stillunmet) {
+    if ($cansend && $stillunmet && $grouped) {
+        echo $OUTPUT->notification(get_string('sol:group:blocked', 'local_syllabus'), 'info', false);
+    } else if ($cansend && $stillunmet) {
         echo $OUTPUT->notification(s(get_string('sol:send:blocked', 'local_syllabus', implode('; ', array_map(
             fn(string $key): string => $criteria[$key]->label,
             $stillunmet

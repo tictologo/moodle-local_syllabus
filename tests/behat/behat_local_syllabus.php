@@ -543,6 +543,18 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Opens the requests to CREA of a unit, found by its code (AG-48).
+     *
+     * @Given /^I am on the Syllabus requests of the unit "(?P<code>\d{3})"$/
+     * @param string $code Code of the unit.
+     */
+    public function i_am_on_the_syllabus_requests_of_the_unit(string $code): void {
+        global $DB;
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/requests.php?unitid=' . $unitid]);
+    }
+
+    /**
      * Opens a request to CREA, found by its project code (D-062).
      *
      * @Given /^I visit the Syllabus request "(?P<code>[0-9A-Z-]+)"$/
@@ -797,6 +809,17 @@ class behat_local_syllabus extends behat_base {
         global $DB;
         $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $unit], MUST_EXIST);
         $this->check_denied('/local/syllabus/tracking.php?unitid=' . $unitid, $should === 'should');
+    }
+
+    /**
+     * Checks whether a page of the plugin, by its path under local/syllabus, answers the user with the generic denial.
+     *
+     * @Then /^the Syllabus page "(?P<path>[a-z_]+\.php)" (?P<should>should|should not) be denied$/
+     * @param string $path Script of the plugin, e.g. supervisors.php.
+     * @param string $should should or should not.
+     */
+    public function the_syllabus_page_is_denied(string $path, string $should): void {
+        $this->check_denied('/local/syllabus/' . $path, $should === 'should');
     }
 
     /**

@@ -138,6 +138,20 @@ final class target {
     }
 
     /**
+     * Target of the subjects of a unit taken together: a grouped request to CREA being prepared (HU-SOL-05).
+     *
+     * Only a probe for the page: the service checks every subject again when the request is created.
+     *
+     * @param int $unitid Owner unit.
+     * @return self
+     * @throws access_denied_exception If the unit does not exist.
+     */
+    public static function new_request_of_unit(int $unitid): self {
+        $unit = self::unit($unitid);
+        return new self(self::SUBJECT, 0, $unit->unitid, $unit->unittype, 0, 0, $unit->status);
+    }
+
+    /**
      * Target of a study plan, with its classification as status (D-020).
      *
      * @param int $planid Plan.
@@ -320,19 +334,22 @@ final class target {
      */
     public static function request(int $requestid): self {
         global $DB;
-        $sql = "SELECT r.id, r.status, r.unitid, u.unittype, u.status AS unitstatus, i.subjectid, s.status AS subjectstatus
+        $sql = "SELECT i.id AS itemid, r.id, r.status, r.unitid, u.unittype, u.status AS unitstatus, i.subjectid,
+                       s.status AS subjectstatus
                   FROM {local_syllabus_request} r
                   JOIN {local_syllabus_unit} u ON u.id = r.unitid
              LEFT JOIN {local_syllabus_request_item} i ON i.requestid = r.id
              LEFT JOIN {local_syllabus_subject} s ON s.id = i.subjectid
                  WHERE r.id = :id
               ORDER BY i.id";
-        $records = $DB->get_records_sql($sql, ['id' => $requestid], 0, 1);
-        $record = $records ? reset($records) : null;
+        // Every item of a grouped request counts: one archived subject leaves the preparation read only (HU-SOL-05).
+        $records = array_values($DB->get_records_sql($sql, ['id' => $requestid], 0, 20));
+        $record = $records ? $records[0] : null;
         if (!$record) {
             throw new access_denied_exception();
         }
-        $writable = (int) $record->unitstatus === 1 && (int) $record->subjectstatus === 1;
+        $archived = array_filter($records, fn(\stdClass $row): bool => (int) $row->subjectstatus !== 1);
+        $writable = (int) $record->unitstatus === 1 && !$archived;
         $status = $writable || !in_array($record->status, ['draft', 'returned'], true) ? $record->status : self::STATUS_ARCHIVED;
         return new self(
             self::REQUEST,

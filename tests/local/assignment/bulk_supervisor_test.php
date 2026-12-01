@@ -192,7 +192,8 @@ final class bulk_supervisor_test extends \advanced_testcase {
         }
 
         // Marta already supervises 104 since 2026: only 101 is created.
-        $result = assignment_service::assign_supervisor_units($this->user('sofia'), $this->data([$adm, $cba], $this->user('marta')));
+        $data = $this->data([$adm, $cba], $this->user('marta'));
+        $result = assignment_service::assign_supervisor_units($this->user('sofia'), $data);
         $this->assertSame([$adm], array_keys($result['created']));
         $this->assertSame([$cba => 'duplicate'], $result['skipped']);
     }

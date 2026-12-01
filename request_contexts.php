@@ -36,11 +36,17 @@ require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
 $title = get_string('sol:contexts:edit', 'local_syllabus');
-$url = page::setup('/request_contexts.php', ['id' => $id], $title);
+$itemid = optional_param('itemid', 0, PARAM_INT);
+$url = page::setup('/request_contexts.php', array_filter(['id' => $id, 'itemid' => $itemid]), $title);
 page::require_by_id(action::REQUEST_EDIT, target::REQUEST, $id);
 $request = request_service::get($id);
-$item = request_service::item($id);
-$back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
+try {
+    // The subject of a grouped request being completed; it must belong to the request (HU-SOL-05).
+    $item = request_service::item($id, $itemid);
+} catch (access_denied_exception $e) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$back = new \core\url('/local/syllabus/request.php', array_filter(['id' => $id, 'itemid' => $itemid]));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
@@ -87,7 +93,7 @@ if ($form->is_cancelled()) {
 }
 if ($data = $form->get_data()) {
     try {
-        request_service::set_contexts((int) $USER->id, $id, $form->chosen($data), (int) $data->lockversion);
+        request_service::set_contexts((int) $USER->id, $id, $form->chosen($data), (int) $data->lockversion, (int) $item->id);
         $warned = array_filter(request_service::contexts((int) $item->id), fn(\stdClass $c): bool => (int) $c->modalitywarning
             && $c->justification === null);
         // A warning without justification stays on this page, where the justification is written (CA-SOL-04.1).

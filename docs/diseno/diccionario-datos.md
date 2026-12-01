@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**39 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**40 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -40,6 +40,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Insumos académicos | [`local_syllabus_comment`](#local_syllabus_comment) | Comentario sobre un registro (revisor disciplinar, observaciones de seguimiento). | D-028, HU-SEG-06. |
 | Equipo académico | [`local_syllabus_assignment`](#local_syllabus_assignment) | Asignación con usuario, rol, ámbito y vigencia. | Fuente de autoridad y ámbito (ADR-003); su estado se calcula (ADR-014). |
 | Aprobaciones | [`local_syllabus_decision`](#local_syllabus_decision) | Remisión, retiro, devolución, aprobación o decisión de admisibilidad sobre un registro. | Motor común (ADR-005); el acta va en el área act. |
+| Aprobaciones | [`local_syllabus_batch`](#local_syllabus_batch) | Operación agrupada (aprobación agrupada) que reúne varias decisiones. | HU-APR-08, D-095 a (S17). |
 | Aprobaciones | [`local_syllabus_rubric_rating`](#local_syllabus_rubric_rating) | Valoración de un criterio de la rúbrica de suficiencia en una decisión. | D-027; indicadores de devolución por criterio crítico. |
 | Solicitudes | [`local_syllabus_request`](#local_syllabus_request) | Solicitud de virtualización de una unidad propietaria, individual o agrupada. | RN-SOL; sin prioridad ni turno (HU-GEN-09). |
 | Solicitudes | [`local_syllabus_request_item`](#local_syllabus_request_item) | Asignatura dentro de una solicitud, con revisión y entrega fijadas. | Agrupadas: cada asignatura conserva lo suyo (HU-SOL-05). |
@@ -657,9 +658,24 @@ Remisión, retiro, devolución, aprobación o decisión de admisibilidad sobre u
 | warnings | text | sí | — | JSON de advertencias acusadas (D-025). |
 | classification | char(12) | sí | — | formal o substantive al aprobar cartas. |
 | selfapproval | int(1) | no | 0 | 1 si quien aprueba es el autor (Q-51). |
+| batchid | int(10) | no | 0 | Operación agrupada a la que pertenece la decisión; 0 si es individual (HU-APR-08, S17). → `local_syllabus_batch` |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 
-Índices: (targettype, targetid); (unitid, action).
+Índices: (targettype, targetid); (unitid, action). Clave foránea: batchid.
+
+### local_syllabus_batch
+
+Operación agrupada que reúne varias decisiones individuales, cada una con su huella y su versión (HU-APR-08, D-095 a). Se conserva como evidencia.
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| operation | char(20) | no | — | Tipo de operación: approve. |
+| actorid | int(10) | no | — | Quién la inició. → `user` |
+| requested | int(4) | no | 0 | Registros enumerados en la confirmación. |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+
+Clave foránea: actorid.
 
 ### local_syllabus_rubric_rating
 

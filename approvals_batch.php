@@ -53,16 +53,17 @@ try {
 // Reason of a record left out, as a sentence.
 $reasontext = fn(string $reason): string => get_string('approvals:batchreason:' . $reason, 'local_syllabus');
 
-$items = optional_param_array('items', [], PARAM_RAW);
+// Each listed record travels as «type:id:fingerprint:version», one flat value per record.
+$items = optional_param_array('items', [], PARAM_RAW_TRIMMED);
 if (optional_param('confirm', 0, PARAM_BOOL) && $items) {
     $list = [];
     foreach ($items as $item) {
-        $item = (array) $item;
+        $parts = explode(':', (string) $item);
         $list[] = [
-            'type' => clean_param($item['type'] ?? '', PARAM_ALPHA),
-            'id' => clean_param($item['id'] ?? 0, PARAM_INT),
-            'contenthash' => clean_param($item['contenthash'] ?? '', PARAM_ALPHANUM),
-            'lockversion' => clean_param($item['lockversion'] ?? -1, PARAM_INT),
+            'type' => clean_param($parts[0] ?? '', PARAM_ALPHA),
+            'id' => clean_param($parts[1] ?? 0, PARAM_INT),
+            'contenthash' => clean_param($parts[2] ?? '', PARAM_ALPHANUM),
+            'lockversion' => clean_param($parts[3] ?? -1, PARAM_INT),
         ];
     }
     try {
@@ -145,7 +146,7 @@ $table->head = [
 ];
 $hidden = '';
 $deliveries = false;
-foreach ($preview['included'] as $i => $row) {
+foreach ($preview['included'] as $row) {
     $deliveries = $deliveries || $row->type === delivery_target::TYPE;
     $table->data[] = [
         s(get_string('approvals:type' . $row->type, 'local_syllabus')),
@@ -156,10 +157,8 @@ foreach ($preview['included'] as $i => $row) {
         get_string('no'),
     ];
     // What the decider sees is what is sent: type, id, fingerprint and version of each listed record.
-    foreach (['type' => $row->type, 'id' => $row->id, 'contenthash' => $row->contenthash,
-            'lockversion' => $row->lockversion] as $name => $value) {
-        $hidden .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => "items[{$i}][{$name}]", 'value' => $value]);
-    }
+    $hidden .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'items[]',
+        'value' => $row->type . ':' . (int) $row->id . ':' . $row->contenthash . ':' . (int) $row->lockversion]);
 }
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);

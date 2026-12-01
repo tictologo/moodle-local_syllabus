@@ -70,6 +70,14 @@ if (!$subjectid) {
 
     echo $OUTPUT->header();
     echo $OUTPUT->heading(s($unit ? $title . ' · ' . $unit->code . ' ' . $unit->name : $title));
+    if ($unit && page::can(action::REQUEST_CREATE, target::new_request_of_unit($unitid))) {
+        // Several subjects of the unit in one request to CREA (HU-SOL-05).
+        echo html_writer::div($OUTPUT->single_button(
+            new \core\url('/local/syllabus/request_group.php', ['unitid' => $unitid]),
+            get_string('sol:group:new', 'local_syllabus'),
+            'get'
+        ), 'sy-acciones mb-3');
+    }
     // Filter by state: links, so it works without JavaScript and keeps the address.
     $tabs = ['' => get_string('sol:allstates', 'local_syllabus')];
     foreach (request_inbox::STATES as $state) {
@@ -196,17 +204,18 @@ foreach ($requests as $request) {
     $progress = '—';
     if (in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true)) {
         // The value comes from the checklist computed now, the one the submission uses (RN-SOL-11, D-062 f).
-        [$met, $total, $percent] = checklist::progress(checklist::evaluate((int) $request->id));
+        [$met, $total, $percent] = checklist::progress(checklist::evaluate((int) $request->id, (int) $request->itemid));
         $progress = page::progress_bar($met, $total, $percent);
     }
     $table->data[] = [
-        s($request->code),
+        s($request->code) . ((int) $request->grouped
+            ? ' ' . page::badge(get_string('sol:groupedbadge', 'local_syllabus'), 'info') : ''),
         s(get_string('sol:type:' . $request->interventiontype, 'local_syllabus')),
         page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
             . request_state::exception_mark($request),
         $progress,
         page::row_action(
-            new \core\url('/local/syllabus/request.php', ['id' => $request->id]),
+            new \core\url('/local/syllabus/request.php', ['id' => $request->id, 'itemid' => $request->itemid]),
             'i/abrir',
             get_string('sol:open', 'local_syllabus', $request->code)
         ),
