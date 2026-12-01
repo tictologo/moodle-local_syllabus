@@ -222,7 +222,7 @@ class behat_local_syllabus extends behat_base {
         $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
         $planid = (int) $DB->get_field('local_syllabus_plan', 'id', ['code' => $code], MUST_EXIST);
         $revision = $DB->get_record('local_syllabus_plan_rev', ['planid' => $planid, 'status' => 'pending'], '*', MUST_EXIST);
-        $draftid = random_int(100000, 999999999);
+        $draftid = file_get_unused_draft_itemid();
         get_file_storage()->create_file_from_string([
             'contextid' => \core\context\user::instance($userid)->id,
             'component' => 'user',
@@ -264,7 +264,7 @@ class behat_local_syllabus extends behat_base {
             $type = \local_syllabus\local\workflow\syllabus_revision_target::TYPE;
             $revision = \local_syllabus\local\syllabus\syllabus_service::shown_revision($subjectid);
         }
-        $draftid = random_int(100000, 999999999);
+        $draftid = file_get_unused_draft_itemid();
         get_file_storage()->create_file_from_string([
             'contextid' => \core\context\user::instance($userid)->id,
             'component' => 'user',
@@ -278,7 +278,8 @@ class behat_local_syllabus extends behat_base {
             $type,
             (int) $revision->id,
             ['contenthash' => (string) $revision->contenthash, 'lockversion' => (int) $revision->lockversion],
-            ['actdraftitemid' => $draftid, 'selfapproval' => true, 'acknowledged' => [], 'formalconfirm' => true]
+            ['actdraftitemid' => $draftid, 'selfapproval' => true, 'acknowledged' => [],
+                'formalconfirm' => ($kind === 'syllabus' && ($revision->classification ?? '') === 'formal')]
         );
     }
 

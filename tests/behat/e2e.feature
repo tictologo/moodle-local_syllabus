@@ -112,6 +112,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I press "Submit for review"
     And I press "Submit for review"
     And I should see "Submitted for review."
+    # CA-PLA-03.1 through the interface with the act is covered in approvals.feature (@javascript).
     And the pending Syllabus plan of "ADM-P1" is approved by "pilot_laura" with a fictitious act
     And I am on the Syllabus plan "ADM-P1"
     And I should see "1 · approved"
@@ -133,6 +134,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I press "Submit for review"
     And I press "Submit for review"
     And I should see "Pending approval"
+    # CA-CAR-10.1 through the interface with the act is covered in syllabus_approval.feature (@javascript).
     And the pending Syllabus syllabus of "10101" is approved by "pilot_laura" with a fictitious act
     And I am on the Syllabus syllabus of "10101"
     And I should see "Current"
