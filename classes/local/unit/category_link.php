@@ -62,8 +62,14 @@ final class category_link {
             if (!in_array($purpose, self::PURPOSES, true)) {
                 $errors['purpose'] = get_string('required');
             }
-            // Only a category offered by the form (it exists and the manager sees it), never a hidden one sent by hand.
-            if (!isset(self::options()[$categoryid])) {
+            // Only a category that exists and that the manager sees, never a hidden one sent by hand.
+            $category = $DB->get_record('course_categories', ['id' => $categoryid], 'id, visible');
+            $hidden = $category && !$category->visible && !has_capability(
+                'moodle/category:viewhiddencategories',
+                \core\context\coursecat::instance($categoryid),
+                $userid
+            );
+            if (!$category || $hidden) {
                 $errors['categoryid'] = get_string('unitcat:error:category', 'local_syllabus');
             }
             validation_exception::throw_if($errors);

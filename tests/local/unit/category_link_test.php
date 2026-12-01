@@ -74,7 +74,7 @@ final class category_link_test extends \advanced_testcase {
 
     /**
      * The curriculum manager links «Diseño 101» as design: it appears in the record and in the history; it can be
-     * replaced and removed, and a deleted category shows as not available.
+     * replaced and removed, a hidden category is refused, and a deleted category shows as not available.
      *
      * Criterios: CA-PRO-14.2
      */
@@ -88,6 +88,23 @@ final class category_link_test extends \advanced_testcase {
         $this->assertSame('Diseño 101 (ficticia)', $links[1]->name);
         $actions = array_column(recorder::get_for_unit($this->unitid), 'action');
         $this->assertContains('category_link', $actions);
+
+        // A hidden category that the manager does not see is refused.
+        global $DB;
+        $hidden = $this->getDataGenerator()->create_category(['name' => 'Oculta (ficticia)', 'visible' => 0]);
+        $hiddencontext = \core\context\coursecat::instance((int) $hidden->id);
+        assign_capability(
+            'moodle/category:viewhiddencategories',
+            CAP_PROHIBIT,
+            (int) $DB->get_field('role', 'id', ['shortname' => 'manager']),
+            $hiddencontext->id
+        );
+        try {
+            category_link::link($this->sofia, $this->unitid, 'seed', (int) $hidden->id);
+            $this->fail('A hidden category was linked.');
+        } catch (\local_syllabus\local\validation_exception $e) {
+            $this->assertArrayHasKey('categoryid', $e->errors);
+        }
 
         // One per purpose: linking another category replaces it.
         category_link::link($this->sofia, $this->unitid, 'design', (int) $offer->id);
