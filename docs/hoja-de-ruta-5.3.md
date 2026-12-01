@@ -24,3 +24,7 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 - Sin entradas nuevas de diferencias: si la batería del PR de S14 muestra alguna en 5.3, se registra aquí antes de etiquetar la 0.9.0 (CA-GEN-10.5).
 - Pendiente de revisión explícita (CA-GEN-10.3): la protección de la rama `main` en GitHub; no se puede verificar desde el repositorio.
 
+## Verificación de 0.9.2 (S16, 1 dic 2026)
+
+- S16 no añade tablas ni cambios de esquema (0.9.2, 2026120105: solo número de versión). Usa solo APIs públicas: formularios con `autocomplete`, `single_select`, mensajería y eventos ya existentes.
+- La prueba en 5.3 es la batería de moodle-plugin-ci del PR en las cuatro combinaciones; si muestra alguna diferencia, se registra aquí antes de fusionar.
