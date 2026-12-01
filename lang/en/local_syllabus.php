@@ -1654,6 +1654,7 @@ $string['unittype:department'] = 'Department';
 $string['unittype:program'] = 'Academic programme';
 $string['upgrade:legacylinks'] = 'Upgrade: {$a} correspondences RAI-RAP recorded before 0.4.0 have no cited document nor approver. They are kept as legacy without evidence and attributed to nobody; the academic lead should approve them again citing the curricular document.';
 $string['upgrade:managecatalogskept'] = 'The role {$a} keeps local/syllabus:managecatalogs because the grant was not written when Syllabus was installed, so it may be deliberate. Review it in Site administration, Users, Define roles (D-070).';
+$string['upgrade:packagereview'] = 'Upgrade: {$a} versions of a package could not confirm the revision of their own snapshot and took the revision of the item. The history of each request keeps an entry package_revision_review for a review of the data.';
 $string['upgrade:snapshots'] = '{$a} approved syllabus revisions took their snapshot from the current identity of the subject.';
 $string['vacancy:alert'] = 'The unit {$a} has no academic lead now. Collaborators keep working until their final date; approvals and sendings wait until the curriculum manager registers a lead or a substitute.';
 $string['validation:blocking:one'] = '{$a} blocking error';

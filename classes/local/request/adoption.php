@@ -89,15 +89,10 @@ final class adoption {
         if (!in_array($origin, [self::ORIGIN_REAL, self::ORIGIN_SIMULATED], true)) {
             throw new \coding_exception('Unknown origin of an adoption: ' . $origin);
         }
-        // The capability, without doanything, and an active account first: nothing of the item is read for a stranger.
-        $context = \core\context\system::instance();
-        $nobody = new target(target::REQUEST, 0, 0, '');
-        if (!permission_service::is_active_user($userid)) {
-            permission_service::deny($userid, self::ACTION, $nobody, decision::REASON_USER);
-        }
-        if (!has_capability(self::CAPABILITY, $context, $userid, false)) {
-            permission_service::deny($userid, self::ACTION, $nobody, decision::REASON_CAPABILITY);
-        }
+        // The lock of Syllabus guards the numbering only until the commit: inside a transaction of the caller it would be
+        // released before the version is visible to another process (Codex S15 H8, contract section 5.4).
+        $DB->transactions_forbidden();
+        self::require_adopter($userid);
         $reason = trim($reason);
         if ($reason === '' || \core_text::strlen($reason) > self::MAX_REASON) {
             throw new validation_exception(['reason' => get_string('seg:adopt:error:reason', 'local_syllabus')]);
@@ -150,6 +145,7 @@ final class adoption {
                     'schemaversion' => $schema,
                     'deliveries' => $deliveries,
                     'inputs' => $inputs,
+                    'earlier' => $earlier['package'],
                     'adoption' => [
                         'by' => $userid,
                         'time' => $now,
@@ -162,28 +158,80 @@ final class adoption {
                     ],
                 ];
                 $transaction = $DB->start_delegated_transaction();
-                $row = package_builder::store((int) $request->id, $userid, $reason, $basis);
-                recorder::record(request_service::ENTITY, (int) $request->id, $target->unitid, self::ACTION, $userid, null, [
-                    'code' => (string) $item->code,
-                    'requestitemid' => (int) $item->id,
-                    'origin' => $origin,
-                    'fromversion' => (int) $latest->version,
-                    'version' => (int) $row->version,
-                    'fromsyllabusrevid' => (int) $latest->syllabusrevid,
-                    'syllabusrevid' => (int) $revision->id,
-                    'revision' => syllabus_service::label($revision, (string) $revision->code),
-                    'deliveryid' => $deliveryid,
-                    'reason' => $reason,
-                ], (string) $latest->contenthash, (string) $row->contenthash);
-                if ($within !== null) {
-                    $within($item, $revision, $row);
+                try {
+                    $row = self::write($request, $item, $latest, $revision, $basis, $deliveryid, $reason, $userid, $origin);
+                    if ($within !== null) {
+                        $within($item, $revision, $row);
+                    }
+                    $transaction->allow_commit();
+                } catch (\Throwable $e) {
+                    // Nothing of the adoption stays: neither the version, nor its history, nor what the simulation
+                    // resolved (Codex S15 H8).
+                    $transaction->rollback($e);
                 }
-                $transaction->allow_commit();
                 return [$request, $item, $row];
             }
         );
         \local_syllabus\event\package_version_created::create_from_package($request, $item, $row, $userid)->trigger();
         return (int) $row->version;
+    }
+
+    /**
+     * Requires an active account and the capability of adopting, without doanything, before anything of the item is
+     * read; a denial stays in the history (CA-SEG-08.4, Codex S15 H6).
+     *
+     * @param int $userid Actor.
+     * @throws \local_syllabus\local\access\access_denied_exception If the actor may not adopt.
+     */
+    public static function require_adopter(int $userid): void {
+        $nobody = new target(target::REQUEST, 0, 0, '');
+        if (!permission_service::is_active_user($userid)) {
+            permission_service::deny($userid, self::ACTION, $nobody, decision::REASON_USER);
+        }
+        if (!has_capability(self::CAPABILITY, \core\context\system::instance(), $userid, false)) {
+            permission_service::deny($userid, self::ACTION, $nobody, decision::REASON_CAPABILITY);
+        }
+    }
+
+    /**
+     * Writes the new version and its entry in the history, inside the transaction of the adoption.
+     *
+     * @param \stdClass $request Request.
+     * @param \stdClass $item Item.
+     * @param \stdClass $latest Version adopted from.
+     * @param \stdClass $revision Revision adopted.
+     * @param array $basis Basis of package_builder::build().
+     * @param int|null $deliveryid Delivery adopted.
+     * @param string $reason Why.
+     * @param int $userid Adopter.
+     * @param string $origin real or simulated.
+     * @return \stdClass The package row.
+     */
+    private static function write(
+        \stdClass $request,
+        \stdClass $item,
+        \stdClass $latest,
+        \stdClass $revision,
+        array $basis,
+        ?int $deliveryid,
+        string $reason,
+        int $userid,
+        string $origin
+    ): \stdClass {
+        $row = package_builder::store((int) $request->id, $userid, $reason, $basis);
+        recorder::record(request_service::ENTITY, (int) $request->id, (int) $request->unitid, self::ACTION, $userid, null, [
+            'code' => (string) $item->code,
+            'requestitemid' => (int) $item->id,
+            'origin' => $origin,
+            'fromversion' => (int) $latest->version,
+            'version' => (int) $row->version,
+            'fromsyllabusrevid' => (int) $latest->syllabusrevid,
+            'syllabusrevid' => (int) $revision->id,
+            'revision' => syllabus_service::label($revision, (string) $revision->code),
+            'deliveryid' => $deliveryid,
+            'reason' => $reason,
+        ], (string) $latest->contenthash, (string) $row->contenthash);
+        return $row;
     }
 
     /**

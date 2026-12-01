@@ -71,7 +71,8 @@ final class access {
         // Without the global reading of site administrators: through the API they read only by assignment (D-091 a).
         $decision = permission_service::check_assigned($userid, $action, $target);
         if ($decision->allowed) {
-            permission_service::require_access($userid, $action, $target);
+            // This decision is the one that authorises: evaluating again with the rule of the interface could grant by
+            // the global reading if the assignment ended in between (Codex S15 H4).
             return self::read($requestitemid) ?? self::deny_unreachable($userid, $action, $requestitemid, $extra);
         }
         // A suspended or deleted user is never asked about: the hook answers only for active users (D-035). Only an
@@ -143,7 +144,7 @@ final class access {
         }
         $decision = permission_service::check_assigned($userid, $action, $target);
         if ($decision->allowed) {
-            permission_service::require_access($userid, $action, $target);
+            // The same single decision as in require_item(), never a second one that could grant by viewall.
             return $target;
         }
         if ($decision->reason !== decision::REASON_USER) {

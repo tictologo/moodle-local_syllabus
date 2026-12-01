@@ -317,6 +317,8 @@ final class simulated_provider_test extends \advanced_testcase {
      */
     public function test_simulated_adoption_resolves_the_blocks(): void {
         global $DB;
+        // The adoption refuses an open transaction, so the test runs without the one that resets the database.
+        $this->preventResetByRollback();
         $itemid = $this->request_item('10401', 'admitted');
         $requestid = (int) $DB->get_field('local_syllabus_request_item', 'requestid', ['id' => $itemid]);
         \local_syllabus\local\request\package_builder::store($requestid, $this->operator);

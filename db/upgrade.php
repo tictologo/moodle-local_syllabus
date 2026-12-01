@@ -296,11 +296,12 @@ function xmldb_local_syllabus_upgrade($oldversion) {
             $key = new xmldb_key('syllabusrevid', XMLDB_KEY_FOREIGN, ['syllabusrevid'], 'local_syllabus_syllabus_rev', ['id']);
             $dbman->add_key($table, $key);
         }
-        // The versions stored before S15 were all of the submission: their revision is the one of the item.
-        $DB->execute("UPDATE {local_syllabus_package}
-                         SET syllabusrevid = (SELECT i.syllabusrevid FROM {local_syllabus_request_item} i
-                                               WHERE i.id = {local_syllabus_package}.requestitemid)
-                       WHERE syllabusrevid = 0");
+        // The versions stored before S15 were all of a submission, but a request returned and sent again on another
+        // revision kept a version of each: every version takes the revision of its own snapshot (Codex S15 H1).
+        $packages = local_syllabus_upgrade_package_revisions();
+        if ($packages['review']) {
+            echo $OUTPUT->notification(get_string('upgrade:packagereview', 'local_syllabus', $packages['review']), 'notifywarning');
+        }
 
         upgrade_plugin_savepoint(true, 2026120106, 'local', 'syllabus');
     }

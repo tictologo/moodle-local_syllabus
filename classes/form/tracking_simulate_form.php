@@ -135,10 +135,12 @@ class tracking_simulate_form extends \moodleform {
                FROM {" . syllabus_service::REVISIONS . "} v
                JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
               WHERE y.subjectid = :subjectid" . ($approved ? " AND v.status IN (:current, :historic)" : '') . "
-           ORDER BY v.letter, v.revnum",
+           ORDER BY v.id",
             ['subjectid' => $subject->id] + ($approved
                 ? ['current' => syllabus_service::CURRENT, 'historic' => syllabus_service::HISTORIC] : [])
         );
+        // In the curricular order: Z before AA (D-018).
+        uasort($revisions, [syllabus_service::class, 'compare_revisions']);
         foreach ($revisions as $revision) {
             $options[(int) $revision->id] = syllabus_service::label($revision, (string) $subject->code);
         }

@@ -592,4 +592,22 @@ final class syllabus_workflow_test extends \advanced_testcase {
         $this->assertSame('BA', syllabus_service::next_letter('AZ'));
         $this->assert_rejected('classification', fn() => syllabus_service::next_letter('ZZ'));
     }
+
+    /**
+     * Revisions are ordered in the curricular sequence: Z before AA, AZ before BA, and the revision number inside the
+     * same curricular version, never by the plain order of strings (Codex S15 H5).
+     *
+     * Criterios: CA-CAR-12.3, CA-SEG-08.5
+     */
+    public function test_curricular_order_of_revisions(): void {
+        $rev = fn(string $letter, int $revnum): \stdClass => (object) ['letter' => $letter, 'revnum' => $revnum];
+        $this->assertLessThan(0, syllabus_service::compare_revisions($rev('Z', 1), $rev('AA', 1)));
+        $this->assertGreaterThan(0, syllabus_service::compare_revisions($rev('AA', 1), $rev('Z', 3)));
+        $this->assertLessThan(0, syllabus_service::compare_revisions($rev('AZ', 2), $rev('BA', 1)));
+        $this->assertLessThan(0, syllabus_service::compare_revisions($rev('B', 1), $rev('B', 2)));
+        $this->assertSame(0, syllabus_service::compare_revisions($rev('C', 2), $rev('C', 2)));
+        $list = [$rev('AA', 1), $rev('Z', 2), $rev('B', 1), $rev('Z', 1)];
+        usort($list, [syllabus_service::class, 'compare_revisions']);
+        $this->assertSame(['B1', 'Z1', 'Z2', 'AA1'], array_map(fn($r) => $r->letter . $r->revnum, $list));
+    }
 }

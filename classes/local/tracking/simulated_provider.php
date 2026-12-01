@@ -390,8 +390,7 @@ final class simulated_provider {
      * @return bool
      */
     private static function is_later(\stdClass $revision, \stdClass $than): bool {
-        $order = strcmp((string) $revision->letter, (string) $than->letter);
-        return $order > 0 || ($order === 0 && (int) $revision->revnum > (int) $than->revnum);
+        return syllabus_service::compare_revisions($revision, $than) > 0;
     }
 
     /**

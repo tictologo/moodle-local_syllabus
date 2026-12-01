@@ -138,7 +138,8 @@ final class package {
             'package_file_download',
             $userid,
             null,
-            $asked + ['requestitemid' => (int) $item->id, 'version' => $read['version']]
+            // The version asked for (0 is the latest) and the one served, each in its own field (Codex S15 H6).
+            $asked + ['requestitemid' => (int) $item->id, 'servedversion' => $read['version']]
         );
         return $file;
     }
@@ -172,6 +173,8 @@ final class package {
      * @param string $reason Why.
      * @param int $userid Actor with local/syllabus:adoptpackage, evaluated without doanything (D-052).
      * @return int Number of the new version.
+     * @throws \dml_transaction_exception If called inside an open database transaction (contract section 5.4, Codex S15
+     *     H8).
      * @throws access_denied_exception If the actor may not adopt or the item is not admitted.
      * @throws \local_syllabus\local\validation_exception If the revision or the delivery is not valid.
      */
@@ -214,14 +217,8 @@ final class package {
      */
     private static function require_version(int $requestitemid, int $version, int $userid, array $asked): array {
         $item = access::require_item($userid, $requestitemid, action::PACKAGE_VIEW, $asked);
-        $versions = package_builder::versions((int) $item->id);
-        $row = null;
-        foreach ($versions as $candidate) {
-            if ($version === 0 || (int) $candidate->version === $version) {
-                $row = $candidate;
-                break;
-            }
-        }
+        // One bounded query for the version asked for, not the list of all of them (Codex S15 H7).
+        $row = package_builder::version_row((int) $item->id, $version);
         if (!$row) {
             // A version that does not exist leaves the trace of a missing item: the same reason, entity and unit as an
             // item that does not exist or lies outside the reach of the user (D-090 f, Codex S11-S12 H7).

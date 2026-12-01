@@ -48,21 +48,12 @@ final class syllabus {
      *     read it.
      */
     public static function get_revision(int $syllabusrevid, int $userid): syllabus_revision {
-        global $DB;
         $target = access::require_context(
             $userid,
             action::SYLLABUS_VIEW,
             target::SYLLABUS_REVISION,
             $syllabusrevid,
-            fn(): array => $DB->get_fieldset_sql(
-                "SELECT DISTINCT i.id
-                   FROM {" . package_builder::TABLE . "} p
-                   JOIN {" . request_service::ITEMS . "} i ON i.id = p.requestitemid
-                   JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
-                  WHERE p.syllabusrevid = :revid AND i.admissibility = :admissible AND r.status = :admitted
-               ORDER BY i.id",
-                ['revid' => $syllabusrevid, 'admissible' => 'admitted', 'admitted' => request_service::ADMITTED]
-            )
+            fn(): array => self::fixing_items($syllabusrevid, $userid)
         );
         $revision = syllabus_service::get_revision($syllabusrevid);
         if (!in_array($revision->status, [syllabus_service::CURRENT, syllabus_service::HISTORIC], true)) {
@@ -78,5 +69,57 @@ final class syllabus {
             (string) $revision->contenthash,
             package_builder::syllabus_blocks((int) $revision->id)
         );
+    }
+
+    /**
+     * Admitted items whose project fixed the revision in an intact version of its package (Codex S15 H2).
+     *
+     * The column of the version only selects the candidates: the fingerprint, the revision written in the snapshot and
+     * the subject of the item confirm each one. A version that does not confirm it is skipped and recorded, never used
+     * to authorise.
+     *
+     * @param int $revid Revision asked for, already loaded.
+     * @param int $userid User on whose behalf the consumer reads, for the history of an incoherent version.
+     * @return int[] Items, in order of id.
+     */
+    private static function fixing_items(int $revid, int $userid): array {
+        global $DB;
+        $subjectid = (int) $DB->get_field_sql(
+            "SELECT y.subjectid
+               FROM {" . syllabus_service::REVISIONS . "} v
+               JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
+              WHERE v.id = :revid",
+            ['revid' => $revid]
+        );
+        $candidates = $DB->get_recordset_sql(
+            "SELECT p.id, p.requestitemid, i.requestid, i.subjectid
+               FROM {" . package_builder::TABLE . "} p
+               JOIN {" . request_service::ITEMS . "} i ON i.id = p.requestitemid
+               JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
+              WHERE p.syllabusrevid = :revid AND i.admissibility = :admissible AND r.status = :admitted
+           ORDER BY i.id, p.version DESC",
+            ['revid' => $revid, 'admissible' => 'admitted', 'admitted' => request_service::ADMITTED]
+        );
+        $items = [];
+        foreach ($candidates as $candidate) {
+            $itemid = (int) $candidate->requestitemid;
+            if (isset($items[$itemid])) {
+                continue;
+            }
+            $read = package_builder::read((int) $candidate->id);
+            $fixed = (int) ($read['package']['traceability']['syllabusrevid'] ?? 0);
+            if ($read['intact'] && $fixed === $revid && (int) $candidate->subjectid === $subjectid) {
+                $items[$itemid] = $itemid;
+                continue;
+            }
+            $item = (object) ['id' => $itemid, 'requestid' => (int) $candidate->requestid];
+            if (!$read['intact']) {
+                package_builder::record_altered($userid, $item, $read, 'context');
+            } else {
+                package_builder::record_mismatch($userid, $item, $read, $revid);
+            }
+        }
+        $candidates->close();
+        return array_values($items);
     }
 }

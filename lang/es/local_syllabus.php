@@ -1654,6 +1654,7 @@ $string['unittype:department'] = 'Departamento';
 $string['unittype:program'] = 'Programa académico';
 $string['upgrade:legacylinks'] = 'Actualización: {$a} correspondencias RAI-RAP registradas antes de 0.4.0 no tienen documento citado ni aprobador. Se conservan como legado sin evidencia y no se atribuyen a nadie; el responsable académico debería aprobarlas de nuevo citando el documento curricular.';
 $string['upgrade:managecatalogskept'] = 'El rol {$a} conserva local/syllabus:managecatalogs porque la concesión no se escribió al instalar Syllabus y puede ser deliberada. Revísela en Administración del sitio, Usuarios, Definir roles (D-070).';
+$string['upgrade:packagereview'] = 'Actualización: {$a} versiones de un paquete no pudieron confirmar la revisión de su propia fotografía y tomaron la revisión del ítem. El historial de cada solicitud guarda una entrada package_revision_review para revisar los datos.';
 $string['upgrade:snapshots'] = '{$a} revisiones aprobadas de cartas tomaron su fotografía de la identidad actual de la asignatura.';
 $string['vacancy:alert'] = 'La unidad {$a} está sin responsable académico. Los colaboradores siguen trabajando hasta su fecha final; las aprobaciones y los envíos esperan a que el gestor curricular registre un responsable o un suplente.';
 $string['validation:blocking:one'] = '{$a} error bloqueante';

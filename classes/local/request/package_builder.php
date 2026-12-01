@@ -126,7 +126,7 @@ final class package_builder {
      * @param int $userid User on whose behalf the version was asked for.
      * @param \stdClass $item Item, with requestid.
      * @param array|null $read Result of read(), or null when the item has no version.
-     * @param string $channel Where it was refused: api or admit.
+     * @param string $channel Where it was refused: api, admit, adopt or context.
      */
     public static function record_altered(int $userid, \stdClass $item, ?array $read, string $channel): void {
         $request = request_service::get((int) $item->requestid);
@@ -148,6 +148,33 @@ final class package_builder {
     }
 
     /**
+     * Records a version whose index of revision does not match its snapshot or the subject of its item: it is never used
+     * to authorise the reading of a revision (Codex S15 H2). Only identifiers are stored.
+     *
+     * @param int $userid User on whose behalf the revision was asked for.
+     * @param \stdClass $item Item, with id and requestid.
+     * @param array $read Result of read().
+     * @param int $revid Revision asked for, the one of the index.
+     */
+    public static function record_mismatch(int $userid, \stdClass $item, array $read, int $revid): void {
+        $request = request_service::get((int) $item->requestid);
+        recorder::record(
+            request_service::ENTITY,
+            (int) $request->id,
+            (int) $request->unitid,
+            'package_index_mismatch',
+            $userid,
+            null,
+            [
+                'requestitemid' => (int) $item->id,
+                'version' => $read['version'],
+                'indexed' => $revid,
+                'fixed' => (int) ($read['package']['traceability']['syllabusrevid'] ?? 0),
+            ]
+        );
+    }
+
+    /**
      * Versions of the package of an item, newest first.
      *
      * @param int $itemid Item.
@@ -164,6 +191,23 @@ final class package_builder {
     }
 
     /**
+     * One version of the package of an item, with the fields of versions().
+     *
+     * @param int $itemid Item.
+     * @param int $version Version; 0 for the latest.
+     * @return \stdClass|null Null if there is none.
+     */
+    public static function version_row(int $itemid, int $version): ?\stdClass {
+        global $DB;
+        $fields = 'id, version, syllabusrevid, contenthash, reason, createdby, timecreated';
+        if ($version !== 0) {
+            return $DB->get_record(self::TABLE, ['requestitemid' => $itemid, 'version' => $version], $fields) ?: null;
+        }
+        $rows = $DB->get_records(self::TABLE, ['requestitemid' => $itemid], 'version DESC', $fields, 0, 1);
+        return $rows ? reset($rows) : null;
+    }
+
+    /**
      * Builds the package of an item from the records that exist now (CA-SOL-08.1): nothing is typed again (RN-SOL-24).
      *
      * @param int $requestid Request.
@@ -171,7 +215,8 @@ final class package_builder {
      * @param int $userid User who sends or adopts.
      * @param array|null $basis Null for a submission; for an adoption: syllabusrevid (the revision adopted), deliveries
      *     (int[] fixed by the new version), inputs (the inputs block kept from the earlier version, or null to build it
-     *     from deliveries) and adoption (who, when, why and from which version, kept in the traceability block).
+     *     from deliveries), earlier (the blocks of the intact version adopted from, whose context, request and sender
+     *     are kept) and adoption (who, when, why and from which version, kept in the traceability block).
      * @return array The seven blocks.
      */
     public static function build(int $requestid, int $version, int $userid, ?array $basis = null): array {
@@ -184,14 +229,23 @@ final class package_builder {
         }
         $revid = (int) $item->syllabusrevid;
         $deliveries = $basis === null ? checklist::deliveries($requestid) : $basis['deliveries'];
-        $package = ['context' => self::context($request, $item)];
+        // An adoption starts from the blocks of the intact version it adopts from: what the programme sent keeps its
+        // snapshot and its author; only what depends on the revision adopted is fixed again (Codex S15 H3, D-094).
+        $earlier = $basis['earlier'] ?? null;
+        $package = ['context' => $earlier !== null
+            ? self::adopted_context($earlier['context'], $revid) : self::context($request, $item)];
         $package += self::syllabus_blocks($revid);
         // An adoption without a new delivery keeps the inputs the project already had (HU-SEG-08).
         $package['inputs'] = $basis !== null && $basis['inputs'] !== null
             ? $basis['inputs'] : self::inputs($request, $item, $deliveries);
-        $package['request'] = self::request_block($request, $item);
-        $package['traceability'] = self::traceability($request, $item, $deliveries, $version, $userid)
+        $package['request'] = $earlier !== null ? $earlier['request'] : self::request_block($request, $item);
+        $sentby = $earlier !== null ? (int) $earlier['traceability']['sentby'] : $userid;
+        $package['traceability'] = self::traceability($request, $item, $deliveries, $version, $sentby)
             + ['adoption' => $basis['adoption'] ?? null];
+        if ($earlier !== null) {
+            // The submission keeps its date; the adopter and the date of the adoption go in the adoption entry.
+            $package['traceability']['timesent'] = (int) $earlier['traceability']['timesent'];
+        }
         // An adoption that keeps inputs of schema 1 keeps that schema: the block has no pinned files.
         $package['traceability']['schemaversion'] = (int) ($basis['schemaversion'] ?? self::SCHEMA);
         $ordered = [];
@@ -398,6 +452,23 @@ final class package_builder {
     }
 
     /**
+     * Context block of an adoption: the one the programme sent, with the contributions to the RAP fixed again on the
+     * revision adopted, the only part of the context that depends on it (Codex S15 H3, D-094).
+     *
+     * @param array $context Context block of the version adopted from.
+     * @param int $revid Revision adopted.
+     * @return array
+     */
+    private static function adopted_context(array $context, int $revid): array {
+        foreach ($context['contexts'] ?? [] as $index => $entry) {
+            if (($entry['program']['type'] ?? null) === unit_service::TYPE_PROGRAM) {
+                $context['contexts'][$index]['rap'] = self::contributions((int) $entry['participationid'], $revid);
+            }
+        }
+        return $context;
+    }
+
+    /**
      * Confirmed contributions of a receiving participation to its RAP on the revision fixed.
      *
      * @param int $participationid Participation.
@@ -489,7 +560,7 @@ final class package_builder {
      * @param \stdClass $item Item.
      * @param int[] $deliveries Deliveries fixed.
      * @param int $version Version of the package.
-     * @param int $userid User who sends.
+     * @param int $userid User who sent the request; an adoption keeps the sender of the version adopted from.
      * @return array
      */
     private static function traceability(

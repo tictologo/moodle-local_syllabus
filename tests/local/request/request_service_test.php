@@ -1116,7 +1116,8 @@ final class request_service_test extends \advanced_testcase {
             fn(\ReflectionMethod $m): string => $m->getName(),
             (new \ReflectionClass(package_builder::class))->getMethods(\ReflectionMethod::IS_PUBLIC)
         );
-        $this->assertEqualsCanonicalizing(['store', 'read', 'versions', 'build', 'syllabus_blocks', 'record_altered'], $methods);
+        $this->assertEqualsCanonicalizing(['store', 'read', 'versions', 'version_row', 'build', 'syllabus_blocks',
+            'record_altered', 'record_mismatch'], $methods);
         $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
         $snapshot['request']['scope'] = 'Alterado';
         $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
@@ -1895,6 +1896,7 @@ final class request_service_test extends \advanced_testcase {
      */
     public function test_pinned_files_of_the_package(): void {
         global $DB;
+        $this->preventResetByRollback();
         $crea = $this->user_with(['local/syllabus:receive']);
         $deliveryid = $this->approved_delivery(delivery_service::FULL, null, true);
         $id = $this->draft();
@@ -1938,6 +1940,9 @@ final class request_service_test extends \advanced_testcase {
             fn(\stdClass $e): bool => $e->action === 'package_file_download' && (int) $e->actorid === $designer
         );
         $this->assertCount(2, $downloads);
+        // The version asked for and the one served, each in its own field: 0 asks for the latest (Codex S15 H6).
+        $served = array_map(fn(\stdClass $e): array => [$e->details['version'], $e->details['servedversion']], $downloads);
+        $this->assertEqualsCanonicalizing([[1, 1], [0, 1]], array_values($served));
 
         // A stranger, a name not fixed and another item id of the area are denied.
         $stranger = (int) $this->getDataGenerator()->create_user()->id;
@@ -2006,6 +2011,9 @@ final class request_service_test extends \advanced_testcase {
      * Criterios: CA-SEG-08.1, CA-SEG-08.2, CA-SEG-08.3, CA-SEG-08.4, CA-SEG-07.4
      */
     public function test_adoption(): void {
+        global $DB;
+        // The adoption refuses an open transaction, so the test runs without the one that resets the database.
+        $this->preventResetByRollback();
         $crea = $this->user_with(['local/syllabus:receive']);
         $id = $this->admitted($crea);
         $itemid = (int) request_service::item($id)->id;
@@ -2058,6 +2066,8 @@ final class request_service_test extends \advanced_testcase {
             $adopter
         ));
 
+        // The plans of the context change after the admission: the adoption keeps what the programme sent (Codex S15 H3).
+        $DB->execute("UPDATE {local_syllabus_plan_entry} SET planlevel = planlevel + 1");
         $events = $this->redirectEvents();
         $this->clock_at('2027-03-10 11:00:00');
         $version = \local_syllabus\api\package::adopt($itemid, $working, null, 'Novedad atendida con B1 (ficticio).', $adopter);
@@ -2080,6 +2090,20 @@ final class request_service_test extends \advanced_testcase {
         $this->assertSame(1, $adopted['fromversion']);
         // The inputs of the earlier version are kept as they were.
         $this->assertSame($first->blocks['inputs'], $second->blocks['inputs']);
+        // The submission keeps its sender and date, the request and the context it sent; only the RAP contributions are
+        // fixed again on the revision adopted. The adopter is the author of the version, not of the submission (H3).
+        $sent = $first->blocks['traceability'];
+        $this->assertNotSame($adopter, $sent['sentby']);
+        $this->assertSame($sent['sentby'], $second->blocks['traceability']['sentby']);
+        $this->assertSame($sent['timesent'], $second->blocks['traceability']['timesent']);
+        $this->assertSame($first->blocks['request'], $second->blocks['request']);
+        $strip = fn(array $context): array => array_map(
+            fn(array $c): array => array_diff_key($c, ['rap' => 1]),
+            $context['contexts']
+        );
+        $this->assertSame($strip($first->blocks['context']), $strip($second->blocks['context']));
+        $this->assertSame($first->blocks['context']['ownerunit'], $second->blocks['context']['ownerunit']);
+        $this->assertEquals($adopter, package_builder::version_row($itemid, 2)->createdby);
         // Version 1 is unchanged and still served.
         $again = \local_syllabus\api\package::get($itemid, 1, $this->andres);
         $this->assertSame($first->contenthash, $again->contenthash);
@@ -2098,11 +2122,91 @@ final class request_service_test extends \advanced_testcase {
         )->getTimestamp(), (int) $entries[0]->timecreated);
         $this->assertSame(2, \local_syllabus\api\request::get($itemid, $crea)->summary->packageversion);
 
+        // Inside a transaction of the caller the adoption is refused: the lock of Syllabus must last until the commit
+        // (Codex S15 H8, contract section 5.4).
+        $b2 = syllabus_service::open_revision($this->andres, $this->subjectid, 'formal', 'Corrección B2 (ficticia).');
+        $this->approve_revision($b2);
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            \local_syllabus\api\package::adopt($itemid, $b2, null, 'Dentro de una transacción (ficticio).', $adopter);
+            $this->fail('An adoption inside a transaction should be refused.');
+        } catch (\dml_transaction_exception $e) {
+            $this->assertStringContainsString('transaction', $e->getMessage());
+        }
+        $transaction->allow_commit();
+        // A failure while the simulation resolves leaves nothing: no version, no history, no event.
+        $before = count(recorder::get_for_entity(request_service::ENTITY, $id));
+        try {
+            adoption::adopt(
+                $itemid,
+                $b2,
+                null,
+                'Falla al resolver (ficticio).',
+                $adopter,
+                adoption::ORIGIN_SIMULATED,
+                function (): void {
+                    throw new \RuntimeException('Fallo simulado (ficticio).');
+                }
+            );
+            $this->fail('The failure should reach the caller.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Fallo simulado (ficticio).', $e->getMessage());
+        }
+        $this->assertCount(2, package_builder::versions($itemid));
+        $this->assertCount($before, recorder::get_for_entity(request_service::ENTITY, $id));
+
         // A closed project adopts nothing.
         reception::close($crea, $id, $this->version($id), 'Cierre (ficticio).');
-        $formal = syllabus_service::open_revision($this->andres, $this->subjectid, 'formal', 'Corrección (ficticia).');
+        $formal = syllabus_service::open_revision($this->andres, $this->subjectid, 'formal', 'Corrección B3 (ficticia).');
         $this->approve_revision($formal);
         $this->assert_denied(fn() => \local_syllabus\api\package::adopt($itemid, $formal, null, 'Motivo (ficticio).', $adopter));
+    }
+
+    /**
+     * The upgrade to 0.9.3 gives each version stored before the revision that its own snapshot fixed: a request returned
+     * on A r1 and sent again on B r1 keeps a version of each, and the first is not attributed to B. A version whose
+     * snapshot is altered takes the revision of the item and leaves an entry for a review of the data. Run again, it
+     * changes nothing (Codex S15 H1).
+     *
+     * Criterios: CA-SOL-08.6, CA-SEG-08.3
+     */
+    public function test_upgrade_package_revisions(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/local/syllabus/db/upgradelib.php');
+        $this->preventResetByRollback();
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $b1 = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->approve_revision($b1);
+        $adopter = $this->user_with([adoption::CAPABILITY]);
+        \local_syllabus\api\package::adopt($itemid, $b1, null, 'Reenvío sobre B1 (ficticio).', $adopter);
+        // The state of a site before S15: no revision in the versions, the item on the last revision sent.
+        $DB->set_field(package_builder::TABLE, 'syllabusrevid', 0, ['requestitemid' => $itemid]);
+        $DB->set_field(request_service::ITEMS, 'syllabusrevid', $b1, ['id' => $itemid]);
+        $this->assertSame(['fixed' => 2, 'review' => 0], local_syllabus_upgrade_package_revisions());
+        $this->assertSame($this->revid, (int) package_builder::version_row($itemid, 1)->syllabusrevid);
+        $this->assertSame($b1, (int) package_builder::version_row($itemid, 2)->syllabusrevid);
+        $this->assertSame(['fixed' => 0, 'review' => 0], local_syllabus_upgrade_package_revisions());
+
+        // An altered snapshot cannot confirm its revision: the revision of the item and an entry for a review.
+        $row = package_builder::version_row($itemid, 1);
+        $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
+        $snapshot['request']['scope'] = 'Alterado (ficticio)';
+        $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
+        $DB->set_field(package_builder::TABLE, 'syllabusrevid', 0, ['id' => $row->id]);
+        $this->assertSame(['fixed' => 0, 'review' => 1], local_syllabus_upgrade_package_revisions());
+        $this->assertSame($b1, (int) package_builder::version_row($itemid, 1)->syllabusrevid);
+        $review = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'package_revision_review'
+        ));
+        $this->assertCount(1, $review);
+        $this->assertSame(['version' => 1, 'intact' => false, 'fixed' => $this->revid, 'assigned' => $b1], array_intersect_key(
+            $review[0]->details,
+            ['version' => 1, 'intact' => 1, 'fixed' => 1, 'assigned' => 1]
+        ));
+        $this->assertSame(['fixed' => 0, 'review' => 0], local_syllabus_upgrade_package_revisions());
     }
 
     /**
@@ -2141,6 +2245,31 @@ final class request_service_test extends \advanced_testcase {
         $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $designer));
         $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $this->andres));
         $this->assert_denied(fn() => \local_syllabus\api\subject::get('99999', $this->andres));
+        // The index of the version only selects candidates: a version whose snapshot fixed another revision, or an
+        // altered one, never opens the reading through the project, and the history keeps it (Codex S15 H2).
+        $this->approve_revision($working);
+        $row = package_builder::version_row($itemid, 1);
+        $DB->set_field(package_builder::TABLE, 'syllabusrevid', $working, ['id' => $row->id]);
+        $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $designer));
+        $mismatch = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'package_index_mismatch'
+        ));
+        $this->assertCount(1, $mismatch);
+        $this->assertSame(['indexed' => $working, 'fixed' => $this->revid], array_intersect_key(
+            $mismatch[0]->details,
+            ['indexed' => 1, 'fixed' => 1]
+        ));
+        $DB->set_field(package_builder::TABLE, 'syllabusrevid', $this->revid, ['id' => $row->id]);
+        $snapshot = json_decode($DB->get_field(package_builder::TABLE, 'snapshot', ['id' => $row->id]), true);
+        $snapshot['request']['scope'] = 'Alterado (ficticio)';
+        $DB->set_field(package_builder::TABLE, 'snapshot', json_encode($snapshot), ['id' => $row->id]);
+        $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($this->revid, $designer));
+        $altered = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'package_altered' && $e->details['channel'] === 'context'
+        ));
+        $this->assertCount(1, $altered);
         \local_syllabus\fixtures\project_access::$assigned = [];
         // A code missing and a subject out of reach leave the same trace: the code received and no id (Codex H7).
         $stranger = (int) $this->getDataGenerator()->create_user()->id;

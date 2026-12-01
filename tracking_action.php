@@ -52,6 +52,15 @@ $title = get_string('track:' . $do, 'local_syllabus');
 $params = ['id' => $id, 'do' => $do] + ($observationid ? ['obs' => $observationid] : [])
     + ($noveltyid !== '' ? ['nov' => $noveltyid] : []);
 $url = page::setup('/tracking_action.php', $params, $title);
+if ($do === 'adopt') {
+    // The account and the capability of adopting first, audited, before the item or the simulation is read (Codex S15
+    // H6, CA-SEG-08.4); the service checks them again under the lock.
+    try {
+        \local_syllabus\local\request\adoption::require_adopter((int) $USER->id);
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
 $item = $DB->get_record('local_syllabus_request_item', ['id' => $id], 'id, code, requestid, admissibility');
 if (!$item) {
     // A missing item is denied like any other refusal and the attempt stays in the history (ADR-003).
@@ -76,12 +85,6 @@ $PAGE->navbar->add(get_string('nav:tracking', 'local_syllabus'));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
-// The form of the adoption, with the approved revisions and deliveries, is shown only to whom may adopt (CA-SEG-08.4,
-// without doanything); the service checks it again.
-$adoptcap = \local_syllabus\local\request\adoption::CAPABILITY;
-if ($do === 'adopt' && !has_capability($adoptcap, \core\context\system::instance(), null, false)) {
-    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
-}
 if (in_array($do, ['simulate', 'novelty', 'adopt'], true)) {
     $form = new tracking_simulate_form($url, ['itemid' => $id, 'do' => $do]);
 } else {
