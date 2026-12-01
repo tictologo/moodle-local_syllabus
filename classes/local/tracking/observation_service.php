@@ -16,6 +16,7 @@
 
 namespace local_syllabus\local\tracking;
 
+use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
@@ -198,6 +199,19 @@ final class observation_service {
             $requestid = (int) $item->requestid;
             $target = permission_service::require_access_by_id($userid, action::TRACKING_OBSERVE, target::REQUEST, $requestid);
             $decision = permission_service::check($userid, action::TRACKING_OBSERVE, $target);
+            // Only on an active unit and subject, like every other write of the academic lead (S13).
+            $active = $DB->record_exists_sql(
+                "SELECT 1
+                   FROM {local_syllabus_request_item} i
+                   JOIN {local_syllabus_subject} s ON s.id = i.subjectid AND s.status = 1
+                   JOIN {local_syllabus_unit} u ON u.id = s.unitid AND u.status = 1
+                  WHERE i.id = :id",
+                ['id' => $item->id]
+            );
+            if (!$active) {
+                permission_service::record_state_refusal($userid, action::TRACKING_OBSERVE, $target);
+                throw new access_denied_exception();
+            }
             if ($kind === self::KIND_FINDING) {
                 $status = tracking_service::statuses([(int) $item->id])[(int) $item->id] ?? null;
                 if (!$status || $status->state !== 'delivered') {
