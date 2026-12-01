@@ -675,7 +675,7 @@ final class permission_service_test extends \advanced_testcase {
             action::SUBJECT_CREATE => [$unit, ['RA']],
             action::SUBJECT_VIEW => [$subject, ['RA', 'SU', 'DE', 'CC', 'CI', 'RD', 'CR', 'GC']],
             action::SUBJECT_MANAGE => [$subject, ['RA']],
-            action::SUBJECTREQUEST_ATTEND => [fn(): target => $this->scoped('subject_request', 'cba'), ['RA']],
+            action::SUBJECTREQUEST_ATTEND => [fn(): target => $this->scoped('subject_request', 'cba', 'sent'), ['RA']],
             // The inputs collaborator reads the applicable syllabus, not drafts (RN-EQU-18): see test_inputs_collaborator_*.
             action::SYLLABUS_CREATE => [$subject, ['RA']],
             // The curriculum manager reads syllabi by capability (matrix of HU-CAR-16, S7).
@@ -684,7 +684,7 @@ final class permission_service_test extends \advanced_testcase {
             action::SYLLABUS_SUBMIT => [$rev('draft'), ['RA', 'CC']],
             action::SYLLABUS_WITHDRAW => [$rev('pending'), ['RA', 'CC']],
             action::SYLLABUS_DECIDE => [$rev('pending'), ['RA']],
-            action::SYLLABUS_COPY => [$rev('current'), ['RA']],
+            action::SYLLABUS_COPY => [$subject, ['RA']],
             action::DELIVERY_VIEW => [$del('draft'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::DELIVERY_START => [$subject, ['RA']],
             action::DELIVERY_EDIT => [$del('draft'), ['CI']],

@@ -210,7 +210,8 @@ final class landing_resolver_test extends \advanced_testcase {
     }
 
     /**
-     * The names of the modules in Spanish are the ones of RN-GEN-15 and the glossary.
+     * The names of the modules in Spanish are the ones of RN-GEN-15 and the glossary; the root of the units is
+     * «Programas y departamentos» (D-093 h).
      *
      * Criterios: CA-GEN-11.4
      */
@@ -219,7 +220,7 @@ final class landing_resolver_test extends \advanced_testcase {
         $string = [];
         include($CFG->dirroot . '/local/syllabus/lang/es/local_syllabus.php');
         $expected = [
-            'units' => 'Programas',
+            'units' => 'Programas y departamentos',
             'nav:plans' => 'Planes de estudio',
             'nav:syllabi' => 'Cartas descriptivas',
             'nav:inputs' => 'Insumos académicos',

@@ -61,12 +61,21 @@ if (!$id) {
     echo $OUTPUT->heading(s($subject->code . ' · ' . $subject->name . ' · ' . $title));
     echo $OUTPUT->notification(get_string('syl:none', 'local_syllabus'), 'info', false);
     if (page::can(action::SYLLABUS_CREATE, $subjecttarget)) {
-        echo html_writer::div($OUTPUT->single_button(
+        $create = $OUTPUT->single_button(
             new \core\url('/local/syllabus/syllabus_action.php', ['do' => 'create', 'subjectid' => $subjectid]),
             get_string('syl:create', 'local_syllabus'),
             'post',
             ['type' => \core\output\single_button::BUTTON_PRIMARY]
-        ), 'sy-acciones mb-3');
+        );
+        if (page::can(action::SYLLABUS_COPY, $subjecttarget)) {
+            // Or from an approved syllabus that the user reads (HU-CAR-14).
+            $create .= $OUTPUT->single_button(
+                new \core\url('/local/syllabus/syllabus_copy.php', ['subjectid' => $subjectid]),
+                get_string('syl:copytitle', 'local_syllabus'),
+                'get'
+            );
+        }
+        echo html_writer::div($create, 'sy-acciones mb-3');
     }
     echo $OUTPUT->footer();
     exit;
@@ -153,6 +162,23 @@ if ($reopened && page::can(action::SYLLABUS_CREATE, $subjecttarget)) {
         get_string('syl:reclassify', 'local_syllabus'),
         'get'
     );
+}
+if ($DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $revision->syllabusid]) > 1) {
+    // Compare two revisions, with their effects on inputs (HU-CAR-13).
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/syllabus_compare.php', ['id' => $id]),
+        get_string('syl:diff', 'local_syllabus'),
+        'get'
+    );
+}
+$copiedfrom = (int) $DB->get_field(syllabus_service::TABLE, 'copiedfromrevid', ['id' => $revision->syllabusid]);
+if ($copiedfrom && page::can(action::SYLLABUS_VIEW, target::syllabus_revision($copiedfrom))) {
+    // The origin of a duplicated syllabus stays visible (CA-CAR-14.1) to whoever may read it: it names another unit.
+    $source = syllabus_service::get_revision($copiedfrom);
+    echo html_writer::tag('p', s(get_string('syl:copiedfrom', 'local_syllabus', syllabus_service::label(
+        $source,
+        (string) $source->code
+    ))), ['class' => 'sy-clasificacion']);
 }
 if ($revision->classification !== 'initial') {
     echo html_writer::tag('p', s(get_string('syl:classof', 'local_syllabus', (object) [

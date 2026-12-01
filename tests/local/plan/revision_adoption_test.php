@@ -419,4 +419,39 @@ final class revision_adoption_test extends \advanced_testcase {
             $this->assertInstanceOf(access_denied_exception::class, $e);
         }
     }
+
+    /**
+     * The articulation matrix lists every approved RAP of the programme, also one without contribution, which keeps an
+     * empty list; a RAP of another unit never appears (D-093 g).
+     *
+     * Criterios: CA-PLA-11.2
+     */
+    public function test_matrix_shows_rap_without_contribution(): void {
+        global $DB;
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        [$participationid, $first, , $planid] = $this->scenario();
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $objective = (int) $DB->insert_record(\local_syllabus\local\syllabus\item_service::TABLE, (object) [
+            'revid' => $first, 'kind' => 'objective', 'logicalkey' => \core\uuid::generate(), 'title' => 'O1 (ficticio)',
+            'objectivetype' => 'essential', 'cognitivelevel' => 'apply', 'parentid' => 0, 'sortorder' => 1,
+            'essential' => 0, 'catalogitemid' => 0, 'timecreated' => 0,
+        ]);
+        $rap = (int) $generator->create_outcome('rap', 'RAP-3', (int) $this->pilot['units']['adm']->id)->id;
+        $generator->create_outcome('rap', 'RAP-12', (int) $this->pilot['units']['adm']->id);
+        $generator->create_outcome('rap', 'RAP-9', (int) $this->pilot['units']['cba']->id);
+        $matrix = contribution_service::articulation($laura, $planid);
+        $this->assertSame([], $matrix['RAP-3']);
+        $this->assertSame([], $matrix['RAP-12']);
+        $this->assertArrayNotHasKey('RAP-9', $matrix);
+        // Natural order of the codes: RAP-3 before RAP-12.
+        $codes = array_keys($matrix);
+        $this->assertLessThan(array_search('RAP-12', $codes, true), array_search('RAP-3', $codes, true));
+
+        contribution_service::relate($laura, $participationid, $objective, [$rap]);
+        contribution_service::confirm($laura, $participationid);
+        $DB->set_field(plan_service::REVISIONS, 'status', plan_service::APPROVED, ['planid' => $planid]);
+        $matrix = contribution_service::articulation($laura, $planid);
+        $this->assertSame(['10401'], $matrix['RAP-3']);
+        $this->assertSame([], $matrix['RAP-12']);
+    }
 }

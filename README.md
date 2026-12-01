@@ -15,6 +15,8 @@ Cada cambio pasa la batería oficial de moodle-plugin-ci en las dos ramas (`docs
 
 Versión 0.9.0 (beta, candidata del MVP): recorre el camino completo de una asignatura, desde los catálogos institucionales, la unidad y su equipo académico, el programa y sus RAP, el plan de estudios y la carta descriptiva aprobada con acta, hasta la entrega de insumos aprobada, la solicitud enviada a CREA, su admisión por Recepción CREA y el seguimiento simulado (D-003). Instala 39 tablas. El recorrido de punta a punta está en `tests/behat/e2e.feature`. Lo que queda fuera del MVP está en `docs/hoja-de-ruta.md`.
 
+Versión 0.9.2 (S16): añade los prerrequisitos y correquisitos del plan, la solicitud de un programa a un departamento de una asignatura nueva, la comparación de revisiones de una carta y la creación de una carta a partir de otra aprobada. Sin cambios de esquema.
+
 ## Instalación
 
 - **Producción:** instalar desde el paquete de liberación (`git archive`), que excluye `docs/`, `.claude/` y `.github/` (`.gitattributes`). Así la documentación de diseño y el análisis de amenazas no quedan servidos por la web.

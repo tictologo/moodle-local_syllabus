@@ -17,7 +17,7 @@ Feature: Entry to Syllabus by scope
     And I should see "Approvals"
     And I should see "Curricular referents"
     And I should see "Study plans"
-    And I should not see "Programmes"
+    And I should not see "Programmes and departments"
     And I should not see "Ciencias Básicas"
 
   @hu_pro_12
@@ -36,7 +36,7 @@ Feature: Entry to Syllabus by scope
       | pilot_marta | supervisor | 101  | 0     |     |
     And I log in as "pilot_marta"
     When I visit "/local/syllabus/index.php"
-    And I follow "Programmes"
+    And I follow "Programmes and departments"
     Then I should see "Administración de Empresas"
     And I should see "Ciencias Básicas"
     And I should not see "New academic programme"
@@ -60,7 +60,7 @@ Feature: Entry to Syllabus by scope
     Then I should see "Academic inputs"
     And I should see "Syllabi"
     And I should not see "Academic team"
-    And I should not see "Programmes"
+    And I should not see "Programmes and departments"
     And I should not see "Tracking"
 
   @hu_gen_11
@@ -100,5 +100,5 @@ Feature: Entry to Syllabus by scope
     When I visit "/local/syllabus/index.php"
     Then I should see "Syllabi"
     And I should not see "Administración de Empresas"
-    And I should not see "Programmes"
+    And I should not see "Programmes and departments"
     And I should not see "Academic team"

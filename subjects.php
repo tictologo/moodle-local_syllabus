@@ -26,6 +26,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\subject\dedication;
 use local_syllabus\local\subject\subject_service;
+use local_syllabus\local\unit\unit_service;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
@@ -51,6 +52,13 @@ if (page::can(action::SUBJECT_CREATE, $target)) {
         ['type' => \core\output\single_button::BUTTON_PRIMARY]
     ), 'sy-acciones mb-3');
 }
+if (in_array($target->unittype, [unit_service::TYPE_PROGRAM, unit_service::TYPE_DEPARTMENT], true)) {
+    // Requests for a new subject: a programme sends them, a department attends them (HU-PLA-10).
+    echo html_writer::div(html_writer::link(
+        new \core\url('/local/syllabus/subject_requests.php', ['unitid' => $unitid]),
+        get_string('subjectrequests', 'local_syllabus')
+    ), 'mb-3');
+}
 
 $subjects = subject_service::unit_subjects($unitid);
 if (!$subjects) {
@@ -69,7 +77,17 @@ $table->head = [
     get_string('status'),
     get_string('actions'),
 ];
+// Subjects that some subject of the unit comes from, in one query: a reading reference only (D-011, CA-PLA-10.2).
+$originids = array_filter(array_map(fn($subject) => (int) $subject->originsubjectid, $subjects));
+$origins = $originids ? $DB->get_records_list('local_syllabus_subject', 'id', $originids, '', 'id, code') : [];
 foreach ($subjects as $subject) {
+    $name = s($subject->name);
+    if (isset($origins[(int) $subject->originsubjectid])) {
+        $name .= html_writer::div(
+            s(get_string('subject:origin', 'local_syllabus', $origins[(int) $subject->originsubjectid]->code)),
+            'small text-muted'
+        );
+    }
     $hours = $subject->credits === null ? (int) $subject->totalhours
         : (int) $subject->hoursdirect . ' + ' . (int) $subject->hoursindep;
     $state = (int) $subject->status === subject_service::ACTIVE
@@ -128,7 +146,7 @@ foreach ($subjects as $subject) {
     $table->data[] = [
         s($subject->code),
         s($subject->institutionalcode),
-        s($subject->name),
+        $name,
         $subject->credits === null ? '—' : (int) $subject->credits,
         $hours,
         $state,

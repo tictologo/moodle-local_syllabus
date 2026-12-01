@@ -342,7 +342,7 @@ Datos de ejemplo usados en todo el archivo *(ficticio)*: programa Administració
 **Criterios de aceptación**
 
 - **CA-PLA-10.1** · Dada 10401 *(ficticio)* de 3 créditos, cuando el responsable de 101 solicita una versión de 4 créditos con procedencia 10401, entonces la solicitud queda enviada al departamento 104 y 10401 no cambia.
-- **CA-PLA-10.2** · Dada la solicitud atendida, cuando el departamento crea la asignatura, entonces recibe un código nuevo de la unidad 104 (p. ej., 10403), su propia carta en borrador y el vínculo «procede de 10401», sin copiar participaciones ni contribuciones.
+- **CA-PLA-10.2** · Dada la solicitud atendida, cuando el departamento crea la asignatura, entonces recibe un código nuevo de la unidad 104 (p. ej., 10403) y el vínculo «procede de 10401», sin carta ni participaciones ni contribuciones copiadas; el departamento crea luego su carta desde cero o a partir de otra (HU-CAR-14) (ajustado por D-093 c).
 - **CA-PLA-10.3** · Dada una solicitud sin asignatura de procedencia, cuando se atiende, entonces la asignatura nueva se crea sin vínculo y la solicitud queda cerrada como atendida.
 - **CA-PLA-10.4** · (negativo de permisos) Dado el responsable de 101, cuando intenta crear la asignatura nueva con unidad propietaria 104 o cerrar como atendida su propia solicitud, entonces el servidor lo deniega (D-011).
 - **CA-PLA-10.5** · (negativo) Dado el responsable de 104, cuando rechaza una solicitud sin motivo, entonces el servidor lo impide.
