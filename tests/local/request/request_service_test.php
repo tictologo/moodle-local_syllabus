@@ -1405,6 +1405,16 @@ final class request_service_test extends \advanced_testcase {
 
         $marta = (int) $this->pilot['users']['marta']->id;
         $this->assertTrue($check($marta, $action::REQUEST_VIEW, $request));
+        // The curriculum manager reads every request, writes none and reads no delivery (D-095 b, S17).
+        $sofia = (int) $this->pilot['users']['sofia']->id;
+        $this->assertTrue($check($sofia, $action::REQUEST_VIEW, $request));
+        $gcwrites = [$action::REQUEST_EDIT, $action::REQUEST_SEND, $action::REQUEST_CANCEL, $action::REQUEST_DECIDE,
+            $action::REQUEST_EXCEPTION];
+        foreach ($gcwrites as $act) {
+            $this->assertFalse($check($sofia, $act, $request), $act);
+        }
+        $this->assertFalse($check($sofia, $action::DELIVERY_VIEW, $delivery));
+        $this->assertFalse($check($sofia, $action::PACKAGE_VIEW, $request));
         $designer = (int) $this->getDataGenerator()->create_user()->id;
         foreach ([$this->laura, $this->julian, (int) $this->pilot['users']['carlos']->id, $designer] as $userid) {
             $this->assertFalse($check($userid, $action::REQUEST_VIEW, $request));

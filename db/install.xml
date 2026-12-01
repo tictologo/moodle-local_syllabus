@@ -704,16 +704,31 @@
         <FIELD NAME="classification" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="formal o substantive al aprobar cartas."/>
         <FIELD NAME="selfapproval" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 si quien aprueba es el autor (Q-51)."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="batchid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Operación agrupada de la que forma parte (HU-APR-08, RN-APR-17); 0 si es individual."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
         <KEY NAME="actorid" TYPE="foreign" FIELDS="actorid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="batchid" TYPE="foreign" FIELDS="batchid" REFTABLE="local_syllabus_batch" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="targettype-targetid" UNIQUE="false" FIELDS="targettype, targetid"/>
         <INDEX NAME="unitid-action" UNIQUE="false" FIELDS="unitid, action"/>
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_batch" COMMENT="Operación agrupada: aprobación de varios registros en una sola operación (HU-APR-08, D-059).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="operation" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="approve."/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Quién confirma la operación."/>
+        <FIELD NAME="requested" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Registros enumerados en la confirmación."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="actorid" TYPE="foreign" FIELDS="actorid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
     </TABLE>
     <TABLE NAME="local_syllabus_rubric_rating" COMMENT="Valoración de un criterio de la rúbrica de suficiencia en una decisión.">
       <FIELDS>

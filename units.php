@@ -61,6 +61,13 @@ if (page::can(action::UNIT_CREATE, target::new_unit(unit_service::TYPE_PROGRAM))
                 : \core\output\single_button::BUTTON_SECONDARY]
         );
     }
+    // One supervisor for several concrete units (HU-PRO-13): the same grant of the curriculum manager.
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/supervisors.php'),
+        get_string('supervisors:title', 'local_syllabus'),
+        'get',
+        ['type' => \core\output\single_button::BUTTON_SECONDARY]
+    );
     echo html_writer::div($buttons, 'sy-acciones mb-3');
 }
 

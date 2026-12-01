@@ -455,6 +455,32 @@ final class delivery_review_test extends \advanced_testcase {
     }
 
     /**
+     * A delivery approved in a group keeps its own decision with the five criteria in sufficient and the common
+     * reference of the operation (D-095 a); the inputs collaborator, who is not lead, may not approve it in a group.
+     *
+     * Criterios: CA-APR-08.1, CA-APR-08.4
+     */
+    public function test_grouped_approval_of_deliveries(): void {
+        global $DB;
+        [$id] = $this->pending_delivery();
+        $key = decision_service::batch_key(delivery_target::TYPE, $id);
+        $adapter = decision_service::adapter(delivery_target::TYPE);
+        $this->assertSame('denied', decision_service::batch_exclusion($this->julian, $adapter, $adapter->load($id)));
+        $preview = decision_service::batch_preview($this->andres, [$key]);
+        $this->assertSame([$key], array_column($preview['included'], 'key'));
+
+        $result = decision_service::approve_batch($this->andres, [['type' => delivery_target::TYPE, 'id' => $id] + $this->seen($id)]);
+
+        $this->assertSame([$key], array_keys($result['approved']));
+        $decision = $DB->get_record(decision_service::TABLE, ['id' => $result['approved'][$key]], '*', MUST_EXIST);
+        $this->assertSame((int) $result['batchid'], (int) $decision->batchid);
+        $ratings = $DB->get_records_menu(rubric::TABLE, ['decisionid' => $decision->id], '', 'criterion, rating');
+        $this->assertCount(5, $ratings);
+        $this->assertSame([rubric::SUFFICIENT], array_values(array_unique(array_map('intval', $ratings))));
+        $this->assertSame('approved', $DB->get_field(delivery_service::TABLE, 'status', ['id' => $id]));
+    }
+
+    /**
      * The rubric has five criteria, two critical, without totals; only the five in sufficient approve, explicitly; the
      * approval records who, when, the revision, the scope and the rubric, and the delivery is read only after it.
      *

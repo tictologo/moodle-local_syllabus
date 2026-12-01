@@ -251,5 +251,30 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120102, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026120107) {
+        // Grouped approval (S17, HU-APR-08, D-059): the operation and the common reference of its decisions.
+        $table = new xmldb_table('local_syllabus_batch');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('operation', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('requested', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('actorid', XMLDB_KEY_FOREIGN, ['actorid'], 'user', ['id']);
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_syllabus_decision');
+        $field = new xmldb_field('batchid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timecreated');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $key = new xmldb_key('batchid', XMLDB_KEY_FOREIGN, ['batchid'], 'local_syllabus_batch', ['id']);
+        $dbman->add_key($table, $key);
+
+        upgrade_plugin_savepoint(true, 2026120107, 'local', 'syllabus');
+    }
+
     return true;
 }

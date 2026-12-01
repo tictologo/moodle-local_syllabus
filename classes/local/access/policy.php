@@ -365,9 +365,10 @@ final class policy {
             action::REQUEST_CREATE => ['roles' => $lead, 'authority' => true, 'states' => [target::STATUS_ACTIVE]],
             // The supervisor reads the request and its checklist (CA-SOL-03.9); CREA reception reads it (HU-SOL-11), and the
             // technical administrator with the capability of exception reads what the exception covers (HU-SOL-07).
+            // The curriculum manager reads every request too, never writes it nor reads the deliveries (D-095 b, S17).
             action::REQUEST_VIEW => [
                 'roles' => array_merge($lead, [$su]),
-                'institutional' => $cr + ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
+                'institutional' => $cr + ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN] + $gc,
             ],
             action::REQUEST_EDIT => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
             action::REQUEST_SEND => ['roles' => $lead, 'authority' => true, 'states' => ['draft']],

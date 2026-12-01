@@ -69,6 +69,7 @@ final class provider implements
         'comment' => ['userid'],
         'assignment' => ['userid', 'revokedby', 'createdby', 'usermodified'],
         'decision' => ['actorid'],
+        'batch' => ['actorid'],
         'request' => ['exceptionby', 'usermodified'],
         'request_item' => ['usermodified'],
         'package' => ['createdby'],
