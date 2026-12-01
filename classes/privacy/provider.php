@@ -71,6 +71,7 @@ final class provider implements
         'request' => ['exceptionby', 'usermodified'],
         'request_item' => ['usermodified'],
         'package' => ['createdby'],
+        'observation' => ['userid', 'responderid'],
         'sim_state' => ['usermodified'],
         'history' => ['actorid'],
         'reminder' => ['userid'],

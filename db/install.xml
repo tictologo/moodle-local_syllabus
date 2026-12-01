@@ -849,6 +849,9 @@
         <FIELD NAME="queueposition" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Posición en cola simulada."/>
         <FIELD NAME="blocked" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 bloqueo por novedad académica (D-033)."/>
         <FIELD NAME="novelties" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: lista de novedades, cada una con id, elemento, clave lógica, revisión, motivo, responsable, estado, carácter bloqueante y fecha (D-053)."/>
+        <FIELD NAME="timeaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de aceptación del proyecto en CREA (0 no informada)."/>
+        <FIELD NAME="timestarted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de inicio de la producción (0 no informada)."/>
+        <FIELD NAME="timecommitted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Entrega comprometida por CREA (0 no informada)."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
@@ -858,6 +861,30 @@
         <KEY NAME="requestitemid" TYPE="foreign-unique" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
+    </TABLE>
+    <TABLE NAME="local_syllabus_observation" COMMENT="Observación de seguimiento o hallazgo posterior sobre un proyecto; no se edita ni se elimina (D-038, D-065).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="requestitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ítem admitido (proyecto)."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="observation" SEQUENCE="false" COMMENT="observation (RN-SEG-11) o finding (hallazgo posterior a la entrega, RN-SEG-23)."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Autor."/>
+        <FIELD NAME="capacity" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="Calidad del autor: principal o substitute."/>
+        <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Texto original; nunca se modifica."/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="open o attended; no existe cerrada (D-065). Un hallazgo queda open."/>
+        <FIELD NAME="response" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Respuesta de CREA, ligada a la observación."/>
+        <FIELD NAME="responderid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Quién registró la respuesta."/>
+        <FIELD NAME="timeresponded" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de la respuesta."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="requestitemid" TYPE="foreign" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="responderid" TYPE="foreign" FIELDS="responderid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="requestitemid-kind" UNIQUE="false" FIELDS="requestitemid, kind"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_history" COMMENT="Historial inmutable de cambios y transiciones.">
       <FIELDS>
