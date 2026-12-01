@@ -191,8 +191,8 @@ final class revision_diff {
     /**
      * Place of each component among its siblings (same kind and parent) that exist in both revisions.
      *
-     * @param array<string, \stdClass> $items Components of one revision, keyed by logical key.
-     * @param array<string, \stdClass> $others Components of the other revision, keyed by logical key.
+     * @param array $items Components of one revision, keyed by logical key.
+     * @param array $others Components of the other revision, keyed by logical key.
      * @return array<string, int> Place from 0, keyed by logical key; only the components kept in both.
      */
     private static function ranks(array $items, array $others): array {
@@ -230,7 +230,7 @@ final class revision_diff {
      * Deliveries for the earlier revision whose developments fall on a topic removed or changed in the later one.
      *
      * @param int $baseid Earlier revision.
-     * @param array<int, string> $topics Topics of the base revision removed or changed, keyed by item id.
+     * @param array $topics Topics of the base revision removed or changed, keyed by item id.
      * @return array<int, array{topic: string, change: string, deliveries: string[]}>
      */
     private static function affected(int $baseid, array $topics): array {

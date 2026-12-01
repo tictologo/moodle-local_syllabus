@@ -587,7 +587,7 @@ final class syllabus_service {
      * @param int $fromrevid Source revision.
      * @param int $torevid New revision.
      * @param int $now Instant.
-     * @param array<int, string> $selectable Outcome revisions that the target may select, keyed by id.
+     * @param array $selectable Outcome revisions that the target may select, keyed by id.
      * @return string[] Codes of the outcomes left out.
      */
     private static function copy_components_from(int $fromrevid, int $torevid, int $now, array $selectable): array {
