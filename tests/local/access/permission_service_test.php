@@ -711,6 +711,7 @@ final class permission_service_test extends \advanced_testcase {
             action::HISTORY_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CI', 'CR', 'GC']],
             action::INDICATORS_VIEW => [$unit, []],
             action::TRACKING_SIMULATE => [$req('sent'), []],
+            action::TRACKING_OBSERVE => [$req('admitted'), ['RA']],
         ];
 
         $programmeonly = [

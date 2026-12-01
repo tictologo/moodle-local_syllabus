@@ -204,6 +204,9 @@ final class action {
     /** @var string Action tracking_simulate. */
     public const TRACKING_SIMULATE = 'tracking_simulate';
 
+    /** @var string Action tracking_observe: records an observation or a later finding on a project (S13). */
+    public const TRACKING_OBSERVE = 'tracking_observe';
+
     /**
      * Every action, in the order of the permission matrix.
      *
@@ -262,6 +265,7 @@ final class action {
             self::HISTORY_VIEW,
             self::INDICATORS_VIEW,
             self::TRACKING_SIMULATE,
+            self::TRACKING_OBSERVE,
         ];
     }
 }
