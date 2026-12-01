@@ -17,7 +17,7 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 
 ## Verificación de la candidata 0.9.0 (S14, 1 dic 2026)
 
-- La prueba en 5.3 es la batería de moodle-plugin-ci del PR, en las cuatro combinaciones (4.5 con PHP 8.1 y PostgreSQL, 4.5 con PHP 8.3 y MariaDB, 5.3 con PHP 8.3 y PostgreSQL, 5.3 con PHP 8.4 y MariaDB). Hasta S13 todas las sesiones fusionadas pasaron en verde en 5.3 sin diferencias funcionales; las adaptaciones hechas por rama son las de R-01 (prefijo `data-`/`data-bs-` y clases `me-2`/`mr-2` según la rama, `bootstrap.php`) y R-06 (atributos de PHPUnit 11).
+- La prueba en 5.3 es la batería de moodle-plugin-ci del PR, en las cuatro combinaciones (4.5 con PHP 8.1 y PostgreSQL, 4.5 con PHP 8.3 y MariaDB, 5.3 con PHP 8.3 y PostgreSQL, 5.3 con PHP 8.4 y MariaDB). Hasta S13 todas las sesiones fusionadas pasaron en verde en 5.3 sin diferencias funcionales (S13: PR #63 fusionado, squash 44d2429, 1 dic 2026, batería en verde en las cuatro combinaciones en la cabeza 78f3dd5); las adaptaciones hechas por rama son las de R-01 (prefijo `data-`/`data-bs-` y clases `me-2`/`mr-2` según la rama, `bootstrap.php`) y R-06 (atributos de PHPUnit 11).
 - S14 no añade tablas ni cambios de esquema (0.9.0, 2026120103: solo número de versión, sin paso de actualización).
 - Prueba automatizada nueva `tests/compatibility_test.php` (CA-GEN-10.1 y 10.4): componente y `requires` de 4.5, sin rutas físicas al plugin ni atributos `data-toggle`/`data-bs-*` fijos.
 - El recorrido de punta a punta (`tests/behat/e2e.feature`) va sin JavaScript para que corra igual en las dos ramas.
