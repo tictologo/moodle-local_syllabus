@@ -50,7 +50,7 @@ final class display_cache_test extends \advanced_testcase {
     /**
      * Pairs of action and target that the pages of the pilot evaluate to show their buttons.
      *
-     * @return array<int, array{0: string, 1: target}>
+     * @return array[] Pairs of action and target.
      */
     private function probes(): array {
         $revid = (int) $this->pilot['revisions']['10401']->id;

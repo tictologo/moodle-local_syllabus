@@ -77,7 +77,7 @@ final class checklist {
      *
      * @param int $requestid Request, already authorised.
      * @param int $itemid Item, 0 for the first.
-     * @return array{0: array<string, \stdClass>, 1: int[]} Criteria keyed by name (see evaluate()) and the deliveries.
+     * @return array{0: array, 1: int[]} Criteria keyed by name (see evaluate()) and the deliveries.
      */
     public static function evaluate_with_deliveries(int $requestid, int $itemid = 0): array {
         $request = request_service::get($requestid);
