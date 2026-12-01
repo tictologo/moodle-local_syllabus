@@ -4,7 +4,7 @@ Modelo físico propuesto para `local_syllabus` (fase 3, 28 nov 2026). Generado d
 
 Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `id` autonumérica; las fechas son enteros epoch en servidor y se interpretan en America/Bogota (D-036); `0` significa «sin referencia» en claves foráneas opcionales (convención de Moodle); los textos JSON son listas o instantáneas que no se consultan por SQL. Las claves foráneas no las impone la base de datos (comportamiento de Moodle): las garantizan los servicios.
 
-**38 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
+**39 tablas** en 10 grupos. Nombres verificados contra el límite de 53 caracteres de XMLDB y contra las palabras reservadas de MySQL, PostgreSQL, SQL Server y Oracle de Moodle 4.5 (`lib/ddl/*_sql_generator.php`).
 
 ## Índice
 
@@ -46,6 +46,7 @@ Convenciones: todas las tablas llevan el prefijo `local_syllabus_` y una clave `
 | Solicitudes | [`local_syllabus_request_context`](#local_syllabus_request_context) | Plan receptor registrado como contexto de uso. | D-012, D-030. |
 | Solicitudes | [`local_syllabus_package`](#local_syllabus_package) | Versión del paquete académico fijado de un ítem de solicitud. | ADR-009. |
 | Seguimiento | [`local_syllabus_sim_state`](#local_syllabus_sim_state) | Estado simulado de un proyecto (solo MVP, D-003). | Datos del proveedor simulado; se retira cuando exista Virtualización. |
+| Seguimiento | [`local_syllabus_observation`](#local_syllabus_observation) | Observación o hallazgo posterior sobre un proyecto (S13). | Texto original inmutable; la respuesta se liga a la observación. |
 | Transversal | [`local_syllabus_history`](#local_syllabus_history) | Historial inmutable de cambios y transiciones. | RN-GEN-07; el logstore puede purgarse (ADR-010). |
 | Transversal | [`local_syllabus_reminder`](#local_syllabus_reminder) | Recordatorio ya enviado, para no repetirlo. | Tareas programadas (ADR-011). |
 
@@ -777,11 +778,34 @@ Estado simulado de un proyecto (solo MVP, D-003). Datos del proveedor simulado; 
 | queueposition | int(5) | no | 0 | Posición en cola simulada. |
 | blocked | int(1) | no | 0 | 1 bloqueo por novedad académica (D-033). |
 | novelties | text | sí | — | JSON: lista de novedades, cada una con id, elemento, clave lógica, revisión, motivo, responsable, estado, carácter bloqueante y fecha (D-053). |
+| timeaccepted | int(10) | no | 0 | Fecha de aceptación del proyecto en CREA (0 no informada). |
+| timestarted | int(10) | no | 0 | Fecha de inicio de la producción (0 no informada). |
+| timecommitted | int(10) | no | 0 | Entrega comprometida por CREA (0 no informada). |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
 | timemodified | int(10) | no | 0 | Fecha de última modificación. |
 | usermodified | int(10) | no | 0 | Último usuario que modificó. → `user` |
 
 Únicos: (requestitemid).
+
+### local_syllabus_observation
+
+Observación de seguimiento o hallazgo posterior sobre un proyecto; no se edita ni se elimina (D-038, D-065).
+
+| Campo | Tipo | Nulo | Defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| id | int(10) | no | secuencia | Clave primaria. |
+| requestitemid | int(10) | no | — | Ítem admitido (proyecto). → `local_syllabus_request_item` |
+| kind | char(12) | no | observation | observation (RN-SEG-11) o finding (hallazgo posterior a la entrega, RN-SEG-23). |
+| userid | int(10) | no | — | Autor. → `user` |
+| capacity | char(12) | sí | — | Calidad del autor: principal o substitute. |
+| content | text | no | — | Texto original; nunca se modifica. |
+| status | char(10) | no | open | open o attended; no existe cerrada (D-065). Un hallazgo queda open. |
+| response | text | sí | — | Respuesta de CREA, ligada a la observación. |
+| responderid | int(10) | no | 0 | Quién registró la respuesta. → `user` |
+| timeresponded | int(10) | no | 0 | Fecha de la respuesta. |
+| timecreated | int(10) | no | 0 | Fecha de creación (epoch). |
+
+Índices: (requestitemid, kind).
 
 ## Transversal
 

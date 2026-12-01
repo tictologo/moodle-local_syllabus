@@ -482,8 +482,23 @@ erDiagram
         int queueposition
         int blocked
         text novelties
+        int timeaccepted
+        int timestarted
+        int timecommitted
+    }
+    observation {
+        int requestitemid FK
+        char kind
+        int userid FK
+        char capacity
+        text content
+        char status
+        text response
+        int responderid FK
+        int timeresponded
     }
     sim_state }o--|| request_item : "requestitemid"
+    observation }o--|| request_item : "requestitemid"
 ```
 
 ## Transversal
