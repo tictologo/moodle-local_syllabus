@@ -1002,6 +1002,14 @@ final class request_service_test extends \advanced_testcase {
         // A new exception on the corrected request is «granted» again.
         $this->grant($tech, $id, 'Otra vez (ficticio).');
         $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state(request_service::get($id)));
+
+        // An exception granted on a returned request that was not edited is also «granted» and covers the criteria.
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        submission::grant_exception($tech, $id, 'Sobre la devuelta (ficticio).', $this->version($id));
+        $request = request_service::get($id);
+        $this->assertSame(request_service::RETURNED, $request->status);
+        $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state($request));
+        $this->assertSame([checklist::INPUTS], submission::covered($request));
     }
 
     /**

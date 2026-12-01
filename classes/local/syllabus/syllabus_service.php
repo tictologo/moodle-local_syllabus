@@ -631,7 +631,7 @@ final class syllabus_service {
                   JOIN {local_syllabus_plan} p ON p.id = pa.planid
              LEFT JOIN {local_syllabus_plan_rev} r ON r.id = p.currentrevid
              LEFT JOIN {local_syllabus_plan_entry} e ON e.planrevid = r.id AND e.participationid = pa.id
-                 WHERE pa.subjectid = :subjectid AND (p.unitid = :unitid OR p.currentrevid > 0)
+                 WHERE pa.subjectid = :subjectid AND (p.unitid = :unitid OR e.id IS NOT NULL)
               ORDER BY p.code";
         $plans = array_values($DB->get_records_sql($sql, ['subjectid' => $subject->id, 'unitid' => $unit->id]));
         $profile = null;

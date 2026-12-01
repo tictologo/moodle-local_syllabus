@@ -645,7 +645,7 @@ final class request_service {
             return '';
         }
         if ($last->action === 'request_exception') {
-            return $request->status === self::DRAFT ? self::EXCEPTION_GRANTED : '';
+            return in_array($request->status, [self::DRAFT, self::RETURNED], true) ? self::EXCEPTION_GRANTED : '';
         }
         return in_array($request->status, [self::SENT, self::ADMITTED, self::CANCELLED], true) ? self::EXCEPTION_USED : '';
     }

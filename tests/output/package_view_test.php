@@ -97,4 +97,27 @@ final class package_view_test extends \advanced_testcase {
         $this->assertSame('campo_nuevo', package_view::label('campo_nuevo'));
         $this->assertSame('—', package_view::format_time(0));
     }
+
+    /**
+     * The files of a development are served by the plugin to whoever may download them; without permission the images
+     * are left out and the links keep only their text.
+     *
+     * Criterios: CA-SOL-08.1
+     */
+    public function test_development_files_follow_the_download_permission(): void {
+        $this->resetAfterTest();
+        $html = '<p><img src="@@PLUGINFILE@@/grafica.png" alt="Gráfica"> <a href="@@PLUGINFILE@@/guia.pdf">Guía</a></p>';
+
+        $allowed = package_view::development_html($html, true, 77);
+        $this->assertStringNotContainsString('@@PLUGINFILE@@', $allowed);
+        $this->assertStringContainsString('pluginfile.php', $allowed);
+        $this->assertStringContainsString('/local_syllabus/topicdev/77/grafica.png', $allowed);
+        $this->assertStringContainsString('<img', $allowed);
+
+        $denied = package_view::development_html($html, false, 77);
+        $this->assertStringNotContainsString('@@PLUGINFILE@@', $denied);
+        $this->assertStringNotContainsString('<img', $denied);
+        $this->assertStringNotContainsString('<a ', $denied);
+        $this->assertStringContainsString('Guía', $denied);
+    }
 }

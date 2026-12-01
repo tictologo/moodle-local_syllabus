@@ -345,6 +345,8 @@ class local_syllabus_generator extends component_generator_base {
      * Creates a technical administrator: a user with a role that holds local/syllabus:managecatalogs (D-070)
      * and local/syllabus:grantexception with plain reading (D-029).
      *
+     * Seeding again rewrites the capabilities of the pilot technical role (it overrides them in the system context).
+     *
      * @param array $record Fields of the user.
      * @return stdClass The user.
      */
