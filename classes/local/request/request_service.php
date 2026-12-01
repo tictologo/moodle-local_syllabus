@@ -609,6 +609,46 @@ final class request_service {
         return $records ? reset($records) : null;
     }
 
+    /** @var string State of the exception: granted and waiting for the submission it covers (D-029, D-088 f). */
+    public const EXCEPTION_GRANTED = 'granted';
+
+    /** @var string State of the exception: the request was sent using it. */
+    public const EXCEPTION_USED = 'used';
+
+    /**
+     * State of the manual exception of a request, to show its mark only while it is true (AG-38).
+     *
+     * An exception serves one submission (D-088 f). From its grant on a draft until the request is sent it is «granted»;
+     * the request that was sent using it is «used»; after a return and a correction the exception no longer holds and
+     * nothing is marked, even if the record still keeps the data of the last one.
+     *
+     * @param \stdClass $request Request with status and exceptionby.
+     * @return string EXCEPTION_GRANTED, EXCEPTION_USED or an empty string.
+     */
+    public static function exception_state(\stdClass $request): string {
+        global $DB;
+        if (!(int) $request->exceptionby) {
+            return '';
+        }
+        $last = $DB->get_records_select(
+            'local_syllabus_history',
+            "entitytype = :entity AND entityid = :id AND action IN ('request_exception', 'request_send', 'request_resend')",
+            ['entity' => self::ENTITY, 'id' => $request->id],
+            'id DESC',
+            'id, action',
+            0,
+            1
+        );
+        $last = reset($last);
+        if (!$last) {
+            return '';
+        }
+        if ($last->action === 'request_exception') {
+            return $request->status === self::DRAFT ? self::EXCEPTION_GRANTED : '';
+        }
+        return in_array($request->status, [self::SENT, self::ADMITTED, self::CANCELLED], true) ? self::EXCEPTION_USED : '';
+    }
+
     /**
      * Requests of a subject, newest first, with their item and code.
      *

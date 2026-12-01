@@ -946,6 +946,54 @@ final class request_service_test extends \advanced_testcase {
     }
 
     /**
+     * The mark of the exception is true only while it holds: «granted» from the grant until the submission it covers,
+     * «used» once the request was sent with it and nothing after a return and a correction; a request that never had an
+     * exception is never marked, and the criteria covered follow the same line (D-088 f, AG-38).
+     *
+     * Criterios: CA-SOL-07.4, CA-SOL-07.5, CA-SOL-07.7
+     */
+    public function test_exception_mark(): void {
+        global $DB;
+        $id = $this->draft();
+        $tech = $this->user_with(['local/syllabus:grantexception']);
+        $this->assertSame('', request_service::exception_state(request_service::get($id)));
+        $this->assertSame([], submission::covered(request_service::get($id)));
+
+        submission::grant_exception($tech, $id, 'Convenio con plazo institucional (ficticio).', $this->version($id));
+        $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state(request_service::get($id)));
+        $this->assertSame([checklist::INPUTS], submission::covered(request_service::get($id)));
+
+        $this->send($id);
+        $this->assertSame(request_service::EXCEPTION_USED, request_service::exception_state(request_service::get($id)));
+
+        // Returned and corrected: the record keeps the data of the last exception, which no longer holds: no mark.
+        $DB->set_field(request_service::TABLE, 'status', request_service::RETURNED, ['id' => $id]);
+        $this->assertSame('', request_service::exception_state(request_service::get($id)));
+        request_service::update($this->andres, $id, ['duration' => '18 semanas'], $this->version($id));
+        $request = request_service::get($id);
+        $this->assertSame(request_service::DRAFT, $request->status);
+        $this->assertGreaterThan(0, (int) $request->exceptionby);
+        $this->assertSame('', request_service::exception_state($request));
+        $this->assertSame([], submission::covered($request));
+
+        // A new exception on the corrected request is «granted» again.
+        submission::grant_exception($tech, $id, 'Otra vez (ficticio).', $this->version($id));
+        $this->assertSame(request_service::EXCEPTION_GRANTED, request_service::exception_state(request_service::get($id)));
+    }
+
+    /**
+     * The reason of an exception or of a return is placed before the full stop of the notice without repeating it (AG-43).
+     *
+     * Criterios: CA-SOL-07.6
+     */
+    public function test_reason_text(): void {
+        $typed = "  Convenio con plazo institucional (ficticio).\n";
+        $this->assertSame('Convenio con plazo institucional (ficticio)', submission::reason_text($typed));
+        $this->assertSame('Sin punto', submission::reason_text('Sin punto'));
+        $this->assertSame('Varios', submission::reason_text('Varios...'));
+    }
+
+    /**
      * The package has the seven blocks taken from the records, keeps the revision it was fixed on after a new one is
      * approved, offers no way to change it and reports any tampering through its fingerprint.
      *

@@ -26,6 +26,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\checklist;
 use local_syllabus\local\request\request_service;
+use local_syllabus\output\request_state;
 use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\output\page;
@@ -54,7 +55,9 @@ if (page::can(action::REQUEST_CREATE, $target)) {
         // One active request per subject and version: it is resumed, never doubled (CA-SOL-06.13).
         echo html_writer::div($OUTPUT->single_button(
             new \core\url('/local/syllabus/request.php', ['id' => $active->requestid]),
-            get_string('sol:resume', 'local_syllabus', $active->code),
+            // A request already sent is opened, not «resumed» (AG-38).
+            get_string(in_array($active->status, [request_service::DRAFT, request_service::RETURNED], true)
+                ? 'sol:resume' : 'sol:open', 'local_syllabus', $active->code),
             'get',
             ['type' => \core\output\single_button::BUTTON_PRIMARY]
         ), 'sy-acciones mb-3');
@@ -94,18 +97,13 @@ foreach ($requests as $request) {
     if (in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true)) {
         // The value comes from the checklist computed now, the one the submission uses (RN-SOL-11, D-062 f).
         [$met, $total, $percent] = checklist::progress(checklist::evaluate((int) $request->id));
-        $text = get_string('sol:progress:value', 'local_syllabus', (object) ['met' => $met, 'total' => $total]);
-        $progress = html_writer::div(
-            html_writer::div('', 'progress-bar', ['style' => 'width: ' . $percent . '%']),
-            'progress sy-progreso',
-            ['role' => 'progressbar', 'aria-valuenow' => $percent, 'aria-valuemin' => 0, 'aria-valuemax' => 100,
-                'aria-label' => $text]
-        ) . html_writer::span($text . ' (' . $percent . ' %)', 'small');
+        $progress = page::progress_bar($met, $total, $percent);
     }
     $table->data[] = [
         s($request->code),
         s(get_string('sol:type:' . $request->interventiontype, 'local_syllabus')),
-        page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant),
+        page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
+            . request_state::exception_mark($request),
         $progress,
         page::row_action(
             new \core\url('/local/syllabus/request.php', ['id' => $request->id]),

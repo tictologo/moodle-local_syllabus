@@ -267,7 +267,7 @@ final class reception {
      * @param string $reason Reason of a return.
      */
     private static function notify_lead(\stdClass $request, \stdClass $item, string $subject, string $body, string $reason): void {
-        $a = (object) ['code' => (string) $item->code, 'reason' => $reason];
+        $a = (object) ['code' => (string) $item->code, 'reason' => submission::reason_text($reason)];
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {

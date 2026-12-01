@@ -213,7 +213,8 @@ final class submission {
         });
         \local_syllabus\event\request_exception_granted::create_from_item($request, $item, $userid)->trigger();
         // N6: the academic lead learns that the request may now be sent.
-        $a = (object) ['code' => (string) $item->code, 'reason' => (string) $request->exceptionreason];
+        // Without the final stop of the reason, which the text of the notice adds itself (AG-43).
+        $a = (object) ['code' => (string) $item->code, 'reason' => self::reason_text((string) $request->exceptionreason)];
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {
@@ -238,7 +239,7 @@ final class submission {
      * @param \stdClass $request Request.
      * @return string[] Keys of the criteria covered.
      */
-    private static function covered(\stdClass $request): array {
+    public static function covered(\stdClass $request): array {
         global $DB;
         if (!(int) $request->exceptionby) {
             return [];
@@ -283,6 +284,16 @@ final class submission {
     }
 
     /**
+     * A reason to be placed before the full stop of a sentence: trimmed and without its own final stops.
+     *
+     * @param string $reason Reason as typed.
+     * @return string
+     */
+    public static function reason_text(string $reason): string {
+        return rtrim(trim($reason), ". \t\n\r");
+    }
+
+    /**
      * Notifies CREA reception of a submission (N7), with the reason and the criteria of an exception (CA-SOL-07.6).
      *
      * @param \stdClass $request Request sent.
@@ -303,7 +314,7 @@ final class submission {
         );
         $a = (object) [
             'code' => (string) $item->code,
-            'reason' => (string) $request->exceptionreason,
+            'reason' => self::reason_text((string) $request->exceptionreason),
             'criteria' => '',
         ];
         if ($exception) {

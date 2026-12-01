@@ -64,12 +64,19 @@ if ($do === 'exception') {
     $summary = $unmet ? html_writer::div(s(get_string('sol:exception:unmet', 'local_syllabus')))
         . html_writer::tag('ul', implode('', $unmet)) : '';
 }
+// Whether this submission would go by exception: criteria unmet that the exception granted covers (AG-47).
+$byexception = false;
+if ($do === 'send') {
+    $unmet = checklist::unmet(checklist::evaluate($id));
+    $byexception = $unmet && !array_diff($unmet, submission::covered($request));
+}
 $form = new request_action_form($url, [
     'requestid' => $id,
     'do' => $do,
     'lockversion' => (int) $request->lockversion,
     'summary' => $summary,
     'nonew' => (int) $item->nonewinputs === 1,
+    'exception' => $byexception,
 ]);
 if ($form->is_cancelled()) {
     redirect($back);
