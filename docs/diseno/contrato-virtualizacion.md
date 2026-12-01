@@ -1,6 +1,6 @@
 # Contrato entre Syllabus y Virtualización
 
-Versión del contrato **1.3.0**, 1 dic 2026. Estado: **aprobado por Syllabus (D-046)**, ampliado por D-048 a D-054 tras la retroalimentación del diseño de Virtualización y por D-091 (1.3.0, **pendiente del acuerdo con el equipo de Virtualización**). Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054, D-090, D-091; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
+Versión del contrato **1.3.0**, 1 dic 2026. Estado: **aprobado por Syllabus (D-046)**, ampliado por D-048 a D-054 tras la retroalimentación del diseño de Virtualización y por D-091 (1.3.0, **aceptado por Alejandro el 1 dic 2026**). Base: ADR-008, ADR-009; D-003, D-004, D-012, D-014, D-031, D-033, D-035, D-048 a D-054, D-090, D-091; contratos §05; HU-GEN-08, HU-SOL-10, HU-SEG-01 a 12.
 
 > Lema: *el programa prepara y aprueba; CREA transforma y produce.* Syllabus es dueño de lo curricular y de la solicitud hasta su admisión. Virtualización es dueño de la cola, el proyecto, la mediación, la producción, las fechas comprometidas, las actividades, evidencias, rúbricas y ponderaciones, y la aceptación final.
 
