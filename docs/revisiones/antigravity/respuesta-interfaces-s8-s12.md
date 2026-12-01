@@ -50,3 +50,5 @@
 4. **Raíz de las migas:** ¿«Programas» pasa a «Programas y departamentos» (afecta glosario y varias pruebas)?
 5. **Registro de las cadenas en español:** hay tuteo («Adjunta», «tus unidades») y «usted» mezclados en unas 60 cadenas. ¿Se unifica y en cuál?
 6. **Contexto de uso y modalidad (AG-46):** ¿se renombra el campo «Contexto de uso» a «Modalidad»?
+
+Nota de control de calidad (PR #62): AG-19 se interpreta como «planes aprobados vigentes de programas receptores que incluyen la asignatura en su revisión vigente» (interpretación pendiente de confirmar por Alejandro). El rechazo de envío en servidor quedó cubierto en PHPUnit (`request_service_test`).

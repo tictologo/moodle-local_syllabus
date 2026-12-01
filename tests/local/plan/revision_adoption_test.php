@@ -161,7 +161,7 @@ final class revision_adoption_test extends \advanced_testcase {
      * The identification of a common syllabus lists the approved plans of the receiving programmes that include it, and
      * not a draft plan of another unit (AG-19).
      *
-     * Criterios: CA-CAR-02.5, CA-PLA-12.1
+     * Criterios: CA-PLA-12.1
      */
     public function test_identification_lists_the_plans_that_include_a_common_subject(): void {
         global $DB;
@@ -175,6 +175,10 @@ final class revision_adoption_test extends \advanced_testcase {
         $this->assertCount(1, $plans);
         $this->assertSame('ADM-P2', reset($plans)->code);
         $this->assertGreaterThan(0, $first);
+
+        // A participation that exists only in a draft (no entry in the current revision) is not listed.
+        $DB->delete_records('local_syllabus_plan_entry', ['planrevid' => $revision]);
+        $this->assertSame([], \local_syllabus\local\syllabus\syllabus_service::identification($second)->plans);
     }
 
     /**

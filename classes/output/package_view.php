@@ -123,13 +123,18 @@ final class package_view {
      * @return array The same deliveries with the developments rewritten.
      */
     private function with_image_urls(array $deliveries): array {
-        $context = \core\context\system::instance();
         foreach ($deliveries as $i => $delivery) {
             $did = (int) ($delivery['deliveryid'] ?? 0);
             if (!$did || empty($delivery['topics'])) {
                 continue;
             }
-            $this->download[$did] ??= page::can(action::FILE_DOWNLOAD, target::delivery($did));
+            if (!isset($this->download[$did])) {
+                try {
+                    $this->download[$did] = page::can(action::FILE_DOWNLOAD, target::delivery($did));
+                } catch (\local_syllabus\local\access\access_denied_exception $e) {
+                    $this->download[$did] = false;
+                }
+            }
             $rows = [];
             foreach (delivery_service::topics($did, (int) $delivery['syllabusrevid']) as $dtid => $row) {
                 $rows[(string) $row->number] = (int) $dtid;
@@ -140,22 +145,37 @@ final class package_view {
                     continue;
                 }
                 $dtid = $rows[(string) ($topic['number'] ?? '')] ?? 0;
-                if ($dtid && $this->download[$did]) {
-                    $text = file_rewrite_pluginfile_urls(
-                        $text,
-                        'pluginfile.php',
-                        $context->id,
-                        'local_syllabus',
-                        delivery_service::DEVAREA,
-                        $dtid
-                    );
-                } else {
-                    $text = (string) preg_replace('/<img\b[^>]*@@PLUGINFILE@@[^>]*>/i', '', $text);
-                }
-                $deliveries[$i]['topics'][$j]['development'] = $text;
+                $deliveries[$i]['topics'][$j]['development'] = self::development_html(
+                    $text,
+                    $dtid && $this->download[$did],
+                    $dtid
+                );
             }
         }
         return $deliveries;
+    }
+
+    /**
+     * Gives a development the address of its files, or leaves out the images and links to them.
+     *
+     * @param string $text Html of the development, with `@@PLUGINFILE@@`.
+     * @param bool $download Whether the user may download the files of the delivery.
+     * @param int $topicid Topic of the delivery that holds the files.
+     * @return string Html; without permission the images are removed and the links keep only their text.
+     */
+    public static function development_html(string $text, bool $download, int $topicid): string {
+        if ($download) {
+            return file_rewrite_pluginfile_urls(
+                $text,
+                'pluginfile.php',
+                \core\context\system::instance()->id,
+                'local_syllabus',
+                delivery_service::DEVAREA,
+                $topicid
+            );
+        }
+        $text = (string) preg_replace('/<img\b[^>]*@@PLUGINFILE@@[^>]*>/i', '', $text);
+        return (string) preg_replace('/<a\b[^>]*@@PLUGINFILE@@[^>]*>(.*?)<\/a>/is', '$1', $text);
     }
 
     /**
@@ -242,7 +262,7 @@ final class package_view {
      * @return string Plain text, empty if the entry has nothing to name it.
      */
     private function entry_title(array $entry): string {
-        if (isset($entry['number'], $entry['title'])) {
+        if (isset($entry['number'], $entry['title']) && is_scalar($entry['number']) && is_scalar($entry['title'])) {
             return $entry['number'] . ' ' . $entry['title'];
         }
         foreach (['label', 'name', 'title', 'code', 'logicalkey', 'statement'] as $field) {
@@ -250,7 +270,10 @@ final class package_view {
                 return shorten_text((string) $entry[$field], 80);
             }
         }
-        if (isset($entry['program']['code'], $entry['plan']['code'])) {
+        if (
+            isset($entry['program']['code'], $entry['plan']['code'])
+            && is_scalar($entry['program']['code']) && is_scalar($entry['plan']['code'])
+        ) {
             return $entry['program']['code'] . ' · ' . $entry['plan']['code'];
         }
         return '';

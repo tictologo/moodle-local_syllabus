@@ -138,7 +138,7 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(s($label . ' · ' . $title));
 if ($kind === item_service::OUTCOME && !$options['outcomes']) {
     // Nothing to choose: said instead of an empty selector (AG-32).
-    echo $OUTPUT->notification(get_string('syl:nooutcomes', 'local_syllabus'), 'info', false);
+    echo $OUTPUT->notification(get_string('syl:nooutcomesavailable', 'local_syllabus'), 'info', false);
 }
 $form->display();
 echo $OUTPUT->footer();
