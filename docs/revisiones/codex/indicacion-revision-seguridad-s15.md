@@ -21,7 +21,7 @@ Alcance exacto: `git diff 750f9bb origin/claude/project-thread-a8yur8 -- . ':!do
 - Permiso de la API sin lectura global: `permission_service::check_assigned()`, `api\access::require_item()` y el nuevo `api\access::require_context()` (hook por proyecto de cualquier ítem admitido de la asignatura o de la revisión).
 - Cursor de admisión: `request_item.admissionseq`, `reception::admit()`, `api\request::get_admissions()`, `request_summary::admissioncursor` y la migración 2026120104 (numeración de las admisiones anteriores).
 - Archivos fijados: esquema 2 del paquete (`delivery_service::pinned()`, `package()`), `api\package::get_file()`, `file_url()` y la rama `package` de `local_syllabus_pluginfile()` en `lib.php`.
-- Adopción: `local\request\adoption`, `package_builder::store()/build()` con `basis`, `api\package::adopt()`, `simulated_provider::adopt()` (resuelve las novedades bloqueantes), `tracking_action.php`, `tracking_project.php` y `tracking_simulate_form.php`.
+- Adopción: `local\request\adoption`, `package_builder::store()/build()` con `basis`, `api\package::adopt()`, `simulated_provider::adopt()` (resuelve solo las novedades bloqueantes que la adopción atiende, D-092 b), `tracking_action.php`, `tracking_project.php` y `tracking_simulate_form.php`.
 - Lecturas de contexto: `api\subject::get()`, `api\syllabus::get_revision()` y sus DTO.
 
 **Puntos que merecen atención especial:**
