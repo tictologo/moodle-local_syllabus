@@ -29,4 +29,9 @@ $callbacks = [
         'hook' => \core\hook\navigation\primary_extend::class,
         'callback' => [\local_syllabus\local\hook_callbacks::class, 'extend_primary_navigation'],
     ],
+    // The simulated provider of the pilot answers the project states while the setting simulatedtracking is on (D-003).
+    [
+        'hook' => \local_syllabus\hook\project_status_requested::class,
+        'callback' => [\local_syllabus\local\tracking\simulated_provider::class, 'answer'],
+    ],
 ];

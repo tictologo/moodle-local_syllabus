@@ -32,6 +32,7 @@ use local_syllabus\local\request\request_service;
 use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\tracking\observation_service;
 use local_syllabus\local\request\submission;
 use local_syllabus\output\page;
 use local_syllabus\output\request_state;
@@ -223,6 +224,21 @@ if ($preparing) {
             'data-criterion' => $criterion->key]);
     }
     echo html_writer::tag('ul', $items, ['class' => 'list-group mb-3 sy-checklist']);
+}
+
+// Findings recorded after the delivery of earlier projects of the subject: background of an update or a redesign
+// (HU-SEG-10, RN-SEG-23, CA-SEG-10.2).
+if ($preparing) {
+    $findings = observation_service::findings_of_subject((int) $subject->id);
+    if ($findings) {
+        echo $OUTPUT->heading(get_string('track:background', 'local_syllabus'), 3);
+        $list = '';
+        foreach ($findings as $finding) {
+            $list .= html_writer::tag('li', s($finding->code) . ' · ' . format_text($finding->content, FORMAT_PLAIN), [
+                'class' => 'list-group-item', 'data-finding' => $finding->id]);
+        }
+        echo html_writer::tag('ul', $list, ['class' => 'list-group mb-3 sy-antecedentes']);
+    }
 }
 
 // Versions of the academic package.

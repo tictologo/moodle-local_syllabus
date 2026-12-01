@@ -188,6 +188,7 @@ final class policy {
         action::HISTORY_VIEW => null,
         action::INDICATORS_VIEW => [target::UNIT],
         action::TRACKING_SIMULATE => ['request'],
+        action::TRACKING_OBSERVE => ['request'],
     ];
 
     /**
@@ -371,6 +372,10 @@ final class policy {
             action::HISTORY_VIEW => ['roles' => array_merge($lead, [$su, $cc, $ci]), 'institutional' => $cr + $gc],
             action::INDICATORS_VIEW => ['institutional' => ['local/syllabus:viewindicators' => 'indicators']],
             action::TRACKING_SIMULATE => ['institutional' => ['local/syllabus:simulatetracking' => 'operator']],
+            // Observations and later findings are the academic lead's of the owner unit (RN-SEG-10, D-012): never the
+            // supervisor, the collaborators nor a receiving programme; the principal displaced by a substitute only reads.
+            // The unit and the subject must be active: the target of an admitted request of an archived unit is archived.
+            action::TRACKING_OBSERVE => ['roles' => $lead, 'authority' => true, 'states' => ['admitted']],
         ];
     }
 

@@ -381,7 +381,8 @@ final class participation_service {
     public static function entries(int $planrevid, int $unitid): array {
         global $DB;
         $sql = "SELECT e.id, e.participationid, e.planlevel, e.mandatory, pa.subjectid, pa.adoptedrevid,
-                       s.code, s.name, s.credits, s.hoursdirect, s.hoursindep, s.totalhours, s.status,
+                       s.code, s.institutionalcode, s.coursetypeid, s.name, s.credits, s.hoursdirect, s.hoursindep, s.totalhours,
+                       s.status,
                        s.unitid AS subjectunitid, u.code AS subjectunitcode
                   FROM {local_syllabus_plan_entry} e
                   JOIN {local_syllabus_participation} pa ON pa.id = e.participationid

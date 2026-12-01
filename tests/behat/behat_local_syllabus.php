@@ -186,10 +186,10 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
-     * Opens a page of a unit found by its code: the unit, its study plans or its subjects.
+     * Opens a page of a unit found by its code: the unit, its study plans, its subjects or its tracking.
      *
-     * @Given /^I am on the Syllabus (?P<page>unit|plans|subjects) page of "(?P<code>\d{3})"$/
-     * @param string $page unit, plans or subjects.
+     * @Given /^I am on the Syllabus (?P<page>unit|plans|subjects|tracking) page of "(?P<code>\d{3})"$/
+     * @param string $page unit, plans, subjects or tracking.
      * @param string $code Code of the unit.
      */
     public function i_am_on_the_syllabus_page_of(string $page, string $code): void {
@@ -516,6 +516,241 @@ class behat_local_syllabus extends behat_base {
         if (in_array($code, $codes, true) !== ($should === 'should')) {
             throw new \Behat\Mink\Exception\ExpectationException(
                 "The public API {$should} serve {$code}; it serves: " . implode(', ', $codes),
+                $this->getSession()
+            );
+        }
+    }
+
+    /**
+     * Opens a study plan, found by its code.
+     *
+     * @Given /^I am on the Syllabus plan "(?P<code>[^"]+)"$/
+     * @param string $code Code of the plan.
+     */
+    public function i_am_on_the_syllabus_plan(string $code): void {
+        global $DB;
+        $planid = $DB->get_field('local_syllabus_plan', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/plan.php?id=' . $planid]);
+    }
+
+    /**
+     * Writes a request of a subject straight into the tables, on its current revision, with the state that the step
+     * names; an admitted one may be a context of use of a plan (HU-SEG-01, S13). It does not repeat the flow of S11.
+     *
+     * @Given /^the Syllabus request of "(?P<code>\d{5})" is (?P<status>draft|sent|admitted)$/
+     * @param string $code Code of the subject.
+     * @param string $status draft, sent or admitted.
+     */
+    public function the_syllabus_request_is(string $code, string $status): void {
+        $this->insert_request($code, $status, '');
+    }
+
+    /**
+     * Same as the previous step, with the plan of the programme as context of use of the project.
+     *
+     * @Given /^the Syllabus request of "(?P<code>\d{5})" is admitted for the plan "(?P<plan>[^"]+)"$/
+     * @param string $code Code of the subject.
+     * @param string $plan Code of the plan.
+     */
+    public function the_syllabus_request_is_admitted_for_the_plan(string $code, string $plan): void {
+        $this->insert_request($code, 'admitted', $plan);
+    }
+
+    /**
+     * Inserts the request and its item.
+     *
+     * @param string $code Code of the subject.
+     * @param string $status Status of the request.
+     * @param string $plan Plan that is a context of use, or empty.
+     */
+    private function insert_request(string $code, string $status, string $plan): void {
+        global $DB;
+        $subject = $DB->get_record('local_syllabus_subject', ['code' => $code], '*', MUST_EXIST);
+        $revid = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subject->id], MUST_EXIST);
+        $letter = (string) $DB->get_field('local_syllabus_syllabus_rev', 'letter', ['id' => $revid], MUST_EXIST);
+        $now = \local_syllabus\local\time\institutional_clock::now();
+        $requestid = (int) $DB->insert_record('local_syllabus_request', (object) [
+            'unitid' => $subject->unitid, 'interventiontype' => 'full', 'grouped' => 0, 'status' => $status,
+            'description' => 'Descripción ficticia', 'desireddate' => 0, 'timesent' => $status === 'draft' ? 0 : $now,
+            'timereceived' => $status === 'admitted' ? $now : 0, 'exceptionby' => 0, 'lockversion' => 0,
+            'timecreated' => $now, 'timemodified' => $now, 'usermodified' => 0,
+        ]);
+        // A later request of the same subject and version takes the next consecutive (D-062).
+        $projectcode = $code . $letter;
+        if ($DB->record_exists('local_syllabus_request_item', ['code' => $projectcode])) {
+            $projectcode .= '-2';
+        }
+        $itemid = (int) $DB->insert_record('local_syllabus_request_item', (object) [
+            'requestid' => $requestid, 'subjectid' => $subject->id, 'code' => $projectcode, 'syllabusrevid' => $revid,
+            'deliveryid' => 0, 'nonewinputs' => 0, 'disciplinary' => 0,
+            'admissibility' => $status === 'admitted' ? 'admitted' : 'pending',
+            'timecreated' => $now, 'timemodified' => $now, 'usermodified' => 0,
+        ]);
+        if ($plan !== '') {
+            $planid = (int) $DB->get_field('local_syllabus_plan', 'id', ['code' => $plan], MUST_EXIST);
+            $participationid = (int) $DB->get_field('local_syllabus_participation', 'id', ['planid' => $planid,
+                'subjectid' => $subject->id], MUST_EXIST);
+            $DB->insert_record('local_syllabus_request_context', (object) ['requestitemid' => $itemid,
+                'participationid' => $participationid, 'usemodalityid' => 0, 'modalitywarning' => 0]);
+        }
+    }
+
+    /**
+     * The simulated provider of the pilot registers a state of an admitted project, as its operator does (HU-SEG-02).
+     *
+     * @Given /^the Syllabus simulated state of "(?P<code>[0-9A-Z-]+)" is "(?P<state>[a-z]+)" at (?P<progress>\d+) percent$/
+     * @param string $code Code of the project.
+     * @param string $state State of the contract.
+     * @param string $progress Percentage.
+     */
+    public function the_syllabus_simulated_state_is(string $code, string $state, string $progress): void {
+        global $DB;
+        $itemid = (int) $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        \local_syllabus\local\tracking\simulated_provider::set_state($this->simulation_operator(), $itemid, [
+            'state' => $state, 'progress' => (int) $progress,
+        ]);
+    }
+
+    /**
+     * The simulated provider registers a blocking novelty on an admitted project (D-033, HU-SEG-07).
+     *
+     * @Given /^the Syllabus simulated provider blocks "(?P<code>[0-9A-Z-]+)" because "(?P<reason>[^"]+)"$/
+     * @param string $code Code of the project.
+     * @param string $reason Reason of the novelty.
+     */
+    public function the_syllabus_simulated_provider_blocks(string $code, string $reason): void {
+        global $DB;
+        $itemid = (int) $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        \local_syllabus\local\tracking\simulated_provider::add_novelty($this->simulation_operator(), $itemid, [
+            'elementtype' => 'topic', 'elementkey' => 'funciones-lineales', 'reason' => $reason, 'blocking' => true,
+            'responsible' => 'Responsable ficticio',
+        ]);
+    }
+
+    /**
+     * Makes a new revision of the syllabus of a subject its current one, as if it had been approved (HU-SEG-05).
+     *
+     * @Given /^the Syllabus syllabus of "(?P<code>\d{5})" has the current revision "(?P<letter>[A-Z])" r(?P<revnum>\d+)$/
+     * @param string $code Code of the subject.
+     * @param string $letter Curricular version.
+     * @param string $revnum Revision.
+     */
+    public function the_syllabus_syllabus_has_the_current_revision(string $code, string $letter, string $revnum): void {
+        global $DB;
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $syllabusid = (int) $DB->get_field('local_syllabus_syllabus', 'id', ['subjectid' => $subjectid], MUST_EXIST);
+        $DB->set_field('local_syllabus_syllabus_rev', 'status', 'historic', ['syllabusid' => $syllabusid, 'status' => 'current']);
+        $generator = \testing_util::get_data_generator()->get_plugin_generator('local_syllabus');
+        $generator->create_syllabus_revision(['subjectid' => $subjectid, 'letter' => $letter, 'revnum' => (int) $revnum,
+            'status' => 'current']);
+    }
+
+    /**
+     * Opens the page of a project of tracking, found by its code, for its owner unit.
+     *
+     * @Given /^I visit the Syllabus project "(?P<code>[0-9A-Z-]+)"$/
+     * @param string $code Code of the project.
+     */
+    public function i_visit_the_syllabus_project(string $code): void {
+        global $DB;
+        $itemid = $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/tracking_project.php?id=' . $itemid]);
+    }
+
+    /**
+     * Opens the page of a project of tracking from a receiving programme, found by its code.
+     *
+     * @Given /^I visit the Syllabus project "(?P<code>[0-9A-Z-]+)" as the programme "(?P<unit>\d{3})"$/
+     * @param string $code Code of the project.
+     * @param string $unit Code of the receiving programme.
+     */
+    public function i_visit_the_syllabus_project_as_the_programme(string $code, string $unit): void {
+        global $DB;
+        $itemid = $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $unit], MUST_EXIST);
+        $this->execute('behat_general::i_visit', ['/local/syllabus/tracking_project.php?id=' . $itemid . '&unitid=' . $unitid]);
+    }
+
+    /**
+     * User of the simulated provider: it holds only the capability to simulate, like the operator of the pilot.
+     *
+     * @return int User id.
+     */
+    private function simulation_operator(): int {
+        global $DB;
+        $user = $DB->get_record('user', ['username' => 'syllabus_operator']);
+        if (!$user) {
+            $generator = \testing_util::get_data_generator();
+            $user = $generator->create_user(['username' => 'syllabus_operator']);
+            $roleid = $generator->create_role(['shortname' => 'syllabusoperator']);
+            $systemid = \core\context\system::instance()->id;
+            assign_capability('local/syllabus:simulatetracking', CAP_ALLOW, $roleid, $systemid, true);
+            role_assign($roleid, $user->id, $systemid);
+        }
+        return (int) $user->id;
+    }
+
+    /**
+     * Checks that the address of a project is denied (or not) to the current user, requesting it with the session as a
+     * copied link would be: the denial of the page is checked, not reported as an error of the step (HU-SEG-01, 04).
+     *
+     * @Then /^the Syllabus address of the project "(?P<code>[0-9A-Z-]+)" (?P<should>should|should not) be denied$/
+     * @param string $code Code of the project.
+     * @param string $should should or should not.
+     */
+    public function the_syllabus_address_of_the_project_is_denied(string $code, string $should): void {
+        global $DB;
+        $itemid = $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        $this->check_denied('/local/syllabus/tracking_project.php?id=' . $itemid, $should === 'should');
+    }
+
+    /**
+     * Same as the previous step, from a receiving programme.
+     *
+     * @Then /^the Syllabus address of the project "([0-9A-Z-]+)" as the programme "(\d{3})" (should|should not) be denied$/
+     * @param string $code Code of the project.
+     * @param string $unit Code of the receiving programme.
+     * @param string $should should or should not.
+     */
+    public function the_syllabus_address_of_the_project_as_a_programme_is_denied(
+        string $code,
+        string $unit,
+        string $should
+    ): void {
+        global $DB;
+        $itemid = $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $unit], MUST_EXIST);
+        $this->check_denied('/local/syllabus/tracking_project.php?id=' . $itemid . '&unitid=' . $unitid, $should === 'should');
+    }
+
+    /**
+     * Checks that the tracking page of a unit is denied (or not) to the current user.
+     *
+     * @Then /^the Syllabus address of the tracking of "(?P<unit>\d{3})" (?P<should>should|should not) be denied$/
+     * @param string $unit Code of the unit.
+     * @param string $should should or should not.
+     */
+    public function the_syllabus_address_of_the_tracking_is_denied(string $unit, string $should): void {
+        global $DB;
+        $unitid = $DB->get_field('local_syllabus_unit', 'id', ['code' => $unit], MUST_EXIST);
+        $this->check_denied('/local/syllabus/tracking.php?unitid=' . $unitid, $should === 'should');
+    }
+
+    /**
+     * Requests an address of the site with the session of the current user and compares the answer with the denial.
+     *
+     * @param string $path Path from the site root.
+     * @param bool $expected Whether the address should be denied.
+     */
+    private function check_denied(string $path, bool $expected): void {
+        global $CFG;
+        $headers = ['Cookie' => 'MoodleSession=' . $this->getSession()->getCookie('MoodleSession')];
+        $response = download_file_content($CFG->wwwroot . $path, $headers, null, true);
+        $body = $response ? (string) $response->results : '';
+        $denied = str_contains($body, get_string('error:accessdenied', 'local_syllabus'));
+        if ($denied !== $expected) {
+            throw new \Behat\Mink\Exception\ExpectationException(
+                'The address ' . $path . ' was ' . ($denied ? '' : 'not ') . 'denied (status ' . ($response->status ?? '?') . ')',
                 $this->getSession()
             );
         }
