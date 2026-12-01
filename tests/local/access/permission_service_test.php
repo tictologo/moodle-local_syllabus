@@ -685,6 +685,7 @@ final class permission_service_test extends \advanced_testcase {
             action::SYLLABUS_WITHDRAW => [$rev('pending'), ['RA', 'CC']],
             action::SYLLABUS_DECIDE => [$rev('pending'), ['RA']],
             action::SYLLABUS_COPY => [$subject, ['RA']],
+            action::SYLLABUS_ALERT => [$rev('current'), ['RA']],
             action::DELIVERY_VIEW => [$del('draft'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::DELIVERY_START => [$subject, ['RA']],
             action::DELIVERY_EDIT => [$del('draft'), ['CI']],
@@ -709,7 +710,7 @@ final class permission_service_test extends \advanced_testcase {
             action::TRACKING_VIEW_RECEIVED => [$unit, ['RA', 'SU']],
             action::ALERTS_VIEW => [$unit, ['RA', 'SU', 'DE']],
             action::HISTORY_VIEW => [$rev('draft'), ['RA', 'SU', 'CC', 'CI', 'CR', 'GC']],
-            action::INDICATORS_VIEW => [$unit, []],
+            action::INDICATORS_VIEW => [$unit, ['RA', 'SU']],
             action::TRACKING_SIMULATE => [$req('sent'), []],
             action::TRACKING_OBSERVE => [$req('admitted'), ['RA']],
         ];

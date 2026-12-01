@@ -71,6 +71,11 @@ final class reception {
         [$request, $items, $timereceived, $versions] = code_generator::with_lock(
             function () use ($DB, $userid, $requestid, $seen, $checks, $confirmnonew, $note): array {
                 [$request, , $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
+                if (self::archived($request)) {
+                    // An archived unit or subject only reads (D-078): its request is returned, never admitted (D-096 a).
+                    permission_service::record_state_refusal($userid, action::REQUEST_DECIDE, $target);
+                    throw new validation_exception(['status' => get_string('sol:error:archivedadmit', 'local_syllabus')]);
+                }
                 $missing = array_diff(self::CHECKS, $checks);
                 if ($missing) {
                     throw new validation_exception(['checks' => get_string('sol:error:checks', 'local_syllabus')]);
@@ -289,6 +294,27 @@ final class reception {
             throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
         }
         return [$request, request_service::item($requestid), $target, $decision];
+    }
+
+    /**
+     * Whether the owner unit or a subject of the request is archived (Codex S11-S12, question 4; D-096 a).
+     *
+     * @param \stdClass $request Request.
+     * @return bool
+     */
+    public static function archived(\stdClass $request): bool {
+        global $DB;
+        $sql = "SELECT 1
+                  FROM {local_syllabus_unit} u
+                 WHERE u.id = :unitid AND u.status <> :unitactive
+                 UNION ALL
+                SELECT 1
+                  FROM {" . request_service::ITEMS . "} i
+                  JOIN {local_syllabus_subject} s ON s.id = i.subjectid
+                 WHERE i.requestid = :requestid AND s.status <> :subjectactive";
+        return $DB->record_exists_sql($sql, ['unitid' => $request->unitid, 'requestid' => $request->id,
+            'unitactive' => \local_syllabus\local\unit\unit_service::ACTIVE,
+            'subjectactive' => \local_syllabus\local\subject\subject_service::ACTIVE]);
     }
 
     /**

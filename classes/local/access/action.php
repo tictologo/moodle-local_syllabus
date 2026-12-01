@@ -129,6 +129,9 @@ final class action {
     /** @var string Action syllabus_copy. */
     public const SYLLABUS_COPY = 'syllabus_copy';
 
+    /** @var string Action syllabus_alert: records that the current revision needs an update (RN-CAR-41, CA-CAR-13.4, S18). */
+    public const SYLLABUS_ALERT = 'syllabus_alert';
+
     /** @var string Action delivery_view. */
     public const DELIVERY_VIEW = 'delivery_view';
 
@@ -240,6 +243,7 @@ final class action {
             self::SYLLABUS_WITHDRAW,
             self::SYLLABUS_DECIDE,
             self::SYLLABUS_COPY,
+            self::SYLLABUS_ALERT,
             self::DELIVERY_VIEW,
             self::DELIVERY_START,
             self::DELIVERY_EDIT,

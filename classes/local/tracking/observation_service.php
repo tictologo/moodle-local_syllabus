@@ -21,6 +21,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
 use local_syllabus\local\history\recorder;
+use local_syllabus\local\notification\dispatcher;
 use local_syllabus\local\request\request_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\unit\code_generator;
@@ -125,6 +126,19 @@ final class observation_service {
             ]);
             $transaction->allow_commit();
         });
+        // The author learns that the observation was attended (HU-SEG-06, step 3); a failure never undoes the response.
+        try {
+            dispatcher::send(
+                dispatcher::PROVIDER_ATTENDED,
+                (int) $observation->userid,
+                'notify:observationattended:subject',
+                'notify:observationattended:body',
+                (object) ['code' => (string) $item->code],
+                new \core\url('/local/syllabus/tracking_project.php', ['id' => $item->id])
+            );
+        } catch (\Throwable $e) {
+            debugging('Syllabus observation notice not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 
     /**

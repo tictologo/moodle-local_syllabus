@@ -39,14 +39,14 @@ final class install_test extends \advanced_testcase {
     }
 
     /**
-     * The 40 tables of the model (36 of D-046, retired_code in S2, referent_rev in S4, observation in S13, batch in S17) are
-     * created with every column and index.
+     * The 42 tables of the model (36 of D-046, retired_code in S2, referent_rev in S4, observation in S13, batch in S17,
+     * unit_category and update_alert in S18) are created with every column and index.
      */
     public function test_schema_matches_install_xml(): void {
         global $DB;
 
         $schema = $this->load_schema();
-        $this->assertCount(40, $schema->getTables());
+        $this->assertCount(42, $schema->getTables());
 
         $errors = $DB->get_manager()->check_database_schema($schema, ['extratables' => false]);
         $this->assertSame([], $errors);

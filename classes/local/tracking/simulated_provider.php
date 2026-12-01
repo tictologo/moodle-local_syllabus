@@ -22,7 +22,9 @@ use local_syllabus\hook\project_status_requested;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
 use local_syllabus\local\access\target;
+use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\history\recorder;
+use local_syllabus\local\notification\dispatcher;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
 use local_syllabus\local\unit\code_generator;
@@ -210,7 +212,7 @@ final class simulated_provider {
         }
         validation_exception::throw_if($errors);
 
-        return code_generator::with_lock(function () use ($DB, $userid, $item, $type, $reason, $revid, $data): string {
+        $noveltyid = code_generator::with_lock(function () use ($DB, $userid, $item, $type, $reason, $revid, $data): string {
             $row = self::row((int) $item->id);
             $now = institutional_clock::now();
             $transaction = $DB->start_delegated_transaction();
@@ -243,6 +245,34 @@ final class simulated_provider {
             $transaction->allow_commit();
             return $id;
         });
+        if (!empty($data['blocking'])) {
+            self::notify_blocked($item);
+        }
+        return $noveltyid;
+    }
+
+    /**
+     * N10: tells the academic lead of the owner unit (or the current substitute) that the project is blocked by an academic
+     * novelty, which is resolved by the normal flow of review (D-033, HU-SEG-07). A failure never undoes the novelty.
+     *
+     * @param \stdClass $item Item admitted (id, unitid, code).
+     */
+    private static function notify_blocked(\stdClass $item): void {
+        $url = new \core\url('/local/syllabus/tracking_project.php', ['id' => $item->id]);
+        foreach (assignment_service::current_authorities((int) $item->unitid) as $userid) {
+            try {
+                dispatcher::send(
+                    dispatcher::PROVIDER_BLOCKED,
+                    $userid,
+                    'notify:trackingblocked:subject',
+                    'notify:trackingblocked:body',
+                    (object) ['code' => (string) $item->code],
+                    $url
+                );
+            } catch (\Throwable $e) {
+                debugging('Syllabus block notice not sent: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
     }
 
     /**

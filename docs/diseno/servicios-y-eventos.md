@@ -78,7 +78,7 @@ Solo para AJAX de la propia interfaz (no se publican a terceros): guardado de co
 
 ## 6. Mensajes (`db/messages.php`)
 
-Proveedores `submitted` (N1), `returned` (N2), `withdrawn` (N3), `approvalwarnings` (N4), `newrevision` (N5), `exceptiongranted` (N6), `requestsent` (N7), `requestdecided` (N8), `assignment` (N9), `trackingblocked` (N10) y `registrationexpiry` (D-044 c). Valores por defecto: interfaz y correo activados.
+Proveedores `submitted` (N1), `returned` (N2, y N8 para las decisiones de Recepción CREA, en lugar del `requestdecided` previsto), `withdrawn` (N3), `approvalwarnings` (N4), `newrevision` (N5), `exceptiongranted` (N6), `requestsent` (N7), `assignment` (N9), `trackingblocked` (N10, S18), `observationattended` (respuesta de CREA a una observación, S18) y `registrationexpiry` (D-044 c, tarea diaria `send_registration_alerts`, S18). Solo mensajería nativa de Moodle (D-067). Valores por defecto: interfaz y correo activados.
 
 ## 7. Tareas programadas (`db/tasks.php`)
 

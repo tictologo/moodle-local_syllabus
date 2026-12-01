@@ -26,6 +26,9 @@ use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\navigation\landing_resolver;
 use local_syllabus\local\request\request_inbox;
+use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\tracking\indicators;
+use local_syllabus\local\unit\registration_alert;
 
 /**
  * Home page of Syllabus.
@@ -101,6 +104,15 @@ final class home implements renderable, templatable {
                 'name' => get_string('sol:inbox', 'local_syllabus'),
                 'description' => get_string('sol:inbox:description', 'local_syllabus'),
                 'icon' => 'i/solicitud',
+            ];
+        }
+        if (indicators::reads_some_unit($userid)) {
+            // Operational indicators of the requests, within the scope of the user (HU-SEG-13).
+            $modules[] = [
+                'url' => (new \core\url('/local/syllabus/indicators.php'))->out(false),
+                'name' => get_string('ind:title', 'local_syllabus'),
+                'description' => get_string('ind:description', 'local_syllabus'),
+                'icon' => 'i/estadoavance',
             ];
         }
         $probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
@@ -215,6 +227,22 @@ final class home implements renderable, templatable {
         $alerts = [];
         foreach (assignment_service::vacant_units_of($userid) as $unit) {
             $alerts[] = ['text' => get_string('vacancy:alert', 'local_syllabus', $unit->code . ' ' . $unit->name)];
+        }
+        // The coming end of the qualified registration of the programmes the user leads (HU-PRO-15).
+        $led = assignment_service::led_units($userid);
+        if ($led) {
+            global $DB;
+            $fields = 'id, code, name, unittype, status';
+            $units = $DB->get_records_list('local_syllabus_unit', 'id', array_keys($led), 'code', $fields);
+            foreach ($units as $unit) {
+                $notice = registration_alert::notice($unit);
+                if ($notice) {
+                    $alerts[] = ['text' => get_string('registration:homealert', 'local_syllabus', (object) [
+                        'unit' => $unit->code . ' ' . $unit->name,
+                        'date' => institutional_clock::format((int) $notice->registration->expirydate, 'Y-m-d'),
+                    ])];
+                }
+            }
         }
         return $alerts;
     }

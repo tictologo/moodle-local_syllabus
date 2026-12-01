@@ -36,4 +36,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // Daily alert of the coming end of the recorded validity of the qualified registrations (HU-PRO-15).
+        'classname' => '\\local_syllabus\\task\\send_registration_alerts',
+        'blocking' => 0,
+        'minute' => '15',
+        'hour' => '6',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

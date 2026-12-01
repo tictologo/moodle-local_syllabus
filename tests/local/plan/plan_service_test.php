@@ -207,7 +207,7 @@ final class plan_service_test extends \advanced_testcase {
     /**
      * A department has no plans, and only the academic lead registers them.
      *
-     * Criterios: CA-PLA-01.4, CA-PLA-01.5, CA-PLA-16.3
+     * Criterios: CA-PLA-01.4, CA-PLA-01.5, CA-PLA-16.3, CA-PRO-02.2
      */
     public function test_departments_and_other_roles_cannot_register_plans(): void {
         global $DB;

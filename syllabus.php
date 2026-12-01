@@ -30,6 +30,7 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\syllabus\update_alert;
 use local_syllabus\local\syllabus\validator;
 use local_syllabus\output\page;
 use local_syllabus\local\time\institutional_clock;
@@ -186,8 +187,34 @@ if ($revision->classification !== 'initial') {
         'reason' => (string) $revision->reason,
     ])), ['class' => 'sy-clasificacion']);
 }
+// The academic lead records that the current revision needs an update; it stays current (RN-CAR-41, CA-CAR-13.4).
+if ($revision->status === syllabus_service::CURRENT && page::can(action::SYLLABUS_ALERT, $target)) {
+    $buttons .= $OUTPUT->single_button(
+        new \core\url('/local/syllabus/syllabus_alert.php', ['id' => $id]),
+        get_string('updatealert:add', 'local_syllabus'),
+        'get'
+    );
+}
 if ($buttons) {
     echo html_writer::div($buttons, 'sy-acciones mb-3');
+}
+$alerts = update_alert::for_revision($id);
+if ($alerts) {
+    $items = '';
+    foreach ($alerts as $alert) {
+        $items .= html_writer::tag('li', s(get_string('updatealert:entry', 'local_syllabus', (object) [
+            'reason' => $alert->reason,
+            'author' => $alert->author,
+            'date' => institutional_clock::format((int) $alert->timecreated, 'Y-m-d H:i'),
+        ])));
+    }
+    $current = $revision->status === syllabus_service::CURRENT;
+    echo $OUTPUT->notification(
+        html_writer::tag('strong', s(get_string($current ? 'updatealert:current' : 'updatealert:past', 'local_syllabus')))
+            . html_writer::tag('ul', $items, ['class' => 'mb-0']),
+        $current ? 'warning' : 'info',
+        false
+    );
 }
 if ($revision->status === syllabus_service::DRAFT && !$canedit) {
     echo $OUTPUT->notification(get_string('syl:readonly', 'local_syllabus'), 'info', false);

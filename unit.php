@@ -26,7 +26,9 @@ use local_syllabus\local\access\action;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\history\recorder;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\unit\category_link;
 use local_syllabus\local\unit\registration;
+use local_syllabus\local\unit\registration_alert;
 use local_syllabus\local\unit\unit_service;
 use local_syllabus\output\page;
 
@@ -67,6 +69,14 @@ if ($archived) {
 } else if (\local_syllabus\local\assignment\assignment_service::is_vacant($id)) {
     // Unit without academic authority: approvals and sendings wait until one is registered (D-017).
     echo $OUTPUT->notification(get_string('vacancy:alert', 'local_syllabus', s($unit->code . ' ' . $unit->name)), 'warning', false);
+}
+// The coming end of the recorded validity of the qualified registration (HU-PRO-15, step 3).
+$expiry = registration_alert::notice($unit);
+if ($expiry) {
+    $a = registration_alert::texts($expiry->registration);
+    $a->resolution = s($a->resolution);
+    $key = $a->late ? 'registration:expirylate' : 'registration:expirysoon';
+    echo $OUTPUT->notification(get_string($key, 'local_syllabus', $a), $a->late ? 'error' : 'warning', false);
 }
 
 // Actions of the curriculum manager; the operation itself checks the permission again.
@@ -180,6 +190,32 @@ if ($tab === 'summary') {
         $rows[get_string('unit:continuingcategory', 'local_syllabus')] = $name($view['continuingcategory']);
         $rows[get_string('description')] = $unit->description === null ? '—' : format_text($unit->description, FORMAT_PLAIN);
     }
+    // Optional links with Moodle categories: they only help to find courses and grant nothing (HU-PRO-14).
+    $canlink = page::can(action::UNIT_MANAGE, $target);
+    $links = [];
+    foreach (category_link::for_unit($id) as $link) {
+        $text = s(get_string('unitcat:purpose:' . $link->purpose, 'local_syllabus')) . ': '
+            . ($link->name === null ? page::badge(get_string('unitcat:unavailable', 'local_syllabus'))
+                : format_string($link->name, true, ['context' => \core\context\system::instance()]));
+        if ($canlink) {
+            $text .= ' ' . page::row_action(
+                new \core\url('/local/syllabus/unit_category.php', ['unitid' => $id, 'remove' => $link->purpose]),
+                'i/borrar',
+                get_string('unitcat:remove', 'local_syllabus', get_string('unitcat:purpose:' . $link->purpose, 'local_syllabus')),
+                'rojo'
+            );
+        }
+        $links[] = html_writer::tag('li', $text);
+    }
+    $value = $links ? html_writer::tag('ul', implode('', $links), ['class' => 'mb-0'])
+        : get_string('unitcat:none', 'local_syllabus');
+    if ($canlink) {
+        $value .= html_writer::div(html_writer::link(
+            new \core\url('/local/syllabus/unit_category.php', ['unitid' => $id]),
+            get_string('unitcat:add', 'local_syllabus')
+        ), 'mt-1');
+    }
+    $rows[get_string('unitcat:title', 'local_syllabus')] = $value;
     $rows[get_string('unit:status', 'local_syllabus')] = $archived
         ? page::badge(get_string('unit:archived', 'local_syllabus'))
         : page::badge(get_string('unit:active', 'local_syllabus'), 'success');

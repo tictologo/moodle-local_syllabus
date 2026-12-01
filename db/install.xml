@@ -935,7 +935,7 @@
         <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="assignmentend, assignmentstart, registration."/>
         <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Asignación o registro calificado."/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Destinatario."/>
-        <FIELD NAME="offsetdays" TYPE="int" LENGTH="5" NOTNULL="true" SEQUENCE="false" COMMENT="Antelación en días."/>
+        <FIELD NAME="offsetdays" TYPE="int" LENGTH="5" NOTNULL="true" SEQUENCE="false" COMMENT="Antelación: días en las asignaciones; meses en el registro calificado (HU-PRO-15)."/>
         <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Envío."/>
       </FIELDS>
       <KEYS>
@@ -945,6 +945,43 @@
       <INDEXES>
         <INDEX NAME="kind-itemid-userid-offsetdays" UNIQUE="true" FIELDS="kind, itemid, userid, offsetdays"/>
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_unit_category" COMMENT="Vínculo opcional de una unidad con una categoría Moodle por propósito; informativo, no concede autoridad (HU-PRO-14, RN-GEN-04).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad."/>
+        <FIELD NAME="purpose" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="offer, design, seed, history."/>
+        <FIELD NAME="categoryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Categoría de cursos de Moodle; si se elimina, el vínculo queda como no disponible."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="categoryid" TYPE="foreign" FIELDS="categoryid" REFTABLE="course_categories" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="unitid-purpose" UNIQUE="true" FIELDS="unitid, purpose"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_syllabus_update_alert" COMMENT="Alerta de necesidad de actualización de la revisión vigente de una carta; no cambia su estado ni se elimina (RN-CAR-41, CA-CAR-13.4).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Revisión vigente al registrar la alerta."/>
+        <FIELD NAME="unitid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Unidad propietaria."/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Motivo."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Autor."/>
+        <FIELD NAME="capacity" TYPE="char" LENGTH="12" NOTNULL="false" SEQUENCE="false" COMMENT="Calidad del autor: principal o substitute."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="syllabusrevid" TYPE="foreign" FIELDS="syllabusrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
+        <KEY NAME="unitid" TYPE="foreign" FIELDS="unitid" REFTABLE="local_syllabus_unit" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
     </TABLE>
   </TABLES>
 </XMLDB>
