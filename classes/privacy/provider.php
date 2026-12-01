@@ -33,7 +33,8 @@ use core_privacy\local\request\writer;
  * assignments and history are evidence produced under the employment contract: they are exported
  * but never deleted nor pseudonymised (D-038; Ley 1581 de 2012 and Decreto 1377 de 2013, compiled
  * in Decreto 1074 de 2015). Data that is not evidence is deleted: reminders already sent and
- * private comments that were never shared.
+ * private comments that were never shared (Q-53). Syllabus stores no user preferences; its
+ * notifications belong to the messaging subsystem, which exports and deletes them (core_message).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -92,6 +93,8 @@ final class provider implements
             $collection->add_database_table('local_syllabus_' . $table, $fieldstrings, 'privacy:metadata:' . $table);
         }
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
+        // Notifications N1 to N10 are stored and deleted by the messaging subsystem of Moodle (HU-GEN-05, HU-GEN-06).
+        $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
     }
 
