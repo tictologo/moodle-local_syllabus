@@ -1,0 +1,288 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_syllabus\local\tracking;
+
+use local_syllabus\api\dto\project_status;
+use local_syllabus\hook\project_status_requested;
+use local_syllabus\local\access\action;
+use local_syllabus\local\history\recorder;
+use PHPUnit\Framework\Attributes\CoversClass;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../../fixtures/tracking_fixture.php');
+
+#[CoversClass(simulated_provider::class)]
+/**
+ * Tests of the simulated provider of project states: contract, origin, history, permissions, novelties and the absence
+ * of any final acceptance (HU-SEG-02, HU-SEG-07, HU-SEG-11; S13).
+ *
+ * @package    local_syllabus
+ * @category   test
+ * @copyright  2026 Universidad Católica Luis Amigó
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_syllabus\local\tracking\simulated_provider
+ */
+final class simulated_provider_test extends \advanced_testcase {
+    use \local_syllabus\fixtures\tracking_fixture;
+
+    /**
+     * Builds the scenario.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->build_tracking();
+    }
+
+    /**
+     * The contract covers the six states, the percentage from 0 to 100 and the queue position; the simulated provider
+     * answers always with the origin «simulated» and rejects what is outside the contract.
+     *
+     * Criterios: CA-SEG-02.1, CA-SEG-02.3
+     */
+    public function test_contract_and_origin(): void {
+        $this->assertSame(['waiting', 'started', 'mediation', 'publication', 'validation', 'delivered'], project_status::STATES);
+        $itemid = $this->request_item('10401', 'admitted');
+        foreach ([...project_status::STATES] as $index => $state) {
+            $this->simulate($itemid, $state, $index * 20, ['queueposition' => $index]);
+            $status = tracking_service::statuses([$itemid])[$itemid];
+            $this->assertSame($state, $status->state);
+            $this->assertSame($index * 20, $status->progress);
+            $this->assertSame(project_status::ORIGIN_SIMULATED, $status->origin);
+        }
+        $this->assert_rejected('state', fn() => $this->simulate($itemid, 'finished', 10));
+        $this->assert_rejected('progress', fn() => $this->simulate($itemid, 'started', 101));
+        $this->assert_rejected('progress', fn() => $this->simulate($itemid, 'started', -1));
+        $this->assert_rejected('queueposition', fn() => $this->simulate($itemid, 'waiting', 0, ['queueposition' => -3]));
+        // Nothing of the rejected attempts was stored.
+        $this->assertSame('delivered', tracking_service::statuses([$itemid])[$itemid]->state);
+    }
+
+    /**
+     * A different implementation of the contract is used by Tracking without changes in screens or services.
+     *
+     * Criterios: CA-SEG-02.2
+     */
+    public function test_another_provider_is_used_unchanged(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'waiting', 0);
+        $this->redirectHook(project_status_requested::class, static function (project_status_requested $hook): void {
+            foreach ($hook->get_requestitemids() as $id) {
+                $hook->set_status($id, new project_status('publication', 80, project_status::ORIGIN_REAL));
+            }
+        });
+        $row = null;
+        foreach (tracking_service::unit_rows($this->andres, (int) $this->pilot['units']['cba']->id) as $candidate) {
+            $row = $candidate->code === '10401' ? $candidate : $row;
+        }
+        $this->assertSame('publication', $row->status->state);
+        $this->assertSame(project_status::ORIGIN_REAL, $row->status->origin);
+        $this->assertSame(tracking_service::STAGE_PROCESS, $row->stage);
+        // A real state is not labelled as simulated.
+        $this->assertStringNotContainsString(
+            get_string('track:simulated', 'local_syllabus'),
+            \local_syllabus\output\tracking_presenter::state($row->status)
+        );
+    }
+
+    /**
+     * Neither the lead, the supervisor nor CREA reception changes the state, the percentage or the novelties; the
+     * operator of the pilot does.
+     *
+     * Criterios: CA-SEG-02.4, CA-SEG-07.7
+     */
+    public function test_the_unit_does_not_feed_states(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'started', 10);
+        foreach ([$this->andres, $this->marta, $this->crea, $this->laura, $this->julian] as $userid) {
+            $this->assert_denied(
+                fn() => simulated_provider::set_state($userid, $itemid, ['state' => 'delivered', 'progress' => 100])
+            );
+            $this->assert_denied(fn() => simulated_provider::add_novelty($userid, $itemid, ['elementtype' => 'topic',
+                'reason' => 'Bloqueo (ficticio)', 'blocking' => true]));
+            $this->assert_denied(fn() => simulated_provider::resolve_novelty($userid, $itemid, 'N1'));
+        }
+        $status = tracking_service::statuses([$itemid])[$itemid];
+        $this->assertSame('started', $status->state);
+        $this->assertFalse($status->is_blocked());
+    }
+
+    /**
+     * A state is registered only for an item admitted by CREA reception.
+     *
+     * Criterios: CA-SEG-02.5
+     */
+    public function test_only_admitted_items(): void {
+        global $DB;
+        foreach (['draft', 'sent', 'returned'] as $status) {
+            $itemid = $this->request_item('10106', $status, ['suffix' => substr($status, 0, 1)]);
+            $this->assert_rejected('requestitem', fn() => $this->simulate($itemid, 'started', 10));
+            $this->assert_rejected('requestitem', fn() => simulated_provider::add_novelty($this->operator, $itemid, [
+                'elementtype' => 'topic', 'reason' => 'Bloqueo (ficticio)']));
+            $this->assertFalse($DB->record_exists(simulated_provider::TABLE, ['requestitemid' => $itemid]));
+        }
+        $this->assert_denied(fn() => $this->simulate(999999, 'started', 10));
+        // A state stored for an item that CREA reception later closed is no longer answered.
+        $admitted = $this->request_item('10401', 'admitted');
+        $this->simulate($admitted, 'started', 10);
+        $DB->set_field('local_syllabus_request_item', 'admissibility', 'closed', ['id' => $admitted]);
+        $this->assertSame([], tracking_service::statuses([$admitted]));
+    }
+
+    /**
+     * Every change keeps the previous and the new state, the origin and the date in the history of the project.
+     *
+     * Criterios: CA-SEG-02.6
+     */
+    public function test_history_of_changes(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'waiting', 0);
+        $this->simulate($itemid, 'mediation', 40);
+        $entries = array_values(array_filter(
+            recorder::get_for_entity(simulated_provider::ENTITY, $itemid),
+            fn(\stdClass $entry): bool => $entry->action === 'sim_state_set'
+        ));
+        $this->assertCount(2, $entries);
+        $this->assertNull($entries[0]->details['from']);
+        $this->assertSame('waiting', $entries[1]->details['from']);
+        $this->assertSame('mediation', $entries[1]->details['to']);
+        $this->assertSame('simulated', $entries[1]->details['origin']);
+        $this->assertSame($this->operator, (int) $entries[1]->actorid);
+        $this->assertSame($this->epoch('2027-03-01'), (int) $entries[1]->timecreated);
+    }
+
+    /**
+     * With the simulated provider off, only a real provider is asked: a simulated answer is ignored, nothing simulated
+     * becomes real and the operator cannot feed states.
+     *
+     * Criterios: CA-SEG-02.7, CA-SEG-02.8
+     */
+    public function test_simulation_off(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'mediation', 40);
+        $this->assertCount(1, tracking_service::statuses([$itemid]));
+
+        set_config('simulatedtracking', 0, 'local_syllabus');
+        $this->assertFalse(simulated_provider::enabled());
+        $this->assertSame([], tracking_service::statuses([$itemid]), 'An admitted item with no real project is not available.');
+        $this->assert_rejected('simulation', fn() => $this->simulate($itemid, 'delivered', 100));
+        // A hook that still answers with the simulated origin is ignored.
+        $this->redirectHook(project_status_requested::class, static function (project_status_requested $hook): void {
+            $answer = new project_status('delivered', 100, project_status::ORIGIN_SIMULATED);
+            $hook->set_status($hook->get_requestitemids()[0], $answer);
+        });
+        $this->assertSame([], tracking_service::statuses([$itemid]));
+        // The records of the pilot are kept as background.
+        $this->assertTrue($GLOBALS['DB']->record_exists(simulated_provider::TABLE, ['requestitemid' => $itemid]));
+    }
+
+    /**
+     * Several novelties: the blocking one blocks while it is active, the informative one never does; the field of
+     * compatibility returns the oldest active blocking one, with a deterministic tie-break.
+     *
+     * Criterios: CA-SEG-07.1, CA-SEG-07.6, CA-SEG-07.8, CA-SEG-07.9
+     */
+    public function test_novelties(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'mediation', 40);
+        $revid = (int) $this->pilot['revisions']['10401']->id;
+        $info = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'resource',
+            'elementkey' => 'recurso-1', 'reason' => 'Decisión de mediación sin cambio curricular (ficticio)',
+            'responsible' => 'Equipo de mediación (ficticio)', 'blocking' => false]);
+        $status = tracking_service::statuses([$itemid])[$itemid];
+        $this->assertFalse($status->is_blocked(), 'An informative novelty does not block (CA-SEG-07.6).');
+        $this->assertSame($info, $status->get_representative_novelty()->id);
+
+        $block = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-lineales', 'syllabusrevid' => $revid, 'reason' => 'Cambio en Funciones lineales (ficticio)',
+            'responsible' => 'Andrés Ruiz (ficticio)', 'blocking' => true]);
+        $status = tracking_service::statuses([$itemid])[$itemid];
+        $this->assertTrue($status->is_blocked());
+        $this->assertCount(2, $status->novelties);
+        $blocking = array_values(array_filter($status->novelties, fn($novelty): bool => $novelty->id === $block))[0];
+        $this->assertSame('topic', $blocking->elementtype);
+        $this->assertSame('funciones-lineales', $blocking->elementkey);
+        $this->assertSame($revid, $blocking->syllabusrevid);
+        $this->assertSame('Cambio en Funciones lineales (ficticio)', $blocking->reason);
+        $this->assertSame('Andrés Ruiz (ficticio)', $blocking->responsible);
+        $this->assertTrue($blocking->blocking);
+        $this->assertTrue($blocking->is_active());
+        // The blocking one represents the project although the informative one is older.
+        $this->assertSame($block, $status->get_representative_novelty()->id);
+
+        // Resolving the blocking one unblocks the project while the informative one stays active.
+        simulated_provider::resolve_novelty($this->operator, $itemid, $block);
+        $status = tracking_service::statuses([$itemid])[$itemid];
+        $this->assertFalse($status->is_blocked());
+        $this->assertSame($info, $status->get_representative_novelty()->id);
+        $this->assert_rejected('novelty', fn() => simulated_provider::resolve_novelty($this->operator, $itemid, $block));
+        $this->assert_rejected('elementtype', fn() => simulated_provider::add_novelty($this->operator, $itemid, [
+            'elementtype' => '', 'reason' => 'Sin elemento']));
+    }
+
+    /**
+     * A project delivered in the simulation changes nothing of the Moodle courses and creates no acceptance.
+     *
+     * Criterios: CA-SEG-11.2
+     */
+    public function test_courses_are_not_touched(): void {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course(['visible' => 0, 'startdate' => $this->epoch('2027-03-15')]);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id);
+        $before = [
+            $DB->get_record('course', ['id' => $course->id], 'id, visible, startdate, enddate, timemodified'),
+            $DB->count_records('user_enrolments'),
+            $DB->count_records('course'),
+        ];
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'delivered', 100);
+        $after = [
+            $DB->get_record('course', ['id' => $course->id], 'id, visible, startdate, enddate, timemodified'),
+            $DB->count_records('user_enrolments'),
+            $DB->count_records('course'),
+        ];
+        $this->assertEquals($before, $after);
+        $this->assertNull(tracking_service::statuses([$itemid])[$itemid]->finalacceptance);
+    }
+
+    /**
+     * The MVP has no operation of final acceptance nor of opening a course: no action, capability nor field.
+     *
+     * Criterios: CA-SEG-11.1
+     */
+    public function test_no_final_acceptance(): void {
+        global $CFG;
+        foreach (action::all() as $name) {
+            $this->assertDoesNotMatchRegularExpression('/accept|open_course|opencourse|publish/', $name);
+        }
+        $capabilities = [];
+        require($CFG->dirroot . '/local/syllabus/db/access.php');
+        $this->assertNotEmpty($capabilities);
+        foreach (array_keys($capabilities) as $capability) {
+            $this->assertDoesNotMatchRegularExpression('/accept|opencourse/', $capability);
+        }
+        foreach (get_class_methods(simulated_provider::class) as $method) {
+            $this->assertDoesNotMatchRegularExpression('/accept/', $method);
+        }
+        foreach (get_class_methods(tracking_service::class) as $method) {
+            $this->assertDoesNotMatchRegularExpression('/accept/', $method);
+        }
+        // The project of the contract has the field, always empty in the MVP.
+        $this->assertNull((new project_status('delivered', 100, project_status::ORIGIN_SIMULATED))->finalacceptance);
+    }
+}
