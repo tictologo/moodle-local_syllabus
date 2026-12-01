@@ -14,7 +14,7 @@ Alcance exacto: `git diff 750f9bb origin/claude/project-thread-a8yur8 -- . ':!do
 1. `docs/contexto-proyecto.md`.
 2. `docs/diseno/contrato-virtualizacion.md` (versión 1.3.0: «Quién lee por la API», «Lecturas de contexto», «Conciliación incremental», «Archivos fijados», §5.4 y §6).
 3. `docs/diseno/capabilities.md` (`adoptpackage`, `readadmitted`, `viewall`).
-4. Las decisiones D-052, D-054, D-083, D-090, D-091 (decidida) y D-092 (propuesta, también se revisa) de `docs/requisitos/decisiones.md`.
+4. Las decisiones D-052, D-054, D-083, D-090, D-091 y D-092 (decididas) de `docs/requisitos/decisiones.md`.
 5. HU-SEG-07 y HU-SEG-08 en `docs/requisitos/historias/seg.md`.
 
 **Alcance:**

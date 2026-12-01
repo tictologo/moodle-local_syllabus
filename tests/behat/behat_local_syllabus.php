@@ -663,10 +663,11 @@ class behat_local_syllabus extends behat_base {
      */
     public function the_syllabus_simulated_provider_blocks(string $code, string $reason): void {
         global $DB;
-        $itemid = (int) $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
-        \local_syllabus\local\tracking\simulated_provider::add_novelty($this->simulation_operator(), $itemid, [
-            'elementtype' => 'topic', 'elementkey' => 'funciones-lineales', 'reason' => $reason, 'blocking' => true,
-            'responsible' => 'Responsable ficticio',
+        $item = $DB->get_record('local_syllabus_request_item', ['code' => $code], 'id, syllabusrevid', MUST_EXIST);
+        // The novelty names the revision of the project, so that the adoption of a later one attends it (D-092 b).
+        \local_syllabus\local\tracking\simulated_provider::add_novelty($this->simulation_operator(), (int) $item->id, [
+            'elementtype' => 'topic', 'elementkey' => 'funciones-lineales', 'syllabusrevid' => (int) $item->syllabusrevid,
+            'reason' => $reason, 'blocking' => true, 'responsible' => 'Responsable ficticio',
         ]);
     }
 

@@ -308,10 +308,12 @@ final class simulated_provider_test extends \advanced_testcase {
 
     /**
      * The simulated provider adopts on behalf of Virtualización only with adoptpackage besides the permission to simulate;
-     * in the same transaction it resolves the blocking novelties with the reference to the revision adopted, and the
-     * informative one stays active. The earlier version stays unchanged and an altered version is never adopted from.
+     * in the same transaction it resolves the blocking novelties that the adoption attends (named on an earlier revision)
+     * with the reference to the revision adopted; one on the revision adopted itself, or without revision and without a
+     * new delivery, keeps blocking, and the informative one stays active (D-092 b). The earlier version stays unchanged
+     * and an altered version is never adopted from.
      *
-     * Criterios: CA-SEG-07.4, CA-SEG-08.3, CA-SEG-08.5
+     * Criterios: CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.3, CA-SEG-08.5
      */
     public function test_simulated_adoption_resolves_the_blocks(): void {
         global $DB;
@@ -322,12 +324,18 @@ final class simulated_provider_test extends \advanced_testcase {
         $info = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'resource',
             'elementkey' => 'recurso-1', 'reason' => 'Decisión de mediación sin cambio curricular (ficticio)',
             'blocking' => false]);
-        $block = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
-            'elementkey' => 'funciones-lineales', 'reason' => 'Cambio en Funciones lineales (ficticio)', 'blocking' => true]);
         $old = (int) $this->pilot['revisions']['10401']->id;
+        $block = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-lineales', 'syllabusrevid' => $old, 'reason' => 'Cambio en Funciones lineales (ficticio)',
+            'blocking' => true]);
+        $unnamed = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'resource',
+            'elementkey' => 'recurso-2', 'reason' => 'Recurso por rehacer (ficticio)', 'blocking' => true]);
         $DB->set_field('local_syllabus_syllabus_rev', 'status', 'historic', ['id' => $old]);
         $new = $this->revision('10401', 'A', 3, 'current');
         $this->set_current('10401', $new);
+        $same = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-cuadraticas', 'syllabusrevid' => $new, 'reason' => 'Cambio sobre r3 (ficticio)',
+            'blocking' => true]);
         $this->assertTrue(
             tracking_service::statuses([$itemid])[$itemid]->is_blocked(),
             'An approved revision alone changes neither the package nor the block (CA-SEG-08.3).'
@@ -340,13 +348,14 @@ final class simulated_provider_test extends \advanced_testcase {
         $adopter = $this->user_with(['local/syllabus:simulatetracking', 'local/syllabus:adoptpackage']);
         $version = simulated_provider::adopt($adopter, $itemid, $new, null, 'Adopta la revisión r3 (ficticio)');
         $this->assertSame(2, $version);
-        $status = tracking_service::statuses([$itemid])[$itemid];
-        $this->assertFalse($status->is_blocked());
         $stored = json_decode((string) $DB->get_field(simulated_provider::TABLE, 'novelties', ['requestitemid' => $itemid]), true);
         $byid = array_column($stored, null, 'id');
-        $this->assertSame('resolved', $byid[$block]['status']);
+        $this->assertSame('resolved', $byid[$block]['status'], 'The revision adopted is later than the one named.');
         $this->assertSame($new, (int) $byid[$block]['resolvedrevid']);
+        $this->assertNotSame('resolved', $byid[$same]['status'], 'A novelty on the revision adopted is not attended.');
+        $this->assertNotSame('resolved', $byid[$unnamed]['status'], 'Without revision, only a new delivery attends it.');
         $this->assertNotSame('resolved', $byid[$info]['status'], 'The informative novelty stays active (D-053).');
+        $this->assertTrue(tracking_service::statuses([$itemid])[$itemid]->is_blocked(), 'The other blocks keep blocking.');
         $entries = recorder::get_for_entity(simulated_provider::ENTITY, $itemid);
         $resolve = array_values(array_filter($entries, fn($entry): bool => $entry->action === 'sim_novelty_resolve'));
         $this->assertCount(1, $resolve);

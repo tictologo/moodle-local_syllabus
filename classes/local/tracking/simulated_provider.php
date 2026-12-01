@@ -290,8 +290,10 @@ final class simulated_provider {
      *
      * The operator of the simulation acts on behalf of Virtualización through the public API: the adoption needs, besides
      * the permission to simulate, the capability local/syllabus:adoptpackage of the operator, without doanything, and it
-     * stays marked as simulated. In the same lock and transaction, the blocking novelties of the project are resolved with
-     * the reference to the revision adopted (CA-SEG-07.4); a novelty that does not block stays as it was (D-053).
+     * stays marked as simulated. In the same lock and transaction, the blocking novelties that the adoption attends are
+     * resolved with the reference to the revision adopted (CA-SEG-07.3, CA-SEG-07.4, D-092 b): one that names a revision,
+     * when the revision adopted is later than it; one that names none, when the adoption brings a new delivery. The
+     * others keep blocking, and a novelty that does not block stays as it was (D-053).
      *
      * @param int $userid Operator of the simulation.
      * @param int $requestitemid Item admitted.
@@ -306,15 +308,39 @@ final class simulated_provider {
         global $DB;
         $item = self::item($userid, $requestitemid);
         // The blocks are resolved inside the lock and the transaction of the adoption: both commit or neither does.
-        $resolve = function (\stdClass $adopted, \stdClass $revision, \stdClass $package) use ($DB, $userid, $item): void {
+        $resolve = function (
+            \stdClass $adopted,
+            \stdClass $revision,
+            \stdClass $package
+        ) use (
+            $DB,
+            $userid,
+            $item,
+            $deliveryid
+        ): void {
             $row = self::row((int) $item->id);
             if (!$row) {
                 return;
             }
             $list = self::novelties_of($row);
+            $named = array_filter(array_map(fn(array $entry): int => (int) ($entry['syllabusrevid'] ?? 0), $list));
+            $revisions = $named ? $DB->get_records_list(
+                syllabus_service::REVISIONS,
+                'id',
+                array_values(array_unique($named)),
+                '',
+                'id, letter, revnum'
+            ) : [];
             $resolved = [];
             foreach ($list as &$entry) {
-                if (!empty($entry['blocking']) && $entry['status'] !== novelty::STATUS_RESOLVED) {
+                if (empty($entry['blocking']) || $entry['status'] === novelty::STATUS_RESOLVED) {
+                    continue;
+                }
+                $named = (int) ($entry['syllabusrevid'] ?? 0);
+                $attended = $named
+                    ? isset($revisions[$named]) && self::is_later($revision, $revisions[$named])
+                    : $deliveryid !== null;
+                if ($attended) {
                     $entry['status'] = novelty::STATUS_RESOLVED;
                     $entry['resolvedrevid'] = (int) $revision->id;
                     $resolved[] = $entry['id'];
@@ -353,6 +379,19 @@ final class simulated_provider {
             $resolve
         );
         return $version;
+    }
+
+    /**
+     * Whether a revision comes after another of the same syllabus: a later curricular version, or the same one with a
+     * higher revision number.
+     *
+     * @param \stdClass $revision Revision with letter and revnum.
+     * @param \stdClass $than Revision with letter and revnum.
+     * @return bool
+     */
+    private static function is_later(\stdClass $revision, \stdClass $than): bool {
+        $order = strcmp((string) $revision->letter, (string) $than->letter);
+        return $order > 0 || ($order === 0 && (int) $revision->revnum > (int) $than->revnum);
     }
 
     /**
