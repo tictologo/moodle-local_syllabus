@@ -461,6 +461,20 @@ final class syllabus_service {
     }
 
     /**
+     * Order of two revisions in the curricular sequence: the curricular version first (A … Z, then AA … ZZ, D-018), then
+     * the revision number. A plain comparison of strings would put AA before Z (Codex S15 H5).
+     *
+     * @param \stdClass $a Revision with letter and revnum.
+     * @param \stdClass $b Revision with letter and revnum.
+     * @return int Negative if a comes first, zero if they are the same, positive if a comes later.
+     */
+    public static function compare_revisions(\stdClass $a, \stdClass $b): int {
+        $la = (string) $a->letter;
+        $lb = (string) $b->letter;
+        return [strlen($la), $la, (int) $a->revnum] <=> [strlen($lb), $lb, (int) $b->revnum];
+    }
+
+    /**
      * Next curricular version: A … Z, then AA, AB … AZ, BA … ZZ (D-018, CA-CAR-12.3); the Latin alphabet has no Ñ.
      *
      * @param string $letter Current curricular version.

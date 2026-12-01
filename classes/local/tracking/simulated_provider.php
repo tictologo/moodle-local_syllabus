@@ -286,6 +286,114 @@ final class simulated_provider {
     }
 
     /**
+     * Registers, as the simulated provider, the explicit adoption of an updated package (HU-SEG-08, CA-SEG-08.5).
+     *
+     * The operator of the simulation acts on behalf of Virtualización through the public API: the adoption needs, besides
+     * the permission to simulate, the capability local/syllabus:adoptpackage of the operator, without doanything, and it
+     * stays marked as simulated. In the same lock and transaction, the blocking novelties that the adoption attends are
+     * resolved with the reference to the revision adopted (CA-SEG-07.3, CA-SEG-07.4, D-092 b): one that names a revision,
+     * when the revision adopted is later than it; one that names none, when the adoption brings a new delivery. The
+     * others keep blocking, and a novelty that does not block stays as it was (D-053).
+     *
+     * @param int $userid Operator of the simulation.
+     * @param int $requestitemid Item admitted.
+     * @param int $syllabusrevid Approved revision adopted.
+     * @param int|null $deliveryid Approved delivery adopted, or null to keep the inputs.
+     * @param string $reason Why.
+     * @return int Number of the new version of the package.
+     * @throws \local_syllabus\local\access\access_denied_exception If the operator may not simulate or adopt.
+     * @throws validation_exception If the adoption is not valid.
+     */
+    public static function adopt(int $userid, int $requestitemid, int $syllabusrevid, ?int $deliveryid, string $reason): int {
+        global $DB;
+        $item = self::item($userid, $requestitemid);
+        // The blocks are resolved inside the lock and the transaction of the adoption: both commit or neither does.
+        $resolve = function (
+            \stdClass $adopted,
+            \stdClass $revision,
+            \stdClass $package
+        ) use (
+            $DB,
+            $userid,
+            $item,
+            $deliveryid
+        ): void {
+            $row = self::row((int) $item->id);
+            if (!$row) {
+                return;
+            }
+            $list = self::novelties_of($row);
+            $named = array_filter(array_map(fn(array $entry): int => (int) ($entry['syllabusrevid'] ?? 0), $list));
+            $revisions = $named ? $DB->get_records_list(
+                syllabus_service::REVISIONS,
+                'id',
+                array_values(array_unique($named)),
+                '',
+                'id, letter, revnum'
+            ) : [];
+            $resolved = [];
+            foreach ($list as &$entry) {
+                if (empty($entry['blocking']) || $entry['status'] === novelty::STATUS_RESOLVED) {
+                    continue;
+                }
+                $named = (int) ($entry['syllabusrevid'] ?? 0);
+                $attended = $named
+                    ? isset($revisions[$named]) && self::is_later($revision, $revisions[$named])
+                    : $deliveryid !== null;
+                if ($attended) {
+                    $entry['status'] = novelty::STATUS_RESOLVED;
+                    $entry['resolvedrevid'] = (int) $revision->id;
+                    $resolved[] = $entry['id'];
+                }
+            }
+            unset($entry);
+            if (!$resolved) {
+                return;
+            }
+            self::save_novelties($row, $list, $userid);
+            foreach ($resolved as $noveltyid) {
+                recorder::record(
+                    self::ENTITY,
+                    (int) $item->id,
+                    (int) $item->unitid,
+                    'sim_novelty_resolve',
+                    $userid,
+                    self::CAPACITY,
+                    [
+                        'code' => (string) $item->code,
+                        'novelty' => $noveltyid,
+                        'syllabusrevid' => (int) $revision->id,
+                        'packageversion' => (int) $package->version,
+                        'origin' => project_status::ORIGIN_SIMULATED,
+                    ]
+                );
+            }
+        };
+        $version = \local_syllabus\local\request\adoption::adopt(
+            (int) $item->id,
+            $syllabusrevid,
+            $deliveryid,
+            $reason,
+            $userid,
+            \local_syllabus\local\request\adoption::ORIGIN_SIMULATED,
+            $resolve
+        );
+        return $version;
+    }
+
+    /**
+     * Whether a revision comes after another of the same syllabus: a later curricular version, or the same one with a
+     * higher revision number.
+     *
+     * @param \stdClass $revision Revision with letter and revnum.
+     * @param \stdClass $than Revision with letter and revnum.
+     * @return bool
+     */
+    private static function is_later(\stdClass $revision, \stdClass $than): bool {
+        return syllabus_service::compare_revisions($revision, $than) > 0;
+    }
+
+    /**
      * Stored novelties of a row.
      *
      * @param \stdClass $row Row of local_syllabus_sim_state.

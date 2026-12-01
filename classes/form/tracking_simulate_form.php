@@ -24,10 +24,11 @@ defined('MOODLE_INTERNAL') || die();
 require_once($GLOBALS['CFG']->libdir . '/formslib.php');
 
 /**
- * Simulation of the provider of states: the state of a project or a novelty (HU-SEG-02, HU-SEG-07, Q-52). Only the
+ * Simulation of the provider of states: the state of a project, a novelty or the adoption of an updated package
+ * (HU-SEG-02, HU-SEG-07, HU-SEG-08, Q-52). Only the
  * operator of the pilot sees it; the services check the capability again.
  *
- * Custom data: itemid, do (simulate or novelty).
+ * Custom data: itemid, do (simulate, novelty or adopt).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -63,6 +64,28 @@ class tracking_simulate_form extends \moodleform {
                 $mform->addElement('date_selector', $field, get_string($string, 'local_syllabus'), ['optional' => true]);
             }
             $label = get_string('track:simulate', 'local_syllabus');
+        } else if ($do === 'adopt') {
+            // On behalf of Virtualización (CA-SEG-08.5): an approved revision and, optionally, a new approved delivery.
+            $itemid = (int) $this->_customdata['itemid'];
+            $mform->addElement('static', 'adoptnote', '', get_string('track:adopt:note', 'local_syllabus'));
+            $mform->addElement(
+                'select',
+                'syllabusrevid',
+                get_string('track:adopt:revision', 'local_syllabus'),
+                $this->revisions($itemid, true)
+            );
+            $mform->setType('syllabusrevid', PARAM_INT);
+            $mform->addElement(
+                'select',
+                'deliveryid',
+                get_string('track:adopt:delivery', 'local_syllabus'),
+                $this->deliveries($itemid)
+            );
+            $mform->setType('deliveryid', PARAM_INT);
+            $mform->addElement('textarea', 'reason', get_string('track:adopt:reason', 'local_syllabus'), ['rows' => 3]);
+            $mform->setType('reason', PARAM_TEXT);
+            $mform->addRule('reason', null, 'required', null, 'client');
+            $label = get_string('track:adopt', 'local_syllabus');
         } else {
             $mform->addElement('text', 'elementtype', get_string('track:novelty:element', 'local_syllabus'), ['size' => 30]);
             $mform->setType('elementtype', PARAM_TEXT);
@@ -91,11 +114,12 @@ class tracking_simulate_form extends \moodleform {
      * Revisions of the syllabus of the subject of the project, to say on which one the novelty was issued.
      *
      * @param int $itemid Item.
+     * @param bool $approved Only the approved revisions (current or historic), without the option none.
      * @return string[] Label by revision; 0 is none.
      */
-    private function revisions(int $itemid): array {
+    private function revisions(int $itemid, bool $approved = false): array {
         global $DB;
-        $options = [0 => get_string('none')];
+        $options = $approved ? [] : [0 => get_string('none')];
         $subject = $DB->get_record_sql(
             "SELECT s.id, s.code
                FROM {local_syllabus_request_item} i
@@ -110,12 +134,43 @@ class tracking_simulate_form extends \moodleform {
             "SELECT v.id, v.letter, v.revnum
                FROM {" . syllabus_service::REVISIONS . "} v
                JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
-              WHERE y.subjectid = :subjectid
-           ORDER BY v.letter, v.revnum",
-            ['subjectid' => $subject->id]
+              WHERE y.subjectid = :subjectid" . ($approved ? " AND v.status IN (:current, :historic)" : '') . "
+           ORDER BY v.id",
+            ['subjectid' => $subject->id] + ($approved
+                ? ['current' => syllabus_service::CURRENT, 'historic' => syllabus_service::HISTORIC] : [])
         );
+        // In the curricular order: Z before AA (D-018).
+        uasort($revisions, [syllabus_service::class, 'compare_revisions']);
         foreach ($revisions as $revision) {
             $options[(int) $revision->id] = syllabus_service::label($revision, (string) $subject->code);
+        }
+        return $options;
+    }
+
+    /**
+     * Approved deliveries of the subject of the project, to adopt one; 0 keeps the inputs of the earlier version.
+     *
+     * @param int $itemid Item.
+     * @return string[] Label by delivery.
+     */
+    private function deliveries(int $itemid): array {
+        global $DB;
+        $options = [0 => get_string('track:adopt:keepinputs', 'local_syllabus')];
+        $rows = $DB->get_records_sql(
+            "SELECT d.id, s.code, v.letter, v.revnum
+               FROM {local_syllabus_request_item} i
+               JOIN {local_syllabus_delivery} d ON d.subjectid = i.subjectid
+               JOIN {local_syllabus_subject} s ON s.id = d.subjectid
+               JOIN {" . syllabus_service::REVISIONS . "} v ON v.id = d.syllabusrevid
+              WHERE i.id = :id AND d.status = :approved
+           ORDER BY d.id",
+            ['id' => $itemid, 'approved' => \local_syllabus\local\delivery\delivery_service::APPROVED]
+        );
+        foreach ($rows as $row) {
+            $options[(int) $row->id] = get_string('track:adopt:deliverylabel', 'local_syllabus', (object) [
+                'id' => (int) $row->id,
+                'revision' => syllabus_service::label($row, (string) $row->code),
+            ]);
         }
         return $options;
     }

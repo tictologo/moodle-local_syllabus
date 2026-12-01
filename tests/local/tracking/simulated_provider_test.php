@@ -305,4 +305,113 @@ final class simulated_provider_test extends \advanced_testcase {
         // The project of the contract has the field, always empty in the MVP.
         $this->assertNull((new project_status('delivered', 100, project_status::ORIGIN_SIMULATED))->finalacceptance);
     }
+
+    /**
+     * The simulated provider adopts on behalf of Virtualización only with adoptpackage besides the permission to simulate;
+     * in the same transaction it resolves the blocking novelties that the adoption attends (named on an earlier revision)
+     * with the reference to the revision adopted; one on the revision adopted itself, or without revision and without a
+     * new delivery, keeps blocking, and the informative one stays active (D-092 b). The earlier version stays unchanged
+     * and an altered version is never adopted from.
+     *
+     * Criterios: CA-SEG-07.3, CA-SEG-07.4, CA-SEG-08.3, CA-SEG-08.5
+     */
+    public function test_simulated_adoption_resolves_the_blocks(): void {
+        global $DB;
+        // The adoption refuses an open transaction, so the test runs without the one that resets the database.
+        $this->preventResetByRollback();
+        $itemid = $this->request_item('10401', 'admitted');
+        $requestid = (int) $DB->get_field('local_syllabus_request_item', 'requestid', ['id' => $itemid]);
+        \local_syllabus\local\request\package_builder::store($requestid, $this->operator);
+        $this->simulate($itemid, 'mediation', 40);
+        $info = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'resource',
+            'elementkey' => 'recurso-1', 'reason' => 'Decisión de mediación sin cambio curricular (ficticio)',
+            'blocking' => false]);
+        $old = (int) $this->pilot['revisions']['10401']->id;
+        $block = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-lineales', 'syllabusrevid' => $old, 'reason' => 'Cambio en Funciones lineales (ficticio)',
+            'blocking' => true]);
+        $unnamed = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'resource',
+            'elementkey' => 'recurso-2', 'reason' => 'Recurso por rehacer (ficticio)', 'blocking' => true]);
+        $DB->set_field('local_syllabus_syllabus_rev', 'status', 'historic', ['id' => $old]);
+        $new = $this->revision('10401', 'A', 3, 'current');
+        $this->set_current('10401', $new);
+        $same = simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-cuadraticas', 'syllabusrevid' => $new, 'reason' => 'Cambio sobre r3 (ficticio)',
+            'blocking' => true]);
+        $this->assertTrue(
+            tracking_service::statuses([$itemid])[$itemid]->is_blocked(),
+            'An approved revision alone changes neither the package nor the block (CA-SEG-08.3).'
+        );
+
+        // Simulating is not adopting: the operator without adoptpackage is denied and nothing changes.
+        $this->assert_denied(fn() => simulated_provider::adopt($this->operator, $itemid, $new, null, 'Sin la capability'));
+        $this->assertSame(1, $DB->count_records('local_syllabus_package', ['requestitemid' => $itemid]));
+
+        $adopter = $this->user_with(['local/syllabus:simulatetracking', 'local/syllabus:adoptpackage']);
+        $version = simulated_provider::adopt($adopter, $itemid, $new, null, 'Adopta la revisión r3 (ficticio)');
+        $this->assertSame(2, $version);
+        $stored = json_decode((string) $DB->get_field(simulated_provider::TABLE, 'novelties', ['requestitemid' => $itemid]), true);
+        $byid = array_column($stored, null, 'id');
+        $this->assertSame('resolved', $byid[$block]['status'], 'The revision adopted is later than the one named.');
+        $this->assertSame($new, (int) $byid[$block]['resolvedrevid']);
+        $this->assertNotSame('resolved', $byid[$same]['status'], 'A novelty on the revision adopted is not attended.');
+        $this->assertNotSame('resolved', $byid[$unnamed]['status'], 'Without revision, only a new delivery attends it.');
+        $this->assertNotSame('resolved', $byid[$info]['status'], 'The informative novelty stays active (D-053).');
+        $this->assertTrue(tracking_service::statuses([$itemid])[$itemid]->is_blocked(), 'The other blocks keep blocking.');
+        $entries = recorder::get_for_entity(simulated_provider::ENTITY, $itemid);
+        $resolve = array_values(array_filter($entries, fn($entry): bool => $entry->action === 'sim_novelty_resolve'));
+        $this->assertCount(1, $resolve);
+        $detail = (array) $resolve[0]->details;
+        $this->assertSame($block, $detail['novelty']);
+        $this->assertSame(2, $detail['packageversion']);
+        $this->assertSame($new, $detail['syllabusrevid']);
+
+        // An altered version is never carried into a new fingerprint: the adoption is refused and the refusal recorded.
+        $DB->set_field('local_syllabus_package', 'contenthash', str_repeat('0', 64), ['requestitemid' => $itemid,
+            'version' => 2]);
+        $this->assert_rejected('package', fn() => simulated_provider::adopt($adopter, $itemid, $old, null, 'Vuelve (ficticio)'));
+        $this->assertSame(2, $DB->count_records('local_syllabus_package', ['requestitemid' => $itemid]));
+        $this->assertTrue($DB->record_exists_select('local_syllabus_history', "action = 'package_altered' AND "
+            . $DB->sql_like('details', ':channel'), ['channel' => '%"channel":"adopt"%']));
+    }
+
+    /**
+     * While the project is blocked, the academic lead assigns an inputs collaborator for a while to attend the novelty:
+     * the assignment follows the rules of the EQU block (dates required, subject of the unit) and gives no access to the
+     * tracking of the unit nor to the project.
+     *
+     * Criterios: CA-SEG-07.5
+     */
+    public function test_temporary_collaborator_for_a_block(): void {
+        $itemid = $this->request_item('10401', 'admitted');
+        $this->simulate($itemid, 'mediation', 40);
+        simulated_provider::add_novelty($this->operator, $itemid, ['elementtype' => 'topic',
+            'elementkey' => 'funciones-lineales', 'reason' => 'Cambio en Funciones lineales (ficticio)', 'blocking' => true]);
+        $rosa = (int) $this->getDataGenerator()->create_user(['firstname' => 'Rosa', 'lastname' => 'Mejía'])->id;
+        $unitid = (int) $this->pilot['units']['cba']->id;
+        $data = [
+            'userids' => [$rosa],
+            'subjectids' => [(int) $this->pilot['subjects']['10401']->id],
+            'components' => ['inputs'],
+            'timestart' => \local_syllabus\local\time\institutional_clock::date_start('2027-03-01'),
+        ];
+        // An assignment of the EQU block always has its final date.
+        $this->assert_rejected('timeend', fn() => \local_syllabus\local\assignment\assignment_service::assign_team(
+            $this->andres,
+            $unitid,
+            $data
+        ));
+        $data['timeend'] = \local_syllabus\local\time\institutional_clock::date_start('2027-03-31');
+        [$assignmentid] = \local_syllabus\local\assignment\assignment_service::assign_team($this->andres, $unitid, $data);
+        $this->assertGreaterThan(0, $assignmentid);
+        // A second overlapping assignment of the same person, subject and component is rejected (CA-EQU-04.6).
+        $this->assert_rejected('userids', fn() => \local_syllabus\local\assignment\assignment_service::assign_team(
+            $this->andres,
+            $unitid,
+            $data
+        ));
+        $this->assert_denied(fn() => tracking_service::project($rosa, $itemid));
+        $this->assert_denied(fn() => tracking_service::unit_rows($rosa, $unitid));
+        $this->assertTrue(tracking_service::statuses([$itemid])[$itemid]->is_blocked(), 'The assignment does not lift the block.');
+    }
 }

@@ -798,6 +798,7 @@
         <FIELD NAME="checklist" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON de la lista de chequeo al enviar."/>
         <FIELD NAME="admissibility" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, admitted, returned, closed (Q-42, D-090 c)."/>
         <FIELD NAME="admissreason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la devolución."/>
+        <FIELD NAME="admissionseq" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Número de admisión creciente, cursor técnico de la conciliación (D-091 b); 0 si nunca fue admitido."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de última modificación."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Último usuario que modificó."/>
@@ -813,6 +814,7 @@
       <INDEXES>
         <INDEX NAME="requestid-subjectid" UNIQUE="true" FIELDS="requestid, subjectid"/>
         <INDEX NAME="code" UNIQUE="true" FIELDS="code"/>
+        <INDEX NAME="admissionseq" UNIQUE="false" FIELDS="admissionseq"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_syllabus_request_context" COMMENT="Plan receptor registrado como contexto de uso.">
@@ -840,6 +842,7 @@
         <FIELD NAME="requestitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ítem."/>
         <FIELD NAME="version" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión; sube con cada adopción explícita."/>
         <FIELD NAME="schemaversion" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Versión del esquema del paquete."/>
+        <FIELD NAME="syllabusrevid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Revisión de la carta que fija esta versión: la del envío o la adoptada (HU-SEG-08)."/>
         <FIELD NAME="snapshot" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON de referencias y datos mutables fijados."/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Huella del paquete."/>
         <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Motivo de la adopción (versión &gt; 1)."/>
@@ -849,6 +852,7 @@
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="requestitemid" TYPE="foreign" FIELDS="requestitemid" REFTABLE="local_syllabus_request_item" REFFIELDS="id"/>
+        <KEY NAME="syllabusrevid" TYPE="foreign" FIELDS="syllabusrevid" REFTABLE="local_syllabus_syllabus_rev" REFFIELDS="id"/>
         <KEY NAME="createdby" TYPE="foreign" FIELDS="createdby" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>

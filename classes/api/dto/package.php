@@ -17,7 +17,7 @@
 namespace local_syllabus\api\dto;
 
 /**
- * A version of the academic package of a request item, as package::get serves it (contract 1.2.0, section 4).
+ * A version of the academic package of a request item, as package::get serves it (contract 1.3.0, section 4).
  *
  * Immutable value object. The blocks are the fixed copy stored at the submission: a later revision, correction or
  * return never changes them (RN-SOL-20, D-089). intact tells whether the stored fingerprint still matches; the API
@@ -41,6 +41,8 @@ final class package {
      * @param bool $intact Whether the fingerprint matches the blocks.
      * @param array $blocks context, syllabus, relations, evaluation, inputs, request and traceability.
      * @param int $timecreated When the version was fixed.
+     * @param int $syllabusrevid Revision of the syllabus fixed by this version: the one sent or the one adopted (1.3.0).
+     * @param array $files Files fixed in the inputs block, with their fingerprint and download URL (1.3.0).
      */
     public function __construct(
         /** @var int Item, the integration key. */
@@ -57,6 +59,10 @@ final class package {
         public readonly array $blocks,
         /** @var int When the version was fixed. */
         public readonly int $timecreated,
+        /** @var int Revision of the syllabus fixed by this version (contract 1.3.0). */
+        public readonly int $syllabusrevid = 0,
+        /** @var array Files fixed: area, itemid, filepath, filename, contenthash, filesize, mimetype and url (1.3.0). */
+        public readonly array $files = [],
     ) {
         $this->apiversion = \local_syllabus\api\version::CURRENT;
     }

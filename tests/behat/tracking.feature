@@ -153,6 +153,43 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
     And I should see "Blocked by academic novelty (simulated)"
     And I should not see "Cambio en Funciones lineales (ficticio)"
 
+  @hu_seg_08 @hu_seg_07
+  Scenario: CA-SEG-08.5 CA-SEG-07.4 The simulated provider adopts the new revision on behalf of Virtualización and the block is resolved
+    Given the Syllabus package of "10401A" is fixed
+    And the Syllabus simulated provider blocks "10401A" because "Cambio en Funciones lineales (ficticio)"
+    And the Syllabus syllabus of "10401" has the current revision "B" r1
+    And the following "users" exist:
+      | username    | firstname | lastname |
+      | pilot_rocio | Rocío     | Arango   |
+    And the following "roles" exist:
+      | shortname     | name                          | archetype |
+      | syllabuscrea  | Operador y CREA (ficticio)    |           |
+    And the following "permission overrides" exist:
+      | capability                         | permission | role         | contextlevel | reference |
+      | local/syllabus:receive             | Allow      | syllabuscrea | System       |           |
+      | local/syllabus:simulatetracking    | Allow      | syllabuscrea | System       |           |
+      | local/syllabus:view                | Allow      | syllabuscrea | System       |           |
+      | local/syllabus:adoptpackage        | Allow      | syllabuscrea | System       |           |
+    And the following "role assigns" exist:
+      | user        | role         | contextlevel | reference |
+      | pilot_rocio | syllabuscrea | System       |           |
+    And I log in as "pilot_andres"
+    And I visit the Syllabus project "10401A"
+    And I should not see "Register the adoption (simulated)"
+    And I log out
+    And I log in as "pilot_rocio"
+    And I visit the Syllabus project "10401A"
+    When I press "Register the adoption (simulated)"
+    And I set the following fields to these values:
+      | Approved revision to adopt | 10401B r1                                         |
+      | Reason                     | Adopta la revisión B por la novedad (ficticio). |
+    And I press "Register the adoption (simulated)"
+    Then I should see "Adoption registered (simulated): version 2 of the package."
+    And I log out
+    And I log in as "pilot_andres"
+    And I am on the Syllabus tracking page of "104"
+    And I should not see "Blocked by academic novelty (simulated)" in the "10401" "table_row"
+
   @hu_seg_05
   Scenario: CA-SEG-05.2 CA-SEG-05.3 A new curricular version is a substantive change that does not touch the project
     Given the Syllabus syllabus of "10401" has the current revision "B" r1

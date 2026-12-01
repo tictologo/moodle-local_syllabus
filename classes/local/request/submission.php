@@ -163,7 +163,7 @@ final class submission {
                     $packages[(int) $item->id] = package_builder::store($requestid, $userid, $resend ? get_string(
                         'sol:package:resend',
                         'local_syllabus'
-                    ) : null, (int) $item->id);
+                    ) : null, null, (int) $item->id);
                 }
                 $package = $packages[(int) $first->id];
                 $details = [
