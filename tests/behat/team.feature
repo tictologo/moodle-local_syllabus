@@ -20,7 +20,7 @@ Feature: Academic team of a unit
     And I set the field "People" to "Marta Díaz · pilot_marta@example.com"
     And I press "Assign"
     Then I should see "Assignments created: 1."
-    And I should see "academic supervisor" in the "Marta Díaz" "table_row"
+    And I should see "Academic supervisor" in the "Marta Díaz" "table_row"
     And I should see "No final date" in the "Marta Díaz" "table_row"
     And I should see "Active" in the "Marta Díaz" "table_row"
 
@@ -41,7 +41,7 @@ Feature: Academic team of a unit
       | timeend[year]   | 2030                                   |
     And I press "Assign"
     And I should see "Assignments created: 1."
-    And I should see "syllabus collaborator" in the "Carlos Peña" "table_row"
+    And I should see "Syllabus collaborator" in the "Carlos Peña" "table_row"
     And I should see "10106 Gestión de proyectos" in the "Carlos Peña" "table_row"
     And I should see "Active" in the "Carlos Peña" "table_row"
 

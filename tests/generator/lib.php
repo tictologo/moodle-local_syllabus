@@ -342,7 +342,8 @@ class local_syllabus_generator extends component_generator_base {
     }
 
     /**
-     * Creates a technical administrator: a user with a role that holds local/syllabus:managecatalogs (D-070).
+     * Creates a technical administrator: a user with a role that holds local/syllabus:managecatalogs (D-070)
+     * and local/syllabus:grantexception with plain reading (D-029).
      *
      * @param array $record Fields of the user.
      * @return stdClass The user.
@@ -358,7 +359,12 @@ class local_syllabus_generator extends component_generator_base {
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'syllabustechadmin']);
         if (!$roleid) {
             $roleid = $this->datagenerator->create_role(['shortname' => 'syllabustechadmin', 'name' => 'Administrador técnico']);
-            assign_capability('local/syllabus:managecatalogs', CAP_ALLOW, $roleid, \core\context\system::instance()->id, true);
+        }
+        // The role of the pilot also holds the manual exception of the request checklist (D-029, AG-35) and the plain
+        // reading needed to open the request; it is granted here, in the pilot data, not by the plugin defaults.
+        $systemid = \core\context\system::instance()->id;
+        foreach (['managecatalogs', 'grantexception', 'view'] as $capability) {
+            assign_capability('local/syllabus:' . $capability, CAP_ALLOW, $roleid, $systemid, true);
         }
         $this->datagenerator->role_assign($roleid, $user->id, \core\context\system::instance()->id);
         return $user;

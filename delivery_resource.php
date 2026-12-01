@@ -34,6 +34,7 @@ use local_syllabus\local\workflow\delivery_target;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
+require_once($CFG->libdir . '/filelib.php');
 require_login(null, false);
 
 $deliveryid = required_param('deliveryid', PARAM_INT);

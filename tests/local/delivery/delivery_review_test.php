@@ -706,6 +706,11 @@ final class delivery_review_test extends \advanced_testcase {
             ['userids' => [$this->elena], 'timestart' => $start, 'timeend' => $end]
         );
         $this->assertSame($id, (int) $DB->get_field('local_syllabus_assignment', 'deliveryid', ['id' => $assignmentid]));
+        // The page of the delivery names who reviews it from the discipline (AG-41).
+        $reviewers = assignment_service::delivery_reviewers($id);
+        $this->assertCount(1, $reviewers);
+        $this->assertSame($this->elena, (int) reset($reviewers)->userid);
+        $this->assertSame([], assignment_service::delivery_reviewers($id + 1000));
 
         // Reads the delivery, its files and its exact revision of the syllabus.
         $this->assertTrue(permission_service::check($this->elena, action::DELIVERY_VIEW, target::delivery($id))->allowed);
