@@ -77,7 +77,7 @@ final class package_builder {
         $row = (object) [
             'requestitemid' => (int) $item->id,
             'version' => $version,
-            'schemaversion' => self::SCHEMA,
+            'schemaversion' => (int) ($basis['schemaversion'] ?? self::SCHEMA),
             'syllabusrevid' => (int) ($basis['syllabusrevid'] ?? $item->syllabusrevid),
             'snapshot' => json_encode($package, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'contenthash' => $hash,
@@ -192,6 +192,8 @@ final class package_builder {
         $package['request'] = self::request_block($request, $item);
         $package['traceability'] = self::traceability($request, $item, $deliveries, $version, $userid)
             + ['adoption' => $basis['adoption'] ?? null];
+        // An adoption that keeps inputs of schema 1 keeps that schema: the block has no pinned files.
+        $package['traceability']['schemaversion'] = (int) ($basis['schemaversion'] ?? self::SCHEMA);
         $ordered = [];
         foreach (self::BLOCKS as $block) {
             $ordered[$block] = $package[$block];

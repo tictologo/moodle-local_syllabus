@@ -1742,7 +1742,7 @@ final class request_service_test extends \advanced_testcase {
     /**
      * Routes the hook project_access_requested to the fixture with the projects assigned.
      *
-     * @param array<string, bool> $assigned Pairs userid-requestitemid.
+     * @param array $assigned Pairs userid-requestitemid, true when the project is assigned.
      */
     private function projects(array $assigned): void {
         require_once(__DIR__ . '/../../fixtures/project_access.php');
@@ -2114,6 +2114,7 @@ final class request_service_test extends \advanced_testcase {
      * Criterios: CA-GEN-08.1, CA-SOL-11.3, CA-SOL-11.6
      */
     public function test_subject_and_revision_api(): void {
+        global $DB;
         $crea = $this->user_with(['local/syllabus:receive']);
         $id = $this->admitted($crea);
         $itemid = (int) request_service::item($id)->id;
@@ -2141,5 +2142,22 @@ final class request_service_test extends \advanced_testcase {
         $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $this->andres));
         $this->assert_denied(fn() => \local_syllabus\api\subject::get('99999', $this->andres));
         \local_syllabus\fixtures\project_access::$assigned = [];
+        // A code missing and a subject out of reach leave the same trace: the code received and no id (Codex H7).
+        $stranger = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assert_denied(fn() => \local_syllabus\api\subject::get('10401', $stranger));
+        $this->assert_denied(fn() => \local_syllabus\api\subject::get('99999', $stranger));
+        $traces = $DB->get_records('local_syllabus_history', ['actorid' => $stranger], 'id');
+        $this->assertCount(2, $traces);
+        $details = array_map(fn($trace) => json_decode((string) $trace->details, true), array_values($traces));
+        $this->assertSame(['requestedid' => 0, 'code' => '10401'], array_intersect_key($details[0], ['requestedid' => 1,
+            'code' => 1]));
+        $this->assertSame(['requestedid' => 0, 'code' => '99999'], array_intersect_key($details[1], ['requestedid' => 1,
+            'code' => 1]));
+        foreach ($traces as $trace) {
+            $this->assertSame(0, (int) $trace->entityid);
+            $this->assertSame(0, (int) $trace->unitid);
+        }
+        $this->expectException(\coding_exception::class);
+        \local_syllabus\api\access::require_context($stranger, 'subject_view', 'plan', 1, fn(): array => []);
     }
 }

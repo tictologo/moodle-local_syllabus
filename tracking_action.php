@@ -76,6 +76,12 @@ $PAGE->navbar->add(get_string('nav:tracking', 'local_syllabus'));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
+// The form of the adoption, with the approved revisions and deliveries, is shown only to whom may adopt (CA-SEG-08.4,
+// without doanything); the service checks it again.
+$adoptcap = \local_syllabus\local\request\adoption::CAPABILITY;
+if ($do === 'adopt' && !has_capability($adoptcap, \core\context\system::instance(), null, false)) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
 if (in_array($do, ['simulate', 'novelty', 'adopt'], true)) {
     $form = new tracking_simulate_form($url, ['itemid' => $id, 'do' => $do]);
 } else {

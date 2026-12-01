@@ -46,6 +46,8 @@ final class subject {
      */
     public static function get(string $code, int $userid): subject_detail {
         global $DB;
+        // A code missing and a subject out of reach leave the same trace: the code received, never the id found.
+        $trace = ['requestedid' => 0, 'code' => \core_text::substr(trim($code), 0, 10)];
         $id = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => trim($code)]);
         if (!$id) {
             \local_syllabus\local\access\permission_service::deny_not_found(
@@ -53,17 +55,18 @@ final class subject {
                 action::SUBJECT_VIEW,
                 target::SUBJECT,
                 0,
-                ['code' => \core_text::substr(trim($code), 0, 10)]
+                ['code' => $trace['code']]
             );
         }
-        access::require_context($userid, action::SUBJECT_VIEW, target::SUBJECT, $id, fn(): array => $DB->get_fieldset_sql(
+        $items = fn(): array => $DB->get_fieldset_sql(
             "SELECT i.id
                FROM {" . request_service::ITEMS . "} i
                JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
-              WHERE i.subjectid = :subjectid AND i.admissibility = 'admitted' AND r.status = :admitted
+              WHERE i.subjectid = :subjectid AND i.admissibility = :admissible AND r.status = :admitted
            ORDER BY i.id",
-            ['subjectid' => $id, 'admitted' => request_service::ADMITTED]
-        ));
+            ['subjectid' => $id, 'admissible' => 'admitted', 'admitted' => request_service::ADMITTED]
+        );
+        access::require_context($userid, action::SUBJECT_VIEW, target::SUBJECT, $id, $items, $trace);
         $subject = $DB->get_record_sql(
             "SELECT s.id, s.code, s.institutionalcode, s.name, s.credits, s.hoursdirect, s.hoursindep, s.totalhours, s.status,
                     u.id AS unitid, u.code AS unitcode, u.name AS unitname, u.unittype

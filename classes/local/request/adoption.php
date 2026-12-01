@@ -67,11 +67,14 @@ final class adoption {
      * @param string $reason Why, required.
      * @param int $userid Actor that Virtualización reports.
      * @param string $origin ORIGIN_REAL or ORIGIN_SIMULATED.
+     * @param callable|null $within Called inside the lock and the transaction of the adoption, with the item, the revision
+     *     adopted and the new row, so that what follows from it (the simulated provider resolving its blocks) commits or
+     *     rolls back with the version.
      * @return int The number of the new version.
      * @throws access_denied_exception If the actor lacks the capability or is inactive, or the item is missing or not
      *     admitted.
-     * @throws validation_exception If the reason is empty, the revision or the delivery is not approved or of another
-     *     subject, or nothing new would be fixed.
+     * @throws validation_exception If the reason is empty, the latest version is missing or altered, the revision or the
+     *     delivery is not approved or of another subject, or nothing new would be fixed.
      */
     public static function adopt(
         int $requestitemid,
@@ -79,7 +82,8 @@ final class adoption {
         ?int $deliveryid,
         string $reason,
         int $userid,
-        string $origin = self::ORIGIN_REAL
+        string $origin = self::ORIGIN_REAL,
+        ?callable $within = null
     ): int {
         global $DB;
         if (!in_array($origin, [self::ORIGIN_REAL, self::ORIGIN_SIMULATED], true)) {
@@ -99,7 +103,7 @@ final class adoption {
             throw new validation_exception(['reason' => get_string('seg:adopt:error:reason', 'local_syllabus')]);
         }
         [$request, $item, $row] = code_generator::with_lock(
-            function () use ($DB, $requestitemid, $syllabusrevid, $deliveryid, $reason, $userid, $origin): array {
+            function () use ($DB, $requestitemid, $syllabusrevid, $deliveryid, $reason, $userid, $origin, $within): array {
                 $item = $DB->get_record(request_service::ITEMS, ['id' => $requestitemid]);
                 if (!$item) {
                     permission_service::deny_not_found($userid, self::ACTION, 'request_item', $requestitemid);
@@ -111,12 +115,18 @@ final class adoption {
                     permission_service::deny($userid, self::ACTION, $target, decision::REASON_STATE);
                 }
                 $revision = self::approved_revision($syllabusrevid, (int) $item->subjectid);
+                // The version adopted from must be intact: an altered one is never carried into a new fingerprint (Codex
+                // S11-S12 H5). The refusal stays in the history, outside the transaction.
                 $versions = package_builder::versions((int) $item->id);
                 $latest = reset($versions);
-                if (!$latest) {
-                    throw new validation_exception(['package' => get_string('sol:error:packagemissing', 'local_syllabus')]);
+                $earlier = $latest ? package_builder::read((int) $latest->id) : null;
+                if (!$earlier || !$earlier['intact']) {
+                    package_builder::record_altered($userid, $item, $earlier, 'adopt');
+                    throw new validation_exception(['package' => get_string(
+                        $earlier ? 'sol:error:packagealtered' : 'sol:error:packagemissing',
+                        'local_syllabus'
+                    )]);
                 }
-                $earlier = package_builder::read((int) $latest->id);
                 $earlierdeliveries = array_map('intval', $earlier['package']['traceability']['deliveryids'] ?? []);
                 if ($deliveryid !== null) {
                     self::approved_delivery($deliveryid, (int) $item->subjectid, (int) $revision->id);
@@ -126,6 +136,9 @@ final class adoption {
                     $deliveries = $earlierdeliveries;
                     $inputs = $earlier['package']['inputs'];
                 }
+                // Inputs carried from a version of schema 1 have no pinned files: the new version keeps that schema.
+                $schema = $inputs === null ? package_builder::SCHEMA
+                    : min(package_builder::SCHEMA, (int) $earlier['schemaversion']);
                 $samerevision = (int) $revision->id === (int) $latest->syllabusrevid;
                 $samedeliveries = $deliveries == $earlierdeliveries;
                 if ($samerevision && $samedeliveries) {
@@ -134,6 +147,7 @@ final class adoption {
                 $now = institutional_clock::now();
                 $basis = [
                     'syllabusrevid' => (int) $revision->id,
+                    'schemaversion' => $schema,
                     'deliveries' => $deliveries,
                     'inputs' => $inputs,
                     'adoption' => [
@@ -161,6 +175,9 @@ final class adoption {
                     'deliveryid' => $deliveryid,
                     'reason' => $reason,
                 ], (string) $latest->contenthash, (string) $row->contenthash);
+                if ($within !== null) {
+                    $within($item, $revision, $row);
+                }
                 $transaction->allow_commit();
                 return [$request, $item, $row];
             }

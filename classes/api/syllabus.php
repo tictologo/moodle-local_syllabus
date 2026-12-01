@@ -59,9 +59,9 @@ final class syllabus {
                    FROM {" . package_builder::TABLE . "} p
                    JOIN {" . request_service::ITEMS . "} i ON i.id = p.requestitemid
                    JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
-                  WHERE p.syllabusrevid = :revid AND i.admissibility = 'admitted' AND r.status = :admitted
+                  WHERE p.syllabusrevid = :revid AND i.admissibility = :admissible AND r.status = :admitted
                ORDER BY i.id",
-                ['revid' => $syllabusrevid, 'admitted' => request_service::ADMITTED]
+                ['revid' => $syllabusrevid, 'admissible' => 'admitted', 'admitted' => request_service::ADMITTED]
             )
         );
         $revision = syllabus_service::get_revision($syllabusrevid);

@@ -149,10 +149,10 @@ final class package {
      * @param int $requestitemid Item.
      * @param int $version Version.
      * @param array $pinned area, itemid, filepath and filename, as the package fixed them.
-     * @return \moodle_url
+     * @return \core\url
      */
-    public static function file_url(int $requestitemid, int $version, array $pinned): \moodle_url {
-        return \moodle_url::make_pluginfile_url(
+    public static function file_url(int $requestitemid, int $version, array $pinned): \core\url {
+        return \core\url::make_pluginfile_url(
             \core\context\system::instance()->id,
             'local_syllabus',
             'package',

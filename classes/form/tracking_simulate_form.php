@@ -134,9 +134,10 @@ class tracking_simulate_form extends \moodleform {
             "SELECT v.id, v.letter, v.revnum
                FROM {" . syllabus_service::REVISIONS . "} v
                JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
-              WHERE y.subjectid = :subjectid" . ($approved ? " AND v.status IN ('current', 'historic')" : '') . "
+              WHERE y.subjectid = :subjectid" . ($approved ? " AND v.status IN (:current, :historic)" : '') . "
            ORDER BY v.letter, v.revnum",
-            ['subjectid' => $subject->id]
+            ['subjectid' => $subject->id] + ($approved
+                ? ['current' => syllabus_service::CURRENT, 'historic' => syllabus_service::HISTORIC] : [])
         );
         foreach ($revisions as $revision) {
             $options[(int) $revision->id] = syllabus_service::label($revision, (string) $subject->code);
@@ -159,9 +160,9 @@ class tracking_simulate_form extends \moodleform {
                JOIN {local_syllabus_delivery} d ON d.subjectid = i.subjectid
                JOIN {local_syllabus_subject} s ON s.id = d.subjectid
                JOIN {" . syllabus_service::REVISIONS . "} v ON v.id = d.syllabusrevid
-              WHERE i.id = :id AND d.status = 'approved'
+              WHERE i.id = :id AND d.status = :approved
            ORDER BY d.id",
-            ['id' => $itemid]
+            ['id' => $itemid, 'approved' => \local_syllabus\local\delivery\delivery_service::APPROVED]
         );
         foreach ($rows as $row) {
             $options[(int) $row->id] = get_string('track:adopt:deliverylabel', 'local_syllabus', (object) [

@@ -115,21 +115,31 @@ final class access {
      * @param int $entityid Record received.
      * @param callable $items Returns the ids of the admitted items whose project contains the record, read only when the
      *     effective permission does not allow the reading.
+     * @param array $trace What the history keeps for a record missing or out of reach, so that both leave the same trace
+     *     (Codex S11-S12 H7): requestedid and further details; by default the id received.
      * @return target The record authorised.
      * @throws access_denied_exception If the record is missing or the user may not read it.
+     * @throws \coding_exception If the type is not a record of context.
      */
     public static function require_context(
         int $userid,
         string $action,
         string $entitytype,
         int $entityid,
-        callable $items
+        callable $items,
+        array $trace = []
     ): target {
         $loaders = [target::SUBJECT => 'subject', target::SYLLABUS_REVISION => 'syllabus_revision'];
+        if (!isset($loaders[$entitytype])) {
+            throw new \coding_exception('Not a record of context: ' . $entitytype);
+        }
+        $trace += ['requestedid' => $entityid];
+        $requestedid = (int) $trace['requestedid'];
+        unset($trace['requestedid']);
         try {
             $target = call_user_func([target::class, $loaders[$entitytype]], $entityid);
         } catch (access_denied_exception $e) {
-            permission_service::deny_not_found($userid, $action, $entitytype, $entityid);
+            permission_service::deny_not_found($userid, $action, $entitytype, $requestedid, $trace);
         }
         $decision = permission_service::check_assigned($userid, $action, $target);
         if ($decision->allowed) {
@@ -144,7 +154,7 @@ final class access {
             }
         }
         if (in_array($decision->reason, decision::OUT_OF_SCOPE, true)) {
-            permission_service::deny_not_found($userid, $action, $entitytype, $entityid);
+            permission_service::deny_not_found($userid, $action, $entitytype, $requestedid, $trace);
         }
         permission_service::deny($userid, $action, $target, $decision->reason);
     }

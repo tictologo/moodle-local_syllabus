@@ -263,17 +263,27 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        // The items admitted before take their number in the order of their last admission in the history.
+        // The items admitted before take their number in the order of their last admission in the history, then by id;
+        // an item without that entry takes the next numbers by id, so that none is left out of the cursor.
+        [$insql, $inparams] = $DB->get_in_or_equal(['admitted', 'closed'], SQL_PARAMS_NAMED, 'adm');
+        $params = $inparams + ['entitytype' => 'request', 'action' => 'request_admit'];
         $sql = "SELECT i.id, MAX(h.id) AS entry
                   FROM {local_syllabus_request_item} i
-                  JOIN {local_syllabus_history} h ON h.entitytype = 'request' AND h.entityid = i.requestid
-                       AND h.action = 'request_admit'
-                 WHERE i.admissionseq = 0 AND i.admissibility IN ('admitted', 'closed')
+                  JOIN {local_syllabus_history} h ON h.entitytype = :entitytype AND h.entityid = i.requestid
+                       AND h.action = :action
+                 WHERE i.admissionseq = 0 AND i.admissibility $insql
               GROUP BY i.id
-              ORDER BY MAX(h.id)";
+              ORDER BY MAX(h.id), i.id";
         $seq = (int) $DB->get_field_sql('SELECT MAX(admissionseq) FROM {local_syllabus_request_item}');
-        foreach ($DB->get_records_sql($sql) as $row) {
+        foreach ($DB->get_records_sql($sql, $params) as $row) {
             $DB->set_field('local_syllabus_request_item', 'admissionseq', ++$seq, ['id' => $row->id]);
+        }
+        $rest = $DB->get_fieldset_sql(
+            "SELECT id FROM {local_syllabus_request_item} WHERE admissionseq = 0 AND admissibility $insql ORDER BY id",
+            $inparams
+        );
+        foreach ($rest as $itemid) {
+            $DB->set_field('local_syllabus_request_item', 'admissionseq', ++$seq, ['id' => $itemid]);
         }
 
         $table = new xmldb_table('local_syllabus_package');
