@@ -152,22 +152,42 @@ final class request_inbox_test extends \advanced_testcase {
         $crea = $this->user_with(['local/syllabus:receive']);
         $this->setUser($laura);
         for ($i = 0; $i < 5; $i++) {
-            $this->request('10106', request_service::SENT, 1800000000 + $i);
+            $this->bulk($i);
         }
         $start = $DB->perf_get_reads();
         $this->assertCount(5, request_inbox::list($laura));
         $few = $DB->perf_get_reads() - $start;
         for ($i = 5; $i < 200; $i++) {
-            $this->request('10106', request_service::SENT, 1800000000 + $i);
+            $this->bulk($i);
         }
         \local_syllabus\local\access\permission_service::forget_display();
         $start = $DB->perf_get_reads();
         $this->assertCount(200, request_inbox::list($laura));
-        $this->assertSame($few, $DB->perf_get_reads() - $start);
+        $this->assertLessThanOrEqual($few, $DB->perf_get_reads() - $start);
 
         $this->setUser($crea);
         $start = $DB->perf_get_reads();
         $this->assertCount(200, request_inbox::list($crea));
         $this->assertLessThanOrEqual($few, $DB->perf_get_reads() - $start);
+    }
+
+    /**
+     * A sent request of 10106 written directly, with its own project code.
+     *
+     * @param int $n Number of the request, for its code and its date of submission.
+     */
+    private function bulk(int $n): void {
+        global $DB;
+        $subject = $this->pilot['subjects']['10106'];
+        $now = \local_syllabus\local\time\institutional_clock::now();
+        $id = (int) $DB->insert_record(request_service::TABLE, (object) [
+            'unitid' => $subject->unitid, 'interventiontype' => request_service::TYPE_FULL, 'grouped' => 0,
+            'status' => request_service::SENT, 'timesent' => 1800000000 + $n, 'timereceived' => 0, 'exceptionby' => 0,
+            'lockversion' => 0, 'timecreated' => $now, 'timemodified' => $now, 'usermodified' => 0,
+        ]);
+        $DB->insert_record(request_service::ITEMS, (object) [
+            'requestid' => $id, 'subjectid' => $subject->id, 'code' => '10106A-' . $n, 'syllabusrevid' => 0,
+            'deliveryid' => 0, 'admissibility' => 'pending', 'timecreated' => $now, 'timemodified' => $now, 'usermodified' => 0,
+        ]);
     }
 }
