@@ -30,6 +30,7 @@ use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\plan\contribution_service;
 use local_syllabus\local\plan\participation_service;
 use local_syllabus\local\plan\plan_service;
+use local_syllabus\local\plan\requisite_service;
 use local_syllabus\local\subject\dedication;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
@@ -241,8 +242,20 @@ $currentrevs = $current ? $DB->get_records_list(
 // The revision each participation adopted, in one query (AG-31).
 $adoptedids = array_filter(array_map(fn($entry) => (int) $entry->adoptedrevid, $entries));
 $adoptedrevs = $adoptedids ? $DB->get_records_list(syllabus_service::REVISIONS, 'id', $adoptedids, '', 'id, letter, revnum') : [];
+// Prerequisites and corequisites of the revision shown, in one query (HU-PLA-08).
+$requisites = [];
+foreach ($revision ? requisite_service::for_revision((int) $revision->id) : [] as $requisite) {
+    $requisites[(int) $requisite->participationid][$requisite->kind][] = $requisite->requiredcode;
+}
+$canrequisite = $writable && plan_service::allows($plan->classification, plan_service::OP_REQUISITE);
 foreach ($entries as $entry) {
     $name = s($entry->name);
+    foreach ($requisites[(int) $entry->participationid] ?? [] as $kind => $codes) {
+        $name .= html_writer::div(
+            s(get_string('requisite:' . $kind . 'list', 'local_syllabus', implode(', ', $codes))),
+            'small text-muted'
+        );
+    }
     if (isset($adoptedrevs[(int) $entry->adoptedrevid])) {
         $name .= html_writer::div(
             s(get_string('plan:adoptedrevision', 'local_syllabus', syllabus_service::label(
@@ -280,6 +293,13 @@ foreach ($entries as $entry) {
             new \core\url('/local/syllabus/contribution.php', ['participationid' => $entry->participationid]),
             'i/alineacion',
             get_string('contribution:open', 'local_syllabus') . ' · ' . $entry->code
+        );
+    }
+    if ($canrequisite || isset($requisites[(int) $entry->participationid])) {
+        $actions .= page::row_action(
+            new \core\url('/local/syllabus/requisites.php', ['participationid' => $entry->participationid]),
+            'i/requisitos',
+            get_string('requisite:title', 'local_syllabus') . ' · ' . $entry->code
         );
     }
     if ($writable) {
@@ -354,11 +374,12 @@ foreach ($tables as $leveltable) {
     echo html_writer::table($leveltable);
 }
 
-// Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
-// The official matrix follows the approved revision of the plan; the working revision has its own, apart (D-086 c).
+// Articulation matrix: for each approved RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2),
+// and «Sin contribución» for a RAP that none reaches (D-093 g). The official matrix follows the approved revision of
+// the plan; the working revision has its own, apart, only when it has contributions (D-086 c).
 foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] as $heading => $working) {
-    $matrix = contribution_service::matrix((int) $USER->id, $id, $working);
-    if ($working && !$matrix) {
+    $matrix = contribution_service::articulation((int) $USER->id, $id, $working);
+    if ($working && !array_filter($matrix)) {
         continue;
     }
     if (!$matrix) {
@@ -375,7 +396,9 @@ foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] 
         get_string('contribution:matrixsubjects', 'local_syllabus'),
     ];
     foreach ($matrix as $rapcode => $subjectcodes) {
-        $articulation->data[] = [s($rapcode), s(implode(', ', $subjectcodes))];
+        $cell = $subjectcodes ? s(implode(', ', $subjectcodes))
+            : html_writer::span(get_string('contribution:matrixnone', 'local_syllabus'), 'sy-vacio');
+        $articulation->data[] = [s($rapcode), $cell];
     }
     echo html_writer::table($articulation);
 }

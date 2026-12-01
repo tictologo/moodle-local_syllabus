@@ -4,11 +4,11 @@
 
 ---
 
-Eres revisor independiente de seguridad del plugin Moodle `local_syllabus`. Sigue `AGENTS.md`. Ya revisaste S11 y S12 (`docs/revisiones/codex/2026-11-30-seguridad-s11-s12.md`); la respuesta, con lo resuelto en S15, está en `respuesta-seguridad-s11-s12.md`. Ahora revisa **solo lo nuevo de S15 · Contrato con Virtualización 1.3** (0.9.1, 2026120104).
+Eres revisor independiente de seguridad del plugin Moodle `local_syllabus`. Sigue `AGENTS.md`. Ya revisaste S11 y S12 (`docs/revisiones/codex/2026-11-30-seguridad-s11-s12.md`); la respuesta, con lo resuelto en S15, está en `respuesta-seguridad-s11-s12.md`. Ahora revisa **solo lo nuevo de S15 · Contrato con Virtualización 1.3** (0.9.3, 2026120106).
 
 Aquí solo revisas: no cambies código.
 
-Alcance exacto: `git diff 750f9bb origin/claude/project-thread-a8yur8 -- . ':!docs'` (o `git diff 750f9bb main -- . ':!docs'` si ya está fusionada).
+Alcance exacto: `git diff origin/main...origin/claude/project-thread-a8yur8 -- . ':!docs'` (la rama ya trae S16 de main; si S15 ya está fusionada, revisa su commit en main).
 
 **Lee primero, en este orden:**
 1. `docs/contexto-proyecto.md`.
@@ -19,7 +19,7 @@ Alcance exacto: `git diff 750f9bb origin/claude/project-thread-a8yur8 -- . ':!do
 
 **Alcance:**
 - Permiso de la API sin lectura global: `permission_service::check_assigned()`, `api\access::require_item()` y el nuevo `api\access::require_context()` (hook por proyecto de cualquier ítem admitido de la asignatura o de la revisión).
-- Cursor de admisión: `request_item.admissionseq`, `reception::admit()`, `api\request::get_admissions()`, `request_summary::admissioncursor` y la migración 2026120104 (numeración de las admisiones anteriores).
+- Cursor de admisión: `request_item.admissionseq`, `reception::admit()`, `api\request::get_admissions()`, `request_summary::admissioncursor` y la migración 2026120106 (numeración de las admisiones anteriores).
 - Archivos fijados: esquema 2 del paquete (`delivery_service::pinned()`, `package()`), `api\package::get_file()`, `file_url()` y la rama `package` de `local_syllabus_pluginfile()` en `lib.php`.
 - Adopción: `local\request\adoption`, `package_builder::store()/build()` con `basis`, `api\package::adopt()`, `simulated_provider::adopt()` (resuelve solo las novedades bloqueantes que la adopción atiende, D-092 b), `tracking_action.php`, `tracking_project.php` y `tracking_simulate_form.php`.
 - Lecturas de contexto: `api\subject::get()`, `api\syllabus::get_revision()` y sus DTO.

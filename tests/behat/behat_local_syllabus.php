@@ -511,6 +511,26 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Adds a subject to the approved revision of a plan created with the step above, at a level (HU-PLA-07, 08).
+     *
+     * @Given /^the Syllabus plan "(?P<plan>[^"]+)" also takes "(?P<code>\d{5})" at level (?P<level>\d+)$/
+     * @param string $plan Code of the plan.
+     * @param string $code Code of the subject.
+     * @param string $level Level.
+     */
+    public function the_syllabus_plan_also_takes(string $plan, string $code, string $level): void {
+        global $DB;
+        $record = $DB->get_record('local_syllabus_plan', ['code' => $plan], 'id, currentrevid', MUST_EXIST);
+        $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+        $adopted = (int) $DB->get_field('local_syllabus_syllabus', 'currentrevid', ['subjectid' => $subjectid]);
+        $participationid = (int) $DB->insert_record('local_syllabus_participation', (object) ['planid' => $record->id,
+            'subjectid' => $subjectid, 'adoptedrevid' => $adopted,
+            'timecreated' => \local_syllabus\local\time\institutional_clock::now()]);
+        $DB->insert_record('local_syllabus_plan_entry', (object) ['planrevid' => $record->currentrevid,
+            'participationid' => $participationid, 'planlevel' => (int) $level, 'mandatory' => 1]);
+    }
+
+    /**
      * Opens the requests to CREA of a subject, found by its code.
      *
      * @Given /^I am on the Syllabus requests of "(?P<code>\d{5})"$/

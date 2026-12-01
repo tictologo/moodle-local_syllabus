@@ -324,6 +324,32 @@ final class contribution_service {
     }
 
     /**
+     * Articulation matrix with every approved RAP of the programme, also those without contribution, which keep an
+     * empty list so that the gaps of curricular coherence stay visible (answer to Antigravity, D-093 g).
+     *
+     * @param int $userid User who reads.
+     * @param int $planid Plan.
+     * @param bool $working Whether to read the working revision of the plan instead of the approved one.
+     * @return array Lists of subject codes keyed by RAP code, in natural order of the RAP codes.
+     * @throws access_denied_exception If the plan is missing or the user may not read it.
+     */
+    public static function articulation(int $userid, int $planid, bool $working = false): array {
+        global $DB;
+        $matrix = self::matrix($userid, $planid, $working);
+        $plan = plan_service::get($planid);
+        $sql = "SELECT o.code
+                  FROM {local_syllabus_outcome} o
+                  JOIN {local_syllabus_outcome_rev} r ON r.id = o.currentrevid
+                 WHERE o.kind = :kind AND o.unitid = :unitid AND o.status = 1 AND r.status = :approved";
+        $params = ['kind' => rap_service::KIND, 'unitid' => (int) $plan->unitid, 'approved' => rap_service::APPROVED];
+        foreach ($DB->get_fieldset_sql($sql, $params) as $code) {
+            $matrix += [(string) $code => []];
+        }
+        ksort($matrix, SORT_NATURAL);
+        return $matrix;
+    }
+
+    /**
      * Requires the edition of the plan of a participation for its contributions.
      *
      * @param int $userid User who acts.

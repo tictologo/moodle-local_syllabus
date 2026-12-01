@@ -251,7 +251,7 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120102, 'local', 'syllabus');
     }
 
-    if ($oldversion < 2026120104) {
+    if ($oldversion < 2026120106) {
         // Contract 1.3.0 with Virtualización (S15, D-091): technical cursor of the admissions and the revision fixed by each
         // version of the package, so an adoption keeps its own revision (HU-SEG-08).
         $table = new xmldb_table('local_syllabus_request_item');
@@ -302,7 +302,7 @@ function xmldb_local_syllabus_upgrade($oldversion) {
                                                WHERE i.id = {local_syllabus_package}.requestitemid)
                        WHERE syllabusrevid = 0");
 
-        upgrade_plugin_savepoint(true, 2026120104, 'local', 'syllabus');
+        upgrade_plugin_savepoint(true, 2026120106, 'local', 'syllabus');
     }
 
     return true;

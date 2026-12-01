@@ -45,7 +45,7 @@ Fuera del reparto queda anotado lo siguiente: el evento de cancelación del resp
 
 `php -l` de lo tocado; `phpcs --standard=moodle` del plugin sin errores ni avisos; PHPUnit `request_service_test` 28 pruebas y 705 aserciones; suite completa del plugin 461 pruebas y 4112 aserciones en verde; Behat sin JS 49 escenarios y 842 pasos en verde, incluidos `requests.feature` y `requests_reception.feature` (Moodle 4.5, PHP 8.3, PostgreSQL 16). Las cadenas nuevas están en `lang/en` y `lang/es`, en orden `strcmp`. La matriz 4.5 + 5.3 se verifica en CI al integrar la rama.
 
-## Resueltos en S15 (0.9.1, contrato 1.3.0)
+## Resueltos en S15 (0.9.3, contrato 1.3.0)
 
 Alejandro respondió las preguntas 1 y 2 el 1 dic 2026 (D-091).
 
