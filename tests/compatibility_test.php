@@ -25,6 +25,7 @@ namespace local_syllabus;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @coversNothing
  */
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class compatibility_test extends \basic_testcase {
     /**
      * The component is local_syllabus and it requires Moodle 4.5.
@@ -60,8 +61,8 @@ final class compatibility_test extends \basic_testcase {
                 $found[] = $relative . ': physical path';
             }
             // The PHP that explains or builds the prefix may name it; templates and scripts may not.
-            $code = str_ends_with($relative, '.php') ? preg_replace('#(//[^\n]*|/\*.*?\*/)#s', '', $content) : $content;
-            if (preg_match('/data-(bs-)?(toggle|target|dismiss|parent)\s*=/', $code)) {
+            $code = str_ends_with($relative, '.php') ? preg_replace('#(?<!:)//[^\n]*|/\*.*?\*/#s', '', $content) : $content;
+            if (preg_match('/data-bs-[a-z-]+|data-(toggle|target|dismiss|parent)\b/', $code)) {
                 $found[] = $relative . ': fixed Bootstrap attribute';
             }
         }
