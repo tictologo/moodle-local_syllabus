@@ -107,6 +107,9 @@ final class assignment_service {
     /** @var int Most assignments created by one operation (people × subjects × components). */
     public const MAX_ROWS = 200;
 
+    /** @var int Most units of one bulk assignment of a supervisor (HU-PRO-13). */
+    public const MAX_BULK_UNITS = 200;
+
     /** @var int Most rows of the team or of «My work» listed on one page. */
     public const MAX_LIST = 500;
 
@@ -244,6 +247,95 @@ final class assignment_service {
             self::trigger('assignment_created', $assignmentid, $actorid);
         }
         return $ids;
+    }
+
+    /**
+     * Assigns one academic supervisor to several concrete units in one operation (HU-PRO-13, D-036).
+     *
+     * One independent assignment per unit: «every existing unit» is turned into the list of units of the moment, so a
+     * unit created later is never covered (CA-PRO-13.2). Without the institutional permission nothing is created
+     * (CA-PRO-13.3); an inactive person or wrong dates create nothing either (E1). An archived unit and a unit where
+     * the person already supervises in the interval are left out with their reason, and the rest is assigned (E2,
+     * CA-PRO-13.4).
+     *
+     * @param int $actorid Curriculum manager.
+     * @param array $data userids (one person), unitids (int[]), timestart and timeend (0 = open).
+     * @return array{created: array<int, int>, skipped: array<int, string>} Assignments keyed by unit, and the key of
+     *         the reason (archived, duplicate, missing) of each unit left out.
+     * @throws access_denied_exception If the actor may not assign supervisors.
+     * @throws validation_exception If the person, the dates or the list of units are rejected.
+     */
+    public static function assign_supervisor_units(int $actorid, array $data): array {
+        global $DB;
+        $role = policy::ROLE_SUPERVISOR;
+        $action = action::ASSIGNMENT_MANAGE_INSTITUTIONAL;
+        [$ids, $skipped] = code_generator::with_lock(function () use ($DB, $actorid, $data, $role, $action): array {
+            $errors = [];
+            $userids = self::clean_ids($data['userids'] ?? []);
+            $unitids = self::clean_ids($data['unitids'] ?? []);
+            if (count($unitids) > self::MAX_BULK_UNITS) {
+                // Bounded work per request, before any query.
+                throw new validation_exception([
+                    'unitids' => get_string('error:bulktoomanyunits', 'local_syllabus', self::MAX_BULK_UNITS),
+                ]);
+            }
+            // The permission comes first, so a user without it learns nothing about the people or the units: the
+            // institutional grant, even if no unit exists, and then each unit.
+            permission_service::require_access($actorid, $action, target::active_units());
+            $decisions = [];
+            $skipped = [];
+            foreach ($unitids as $unitid) {
+                try {
+                    $target = target::unit($unitid);
+                } catch (access_denied_exception $e) {
+                    $skipped[$unitid] = 'missing';
+                    continue;
+                }
+                $decision = permission_service::check($actorid, $action, $target);
+                if (!$decision->allowed && $decision->reason === decision::REASON_STATE) {
+                    // An archived unit is read only (CA-PRO-05.3): left out, the rest goes on (CA-PRO-13.4).
+                    $skipped[$unitid] = 'archived';
+                    continue;
+                }
+                if (!$decision->allowed) {
+                    // Any other denial is the actor's (capability, user): nothing is created (CA-PRO-13.3).
+                    permission_service::deny($actorid, $action, $target, (string) $decision->reason);
+                }
+                $decisions[$unitid] = $decision;
+            }
+            if (!$unitids) {
+                $errors['unitids'] = get_string('required');
+            }
+            self::check_people($errors, $actorid, $userids, false);
+            [$start, $end] = self::check_dates($errors, $role, $data);
+            validation_exception::throw_if($errors);
+            $userid = reset($userids);
+
+            $now = institutional_clock::now();
+            $transaction = $DB->start_delegated_transaction();
+            $ids = [];
+            foreach ($decisions as $unitid => $decision) {
+                if (self::overlapping(self::unit_assignments($unitid, [$role]), $role, $start, $end, $userid)) {
+                    // Already supervises there in the interval: that unit is left out and reported (E2).
+                    $skipped[$unitid] = 'duplicate';
+                    continue;
+                }
+                $ids[$unitid] = self::insert($actorid, $decision->capacity, [
+                    'userid' => $userid,
+                    'role' => $role,
+                    'unitid' => $unitid,
+                    'timestart' => $start,
+                    'timeend' => $end,
+                ], $now);
+            }
+            $transaction->allow_commit();
+            return [$ids, $skipped];
+        });
+
+        foreach ($ids as $assignmentid) {
+            self::trigger('assignment_created', $assignmentid, $actorid);
+        }
+        return ['created' => $ids, 'skipped' => $skipped];
     }
 
     /**

@@ -45,7 +45,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | HU-PRO-10 | Registrar y aprobar los RAP del programa | Debe | PHPUnit `\local_syllabus\local\referent\rap_service_test` · Behat `@local_syllabus @pro @rap` |
 | HU-PRO-11 | Registrar las correspondencias RAI-RAP | Debe | PHPUnit `\local_syllabus\local\referent\rai_rap_mapping_test` · Behat `@local_syllabus @pro @rap` |
 | HU-PRO-12 | Mostrar Programas según el ámbito del usuario | Debe | Behat `@local_syllabus @pro @navegacion` · PHPUnit `\local_syllabus\local\navigation\landing_resolver_test` |
-| HU-PRO-13 | Asignar supervisores académicos de forma masiva | Debería | PHPUnit `\local_syllabus\local\assignment\bulk_supervisor_test` · Behat `@local_syllabus @pro @supervisores` |
+| HU-PRO-13 | Asignar supervisores académicos de forma masiva | Debería | PHPUnit `\local_syllabus\local\assignment\bulk_supervisor_test` · Behat `batches.feature` `@hu_pro_13` (S17) |
 | HU-PRO-14 | Vincular una unidad con categorías Moodle | Podría (MVP) | PHPUnit `\local_syllabus\local\unit\category_link_test` · Behat `@local_syllabus @pro @categorias` |
 | HU-PRO-15 | Alertar el vencimiento próximo del registro calificado | Podría (MVP) | PHPUnit `\local_syllabus\task\accreditation_expiry_test` · Behat `@local_syllabus @pro @registro` |
 | HU-PRO-16 | Registrar un programa de educación continua | Debe | PHPUnit `\local_syllabus\local\unit\unit_service_test` (proveedor de datos por tipo de unidad) · Behat `@local_syllabus @pro @no_formal` |
@@ -108,7 +108,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | HU-SOL-02 | Fijar la revisión de carta y registrar los contextos de uso | Debe | PHPUnit `request_context_test` (contextos, revisión fijada, D-014) · Behat `@local_syllabus @sol` (selección de contextos) |
 | HU-SOL-03 | Verificar la lista de chequeo según el tipo de intervención | Debe | PHPUnit `request_checklist_test` (un caso por tipo de intervención) · Behat `@local_syllabus @sol` (lista visible, envío bloqueado) |
 | HU-SOL-04 | Advertir un contexto de uso virtual o híbrido en un programa solo presencial | Debe | PHPUnit `request_modality_warning_test` · Behat `@local_syllabus @sol` (advertencia y justificación) |
-| HU-SOL-05 | Preparar una solicitud agrupada de la misma unidad propietaria | Debería | PHPUnit `request_group_test` · Behat `@local_syllabus @sol` (agrupar y rechazo entre unidades) |
+| HU-SOL-05 | Preparar una solicitud agrupada de la misma unidad propietaria | Debería | PHPUnit `\local_syllabus\local\request\request_group_test` · Behat `batches.feature` `@hu_sol_05` (S17) |
 | HU-SOL-06 | Enviar la solicitud con reverificación en servidor | Debe | PHPUnit `request_submit_test` (reverificación, duplicado, concurrencia, suplencia en fronteras) · Behat `@local_syllabus @sol` (enviar y reenviar) |
 | HU-SOL-07 | Conceder una excepción manual a la lista de chequeo | Debe | PHPUnit `request_exception_test` · Behat `@local_syllabus @sol` (conceder excepción, marca en paquete) |
 | HU-SOL-08 | Generar el paquete académico fijado sin digitación adicional | Debe | PHPUnit `package_builder_test` (bloques, fijación, inmutabilidad, archivos históricos) · Behat `@local_syllabus @sol` (ver paquete) |
@@ -150,7 +150,7 @@ Generada a partir de las tablas «Cobertura RN» de `historias/*.md` (fase 2, 28
 | HU-APR-05 | Aprobar con advertencias con acuse explícito y alerta trazable | Debe | PHPUnit `local_syllabus\approval\warning_acknowledgement` · Behat `@local_syllabus @apr` |
 | HU-APR-06 | Devolver un registro con observaciones | Debe | PHPUnit `local_syllabus\approval\approval_service` · Behat `@local_syllabus @apr` |
 | HU-APR-07 | Retirar un registro pendiente de revisión | Debe | PHPUnit `local_syllabus\approval\withdrawal_service` · Behat `@local_syllabus @apr` |
-| HU-APR-08 | Aprobar varios registros identificados en una sola operación | Debería | PHPUnit `local_syllabus\approval\bulk_approval` · Behat `@local_syllabus @apr` |
+| HU-APR-08 | Aprobar varios registros identificados en una sola operación | Debería | PHPUnit `\local_syllabus\local\workflow\bulk_approval_test`, `delivery_review_test::test_grouped_approval_of_deliveries` · Behat `batches.feature` `@hu_apr_08` (S17). CA-APR-08.1, 08.5 y 08.6 ajustados por D-095 a: planes y cartas exigen acta y quedan fuera del lote. |
 | HU-APR-09 | Mantener en cola aprobaciones y envíos sin responsable académico vigente | Debe | PHPUnit `local_syllabus\approval\approval_service` (reloj simulado) · Behat `@local_syllabus @apr` |
 | HU-APR-10 | Impedir decisiones concurrentes o sobre contenido modificado | Debe | PHPUnit `local_syllabus\approval\approval_service` (pruebas de concurrencia con transacciones y versión) · Behat `@local_syllabus @apr` |
 | HU-APR-11 | Conservar íntegro el historial de decisiones | Debe | PHPUnit `local_syllabus\privacy\provider_test`, `local_syllabus\approval\decision_log` · Behat `@local_syllabus @apr` |

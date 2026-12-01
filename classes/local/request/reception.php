@@ -68,29 +68,34 @@ final class reception {
         string $note = ''
     ): void {
         global $DB;
-        [$request, $item, $timereceived, $version] = code_generator::with_lock(
+        [$request, $items, $timereceived, $versions] = code_generator::with_lock(
             function () use ($DB, $userid, $requestid, $seen, $checks, $confirmnonew, $note): array {
-                [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
+                [$request, , $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
                 $missing = array_diff(self::CHECKS, $checks);
                 if ($missing) {
                     throw new validation_exception(['checks' => get_string('sol:error:checks', 'local_syllabus')]);
                 }
-                $nonew = (int) $item->nonewinputs === 1;
+                $items = request_service::items($requestid);
+                $nonew = (bool) array_filter($items, fn(\stdClass $item): bool => (int) $item->nonewinputs === 1);
                 if ($nonew && !$confirmnonew) {
                     throw new validation_exception(['confirmnonew' => get_string('sol:error:confirmnonew', 'local_syllabus')]);
                 }
                 $note = self::text($note, false, 'note');
-                // Admitting needs the version of the package that was sent, intact: an altered or missing version is
-                // refused and the refusal stays in the history, outside the transaction (Codex S11-S12 H5).
-                $versions = package_builder::versions((int) $item->id);
-                $package = reset($versions);
-                $read = $package ? package_builder::read((int) $package->id) : null;
-                if (!$read || !$read['intact']) {
-                    package_builder::record_altered($userid, $item, $read, 'admit');
-                    throw new validation_exception(['package' => get_string(
-                        $read ? 'sol:error:packagealtered' : 'sol:error:packagemissing',
-                        'local_syllabus'
-                    )]);
+                // Admitting needs the version of the package that was sent, intact, of every item: an altered or missing
+                // version is refused and the refusal stays in the history, outside the transaction (Codex S11-S12 H5).
+                $packages = [];
+                foreach ($items as $item) {
+                    $versions = package_builder::versions((int) $item->id);
+                    $package = reset($versions);
+                    $read = $package ? package_builder::read((int) $package->id) : null;
+                    if (!$read || !$read['intact']) {
+                        package_builder::record_altered($userid, $item, $read, 'admit');
+                        throw new validation_exception(['package' => get_string(
+                            $read ? 'sol:error:packagealtered' : 'sol:error:packagemissing',
+                            'local_syllabus'
+                        )]);
+                    }
+                    $packages[(int) $item->id] = $package;
                 }
                 $now = institutional_clock::now();
                 // The complete reception is the submission admitted (RN-SOL-26): the review delay never moves it.
@@ -105,38 +110,61 @@ final class reception {
                     'usermodified' => $userid,
                 ]);
                 // The technical cursor of the reconciliation: a number that only grows, taken under the common lock and
-                // committed in this transaction, so an admission never lands behind one already served (D-091 b).
-                $admissionseq = 1 + (int) $DB->get_field_sql('SELECT MAX(admissionseq) FROM {' . request_service::ITEMS . '}');
-                $DB->update_record(request_service::ITEMS, (object) [
-                    'id' => $item->id,
-                    'admissibility' => 'admitted',
-                    'admissionseq' => $admissionseq,
-                    'admissreason' => null,
-                    'timemodified' => $now,
-                    'usermodified' => $userid,
-                ]);
-                $entity = request_service::ENTITY;
-                recorder::record($entity, $requestid, $target->unitid, 'request_admit', $userid, $decision->capacity, [
-                    'code' => (string) $item->code,
+                // committed in this transaction, so an admission never lands behind one already served (D-091 b). Each item
+                // of a grouped request takes its own number, in the order of the items (HU-SOL-05).
+                $admissionseq = (int) $DB->get_field_sql('SELECT MAX(admissionseq) FROM {' . request_service::ITEMS . '}');
+                $sequences = [];
+                foreach ($items as $item) {
+                    $sequences[(int) $item->id] = ++$admissionseq;
+                    $DB->update_record(request_service::ITEMS, (object) [
+                        'id' => $item->id,
+                        'admissibility' => 'admitted',
+                        'admissionseq' => $admissionseq,
+                        'admissreason' => null,
+                        'timemodified' => $now,
+                        'usermodified' => $userid,
+                    ]);
+                }
+                $first = reset($packages);
+                $details = [
+                    'code' => request_service::codes($items),
                     'from' => request_service::SENT,
                     'to' => request_service::ADMITTED,
                     'checks' => array_values(self::CHECKS),
                     'nonewconfirmed' => $nonew,
                     'timereceived' => $timereceived,
-                    'admissionseq' => $admissionseq,
-                    'package' => (int) $package->version,
+                    'admissionseq' => count($sequences) === 1 ? reset($sequences) : array_values($sequences),
+                    'package' => (int) $first->version,
                     'note' => $note === '' ? null : $note,
-                ] + $decision->history_details(), null, (string) $package->contenthash);
+                ];
+                if ((int) $request->grouped) {
+                    $details['packages'] = array_map(fn(\stdClass $p): int => (int) $p->version, $packages);
+                }
+                $entity = request_service::ENTITY;
+                recorder::record(
+                    $entity,
+                    $requestid,
+                    $target->unitid,
+                    'request_admit',
+                    $userid,
+                    $decision->capacity,
+                    $details + $decision->history_details(),
+                    null,
+                    (string) $first->contenthash
+                );
                 $transaction->allow_commit();
-                return [request_service::get($requestid), request_service::item($requestid), $timereceived,
-                    (int) $package->version];
+                return [request_service::get($requestid), request_service::items($requestid), $timereceived,
+                    array_map(fn(\stdClass $p): int => (int) $p->version, $packages)];
             }
         );
-        \local_syllabus\event\request_admitted::create_from_item($request, $item, $userid, [
-            'timereceived' => $timereceived,
-            'packageversion' => $version,
-        ])->trigger();
-        self::notify_lead($request, $item, 'sol:notify:admitted:subject', 'sol:notify:admitted:body', '');
+        // One admission per item: each is a project of Virtualización (contrato §05).
+        foreach ($items as $item) {
+            \local_syllabus\event\request_admitted::create_from_item($request, $item, $userid, [
+                'timereceived' => $timereceived,
+                'packageversion' => $versions[(int) $item->id],
+            ])->trigger();
+        }
+        self::notify_lead($request, $items, 'sol:notify:admitted:subject', 'sol:notify:admitted:body', '');
     }
 
     /**
@@ -153,11 +181,12 @@ final class reception {
      */
     public static function return(int $userid, int $requestid, int $seen, string $reason): void {
         global $DB;
-        [$request, $item, $reason] = code_generator::with_lock(
+        [$request, $items, $reason] = code_generator::with_lock(
             function () use ($DB, $userid, $requestid, $seen, $reason): array {
-                [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
+                [$request, , $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::SENT);
                 $reason = self::text($reason, true);
                 $now = institutional_clock::now();
+                $items = request_service::items($requestid);
                 $transaction = $DB->start_delegated_transaction();
                 $DB->update_record(request_service::TABLE, (object) [
                     'id' => $request->id,
@@ -166,26 +195,30 @@ final class reception {
                     'timemodified' => $now,
                     'usermodified' => $userid,
                 ]);
-                $DB->update_record(request_service::ITEMS, (object) [
-                    'id' => $item->id,
-                    'admissibility' => 'returned',
-                    'admissreason' => $reason,
-                    'timemodified' => $now,
-                    'usermodified' => $userid,
-                ]);
+                foreach ($items as $item) {
+                    $DB->update_record(request_service::ITEMS, (object) [
+                        'id' => $item->id,
+                        'admissibility' => 'returned',
+                        'admissreason' => $reason,
+                        'timemodified' => $now,
+                        'usermodified' => $userid,
+                    ]);
+                }
                 $entity = request_service::ENTITY;
                 recorder::record($entity, $requestid, $target->unitid, 'request_return', $userid, $decision->capacity, [
-                    'code' => (string) $item->code,
+                    'code' => request_service::codes($items),
                     'from' => request_service::SENT,
                     'to' => request_service::RETURNED,
                     'reason' => $reason,
                 ] + $decision->history_details());
                 $transaction->allow_commit();
-                return [request_service::get($requestid), request_service::item($requestid), $reason];
+                return [request_service::get($requestid), request_service::items($requestid), $reason];
             }
         );
-        \local_syllabus\event\request_returned::create_from_item($request, $item, $userid)->trigger();
-        self::notify_lead($request, $item, 'sol:notify:returned:subject', 'sol:notify:returned:body', $reason);
+        foreach ($items as $item) {
+            \local_syllabus\event\request_returned::create_from_item($request, $item, $userid)->trigger();
+        }
+        self::notify_lead($request, $items, 'sol:notify:returned:subject', 'sol:notify:returned:body', $reason);
     }
 
     /**
@@ -201,27 +234,32 @@ final class reception {
      */
     public static function close(int $userid, int $requestid, int $seen, string $reason): void {
         global $DB;
-        [$request, $item] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $seen, $reason): array {
-            [$request, $item, $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::ADMITTED);
+        [$request, $items] = code_generator::with_lock(function () use ($DB, $userid, $requestid, $seen, $reason): array {
+            [$request, , $target, $decision] = self::require_decide($userid, $requestid, $seen, request_service::ADMITTED);
             $reason = self::text($reason, true);
+            $items = request_service::items($requestid);
             $transaction = $DB->start_delegated_transaction();
             request_service::touch($request, $userid, ['status' => request_service::CANCELLED]);
-            // The item stops being admissible: Virtualización checks it before creating a project (CA-SOL-10.6).
-            $DB->update_record(request_service::ITEMS, (object) ['id' => $item->id, 'admissibility' => 'closed',
-                'timemodified' => institutional_clock::now(), 'usermodified' => $userid]);
+            // Every item stops being admissible: Virtualización checks it before creating a project (CA-SOL-10.6).
+            foreach ($items as $item) {
+                $DB->update_record(request_service::ITEMS, (object) ['id' => $item->id, 'admissibility' => 'closed',
+                    'timemodified' => institutional_clock::now(), 'usermodified' => $userid]);
+            }
             $entity = request_service::ENTITY;
             recorder::record($entity, $requestid, $target->unitid, 'request_close', $userid, $decision->capacity, [
-                'code' => (string) $item->code,
+                'code' => request_service::codes($items),
                 'from' => request_service::ADMITTED,
                 'to' => request_service::CANCELLED,
                 'reason' => $reason,
             ] + $decision->history_details());
             $transaction->allow_commit();
-            return [request_service::get($requestid), request_service::item($requestid)];
+            return [request_service::get($requestid), request_service::items($requestid)];
         });
-        \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid, [
-            'from' => request_service::ADMITTED,
-        ])->trigger();
+        foreach ($items as $item) {
+            \local_syllabus\event\request_cancelled::create_from_item($request, $item, $userid, [
+                'from' => request_service::ADMITTED,
+            ])->trigger();
+        }
     }
 
     /**
@@ -277,13 +315,13 @@ final class reception {
      * Notifies the academic lead of the unit (or the current substitute) of the decision; a failure never undoes it.
      *
      * @param \stdClass $request Request.
-     * @param \stdClass $item Item.
+     * @param \stdClass[] $items Its items.
      * @param string $subject String of the subject.
      * @param string $body String of the body.
      * @param string $reason Reason of a return.
      */
-    private static function notify_lead(\stdClass $request, \stdClass $item, string $subject, string $body, string $reason): void {
-        $a = (object) ['code' => (string) $item->code, 'reason' => submission::reason_text($reason)];
+    private static function notify_lead(\stdClass $request, array $items, string $subject, string $body, string $reason): void {
+        $a = (object) ['code' => request_service::codes($items), 'reason' => submission::reason_text($reason)];
         $url = new \core\url('/local/syllabus/request.php', ['id' => $request->id]);
         foreach (assignment_service::current_authorities((int) $request->unitid) as $leadid) {
             try {

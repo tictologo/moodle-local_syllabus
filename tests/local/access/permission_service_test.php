@@ -697,7 +697,7 @@ final class permission_service_test extends \advanced_testcase {
             action::DELIVERY_RELINK => [$del('approved'), ['RA']],
             action::FILE_DOWNLOAD => [$del('approved'), ['RA', 'SU', 'CI', 'RD', 'CR']],
             action::REQUEST_CREATE => [$subject, ['RA']],
-            action::REQUEST_VIEW => [$req('draft'), ['RA', 'SU', 'CR', 'AT']],
+            action::REQUEST_VIEW => [$req('draft'), ['RA', 'SU', 'CR', 'GC', 'AT']],
             action::REQUEST_EDIT => [$req('draft'), ['RA']],
             action::REQUEST_SEND => [$req('draft'), ['RA']],
             action::REQUEST_WITHDRAW => [$req('sent'), ['RA']],

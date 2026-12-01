@@ -218,7 +218,8 @@ final class adoption {
         int $userid,
         string $origin
     ): \stdClass {
-        $row = package_builder::store((int) $request->id, $userid, $reason, $basis);
+        // The item adopted, also inside a grouped request (HU-SOL-05).
+        $row = package_builder::store((int) $request->id, $userid, $reason, $basis, (int) $item->id);
         recorder::record(request_service::ENTITY, (int) $request->id, (int) $request->unitid, self::ACTION, $userid, null, [
             'code' => (string) $item->code,
             'requestitemid' => (int) $item->id,

@@ -37,11 +37,17 @@ require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
 $title = get_string('sol:revision:change', 'local_syllabus');
-$url = page::setup('/request_revision.php', ['id' => $id], $title);
+$itemid = optional_param('itemid', 0, PARAM_INT);
+$url = page::setup('/request_revision.php', array_filter(['id' => $id, 'itemid' => $itemid]), $title);
 page::require_by_id(action::REQUEST_EDIT, target::REQUEST, $id);
 $request = request_service::get($id);
-$item = request_service::item($id);
-$back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
+try {
+    // The subject of a grouped request being completed; it must belong to the request (HU-SOL-05).
+    $item = request_service::item($id, $itemid);
+} catch (access_denied_exception $e) {
+    throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+}
+$back = new \core\url('/local/syllabus/request.php', array_filter(['id' => $id, 'itemid' => $itemid]));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
@@ -85,7 +91,8 @@ if ($data = $form->get_data()) {
             $id,
             (int) $data->syllabusrevid,
             (string) $data->reason,
-            (int) $data->lockversion
+            (int) $data->lockversion,
+            (int) $item->id
         );
         redirect($back, get_string('sol:saved', 'local_syllabus'), null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (validation_exception $e) {

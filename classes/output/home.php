@@ -25,6 +25,7 @@ use local_syllabus\local\access\target;
 use local_syllabus\local\assignment\assignment_service;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\navigation\landing_resolver;
+use local_syllabus\local\request\request_inbox;
 
 /**
  * Home page of Syllabus.
@@ -93,6 +94,15 @@ final class home implements renderable, templatable {
                 'icon' => 'i/vigencia',
             ];
         }
+        if (request_inbox::reads_every_unit($userid)) {
+            // CREA reception and the other institutional readers have their own inbox of requests (AG-45, D-095 b).
+            $modules[] = [
+                'url' => (new \core\url('/local/syllabus/requests.php'))->out(false),
+                'name' => get_string('sol:inbox', 'local_syllabus'),
+                'description' => get_string('sol:inbox:description', 'local_syllabus'),
+                'icon' => 'i/solicitud',
+            ];
+        }
         $probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
         foreach ([action::CATALOG_MANAGE, action::CATALOG_VERIFY] as $catalogaction) {
             if (permission_service::check($userid, $catalogaction, $probe)->allowed) {
@@ -153,9 +163,14 @@ final class home implements renderable, templatable {
                 landing_resolver::COMMONSUBJECTS => $subjects,
                 landing_resolver::SYLLABI => $subjects,
                 landing_resolver::INPUTS => $subjects,
-                // The requests of each subject open from the same list (S11, AG-45).
                 landing_resolver::REQUESTS => $subjects,
             ];
+            // The requests of the unit have their own list for whom reads them (AG-48); the rest reach them by subject.
+            $request = new target(target::REQUEST, 0, (int) $unit->id, (string) $unit->unittype, 0, 0, 'sent');
+            if (permission_service::check($userid, action::REQUEST_VIEW, $request)->allowed) {
+                $list = new \core\url('/local/syllabus/requests.php', ['unitid' => $unit->id]);
+                $moduleurls[landing_resolver::REQUESTS] = $list->out(false);
+            }
             // Tracking opens only for whom the permission service lets in (the deanery sees alerts, not tracking).
             if (permission_service::check($userid, action::TRACKING_VIEW, target::unit((int) $unit->id))->allowed) {
                 $tracking = new \core\url('/local/syllabus/tracking.php', ['unitid' => $unit->id]);

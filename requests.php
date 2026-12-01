@@ -15,7 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Requests to CREA of a subject, with the progress of their checklist (HU-SOL-01, CA-SOL-01.9, D-062).
+ * Requests to CREA of a subject, with the progress of their checklist (HU-SOL-01, CA-SOL-01.9, D-062); without a
+ * subject, the list of a unit or the inbox of CREA reception (requests_list.php, S17).
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -25,16 +26,126 @@
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\request\checklist;
+use local_syllabus\local\request\request_inbox;
 use local_syllabus\local\request\request_service;
 use local_syllabus\output\request_state;
 use local_syllabus\local\subject\subject_service;
 use local_syllabus\local\syllabus\syllabus_service;
+use local_syllabus\local\time\institutional_clock;
 use local_syllabus\output\page;
 
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
-$subjectid = required_param('subjectid', PARAM_INT);
+$subjectid = optional_param('subjectid', 0, PARAM_INT);
+if (!$subjectid) {
+    // Without a subject: the requests of a unit (AG-48) or the inbox of the institutional readers (AG-45).
+    $unitid = optional_param('unitid', 0, PARAM_INT);
+    $status = optional_param('status', '', PARAM_ALPHA);
+    if (!in_array($status, request_inbox::STATES, true)) {
+        $status = '';
+    }
+    $everyunit = request_inbox::reads_every_unit((int) $USER->id);
+    if (!$unitid && $everyunit && !optional_param('all', 0, PARAM_BOOL) && $status === '') {
+        // The inbox of reception opens on what waits for it: the sent requests (AG-45).
+        $status = request_service::SENT;
+    }
+    $title = get_string($unitid ? 'sol:unitlist' : 'sol:inbox', 'local_syllabus');
+    $params = array_filter(['unitid' => $unitid, 'status' => $status]);
+    $url = page::setup('/requests.php', $params, $title);
+    $unit = null;
+    if ($unitid) {
+        // The unit exists and the user reads its requests, or the generic denial.
+        page::require_unit_action(action::UNIT_VIEW, $unitid);
+        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);
+        $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+        $PAGE->navbar->add($unit->code, new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+    }
+    $PAGE->navbar->add($title);
+    $readable = request_inbox::readable_units((int) $USER->id, $unitid);
+    if ($readable === []) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+    $rows = request_inbox::list((int) $USER->id, $unitid, $status);
+
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(s($unit ? $title . ' · ' . $unit->code . ' ' . $unit->name : $title));
+    if ($unit && page::can(action::REQUEST_CREATE, target::new_request_of_unit($unitid))) {
+        // Several subjects of the unit in one request to CREA (HU-SOL-05).
+        echo html_writer::div($OUTPUT->single_button(
+            new \core\url('/local/syllabus/request_group.php', ['unitid' => $unitid]),
+            get_string('sol:group:new', 'local_syllabus'),
+            'get'
+        ), 'sy-acciones mb-3');
+    }
+    // Filter by state: links, so it works without JavaScript and keeps the address.
+    $tabs = ['' => get_string('sol:allstates', 'local_syllabus')];
+    foreach (request_inbox::STATES as $state) {
+        $tabs[$state] = get_string('sol:status:' . $state, 'local_syllabus');
+    }
+    $links = [];
+    foreach ($tabs as $state => $label) {
+        $target = new \core\url('/local/syllabus/requests.php', array_filter(['unitid' => $unitid, 'status' => $state])
+            + ($state === '' && !$unitid ? ['all' => 1] : []));
+        $links[] = $state === $status
+            ? html_writer::tag('strong', s($label), ['aria-current' => 'page'])
+            : html_writer::link($target, s($label));
+    }
+    echo html_writer::tag('nav', implode(' · ', $links), [
+        'class' => 'mb-3',
+        'aria-label' => get_string('sol:filterstate', 'local_syllabus'),
+    ]);
+    if (!$rows) {
+        echo $OUTPUT->notification(get_string('sol:none', 'local_syllabus'), 'info', false);
+        echo $OUTPUT->footer();
+        exit;
+    }
+    $table = new html_table();
+    $table->attributes['class'] = 'generaltable sy-tabla';
+    $table->caption = $title;
+    $table->head = [
+        get_string('sol:code', 'local_syllabus'),
+        get_string('sol:subjects', 'local_syllabus'),
+        get_string('sol:unit', 'local_syllabus'),
+        get_string('sol:type', 'local_syllabus'),
+        get_string('status'),
+        get_string('sol:timesent', 'local_syllabus'),
+        get_string('actions'),
+    ];
+    foreach ($rows as $request) {
+        $codes = implode(', ', array_map(fn($item) => $item->code, $request->items));
+        $subjects = implode(', ', array_map(
+            fn($item) => $item->subjectcode . ' · ' . format_string($item->subjectname, true, ['escape' => false]),
+            $request->items
+        ));
+        $variant = in_array($request->status, [request_service::SENT, request_service::ADMITTED], true) ? 'success'
+            : ($request->status === request_service::CANCELLED ? 'secondary' : 'warning');
+        $state = page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
+            . request_state::exception_mark($request);
+        if ((int) $request->grouped) {
+            $state .= ' ' . page::badge(get_string('sol:groupedbadge', 'local_syllabus'), 'info');
+        }
+        $table->data[] = [
+            s($codes),
+            s($subjects),
+            s($request->unitcode),
+            s(get_string('sol:type:' . $request->interventiontype, 'local_syllabus')),
+            $state,
+            (int) $request->timesent ? s(institutional_clock::format((int) $request->timesent, 'Y-m-d H:i')) : '—',
+            page::row_action(
+                new \core\url('/local/syllabus/request.php', ['id' => $request->id]),
+                'i/abrir',
+                get_string('sol:open', 'local_syllabus', $codes)
+            ),
+        ];
+    }
+    echo html_writer::table($table);
+    if (count($rows) >= request_inbox::MAX_ROWS) {
+        echo $OUTPUT->notification(get_string('sol:listbounded', 'local_syllabus', request_inbox::MAX_ROWS), 'info', false);
+    }
+    echo $OUTPUT->footer();
+    exit;
+}
 $title = get_string('sol:title', 'local_syllabus');
 $url = page::setup('/requests.php', ['subjectid' => $subjectid], $title);
 $target = page::require_by_id(action::SUBJECT_VIEW, target::SUBJECT, $subjectid);
@@ -96,17 +207,18 @@ foreach ($requests as $request) {
     $progress = '—';
     if (in_array($request->status, [request_service::DRAFT, request_service::RETURNED], true)) {
         // The value comes from the checklist computed now, the one the submission uses (RN-SOL-11, D-062 f).
-        [$met, $total, $percent] = checklist::progress(checklist::evaluate((int) $request->id));
+        [$met, $total, $percent] = checklist::progress(checklist::evaluate((int) $request->id, (int) $request->itemid));
         $progress = page::progress_bar($met, $total, $percent);
     }
     $table->data[] = [
-        s($request->code),
+        s($request->code) . ((int) $request->grouped
+            ? ' ' . page::badge(get_string('sol:groupedbadge', 'local_syllabus'), 'info') : ''),
         s(get_string('sol:type:' . $request->interventiontype, 'local_syllabus')),
         page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)
             . request_state::exception_mark($request),
         $progress,
         page::row_action(
-            new \core\url('/local/syllabus/request.php', ['id' => $request->id]),
+            new \core\url('/local/syllabus/request.php', ['id' => $request->id, 'itemid' => $request->itemid]),
             'i/abrir',
             get_string('sol:open', 'local_syllabus', $request->code)
         ),

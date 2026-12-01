@@ -65,6 +65,7 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Consultar la ficha de una unidad y su registro calificado | L | — | L | L | — | — | — | L | ✓ | — |
 | Asignar el código manual de una unidad (D-072) | — | — | — | — | — | — | — | — | ✓ | — |
 | Asignar responsable, supervisor, decanatura o suplente | — | — | — | — | — | — | — | — | ✓ | — |
+| Asignar un supervisor a varias unidades en una operación (HU-PRO-13) | — | — | — | — | — | — | — | — | ✓ (15) | — |
 | Cargar catálogos y RAI | — | — | — | — | — | — | — | — | — | ✓ |
 | Verificar respaldo de catálogos y correspondencia del plan | — | — | — | — | — | — | — | — | ✓ | — |
 | Registrar y aprobar RAP y correspondencias RAI-RAP (1) | ✓ | — | L | — | — | — | — | L | L | — |
@@ -85,8 +86,9 @@ Leyenda: **✓** permitido · **L** solo lectura · **—** denegado · (n) cond
 | Comentar una entrega | ✓ | — | — | — | — | — | ✓ (5) | — | — | — |
 | Remitir o retirar una entrega | ✓ (13) | — | — | — | — | ✓ (5) | — | — | — | — |
 | Valorar con la rúbrica, aprobar o devolver una entrega | ✓ (2) | — | — | — | — | — | — | — | — | — |
+| Aprobar entregas en grupo (HU-APR-08) | ✓ (17) | — | — | — | — | — | — | — | — | — |
 | Descargar archivos de insumos y actas | ✓ | — | ✓ | — | — | ✓ (5) | ✓ (5) | ✓ (8) | — | — |
-| Preparar una solicitud | ✓ (9) | — | L | — | — | — | — | L | — | — |
+| Preparar una solicitud, individual o agrupada (HU-SOL-05) | ✓ (9) | — | L | — | — | — | — | L | L (16) | — |
 | Enviar una solicitud | ✓ (2) | — | — | — | — | — | — | — | — | — |
 | Conceder excepción manual | — | — | — | — | — | — | — | — | — | ✓ (10) |
 | Admitir o devolver una solicitud | — | — | — | — | — | — | — | ✓ | — | — |
@@ -114,6 +116,9 @@ Condiciones:
 12. El responsable académico del programa recibe y consulta las alertas de las asignaturas comunes que incorpora (Q-35).
 13. El responsable académico edita y remite insumos solo si la asignatura no tiene un colaborador de insumos con asignación vigente (D-060, RN-INS-50); con colaborador vigente solo revisa, comenta, aprueba o devuelve. **Retirar** una entrega remitida lo puede hacer siempre el responsable o el suplente con autoridad (D-034), y el colaborador solo si es el autor de la remisión y su asignación sigue vigente (D-085, aprobada el 30 nov 2026). Devolver una entrega no tiene ruta hasta S10, ni por URL (D-085 g).
 14. Solo con la solicitud en estado admitida; la observación no se edita ni se elimina y su atención la registra el operador del proveedor simulado (S13, HU-SEG-06; interpretación por confirmar con Alejandro).
+15. Una asignación por unidad; solo unidades activas; una unidad archivada, inexistente o ya supervisada por la persona en esas fechas se omite con su motivo (D-095 d).
+16. Solo lectura de las solicitudes de cualquier unidad y de su bandeja; no lee entregas de insumos ni paquetes (D-095 b, aprobada el 1 dic 2026).
+17. Solo entregas de insumos pendientes sin advertencias por acusar, sin autoaprobación, con la rúbrica en suficiente registrada por entrega; los planes y las cartas exigen acta y se deciden uno a uno (D-016, D-095 a).
 
 ## 5. Acciones del servicio
 

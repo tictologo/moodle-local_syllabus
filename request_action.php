@@ -48,9 +48,9 @@ $title = get_string('sol:' . $do, 'local_syllabus');
 $url = page::setup('/request_action.php', ['id' => $id, 'do' => $do], $title);
 page::require_by_id($actions[$do], target::REQUEST, $id);
 $request = request_service::get($id);
-$item = request_service::item($id);
+$items = request_service::items($id);
 $back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
-$PAGE->navbar->add(s($item->code), $back);
+$PAGE->navbar->add(s(request_service::codes($items)), $back);
 $PAGE->navbar->add($title);
 
 $summary = '';
@@ -83,7 +83,8 @@ $form = new request_action_form($url, [
     'lockversion' => (int) $request->lockversion,
     'summary' => $summary,
     'fingerprint' => $fingerprint,
-    'nonew' => (int) $item->nonewinputs === 1,
+    // Any subject without new inputs asks reception to confirm the justification (HU-SOL-05).
+    'nonew' => (bool) array_filter($items, fn(\stdClass $row): bool => (int) $row->nonewinputs === 1),
     'exception' => $byexception,
 ]);
 if ($form->is_cancelled()) {
@@ -133,6 +134,6 @@ if ($data = $form->get_data()) {
     }
 }
 echo $OUTPUT->header();
-echo $OUTPUT->heading(s($item->code . ' · ' . $title));
+echo $OUTPUT->heading(s(request_service::codes($items) . ' · ' . $title));
 $form->display();
 echo $OUTPUT->footer();

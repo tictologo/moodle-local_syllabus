@@ -39,13 +39,19 @@ require_login(null, false);
 $id = optional_param('id', 0, PARAM_INT);
 if ($id) {
     $title = get_string('sol:edit', 'local_syllabus');
-    $url = page::setup('/request_edit.php', ['id' => $id], $title);
+    $itemid = optional_param('itemid', 0, PARAM_INT);
+    $url = page::setup('/request_edit.php', array_filter(['id' => $id, 'itemid' => $itemid]), $title);
     page::require_by_id(action::REQUEST_EDIT, target::REQUEST, $id);
     $request = request_service::get($id);
-    $item = request_service::item($id);
+    try {
+        // The subject of a grouped request being completed; it must belong to the request (HU-SOL-05).
+        $item = request_service::item($id, $itemid);
+    } catch (access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
     $subjectid = (int) $item->subjectid;
     $revid = (int) $item->syllabusrevid;
-    $back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
+    $back = new \core\url('/local/syllabus/request.php', array_filter(['id' => $id, 'itemid' => $itemid]));
 } else {
     $subjectid = required_param('subjectid', PARAM_INT);
     $title = get_string('sol:new', 'local_syllabus');
@@ -113,12 +119,12 @@ if ($form->is_cancelled()) {
 if ($data = $form->get_data()) {
     try {
         if ($id) {
-            request_service::update((int) $USER->id, $id, $form->values($data), (int) $data->lockversion);
+            request_service::update((int) $USER->id, $id, $form->values($data), (int) $data->lockversion, (int) $item->id);
         } else {
             $id = request_service::create((int) $USER->id, $subjectid, (string) $data->interventiontype, $form->values($data));
         }
         redirect(
-            new \core\url('/local/syllabus/request.php', ['id' => $id]),
+            new \core\url('/local/syllabus/request.php', array_filter(['id' => $id, 'itemid' => $itemid ?? 0])),
             get_string('sol:saved', 'local_syllabus'),
             null,
             \core\output\notification::NOTIFY_SUCCESS
