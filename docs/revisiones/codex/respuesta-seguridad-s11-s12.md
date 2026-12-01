@@ -44,3 +44,13 @@ Fuera del reparto queda anotado lo siguiente: el evento de cancelación del resp
 ## Verificación
 
 `php -l` de lo tocado; `phpcs --standard=moodle` del plugin sin errores ni avisos; PHPUnit `request_service_test` 28 pruebas y 705 aserciones; suite completa del plugin 461 pruebas y 4112 aserciones en verde; Behat sin JS 49 escenarios y 842 pasos en verde, incluidos `requests.feature` y `requests_reception.feature` (Moodle 4.5, PHP 8.3, PostgreSQL 16). Las cadenas nuevas están en `lang/en` y `lang/es`, en orden `strcmp`. La matriz 4.5 + 5.3 se verifica en CI al integrar la rama.
+
+## Resueltos en S15 (0.9.1, contrato 1.3.0)
+
+Alejandro respondió las preguntas 1 y 2 el 1 dic 2026 (D-091).
+
+- **Pregunta 1 y H6, primera parte.** La lectura global de D-083 se limita a la interfaz. `permission_service::check_assigned()` evalúa sin `viewall` y la usan `api\access::require_item()` y el nuevo `api\access::require_context()`. Un administrador con solo `viewall` recibe la denegación genérica en `request::get`, `package::get`, `package::get_file`, `subject::get` y `syllabus::get_revision`, y el intento queda en el historial. Prueba: `test_api_without_global_reading`.
+- **H1 · Cursor de admisión (pregunta 2).** `request_item.admissionseq`, asignado como máximo + 1 bajo el bloqueo común en la transacción de la admisión; la actualización numera las admisiones anteriores en el orden de su registro en el historial. `request::get_admissions($after, $userid)` devuelve hasta 500 ítems con número mayor que `$after`, en orden; `request_summary::admissioncursor` lleva el número. `timereceived` se conserva para el orden de la cola. Prueba: `test_admission_cursor` (501 ítems en el mismo segundo y una admisión tardía cuyo envío es anterior al cursor).
+- **H3 · Archivos fijados.** El esquema 2 del paquete fija cada recurso e imagen de desarrollo con área, ítem, ruta, nombre, huella, tamaño y tipo. `package::get_file()` y la ruta `pluginfile.php/<sistema>/local_syllabus/package/<ítem>/<versión>/<área>/<id>/<ruta>` sirven solo archivos del manifiesto de esa versión, con los permisos de `package::get` (incluido el hook por proyecto), comprueban la huella y registran la descarga; bytes cambiados o ausentes se niegan y se registran como `package_file_altered`. Las rutas directas de recursos conservan `FILE_DOWNLOAD`. Prueba: `test_pinned_files_of_the_package` (descarga histórica tras una entrega nueva adoptada, archivo ajeno al paquete, bytes alterados).
+
+Siguen diferidos H8 (rendimiento, S17) y las preguntas 3 y 4.

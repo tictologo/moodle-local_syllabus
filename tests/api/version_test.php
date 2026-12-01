@@ -30,10 +30,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 final class version_test extends \basic_testcase {
     /**
-     * The skeleton publishes contract 1.2.0 (D-062).
+     * The plugin publishes contract 1.3.0 (D-062, D-091).
      */
     public function test_current(): void {
-        $this->assertSame('1.2.0', version::CURRENT);
+        $this->assertSame('1.3.0', version::CURRENT);
     }
 
     /**
@@ -42,7 +42,8 @@ final class version_test extends \basic_testcase {
     public function test_is_compatible(): void {
         $this->assertTrue(version::is_compatible('1.0.0'));
         $this->assertTrue(version::is_compatible('1.2.0'));
-        $this->assertFalse(version::is_compatible('1.3.0'));
+        $this->assertTrue(version::is_compatible('1.3.0'));
+        $this->assertFalse(version::is_compatible('1.4.0'));
         $this->assertFalse(version::is_compatible('2.0.0'));
         $this->assertFalse(version::is_compatible('0.9.0'));
         $this->assertFalse(version::is_compatible('1.2'));

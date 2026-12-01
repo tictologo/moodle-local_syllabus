@@ -2,7 +2,7 @@
 
 Este archivo es la memoria del proyecto **legible por cualquier agente** (Claude Code, Codex, Antigravity). Claude mantiene además una memoria interna propia; lo que importa para el trabajo se refleja aquí. Si un dato de este archivo contradice `docs/requisitos/decisiones.md`, prevalece el registro de decisiones.
 
-Última sincronización: 2026-12-01 (0.8.6 fusionada; S13 en revisión).
+Última sincronización: 2026-12-01 (0.9.0 beta en `main`; S15 en revisión, 0.9.1).
 
 ## Producto
 - **Syllabus** (`local_syllabus`), plugin local de Moodle para la Universidad Católica Luis Amigó. Gestiona programas y departamentos, planes de estudio, cartas descriptivas, alineación curricular, insumos académicos, equipo académico, aprobaciones y solicitudes de virtualización hacia CREA.
@@ -102,3 +102,4 @@ Nomenclatura "v2.0/v3.0" en lugar de letra de versión; RAP editables dentro de 
 - **S14 · Cierre del MVP, hecha (1 dic 2026, PR #64 fusionado, 906d780, versión 0.9.0 beta, 2026120103, sin cambios de esquema):** recorrido de punta a punta sin JS (`tests/behat/e2e.feature`), privacidad completa (enlace a `core_message`, pruebas CA-GEN-05.1 a 05.5), prueba de compatibilidad (CA-GEN-10.1 y 10.4), revisión de seguridad (corregido el aviso de `optional_param_array` al asignar una sola persona) y medición de consultas; la memoria de permisos para botones queda para S15+. PR #63 (S13) fusionado como 44d2429.
 - **D-079 (29 nov 2026):** Alejandro confirmó que el crédito académico equivale a 48 h (D-021) y que Syllabus no gestiona el informe al MEN de los cambios de plan, porque es otro proceso institucional; se omiten las advertencias sobre el MEN de D-043 y D-044 (b).
 - 30 nov 2026: hallazgos del informe Codex S5-S7 (PR #43) corregidos en el PR #44: lectura de planes y actas según la matriz (D-082), guardado atómico de un componente (`item_service::save`) y normalización de IDs inexistentes o ajenos (`page::require_component`).
+- **Sesiones después del MVP (S15 a S19), aprobadas por Alejandro el 1 dic 2026** (`docs/hoja-de-ruta.md`). **S15 · Contrato con Virtualización 1.3 (0.9.1, 2026120104, en revisión):** D-091 decidida (la lectura global `viewall` de D-083 no alcanza la API por ítem; cursor técnico `admissionseq` y `request::get_admissions`); paquete de esquema 2 con archivos fijados y huellas, `package::get_file` y área `package` de `pluginfile`; adopción de un paquete actualizado (`package::adopt`, capability `adoptpackage` sin `doanything`) y adopción simulada que resuelve el bloqueo (CA-SEG-07.4, 08.5); `subject::get` y `syllabus::get_revision`; contrato 1.3.0 pendiente de acordar con el equipo de Virtualización. D-092 (interpretaciones) en propuesta.

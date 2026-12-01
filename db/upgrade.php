@@ -251,5 +251,49 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120102, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026120104) {
+        // Contract 1.3.0 with Virtualización (S15, D-091): technical cursor of the admissions and the revision fixed by each
+        // version of the package, so an adoption keeps its own revision (HU-SEG-08).
+        $table = new xmldb_table('local_syllabus_request_item');
+        $field = new xmldb_field('admissionseq', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'admissreason');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('admissionseq', XMLDB_INDEX_NOTUNIQUE, ['admissionseq']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        // The items admitted before take their number in the order of their last admission in the history.
+        $sql = "SELECT i.id, MAX(h.id) AS entry
+                  FROM {local_syllabus_request_item} i
+                  JOIN {local_syllabus_history} h ON h.entitytype = 'request' AND h.entityid = i.requestid
+                       AND h.action = 'request_admit'
+                 WHERE i.admissionseq = 0 AND i.admissibility IN ('admitted', 'closed')
+              GROUP BY i.id
+              ORDER BY MAX(h.id)";
+        $seq = (int) $DB->get_field_sql('SELECT MAX(admissionseq) FROM {local_syllabus_request_item}');
+        foreach ($DB->get_records_sql($sql) as $row) {
+            $DB->set_field('local_syllabus_request_item', 'admissionseq', ++$seq, ['id' => $row->id]);
+        }
+
+        $table = new xmldb_table('local_syllabus_package');
+        $field = new xmldb_field('syllabusrevid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'schemaversion');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // A foreign key is backed by an index; checking it keeps the step repeatable.
+        if (!$dbman->index_exists($table, new xmldb_index('syllabusrevid', XMLDB_INDEX_NOTUNIQUE, ['syllabusrevid']))) {
+            $key = new xmldb_key('syllabusrevid', XMLDB_KEY_FOREIGN, ['syllabusrevid'], 'local_syllabus_syllabus_rev', ['id']);
+            $dbman->add_key($table, $key);
+        }
+        // The versions stored before S15 were all of the submission: their revision is the one of the item.
+        $DB->execute("UPDATE {local_syllabus_package}
+                         SET syllabusrevid = (SELECT i.syllabusrevid FROM {local_syllabus_request_item} i
+                                               WHERE i.id = {local_syllabus_package}.requestitemid)
+                       WHERE syllabusrevid = 0");
+
+        upgrade_plugin_savepoint(true, 2026120104, 'local', 'syllabus');
+    }
+
     return true;
 }

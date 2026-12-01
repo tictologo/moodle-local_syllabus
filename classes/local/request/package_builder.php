@@ -47,8 +47,11 @@ final class package_builder {
     /** @var string Table of the packages. */
     public const TABLE = 'local_syllabus_package';
 
-    /** @var int Version of the schema of the package. */
-    public const SCHEMA = 1;
+    /**
+     * @var int Version of the schema of the package: 2 adds the files fixed with their fingerprints in the inputs block
+     * (resources and images of the developments) and the adoption in the traceability block (S15, contract 1.3.0).
+     */
+    public const SCHEMA = 2;
 
     /** @var string[] The seven blocks of contratos §05, in their order. */
     public const BLOCKS = ['context', 'syllabus', 'relations', 'evaluation', 'inputs', 'request', 'traceability'];
@@ -58,22 +61,24 @@ final class package_builder {
      *
      * @param int $requestid Request, already authorised and with its fields fixed.
      * @param int $userid User who sends.
-     * @param string|null $reason Reason of a version after the first (a submission again after a return).
-     * @return \stdClass The package row: id, requestitemid, version, contenthash.
+     * @param string|null $reason Reason of a version after the first (a submission again after a return, an adoption).
+     * @param array|null $basis For an adoption, what the new version fixes instead of the item: see build().
+     * @return \stdClass The package row: id, requestitemid, version, syllabusrevid, contenthash.
      */
-    public static function store(int $requestid, int $userid, ?string $reason = null): \stdClass {
+    public static function store(int $requestid, int $userid, ?string $reason = null, ?array $basis = null): \stdClass {
         global $DB;
         $item = request_service::item($requestid);
         $version = 1 + (int) $DB->get_field_sql(
             "SELECT MAX(version) FROM {" . self::TABLE . "} WHERE requestitemid = :id",
             ['id' => $item->id]
         );
-        $package = self::build($requestid, $version, $userid);
+        $package = self::build($requestid, $version, $userid, $basis);
         $hash = hasher::hash($package);
         $row = (object) [
             'requestitemid' => (int) $item->id,
             'version' => $version,
             'schemaversion' => self::SCHEMA,
+            'syllabusrevid' => (int) ($basis['syllabusrevid'] ?? $item->syllabusrevid),
             'snapshot' => json_encode($package, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'contenthash' => $hash,
             'reason' => $reason,
@@ -105,6 +110,8 @@ final class package_builder {
             'intact' => hash_equals((string) $row->contenthash, $computed),
             'computed' => $computed,
             'version' => (int) $row->version,
+            'schemaversion' => (int) $row->schemaversion,
+            'syllabusrevid' => (int) $row->syllabusrevid,
             'contenthash' => (string) $row->contenthash,
             'reason' => $row->reason,
             'createdby' => (int) $row->createdby,
@@ -144,7 +151,7 @@ final class package_builder {
      * Versions of the package of an item, newest first.
      *
      * @param int $itemid Item.
-     * @return \stdClass[] id, version, contenthash, reason, createdby and timecreated.
+     * @return \stdClass[] id, version, syllabusrevid, contenthash, reason, createdby and timecreated.
      */
     public static function versions(int $itemid): array {
         global $DB;
@@ -152,7 +159,7 @@ final class package_builder {
             self::TABLE,
             ['requestitemid' => $itemid],
             'version DESC',
-            'id, version, contenthash, reason, createdby, timecreated'
+            'id, version, syllabusrevid, contenthash, reason, createdby, timecreated'
         );
     }
 
@@ -161,19 +168,30 @@ final class package_builder {
      *
      * @param int $requestid Request.
      * @param int $version Version that the package will have.
-     * @param int $userid User who sends.
+     * @param int $userid User who sends or adopts.
+     * @param array|null $basis Null for a submission; for an adoption: syllabusrevid (the revision adopted), deliveries
+     *     (int[] fixed by the new version), inputs (the inputs block kept from the earlier version, or null to build it
+     *     from deliveries) and adoption (who, when, why and from which version, kept in the traceability block).
      * @return array The seven blocks.
      */
-    public static function build(int $requestid, int $version, int $userid): array {
+    public static function build(int $requestid, int $version, int $userid, ?array $basis = null): array {
         $request = request_service::get($requestid);
         $item = request_service::item($requestid);
+        if ($basis !== null) {
+            // An adoption fixes another approved revision of the same subject; the request itself does not change.
+            $item = clone $item;
+            $item->syllabusrevid = (int) $basis['syllabusrevid'];
+        }
         $revid = (int) $item->syllabusrevid;
-        $deliveries = checklist::deliveries($requestid);
+        $deliveries = $basis === null ? checklist::deliveries($requestid) : $basis['deliveries'];
         $package = ['context' => self::context($request, $item)];
         $package += self::syllabus_blocks($revid);
-        $package['inputs'] = self::inputs($request, $item, $deliveries);
+        // An adoption without a new delivery keeps the inputs the project already had (HU-SEG-08).
+        $package['inputs'] = $basis !== null && $basis['inputs'] !== null
+            ? $basis['inputs'] : self::inputs($request, $item, $deliveries);
         $package['request'] = self::request_block($request, $item);
-        $package['traceability'] = self::traceability($request, $item, $deliveries, $version, $userid);
+        $package['traceability'] = self::traceability($request, $item, $deliveries, $version, $userid)
+            + ['adoption' => $basis['adoption'] ?? null];
         $ordered = [];
         foreach (self::BLOCKS as $block) {
             $ordered[$block] = $package[$block];

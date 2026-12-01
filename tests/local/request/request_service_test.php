@@ -39,10 +39,15 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(\local_syllabus\api\request::class)]
 #[CoversClass(\local_syllabus\api\package::class)]
 #[CoversClass(\local_syllabus\api\access::class)]
+#[CoversClass(\local_syllabus\api\subject::class)]
+#[CoversClass(\local_syllabus\api\syllabus::class)]
+#[CoversClass(adoption::class)]
 /**
  * Tests of the requests to CREA: draft, contexts, modality warning, checklist, submission, exception and academic
  * package (HU-SOL-01 to 04, 06 to 08); admission, return and closing by CREA reception and the public API for
- * Virtualización (HU-SOL-09 to 12, HU-GEN-08, HU-GEN-09, S12).
+ * Virtualización (HU-SOL-09 to 12, HU-GEN-08, HU-GEN-09, S12); the contract 1.3.0 with Virtualización: reading without
+ * the global view of administrators, technical cursor of the admissions, files fixed in the package, adoption of an
+ * updated package and the readings of subject and revision (HU-SEG-08, D-091, S15).
  *
  * Every unit, subject, text and person is fictitious (D-005). The clock is frozen on 2027-03-01 12:00:00
  * America/Bogota. Andrés leads the department 104, owner of 10401 (revision A1 approved and current, two final topics);
@@ -61,6 +66,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @covers     \local_syllabus\api\request
  * @covers     \local_syllabus\api\package
  * @covers     \local_syllabus\api\access
+ * @covers     \local_syllabus\api\subject
+ * @covers     \local_syllabus\api\syllabus
+ * @covers     \local_syllabus\local\request\adoption
  */
 final class request_service_test extends \advanced_testcase {
     /** @var array Pilot records. */
@@ -259,23 +267,49 @@ final class request_service_test extends \advanced_testcase {
      *
      * @param string $scope full or partial.
      * @param callable|null $beforeapproval Called with the delivery id just before it is approved.
+     * @param bool $files Whether the first topic carries an image in its development and a resource with a file.
+     * @param int|null $revid Revision of the delivery; A1 by default.
      * @return int Delivery.
      */
-    private function approved_delivery(string $scope = delivery_service::FULL, ?callable $beforeapproval = null): int {
+    private function approved_delivery(
+        string $scope = delivery_service::FULL,
+        ?callable $beforeapproval = null,
+        bool $files = false,
+        ?int $revid = null
+    ): int {
         global $DB;
+        $revid = $revid ?? $this->revid;
         $id = delivery_service::start(
             $this->andres,
             $this->subjectid,
-            $this->revid,
+            $revid,
             $scope,
             $scope === delivery_service::PARTIAL ? [$this->finals[0]] : []
         );
-        foreach ($DB->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $id], '', 'id, lockversion') as $dtid => $v) {
-            delivery_service::save_topic($this->julian, (int) $dtid, [
+        $first = true;
+        foreach ($DB->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $id], 'id', 'id, lockversion') as $dtid => $v) {
+            $data = [
                 'guidingquestion' => '<p>¿Qué ocurre cerca de un punto? (ficticia)</p>',
                 'development' => '<p>Desarrollo disciplinar ficticio.</p>',
                 'example' => '<p>Ejemplo ficticio.</p>',
-            ], (int) $v);
+            ];
+            if ($files && $first) {
+                $data['development'] = '<p><img src="@@PLUGINFILE@@/grafica.png" alt="Gráfica (ficticia)"></p>';
+                $data['developmentdraft'] = $this->draft_file($this->julian, 'grafica.png', 'png ficticio');
+            }
+            delivery_service::save_topic($this->julian, (int) $dtid, $data, (int) $v);
+            if ($files && $first) {
+                resource_service::save($this->julian, $id, 0, [
+                    'name' => 'Guía de límites (ficticia)',
+                    'typeid' => (int) $this->cat[catalog_service::TYPE_RESOURCETYPE]['simulador']->id,
+                    'url' => '',
+                    'authorship' => 'Autor ficticio',
+                    'usecondition' => 'open',
+                    'intention' => 'Practicar (ficticia).',
+                    'guidance' => '',
+                ], [(int) $dtid], $this->draft_file($this->julian, 'guia.pdf', 'pdf ficticio'));
+            }
+            $first = false;
             delivery_service::mark_developed($this->julian, (int) $dtid);
         }
         decision_service::submit($this->julian, delivery_target::TYPE, $id);
@@ -1688,5 +1722,424 @@ final class request_service_test extends \advanced_testcase {
         });
         $this->assertSame([], delivery_service::package($deliveryid)['corrections']);
         $this->assertSame($this->revid, delivery_service::package($deliveryid)['approved']['syllabusrevid']);
+    }
+    /**
+     * Approves a delivery submitted, as Andrés, with every criterion of the rubric sufficient.
+     *
+     * @param int $id Delivery.
+     */
+    private function approve_delivery(int $id): void {
+        global $DB;
+        $record = $DB->get_record(delivery_service::TABLE, ['id' => $id], 'contenthash, lockversion');
+        $ratings = [];
+        foreach (rubric::CRITERIA as $criterion) {
+            $ratings[$criterion] = ['rating' => rubric::SUFFICIENT, 'notes' => '', 'topics' => []];
+        }
+        decision_service::approve($this->andres, delivery_target::TYPE, $id, ['contenthash' => (string) $record->contenthash,
+            'lockversion' => (int) $record->lockversion], ['rubric' => $ratings, 'acknowledged' => []]);
+    }
+
+    /**
+     * Routes the hook project_access_requested to the fixture with the projects assigned.
+     *
+     * @param array<string, bool> $assigned Pairs userid-requestitemid.
+     */
+    private function projects(array $assigned): void {
+        require_once(__DIR__ . '/../../fixtures/project_access.php');
+        \core\di::set(\core\hook\manager::class, \core\hook\manager::phpunit_get_instance([
+            'local_syllabus' => __DIR__ . '/../../fixtures/project_access_hooks.php',
+        ]));
+        \local_syllabus\fixtures\project_access::$assigned = $assigned;
+    }
+
+    /**
+     * An admitted item of another subject (10106), inserted directly as fictitious data of a reconciliation.
+     *
+     * @param string $code Code of the project.
+     * @param int $timereceived Complete reception.
+     * @param int $admissionseq Technical cursor of its admission.
+     * @return int Item.
+     */
+    private function other_admitted(string $code, int $timereceived, int $admissionseq): int {
+        global $DB;
+        $subject = $this->pilot['subjects']['10106'];
+        $requestid = (int) $DB->insert_record(request_service::TABLE, (object) ['unitid' => (int) $subject->unitid,
+            'interventiontype' => request_service::TYPE_FULL, 'status' => request_service::ADMITTED,
+            'timesent' => $timereceived, 'timereceived' => $timereceived, 'timecreated' => $timereceived]);
+        return (int) $DB->insert_record(request_service::ITEMS, (object) ['requestid' => $requestid,
+            'subjectid' => (int) $subject->id, 'code' => $code, 'syllabusrevid' => (int) $this->pilot['revisions']['10106']->id,
+            'admissibility' => 'admitted', 'admissionseq' => $admissionseq, 'timecreated' => $timereceived]);
+    }
+
+    /**
+     * The global reading of site administrators (D-083) stays in the interface and never opens a reading through the
+     * API: the administrator and a user with only viewall are denied by request::get, package::get and the readings of
+     * subject and revision, with the trace of an unreachable record and no reading of administrator recorded (D-091 a).
+     *
+     * Criterios: CA-GEN-08.2, CA-SOL-11.6, CA-SOL-11.7
+     */
+    public function test_api_without_global_reading(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $admin = (int) get_admin()->id;
+        $viewer = $this->user_with([policy::VIEWALL_CAPABILITY]);
+        $target = \local_syllabus\local\access\target::request($id);
+        foreach ([$admin, $viewer] as $userid) {
+            // The interface of Syllabus still reads it (D-083).
+            $this->assertTrue(\local_syllabus\local\access\permission_service::check(
+                $userid,
+                \local_syllabus\local\access\action::REQUEST_VIEW,
+                $target
+            )->allowed);
+            $DB->delete_records('local_syllabus_history', ['action' => 'admin_view']);
+            $this->assert_denied(fn() => \local_syllabus\api\request::get($itemid, $userid));
+            $this->assert_denied(fn() => \local_syllabus\api\package::get($itemid, 0, $userid));
+            $this->assert_denied(fn() => \local_syllabus\api\subject::get('10401', $userid));
+            $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($this->revid, $userid));
+            $this->assertSame(0, $DB->count_records('local_syllabus_history', ['action' => 'admin_view']));
+            $denied = $DB->get_records('local_syllabus_history', ['action' => 'access_denied', 'actorid' => $userid]);
+            foreach ($denied as $entry) {
+                $this->assertSame('notfound', json_decode($entry->details, true)['reason']);
+            }
+        }
+        // CREA reception reads by its institutional grant, as before.
+        $this->assertSame($itemid, \local_syllabus\api\request::get($itemid, $crea)->summary->requestitemid);
+    }
+
+    /**
+     * The technical cursor of the admissions: an item sent first and admitted later lands behind a cursor of
+     * get_admitted kept on timereceived, but never behind the cursor of get_admissions, which grows with each admission
+     * under the lock; the queue keeps its order by timereceived; 501 items admitted in the same second are paged without
+     * a loss; an item closed leaves the list (D-091 b, Codex S11-S12 H1).
+     *
+     * Criterios: CA-GEN-08.6, CA-SOL-10.1, CA-SOL-10.6, CA-GEN-09.1
+     */
+    public function test_admission_cursor(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $service = $this->user_with(['local/syllabus:readadmitted']);
+        $this->approved_delivery();
+        $id = $this->draft();
+        $this->clock_at('2027-03-03 09:00:00');
+        $this->send($id);
+        $itemid = (int) request_service::item($id)->id;
+        // Another item, sent later and admitted first (fictitious).
+        $later = (new \DateTimeImmutable('2027-03-05 10:00:00', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        $other = $this->other_admitted('10106A', $later, 1);
+
+        $first = \local_syllabus\api\request::get_admitted(0, $service);
+        $this->assertSame([$other], array_column($first, 'requestitemid'));
+        $timecursor = [end($first)->timereceived, end($first)->requestitemid];
+        $admissions = \local_syllabus\api\request::get_admissions(0, $service);
+        $this->assertSame([$other], array_column($admissions, 'requestitemid'));
+        $this->assertSame(1, $admissions[0]->admissioncursor);
+
+        $this->clock_at('2027-03-06 08:00:00');
+        $this->admitted($crea, $id);
+        $this->assertSame(2, (int) request_service::item($id)->admissionseq);
+        // The cursor by reception leaves the late admission behind it: the defect of H1.
+        $this->assertSame([], \local_syllabus\api\request::get_admitted($timecursor[0], $service, $timecursor[1]));
+        // The technical cursor serves it.
+        $next = \local_syllabus\api\request::get_admissions(1, $service);
+        $this->assertSame([$itemid], array_column($next, 'requestitemid'));
+        $this->assertSame(2, $next[0]->admissioncursor);
+        $this->assertSame([], \local_syllabus\api\request::get_admissions(2, $service));
+        // The queue still orders by complete reception: the item sent first comes first (D-031, RN-SOL-26).
+        $this->assertSame([$itemid, $other], array_column(\local_syllabus\api\request::get_admitted(0, $service), 'requestitemid'));
+        $this->assertSame(2, \local_syllabus\api\request::get($itemid, $crea)->summary->admissioncursor);
+        // The admission keeps the number in the history.
+        $entries = array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'request_admit'
+        );
+        $this->assertSame(2, end($entries)->details['admissionseq']);
+        // Only the service user reads the cursor.
+        foreach ([(int) get_admin()->id, $crea] as $userid) {
+            $this->assert_denied(fn() => \local_syllabus\api\request::get_admissions(0, $userid));
+        }
+
+        // 501 items admitted in the same second: two pages, nothing lost nor repeated.
+        $second = (new \DateTimeImmutable('2027-03-07 10:00:00', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        for ($i = 1; $i <= 501; $i++) {
+            $this->other_admitted('F' . str_pad((string) $i, 5, '0', STR_PAD_LEFT), $second, 2 + $i);
+        }
+        $seen = [];
+        $after = 0;
+        $calls = 0;
+        do {
+            $page = \local_syllabus\api\request::get_admissions($after, $service);
+            $calls++;
+            foreach ($page as $summary) {
+                $seen[] = $summary->requestitemid;
+                $after = $summary->admissioncursor;
+            }
+        } while ($page);
+        $this->assertSame(3, $calls);
+        $this->assertCount(503, $seen);
+        $this->assertCount(503, array_unique($seen));
+
+        // A closed item leaves the list.
+        reception::close($crea, $id, $this->version($id), 'Cierre (ficticio).');
+        $this->assertNotContains($itemid, array_column(\local_syllabus\api\request::get_admissions(1, $service), 'requestitemid'));
+    }
+
+    /**
+     * The files fixed in the package: the image of a development and the file of a resource are listed with their
+     * fingerprints and an URL of the package; the designer of the project downloads them through the package, not by
+     * the direct route of the delivery; after the delivery is replaced and adopted, version 1 still serves its files; a
+     * file outside the package, a changed file and a stranger are denied, and every download stays in the history
+     * (Codex S11-S12 H3).
+     *
+     * Criterios: CA-SOL-11.3, CA-SOL-08.1, CA-GEN-08.1, CA-INS-05.2, CA-INS-05.3
+     */
+    public function test_pinned_files_of_the_package(): void {
+        global $DB;
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $deliveryid = $this->approved_delivery(delivery_service::FULL, null, true);
+        $id = $this->draft();
+        $this->send($id);
+        $this->admitted($crea, $id);
+        $itemid = (int) request_service::item($id)->id;
+        $package = \local_syllabus\api\package::get($itemid, 0, $this->andres);
+        $files = array_column($package->files, null, 'filename');
+        $this->assertSame(['grafica.png', 'guia.pdf'], array_keys($files));
+        $this->assertSame(delivery_service::DEVAREA, $files['grafica.png']['area']);
+        $this->assertSame(sha1('png ficticio'), $files['grafica.png']['contenthash']);
+        $this->assertSame(resource_service::FILEAREA, $files['guia.pdf']['area']);
+        $this->assertSame(sha1('pdf ficticio'), $files['guia.pdf']['contenthash']);
+        $this->assertStringContainsString('/local_syllabus/package/' . $itemid . '/1/resource/', $files['guia.pdf']['url']);
+        $this->assertSame($this->revid, $package->syllabusrevid);
+        $pinned = $files['guia.pdf'];
+        $get = fn(int $version, array $file, int $userid): \stored_file => \local_syllabus\api\package::get_file(
+            $itemid,
+            $version,
+            $file['area'],
+            $file['itemid'],
+            $file['filepath'],
+            $file['filename'],
+            $userid
+        );
+
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        $this->projects([$designer . '-' . $itemid => true]);
+        $this->assertSame('pdf ficticio', $get(1, $pinned, $designer)->get_content());
+        $this->assertSame('png ficticio', $get(0, $files['grafica.png'], $designer)->get_content());
+        // The direct route of the delivery keeps its own rule: the designer has no permission there.
+        $this->assertNull(\local_syllabus\local\workflow\file_access::delivery_file(
+            $designer,
+            resource_service::FILEAREA,
+            $pinned['itemid'],
+            '/',
+            'guia.pdf'
+        ));
+        $downloads = array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'package_file_download' && (int) $e->actorid === $designer
+        );
+        $this->assertCount(2, $downloads);
+
+        // A stranger, a name not fixed and another item id of the area are denied.
+        $stranger = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assert_denied(fn() => $get(1, $pinned, $stranger));
+        $this->assert_denied(fn() => $get(1, ['filename' => 'otro.pdf'] + $pinned, $designer));
+        $this->assert_denied(fn() => $get(1, ['itemid' => $pinned['itemid'] + 1000] + $pinned, $designer));
+
+        // The delivery is replaced by a new one, approved and adopted: version 1 still serves its own bytes.
+        $newid = \local_syllabus\local\delivery\migration_service::derive($this->andres, $deliveryid, [
+            'torevid' => $this->revid,
+            'lockversion' => (int) delivery_service::get($deliveryid)->lockversion,
+        ]);
+        $topics = $DB->get_records_menu(delivery_service::TOPICS, ['deliveryid' => $newid], 'id', 'id, lockversion');
+        foreach ($topics as $dtid => $v) {
+            delivery_service::save_topic($this->julian, (int) $dtid, ['example' => '<p>Nuevo ejemplo (ficticio).</p>'], (int) $v);
+            delivery_service::mark_developed($this->julian, (int) $dtid);
+        }
+        decision_service::submit($this->julian, delivery_target::TYPE, $newid);
+        $this->approve_delivery($newid);
+        $this->assertSame(delivery_service::SUPERSEDED, delivery_service::get($deliveryid)->status);
+        $adopter = $this->user_with([adoption::CAPABILITY]);
+        $this->assertSame(2, \local_syllabus\api\package::adopt(
+            $itemid,
+            $this->revid,
+            $newid,
+            'Nueva entrega (ficticio).',
+            $adopter
+        ));
+        $this->assertSame('pdf ficticio', $get(1, $pinned, $designer)->get_content());
+        $second = array_column(\local_syllabus\api\package::get($itemid, 2, $designer)->files, null, 'filename');
+        $this->assertNotSame($pinned['itemid'], $second['guia.pdf']['itemid']);
+        $this->assertStringContainsString('/package/' . $itemid . '/2/', $second['guia.pdf']['url']);
+        // A file of version 2 is not a file of version 1.
+        $this->assert_denied(fn() => $get(1, $second['guia.pdf'], $designer));
+
+        // Bytes changed under the same name: never served as the evidence fixed.
+        $file = get_file_storage()->get_file(
+            \core\context\system::instance()->id,
+            'local_syllabus',
+            $pinned['area'],
+            $pinned['itemid'],
+            '/',
+            'guia.pdf'
+        );
+        $record = ['contextid' => $file->get_contextid(), 'component' => 'local_syllabus', 'filearea' => $pinned['area'],
+            'itemid' => $pinned['itemid'], 'filepath' => '/', 'filename' => 'guia.pdf'];
+        $file->delete();
+        get_file_storage()->create_file_from_string($record, 'pdf alterado (ficticio)');
+        $this->assert_denied(fn() => $get(1, $pinned, $designer));
+        $altered = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === 'package_file_altered'
+        ));
+        $this->assertCount(1, $altered);
+        $this->assertSame(sha1('pdf ficticio'), $altered[0]->details['stored']);
+        \local_syllabus\fixtures\project_access::$assigned = [];
+    }
+
+    /**
+     * The explicit adoption of an updated package: with the capability of Virtualización (never by doanything, nor the
+     * academic lead, the supervisor or CREA reception), on an admitted item, an approved revision of the same subject
+     * creates the next version on it and keeps the earlier one unchanged; a draft or pending revision, another subject,
+     * nothing new and an empty reason are refused; an approved revision without adoption does not change the package;
+     * the history and the event keep who, when and why; the project shows the revision adopted.
+     *
+     * Criterios: CA-SEG-08.1, CA-SEG-08.2, CA-SEG-08.3, CA-SEG-08.4, CA-SEG-07.4
+     */
+    public function test_adoption(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $adopter = $this->user_with([adoption::CAPABILITY]);
+        $first = \local_syllabus\api\package::get($itemid, 1, $this->andres);
+
+        // B1 in elaboration: refused (CA-SEG-08.2); approved, it does not change the package by itself (CA-SEG-08.3).
+        $working = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->assert_rejected('syllabusrevid', fn() => \local_syllabus\api\package::adopt(
+            $itemid,
+            $working,
+            null,
+            'Adoptar B1 (ficticio).',
+            $adopter
+        ));
+        $this->approve_revision($working);
+        $this->assertCount(1, package_builder::versions($itemid));
+
+        // Who may not adopt: the lead, the supervisor, CREA reception, the site administrator (D-052).
+        $supervisor = (int) $this->pilot['users']['marta']->id;
+        foreach ([$this->andres, $supervisor, $crea, (int) get_admin()->id] as $userid) {
+            $this->assert_denied(fn() => \local_syllabus\api\package::adopt(
+                $itemid,
+                $working,
+                null,
+                'Motivo (ficticio).',
+                $userid
+            ));
+        }
+        $this->assert_rejected('reason', fn() => \local_syllabus\api\package::adopt($itemid, $working, null, '  ', $adopter));
+        $this->assert_rejected('syllabusrevid', fn() => \local_syllabus\api\package::adopt(
+            $itemid,
+            $this->revid,
+            null,
+            'Nada nuevo (ficticio).',
+            $adopter
+        ));
+        $this->assert_rejected('syllabusrevid', fn() => \local_syllabus\api\package::adopt(
+            $itemid,
+            (int) $this->pilot['revisions']['10106']->id,
+            null,
+            'Otra asignatura (ficticio).',
+            $adopter
+        ));
+        $this->assert_rejected('deliveryid', fn() => \local_syllabus\api\package::adopt(
+            $itemid,
+            $working,
+            (int) $first->blocks['traceability']['deliveryids'][0],
+            'Entrega de A1 sobre B1 (ficticio).',
+            $adopter
+        ));
+
+        $events = $this->redirectEvents();
+        $this->clock_at('2027-03-10 11:00:00');
+        $version = \local_syllabus\api\package::adopt($itemid, $working, null, 'Novedad atendida con B1 (ficticio).', $adopter);
+        $this->assertSame(2, $version);
+        $created = array_values(array_filter(
+            $events->get_events(),
+            fn($e) => $e instanceof \local_syllabus\event\package_version_created
+        ));
+        $this->assertCount(1, $created);
+        $this->assertSame(2, $created[0]->other['version']);
+        $events->close();
+
+        $second = \local_syllabus\api\package::get($itemid, 2, $this->andres);
+        $this->assertSame($working, $second->syllabusrevid);
+        $this->assertSame($working, $second->blocks['traceability']['syllabusrevid']);
+        $adopted = $second->blocks['traceability']['adoption'];
+        $this->assertSame($adopter, $adopted['by']);
+        $this->assertSame('Novedad atendida con B1 (ficticio).', $adopted['reason']);
+        $this->assertSame(adoption::ORIGIN_REAL, $adopted['origin']);
+        $this->assertSame(1, $adopted['fromversion']);
+        // The inputs of the earlier version are kept as they were.
+        $this->assertSame($first->blocks['inputs'], $second->blocks['inputs']);
+        // Version 1 is unchanged and still served.
+        $again = \local_syllabus\api\package::get($itemid, 1, $this->andres);
+        $this->assertSame($first->contenthash, $again->contenthash);
+        $this->assertSame($first->blocks, $again->blocks);
+        $this->assertSame($this->revid, $again->syllabusrevid);
+
+        $entries = array_values(array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn(\stdClass $e): bool => $e->action === adoption::ACTION
+        ));
+        $this->assertCount(1, $entries);
+        $this->assertEquals($adopter, $entries[0]->actorid);
+        $this->assertSame('10401B r1', $entries[0]->details['revision']);
+        $this->assertSame((
+            new \DateTimeImmutable('2027-03-10 11:00:00', new \DateTimeZone('America/Bogota'))
+        )->getTimestamp(), (int) $entries[0]->timecreated);
+        $this->assertSame(2, \local_syllabus\api\request::get($itemid, $crea)->summary->packageversion);
+
+        // A closed project adopts nothing.
+        reception::close($crea, $id, $this->version($id), 'Cierre (ficticio).');
+        $formal = syllabus_service::open_revision($this->andres, $this->subjectid, 'formal', 'Corrección (ficticia).');
+        $this->approve_revision($formal);
+        $this->assert_denied(fn() => \local_syllabus\api\package::adopt($itemid, $formal, null, 'Motivo (ficticio).', $adopter));
+    }
+
+    /**
+     * The readings of context of the contract 1.3.0: subject::get gives the identity, the owner unit, the current revision
+     * and the plans; syllabus::get_revision gives an approved revision with the blocks of the package. The lead reads
+     * them by assignment; a designer reads them only through a project that contains them; a draft revision and a
+     * stranger are denied.
+     *
+     * Criterios: CA-GEN-08.1, CA-SOL-11.3, CA-SOL-11.6
+     */
+    public function test_subject_and_revision_api(): void {
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $id = $this->admitted($crea);
+        $itemid = (int) request_service::item($id)->id;
+        $subject = \local_syllabus\api\subject::get('10401', $this->andres);
+        $this->assertSame($this->subjectid, $subject->subjectid);
+        $this->assertSame('104', $subject->unit['code']);
+        $this->assertSame($this->revid, $subject->currentrevision['id']);
+        $this->assertSame(['PADM', 'PADM-H', 'PNEG'], array_values(array_unique(array_column($subject->plans, 'plancode'))));
+        $this->assertSame(\local_syllabus\api\version::CURRENT, $subject->apiversion);
+        $revision = \local_syllabus\api\syllabus::get_revision($this->revid, $this->andres);
+        $package = \local_syllabus\api\package::get($itemid, 1, $this->andres);
+        $this->assertSame($package->blocks['syllabus'], $revision->blocks['syllabus']);
+        $this->assertSame('A', $revision->letter);
+        $this->assertSame(syllabus_service::CURRENT, $revision->status);
+
+        $designer = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assert_denied(fn() => \local_syllabus\api\subject::get('10401', $designer));
+        $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($this->revid, $designer));
+        $this->projects([$designer . '-' . $itemid => true]);
+        $this->assertSame('10401', \local_syllabus\api\subject::get('10401', $designer)->code);
+        $this->assertSame($this->revid, \local_syllabus\api\syllabus::get_revision($this->revid, $designer)->syllabusrevid);
+        // A revision outside the package of the project, or in elaboration, is not read through the project.
+        $working = syllabus_service::open_revision($this->andres, $this->subjectid, 'substantive', 'Cambio (ficticio).');
+        $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $designer));
+        $this->assert_denied(fn() => \local_syllabus\api\syllabus::get_revision($working, $this->andres));
+        $this->assert_denied(fn() => \local_syllabus\api\subject::get('99999', $this->andres));
+        \local_syllabus\fixtures\project_access::$assigned = [];
     }
 }

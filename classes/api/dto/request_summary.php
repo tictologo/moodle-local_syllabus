@@ -17,7 +17,7 @@
 namespace local_syllabus\api\dto;
 
 /**
- * Admitted request item as request::get_admitted serves it (contract 1.2.0, section 4).
+ * Admitted request item as request::get_admitted serves it (contract 1.3.0, section 4).
  *
  * Immutable value object. The integration key is requestitemid; requestcode is a readable label (D-062). There is no
  * queue position nor priority: Virtualización orders its queue by timereceived (D-031).
@@ -41,6 +41,7 @@ final class request_summary {
      * @param string $interventiontype Type of intervention.
      * @param int $timereceived Time of complete reception (D-031).
      * @param int $packageversion Current version of the package.
+     * @param int $admissioncursor Technical cursor of the admission, for the reconciliation only (1.3.0, D-091 b).
      */
     public function __construct(
         /** @var int Item, the integration key. */
@@ -59,6 +60,8 @@ final class request_summary {
         public readonly int $timereceived,
         /** @var int Current version of the package. */
         public readonly int $packageversion,
+        /** @var int Technical cursor of the admission; never an order of the queue (contract 1.3.0, D-091 b). */
+        public readonly int $admissioncursor = 0,
     ) {
         $this->apiversion = \local_syllabus\api\version::CURRENT;
     }

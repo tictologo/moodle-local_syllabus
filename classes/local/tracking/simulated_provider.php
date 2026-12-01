@@ -286,6 +286,76 @@ final class simulated_provider {
     }
 
     /**
+     * Registers, as the simulated provider, the explicit adoption of an updated package (HU-SEG-08, CA-SEG-08.5).
+     *
+     * The operator of the simulation acts on behalf of Virtualización through the public API: the adoption needs, besides
+     * the permission to simulate, the capability local/syllabus:adoptpackage of the operator, without doanything, and it
+     * stays marked as simulated. Then the blocking novelties of the project are resolved with the reference to the
+     * revision adopted (CA-SEG-07.4); a novelty that does not block stays as it was (D-053).
+     *
+     * @param int $userid Operator of the simulation.
+     * @param int $requestitemid Item admitted.
+     * @param int $syllabusrevid Approved revision adopted.
+     * @param int|null $deliveryid Approved delivery adopted, or null to keep the inputs.
+     * @param string $reason Why.
+     * @return int Number of the new version of the package.
+     * @throws \local_syllabus\local\access\access_denied_exception If the operator may not simulate or adopt.
+     * @throws validation_exception If the adoption is not valid.
+     */
+    public static function adopt(int $userid, int $requestitemid, int $syllabusrevid, ?int $deliveryid, string $reason): int {
+        global $DB;
+        $item = self::item($userid, $requestitemid);
+        $version = \local_syllabus\local\request\adoption::adopt(
+            (int) $item->id,
+            $syllabusrevid,
+            $deliveryid,
+            $reason,
+            $userid,
+            \local_syllabus\local\request\adoption::ORIGIN_SIMULATED
+        );
+        code_generator::with_lock(function () use ($DB, $userid, $item, $syllabusrevid, $version): void {
+            $row = self::row((int) $item->id);
+            if (!$row) {
+                return;
+            }
+            $list = self::novelties_of($row);
+            $resolved = [];
+            foreach ($list as &$entry) {
+                if (!empty($entry['blocking']) && $entry['status'] !== novelty::STATUS_RESOLVED) {
+                    $entry['status'] = novelty::STATUS_RESOLVED;
+                    $entry['resolvedrevid'] = $syllabusrevid;
+                    $resolved[] = $entry['id'];
+                }
+            }
+            unset($entry);
+            if (!$resolved) {
+                return;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            self::save_novelties($row, $list, $userid);
+            foreach ($resolved as $noveltyid) {
+                recorder::record(
+                    self::ENTITY,
+                    (int) $item->id,
+                    (int) $item->unitid,
+                    'sim_novelty_resolve',
+                    $userid,
+                    self::CAPACITY,
+                    [
+                        'code' => (string) $item->code,
+                        'novelty' => $noveltyid,
+                        'syllabusrevid' => $syllabusrevid,
+                        'packageversion' => $version,
+                        'origin' => project_status::ORIGIN_SIMULATED,
+                    ]
+                );
+            }
+            $transaction->allow_commit();
+        });
+        return $version;
+    }
+
+    /**
      * Stored novelties of a row.
      *
      * @param \stdClass $row Row of local_syllabus_sim_state.

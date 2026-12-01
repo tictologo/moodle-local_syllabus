@@ -790,6 +790,48 @@ final class delivery_service {
     }
 
     /**
+     * Reference of a file fixed in the package: where it lives and the fingerprint of its bytes (Codex S11-S12 H3).
+     *
+     * @param \stored_file $file File of a resource or an image of a development.
+     * @return array area, itemid, filepath, filename, contenthash, filesize and mimetype.
+     */
+    public static function pinned(\stored_file $file): array {
+        return [
+            'area' => $file->get_filearea(),
+            'itemid' => (int) $file->get_itemid(),
+            'filepath' => $file->get_filepath(),
+            'filename' => $file->get_filename(),
+            'contenthash' => $file->get_contenthash(),
+            'filesize' => (int) $file->get_filesize(),
+            'mimetype' => (string) $file->get_mimetype(),
+        ];
+    }
+
+    /**
+     * The images of the developments of a delivery, fixed with their fingerprints, in one query.
+     *
+     * @param int $deliveryid Delivery.
+     * @return array Keyed by topic of the delivery: list of pinned() references, sorted by path and name.
+     */
+    private static function pinned_images(int $deliveryid): array {
+        global $DB;
+        $sql = "SELECT f.*
+                  FROM {files} f
+                  JOIN {" . self::TOPICS . "} t ON t.id = f.itemid
+                 WHERE f.component = :component AND f.filearea = :filearea AND f.contextid = :contextid
+                       AND f.filename <> '.' AND t.deliveryid = :deliveryid
+              ORDER BY f.itemid, f.filepath, f.filename";
+        $params = ['component' => 'local_syllabus', 'filearea' => self::DEVAREA, 'deliveryid' => $deliveryid,
+            'contextid' => \core\context\system::instance()->id];
+        $fs = get_file_storage();
+        $images = [];
+        foreach ($DB->get_records_sql($sql, $params) as $row) {
+            $images[(int) $row->itemid][] = self::pinned($fs->get_file_instance($row));
+        }
+        return $images;
+    }
+
+    /**
      * Inputs block of the academic package: an approved delivery with the exact revision, the scope, the developments
      * of its topics and its resources with their condition of use and authorship (HU-INS-15, contrato-virtualizacion.md
      * section 4). For the public API of the package (S11), which checks package_view first: never the tables.
@@ -804,8 +846,8 @@ final class delivery_service {
      * @param bool $fixed Whether a reference fixed before is read, so a replaced delivery is admitted too.
      * @return array deliveryid, syllabusrevid, contenthash, code, letter, revnum, scope, partial, approved (decision id,
      *               actor, capacity, time, syllabusrevid and contenthash approved), corrections, topics (logical key,
-     *               number, title and the six texts) and resources (name, authorship, use condition, pending
-     *               verification, url, file name and logical keys of the topics).
+     *               number, title, the six texts and the images fixed) and resources (name, authorship, use condition,
+     *               pending verification, url, file name, the file fixed and logical keys of the topics).
      * @throws validation_exception If the delivery is not approved (CA-INS-15.4).
      */
     public static function package(int $deliveryid, bool $fixed = false): array {
@@ -867,6 +909,7 @@ final class delivery_service {
             ];
         }
         $finals = self::final_topics((int) $delivery->syllabusrevid);
+        $images = self::pinned_images($deliveryid);
         $topics = [];
         $keys = [];
         foreach ($DB->get_records(self::TOPICS, ['deliveryid' => $deliveryid], 'id') as $row) {
@@ -876,6 +919,9 @@ final class delivery_service {
             foreach (self::TOPIC_FIELDS as $field) {
                 $entry[$field] = $row->$field;
             }
+            // The images of the development, fixed with their fingerprint: the texts refer to them by @@PLUGINFILE@@ and
+            // name, and the package serves them only while the bytes match (Codex S11-S12 H3, D-091).
+            $entry['images'] = $images[(int) $row->id] ?? [];
             $topics[] = $entry;
         }
         usort($topics, fn(array $a, array $b): int => strnatcmp($a['number'], $b['number']));
@@ -892,6 +938,8 @@ final class delivery_service {
                 'pendingverification' => $resource->usecondition === resource_service::PENDING,
                 'url' => $resource->url,
                 'filename' => $file ? $file->get_filename() : null,
+                // The file fixed with its fingerprint, for the download through the package (Codex S11-S12 H3).
+                'file' => $file ? self::pinned($file) : null,
                 'topics' => array_values(array_map(fn(int $dtid): string => $keys[$dtid] ?? '', $resource->topics)),
             ];
         }

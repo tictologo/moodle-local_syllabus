@@ -33,7 +33,7 @@ use local_syllabus\local\request\request_service;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class request {
-    /** @var int Most items of one call to get_admitted; the consumer pages with the last timereceived. */
+    /** @var int Most items of one call to get_admitted or get_admissions; the consumer pages with its cursor. */
     public const MAX_ADMITTED = 500;
 
     /**
@@ -52,6 +52,7 @@ final class request {
         global $DB;
         access::require_readadmitted($userid);
         $sql = "SELECT i.id, i.requestid, i.code, r.unitid, s.code AS subjectcode, r.interventiontype, r.timereceived,
+                       i.admissionseq,
                        (SELECT MAX(p.version) FROM {" . package_builder::TABLE . "} p WHERE p.requestitemid = i.id) AS version
                   FROM {" . request_service::ITEMS . "} i
                   JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
@@ -61,6 +62,35 @@ final class request {
               ORDER BY r.timereceived, i.id";
         $rows = $DB->get_records_sql($sql, ['status' => request_service::ADMITTED, 'admitted' => 'admitted',
             'since' => $since, 'since2' => $since, 'afterid' => $afterid], 0, self::MAX_ADMITTED);
+        return array_values(array_map(fn(\stdClass $row): request_summary => self::summary($row), $rows));
+    }
+
+    /**
+     * Admitted items after a technical cursor of admission, in the order they were admitted (contract 1.3.0, D-091 b).
+     *
+     * The incremental reconciliation of Virtualización: every admission takes a number that only grows, under the common
+     * lock and in the transaction of the admission, so an item admitted late never lands behind a cursor already kept,
+     * even when its submission is older (Codex S11-S12 H1). The queue keeps its order by timereceived (D-031): the cursor
+     * orders nothing but the synchronisation. An item closed after its admission leaves the list (D-090 c).
+     *
+     * @param int $after Last admissioncursor served; 0 for all.
+     * @param int $userid Service user with local/syllabus:readadmitted (D-052).
+     * @return request_summary[] Up to MAX_ADMITTED items, by admissioncursor.
+     * @throws \local_syllabus\local\access\access_denied_exception If the user lacks the capability.
+     */
+    public static function get_admissions(int $after, int $userid): array {
+        global $DB;
+        access::require_readadmitted($userid);
+        $sql = "SELECT i.id, i.requestid, i.code, r.unitid, s.code AS subjectcode, r.interventiontype, r.timereceived,
+                       i.admissionseq, (SELECT MAX(p.version) FROM {" . package_builder::TABLE . "} p
+                                         WHERE p.requestitemid = i.id) AS version
+                  FROM {" . request_service::ITEMS . "} i
+                  JOIN {" . request_service::TABLE . "} r ON r.id = i.requestid
+                  JOIN {local_syllabus_subject} s ON s.id = i.subjectid
+                 WHERE r.status = :status AND i.admissibility = :admitted AND i.admissionseq > :after
+              ORDER BY i.admissionseq";
+        $rows = $DB->get_records_sql($sql, ['status' => request_service::ADMITTED, 'admitted' => 'admitted',
+            'after' => $after], 0, self::MAX_ADMITTED);
         return array_values(array_map(fn(\stdClass $row): request_summary => self::summary($row), $rows));
     }
 
@@ -87,6 +117,7 @@ final class request {
             'subjectcode' => $DB->get_field('local_syllabus_subject', 'code', ['id' => $item->subjectid]),
             'interventiontype' => $request->interventiontype,
             'timereceived' => $request->timereceived,
+            'admissionseq' => $item->admissionseq,
             'version' => $latest ? $latest->version : 0,
         ]);
         $contexts = [];
@@ -117,7 +148,8 @@ final class request {
     /**
      * Summary of a row.
      *
-     * @param \stdClass $row id, requestid, code, unitid, subjectcode, interventiontype, timereceived and version.
+     * @param \stdClass $row id, requestid, code, unitid, subjectcode, interventiontype, timereceived, admissionseq and
+     *     version.
      * @return request_summary
      */
     private static function summary(\stdClass $row): request_summary {
@@ -129,7 +161,8 @@ final class request {
             (string) $row->subjectcode,
             (string) $row->interventiontype,
             (int) $row->timereceived,
-            (int) $row->version
+            (int) $row->version,
+            (int) $row->admissionseq
         );
     }
 }

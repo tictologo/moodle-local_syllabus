@@ -310,7 +310,11 @@ final class tracking_service {
      */
     private static function revisions(\stdClass $item): array {
         global $DB;
-        $project = $DB->get_record('local_syllabus_syllabus_rev', ['id' => $item->syllabusrevid], 'id, letter, revnum', MUST_EXIST);
+        // The revision of the project is the one of its latest package: the one sent, or the one adopted later (HU-SEG-08).
+        $versions = \local_syllabus\local\request\package_builder::versions((int) $item->id);
+        $latest = reset($versions);
+        $revid = $latest && (int) $latest->syllabusrevid ? (int) $latest->syllabusrevid : (int) $item->syllabusrevid;
+        $project = $DB->get_record('local_syllabus_syllabus_rev', ['id' => $revid], 'id, letter, revnum', MUST_EXIST);
         $syllabus = syllabus_service::for_subject((int) $item->subjectid);
         $current = $syllabus && (int) $syllabus->currentrevid
             ? $DB->get_record('local_syllabus_syllabus_rev', ['id' => $syllabus->currentrevid], 'id, letter, revnum') : null;

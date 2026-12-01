@@ -75,7 +75,8 @@ function local_syllabus_get_fontawesome_icon_map(): array {
  * Area act: item id = decision; the act is read by whoever reads the record decided (CA-PLA-03.1, CA-PLA-16.4,
  * CA-APR-04.6). Areas topicdev (item id = topic of a delivery) and resource (item id = resource): only whoever may
  * download the files of the delivery (HU-INS-05). A missing file and a denied one get the same answer, and the denial
- * stays in the history.
+ * stays in the history. Area package: item id = request item, then version, area and item id of a file fixed in that
+ * version of the package, read with the permission of the package (contract 1.3.0).
  *
  * @param stdClass $course Course (the site).
  * @param stdClass|null $cm Course module (none).
@@ -97,6 +98,27 @@ function local_syllabus_pluginfile($course, $cm, $context, $filearea, $args, $fo
     $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
     if ($filearea === \local_syllabus\local\workflow\decision_service::ACTAREA) {
         $file = \local_syllabus\local\workflow\file_access::act((int) $USER->id, $itemid, $filename);
+        $forcedownload = true;
+    } else if ($filearea === 'package') {
+        // A file fixed in a version of the package: item id = request item; then version, area and item id of the file
+        // (contract 1.3.0, Codex S11-S12 H3). Read with the permission of the package, the hook of the project included.
+        $version = (int) array_shift($args);
+        $area = (string) array_shift($args);
+        $fileitemid = (int) array_shift($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        try {
+            $file = \local_syllabus\api\package::get_file(
+                $itemid,
+                $version,
+                $area,
+                $fileitemid,
+                $filepath,
+                $filename,
+                (int) $USER->id
+            );
+        } catch (\local_syllabus\local\access\access_denied_exception $e) {
+            $file = null;
+        }
         $forcedownload = true;
     } else {
         // Inputs: images of the disciplinary development and files of the resources (HU-INS-05).

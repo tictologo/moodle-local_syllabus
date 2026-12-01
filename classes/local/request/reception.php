@@ -104,9 +104,13 @@ final class reception {
                     'timemodified' => $now,
                     'usermodified' => $userid,
                 ]);
+                // The technical cursor of the reconciliation: a number that only grows, taken under the common lock and
+                // committed in this transaction, so an admission never lands behind one already served (D-091 b).
+                $admissionseq = 1 + (int) $DB->get_field_sql('SELECT MAX(admissionseq) FROM {' . request_service::ITEMS . '}');
                 $DB->update_record(request_service::ITEMS, (object) [
                     'id' => $item->id,
                     'admissibility' => 'admitted',
+                    'admissionseq' => $admissionseq,
                     'admissreason' => null,
                     'timemodified' => $now,
                     'usermodified' => $userid,
@@ -119,6 +123,7 @@ final class reception {
                     'checks' => array_values(self::CHECKS),
                     'nonewconfirmed' => $nonew,
                     'timereceived' => $timereceived,
+                    'admissionseq' => $admissionseq,
                     'package' => (int) $package->version,
                     'note' => $note === '' ? null : $note,
                 ] + $decision->history_details(), null, (string) $package->contenthash);

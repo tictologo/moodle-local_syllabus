@@ -16,7 +16,8 @@
 
 /**
  * Operations on a project of tracking: the observation and the finding of the academic lead (HU-SEG-06, HU-SEG-10) and
- * what the simulated provider of the pilot does: state, novelties and the response of CREA (HU-SEG-02, 06, 07). The
+ * what the simulated provider of the pilot does: state, novelties, the response of CREA and the adoption of an updated
+ * package (HU-SEG-02, 06, 07, 08). The
  * forms check the session key; every service checks the permission again on the server.
  *
  * @package    local_syllabus
@@ -43,7 +44,7 @@ $observationid = optional_param('obs', 0, PARAM_INT);
 $noveltyid = optional_param('nov', '', PARAM_ALPHANUM);
 $actions = ['observe' => action::TRACKING_OBSERVE, 'finding' => action::TRACKING_OBSERVE,
     'simulate' => action::TRACKING_SIMULATE, 'novelty' => action::TRACKING_SIMULATE,
-    'respond' => action::TRACKING_SIMULATE, 'resolve' => action::TRACKING_SIMULATE];
+    'respond' => action::TRACKING_SIMULATE, 'resolve' => action::TRACKING_SIMULATE, 'adopt' => action::TRACKING_SIMULATE];
 if (!isset($actions[$do])) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
@@ -75,7 +76,7 @@ $PAGE->navbar->add(get_string('nav:tracking', 'local_syllabus'));
 $PAGE->navbar->add(s($item->code), $back);
 $PAGE->navbar->add($title);
 
-if (in_array($do, ['simulate', 'novelty'], true)) {
+if (in_array($do, ['simulate', 'novelty', 'adopt'], true)) {
     $form = new tracking_simulate_form($url, ['itemid' => $id, 'do' => $do]);
 } else {
     $labels = ['observe' => 'track:observation:label', 'finding' => 'track:finding:label', 'respond' => 'track:response'];
@@ -112,6 +113,15 @@ if ($data = $form->get_data()) {
         } else if ($do === 'resolve') {
             simulated_provider::resolve_novelty($userid, $id, $noveltyid);
             $message = get_string('track:novelty:resolved:done', 'local_syllabus');
+        } else if ($do === 'adopt') {
+            $version = simulated_provider::adopt(
+                $userid,
+                $id,
+                (int) $data->syllabusrevid,
+                (int) $data->deliveryid ?: null,
+                (string) $data->reason
+            );
+            $message = get_string('track:adopt:done', 'local_syllabus', $version);
         } else if ($do === 'novelty') {
             simulated_provider::add_novelty($userid, $id, (array) $data);
             $message = get_string('track:novelty:done', 'local_syllabus');

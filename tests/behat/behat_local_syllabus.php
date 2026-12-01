@@ -671,6 +671,18 @@ class behat_local_syllabus extends behat_base {
     }
 
     /**
+     * Fixes the first version of the academic package of an admitted project, as the admission does (HU-SOL-10).
+     *
+     * @Given /^the Syllabus package of "(?P<code>[0-9A-Z-]+)" is fixed$/
+     * @param string $code Code of the project.
+     */
+    public function the_syllabus_package_is_fixed(string $code): void {
+        global $DB;
+        $requestid = (int) $DB->get_field('local_syllabus_request_item', 'requestid', ['code' => $code], MUST_EXIST);
+        \local_syllabus\local\request\package_builder::store($requestid, (int) get_admin()->id);
+    }
+
+    /**
      * Makes a new revision of the syllabus of a subject its current one, as if it had been approved (HU-SEG-05).
      *
      * @Given /^the Syllabus syllabus of "(?P<code>\d{5})" has the current revision "(?P<letter>[A-Z])" r(?P<revnum>\d+)$/
