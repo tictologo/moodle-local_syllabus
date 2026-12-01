@@ -189,7 +189,7 @@ if ($grouped) {
         ];
     }
     echo html_writer::table($table);
-    if ($canedit && count($allitems) < request_service::MAX_ITEMS) {
+    if ($canedit && !(int) $request->timesent && count($allitems) < request_service::MAX_ITEMS) {
         $offered = request_service::groupable((int) $request->unitid, $id);
         if ($offered) {
             $label = get_string('sol:group:add', 'local_syllabus');
@@ -335,8 +335,9 @@ if ($preparing) {
 }
 
 // Findings recorded after the delivery of earlier projects of the subject: background of an update or a redesign
-// (HU-SEG-10, RN-SEG-23, CA-SEG-10.2).
-if ($preparing) {
+// (HU-SEG-10, RN-SEG-23, CA-SEG-10.2). Only for who reads the tracking: the curriculum manager reads requests, not
+// findings (D-095 b).
+if ($preparing && page::can(action::TRACKING_VIEW, $target)) {
     $findings = observation_service::findings_of_subject((int) $subject->id);
     if ($findings) {
         echo $OUTPUT->heading(get_string('track:background', 'local_syllabus'), 3);

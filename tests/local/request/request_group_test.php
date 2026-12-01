@@ -368,9 +368,13 @@ final class request_group_test extends \advanced_testcase {
         $this->getDataGenerator()->role_assign($role, $crea->id);
         reception::admit((int) $crea->id, $id, $this->version($id), reception::CHECKS, true);
         $this->assertSame(request_service::ADMITTED, request_service::get($id)->status);
+        $sequences = [];
         foreach (request_service::items($id) as $item) {
             $this->assertSame('admitted', $item->admissibility);
+            $sequences[] = (int) $item->admissionseq;
         }
+        // Each subject takes its own number of the admission cursor of Virtualización (D-091 b).
+        $this->assertCount(2, array_unique($sequences));
         $admitted = array_filter($sink->get_events(), fn($e) => $e instanceof \local_syllabus\event\request_admitted);
         $this->assertCount(2, $admitted);
         $this->assertSame(1, $DB->count_records('local_syllabus_history', ['entitytype' => 'request', 'entityid' => $id,
@@ -443,5 +447,59 @@ final class request_group_test extends \advanced_testcase {
         // An item that is not part of the request is refused as foreign.
         $this->expectException(access_denied_exception::class);
         request_service::remove_item($this->andres, $id, (int) $this->item($id, '10402')->id + 1000, $this->version($id));
+    }
+
+    /**
+     * An item of another request of the same lead is foreign to this one: every operation by item refuses it.
+     *
+     * Criterios: CA-SOL-05.1
+     */
+    public function test_item_of_another_request_is_refused(): void {
+        $id = $this->grouped();
+        request_service::remove_item($this->andres, $id, (int) $this->item($id, '10402')->id, $this->version($id));
+        $other = request_service::create($this->andres, $this->subject('10402'), request_service::TYPE_TECHNICAL);
+        $foreign = (int) request_service::item($other)->id;
+        $operations = [
+            fn() => request_service::update($this->andres, $id, ['scope' => 'Ajeno (ficticio).'], $this->version($id), $foreign),
+            fn() => request_service::set_contexts($this->andres, $id, [], $this->version($id), $foreign),
+            fn() => request_service::set_revision($this->andres, $id, 0, '', $this->version($id), $foreign),
+            fn() => request_service::item($id, $foreign),
+        ];
+        foreach ($operations as $operation) {
+            try {
+                $operation();
+                $this->fail('An item of another request was reached');
+            } catch (access_denied_exception $e) {
+                $this->assertNull(request_service::item($other)->scope);
+            }
+        }
+    }
+
+    /**
+     * Once sent, a grouped request keeps its subjects: returned by CREA, none is added nor removed (D-095 c).
+     *
+     * Criterios: CA-SOL-05.1, CA-SOL-05.3
+     */
+    public function test_subjects_fixed_after_submission(): void {
+        $id = $this->grouped();
+        $this->complete($id, '10401');
+        $this->complete($id, '10402');
+        submission::send($this->andres, $id, $this->version($id), true);
+        $crea = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        assign_capability('local/syllabus:receive', CAP_ALLOW, $role, \core\context\system::instance()->id, true);
+        $this->getDataGenerator()->role_assign($role, $crea->id);
+        reception::return((int) $crea->id, $id, $this->version($id), 'Falta material (ficticio).');
+        $this->assertSame(request_service::RETURNED, request_service::get($id)->status);
+        try {
+            request_service::remove_item($this->andres, $id, (int) $this->item($id, '10402')->id, $this->version($id));
+            $this->fail('A subject was removed after the submission');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('itemid', $e->errors);
+        }
+        $this->assertCount(2, request_service::items($id));
+        // The subject removed earlier cannot come back: what CREA received is not widened.
+        $this->expectException(validation_exception::class);
+        request_service::add_item($this->andres, $id, $this->subject('10401'), $this->version($id));
     }
 }

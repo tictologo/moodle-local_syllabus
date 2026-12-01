@@ -138,6 +138,17 @@ final class target {
     }
 
     /**
+     * Target of the active units taken together: an institutional operation over several units (HU-PRO-13).
+     *
+     * Only the institutional grant decides it; the service checks every unit again.
+     *
+     * @return self
+     */
+    public static function active_units(): self {
+        return new self(self::UNIT, 0, 0, 'program', 0, 0, self::STATUS_ACTIVE);
+    }
+
+    /**
      * Target of the subjects of a unit taken together: a grouped request to CREA being prepared (HU-SOL-05).
      *
      * Only a probe for the page: the service checks every subject again when the request is created.
@@ -343,7 +354,8 @@ final class target {
                  WHERE r.id = :id
               ORDER BY i.id";
         // Every item of a grouped request counts: one archived subject leaves the preparation read only (HU-SOL-05).
-        $records = array_values($DB->get_records_sql($sql, ['id' => $requestid], 0, 20));
+        $limit = \local_syllabus\local\request\request_service::MAX_ITEMS;
+        $records = array_values($DB->get_records_sql($sql, ['id' => $requestid], 0, $limit));
         $record = $records ? $records[0] : null;
         if (!$record) {
             throw new access_denied_exception();

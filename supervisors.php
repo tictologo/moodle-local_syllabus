@@ -38,8 +38,8 @@ require_login(null, false);
 
 $title = get_string('supervisors:title', 'local_syllabus');
 $url = page::setup('/supervisors.php', [], $title);
-// The institutional assignments and the units are the curriculum manager's: the same grant opens both (capabilities.md).
-page::require_action(action::UNIT_CREATE, target::new_unit(unit_service::TYPE_PROGRAM));
+// The same institutional grant that the service requires before looking at any unit (capabilities.md, HU-PRO-13).
+page::require_action(action::ASSIGNMENT_MANAGE_INSTITUTIONAL, target::active_units());
 $back = new \core\url('/local/syllabus/units.php');
 $PAGE->navbar->add(get_string('units', 'local_syllabus'), $back);
 $PAGE->navbar->add($title);

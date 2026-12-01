@@ -72,7 +72,7 @@ class request_group_form extends \moodleform {
             'date_selector',
             'desireddate',
             get_string('sol:field:desireddate', 'local_syllabus'),
-            ['optional' => true, 'timezone' => 'America/Bogota']
+            ['optional' => true, 'timezone' => \local_syllabus\local\time\institutional_clock::timezone()->getName()]
         );
         $mform->addElement('static', 'desirednote', '', s(get_string('sol:desireddate:note', 'local_syllabus')));
         $this->add_action_buttons(true, get_string('sol:create', 'local_syllabus'));

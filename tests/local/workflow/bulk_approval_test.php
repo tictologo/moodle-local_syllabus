@@ -275,6 +275,23 @@ final class bulk_approval_test extends \advanced_testcase {
         $this->assertSame('denied', $result['excluded'][decision_service::batch_key(self::TYPE, $foreign)]);
         $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $foreign]));
         $this->assertCount(1, $result['approved']);
+
+        // A foreign record that is no longer pending and one that does not exist give the same answer: the state of
+        // other units is not told.
+        $DB->set_field(plan_service::REVISIONS, 'status', 'approved', ['id' => $foreign]);
+        $missing = decision_service::batch_key(self::TYPE, 999999);
+        $preview = decision_service::batch_preview($this->pablo, [decision_service::batch_key(self::TYPE, $foreign), $missing]);
+        $this->assertSame('denied', $preview['excluded'][decision_service::batch_key(self::TYPE, $foreign)]['reason']);
+        $foreignkey = decision_service::batch_key(self::TYPE, $foreign);
+        $this->assertSame($foreignkey, $preview['excluded'][$foreignkey]['label']);
+        $this->assertSame('denied', $preview['excluded'][$missing]['reason']);
+
+        // An operation that approves nothing leaves no batch row behind.
+        $batches = $DB->count_records('local_syllabus_batch');
+        $result = decision_service::approve_batch($this->pablo, [$this->item($foreign)]);
+        $this->assertSame(0, $result['batchid']);
+        $this->assertSame([], $result['approved']);
+        $this->assertSame($batches, $DB->count_records('local_syllabus_batch'));
     }
 
     /**

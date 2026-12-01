@@ -305,7 +305,8 @@ final class request_service {
      * @param int $seen Version of the request the page was built on.
      * @return int Item.
      * @throws access_denied_exception If the user may not edit the request or request the subject.
-     * @throws validation_exception If the request is not grouped, full, or the subject is not admissible or already in it.
+     * @throws validation_exception If the request is not grouped, was sent, is full, or the subject is not admissible or
+     *     already in it.
      */
     public static function add_item(int $userid, int $requestid, int $subjectid, int $seen): int {
         global $DB;
@@ -313,6 +314,10 @@ final class request_service {
             [$request, , $target, $decision] = self::require_edit($userid, $requestid, $seen);
             if (!(int) $request->grouped) {
                 throw new validation_exception(['subjectid' => get_string('sol:error:notgrouped', 'local_syllabus')]);
+            }
+            if ((int) $request->timesent) {
+                // What CREA received is not widened: another subject goes in a new request (D-095 c).
+                throw new validation_exception(['subjectid' => get_string('sol:error:addsent', 'local_syllabus')]);
             }
             $items = self::items($requestid);
             if (count($items) >= self::MAX_ITEMS) {

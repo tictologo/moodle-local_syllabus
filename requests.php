@@ -114,7 +114,10 @@ if (!$subjectid) {
     ];
     foreach ($rows as $request) {
         $codes = implode(', ', array_map(fn($item) => $item->code, $request->items));
-        $subjects = implode(', ', array_map(fn($item) => $item->subjectcode . ' · ' . $item->subjectname, $request->items));
+        $subjects = implode(', ', array_map(
+            fn($item) => $item->subjectcode . ' · ' . format_string($item->subjectname, true, ['escape' => false]),
+            $request->items
+        ));
         $variant = in_array($request->status, [request_service::SENT, request_service::ADMITTED], true) ? 'success'
             : ($request->status === request_service::CANCELLED ? 'secondary' : 'warning');
         $state = page::badge(get_string('sol:status:' . $request->status, 'local_syllabus'), $variant)

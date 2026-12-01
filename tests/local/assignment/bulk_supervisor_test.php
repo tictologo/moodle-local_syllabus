@@ -154,6 +154,9 @@ final class bulk_supervisor_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists('local_syllabus_history', [
             'action' => permission_service::HISTORY_DENIED, 'actorid' => $this->user('laura'),
         ]));
+        // Only units that do not exist: the grant is still checked first, and nothing is told about them.
+        $this->expectException(access_denied_exception::class);
+        assignment_service::assign_supervisor_units($this->user('laura'), $this->data([999998, 999999]));
     }
 
     /**

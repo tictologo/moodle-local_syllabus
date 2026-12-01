@@ -279,7 +279,9 @@ final class assignment_service {
                     'unitids' => get_string('error:bulktoomanyunits', 'local_syllabus', self::MAX_BULK_UNITS),
                 ]);
             }
-            // The permission comes first, so a user without it learns nothing about the people or the units.
+            // The permission comes first, so a user without it learns nothing about the people or the units: the
+            // institutional grant, even if no unit exists, and then each unit.
+            permission_service::require_access($actorid, $action, target::active_units());
             $decisions = [];
             $skipped = [];
             foreach ($unitids as $unitid) {

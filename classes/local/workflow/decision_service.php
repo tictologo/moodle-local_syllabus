@@ -74,6 +74,9 @@ final class decision_service {
     /** @var int Seconds to wait for the lock of a record. */
     private const LOCK_TIMEOUT = 10;
 
+    /** @var int Seconds each record of a grouped approval waits for its lock: a busy one is left out, not awaited. */
+    private const BATCH_LOCK_TIMEOUT = 2;
+
     /** @var int Most rows of the inbox. */
     public const MAX_INBOX = 200;
 
@@ -341,12 +344,16 @@ final class decision_service {
             $adapter = isset(self::ADAPTERS[$type]) ? self::adapter($type) : null;
             $record = $adapter ? $adapter->load($id) : null;
             if (!$record) {
-                $excluded[$key] = ['label' => $key, 'reason' => 'notfound'];
+                // Missing and foreign records give the same answer: nothing is learnt about other units.
+                $excluded[$key] = ['label' => $key, 'reason' => 'denied'];
                 continue;
             }
             [$action, $target] = $adapter->access($record, self::VIEW);
             $label = permission_service::check($userid, $action, $target)->allowed ? $adapter->label($record) : $key;
             $reason = self::batch_exclusion($userid, $adapter, $record);
+            if ($reason === 'denied') {
+                $label = $key;
+            }
             if ($reason !== null) {
                 $excluded[$key] = ['label' => $label, 'reason' => $reason];
                 continue;
@@ -378,12 +385,14 @@ final class decision_service {
      * @return string|null state, denied, blockers, act, warnings, formal or selfapproval.
      */
     public static function batch_exclusion(int $userid, workflow_target $adapter, \stdClass $record): ?string {
-        if ($record->status !== self::PENDING) {
-            return 'state';
-        }
+        // The permission comes first: the state of a record the user may not approve is not told (D-095 a).
         [$action, $target] = $adapter->access($record, self::APPROVE);
-        if (!permission_service::check($userid, $action, $target)->allowed) {
+        $decision = permission_service::check($userid, $action, $target);
+        if (!$decision->allowed && $decision->reason !== decision::REASON_STATE) {
             return 'denied';
+        }
+        if ($record->status !== self::PENDING || !$decision->allowed) {
+            return 'state';
         }
         return self::batch_obstacle($userid, $adapter, $record) ?? ($adapter->blockers($record) ? 'blockers' : null);
     }
@@ -402,7 +411,8 @@ final class decision_service {
      * @param array[] $items Each with type, id, contenthash and lockversion.
      * @return array{batchid: int, approved: array<string, int>, excluded: array<string, string>} Decisions keyed by
      *         «type:id» and the reason of each record left out (state, changed, denied, blockers, act, warnings, formal,
-     *         selfapproval, busy, notfound).
+     *         selfapproval, busy); a missing or foreign record is told as denied. Without any approval the operation
+     *         leaves no batch row and batchid is 0.
      * @throws validation_exception If nothing or too much is listed.
      */
     public static function approve_batch(int $userid, array $items): array {
@@ -437,33 +447,50 @@ final class decision_service {
         $conflict = get_string('error:decisionconflict', 'local_syllabus');
         $approved = [];
         $excluded = [];
-        foreach ($seen as $key => $item) {
-            if (!isset(self::ADAPTERS[$item['type']])) {
-                $excluded[$key] = 'notfound';
-                continue;
-            }
-            $options = $item['type'] === delivery_target::TYPE ? ['rubric' => $sufficient] : [];
-            $check = self::approval_check($userid, $item, $options, $batchid);
-            try {
-                $approved[$key] = self::run($userid, $item['type'], $item['id'], self::APPROVE, $check);
-            } catch (validation_exception $e) {
-                $excluded[$key] = (string) ($e->errors['batch']
-                    ?? (isset($e->errors['blockers']) ? 'blockers'
-                    : (($e->errors['status'] ?? '') === $conflict ? 'changed' : 'state')));
-            } catch (access_denied_exception $e) {
-                // Recorded in the history by the permission service with its precise reason (CA-APR-08.4).
-                $excluded[$key] = 'denied';
-            } catch (\moodle_exception $e) {
-                if ($e->errorcode !== 'error:decisionbusy') {
-                    throw $e;
+        try {
+            foreach ($seen as $key => $item) {
+                if (!isset(self::ADAPTERS[$item['type']])) {
+                    $excluded[$key] = 'denied';
+                    continue;
                 }
-                $excluded[$key] = 'busy';
+                $options = $item['type'] === delivery_target::TYPE ? ['rubric' => $sufficient] : [];
+                $check = self::approval_check($userid, $item, $options, $batchid);
+                try {
+                    $approved[$key] = self::run(
+                        $userid,
+                        $item['type'],
+                        $item['id'],
+                        self::APPROVE,
+                        $check,
+                        self::BATCH_LOCK_TIMEOUT
+                    );
+                } catch (validation_exception $e) {
+                    $excluded[$key] = (string) ($e->errors['batch']
+                        ?? (isset($e->errors['blockers']) ? 'blockers'
+                        : (($e->errors['status'] ?? '') === $conflict ? 'changed' : 'state')));
+                } catch (access_denied_exception $e) {
+                    // Recorded in the history by the permission service with its precise reason (CA-APR-08.4).
+                    $excluded[$key] = 'denied';
+                } catch (\moodle_exception $e) {
+                    if ($e->errorcode !== 'error:decisionbusy') {
+                        throw $e;
+                    }
+                    $excluded[$key] = 'busy';
+                }
+            }
+        } finally {
+            if ($approved) {
+                // The operation stays in the history with what it approved, even if an unexpected error stopped it.
+                recorder::record(self::BATCH_ENTITY, $batchid, 0, 'batch_' . self::APPROVE, $userid, null, [
+                    'approved' => $approved,
+                    'excluded' => $excluded,
+                ]);
+            } else {
+                // No decision refers to it: no evidence to keep, and nobody leaves empty operations behind.
+                $DB->delete_records(self::BATCHES, ['id' => $batchid]);
+                $batchid = 0;
             }
         }
-        recorder::record(self::BATCH_ENTITY, $batchid, 0, 'batch_' . self::APPROVE, $userid, null, [
-            'approved' => $approved,
-            'excluded' => $excluded,
-        ]);
         return ['batchid' => $batchid, 'approved' => $approved, 'excluded' => $excluded];
     }
 
@@ -776,9 +803,17 @@ final class decision_service {
      * @param int $id Record.
      * @param string $operation Operation.
      * @param callable $check Checks of the operation: returns hash, reason, warnings, selfapproval and act.
+     * @param int $timeout Seconds to wait for the lock of the record.
      * @return int Decision row.
      */
-    private static function run(int $userid, string $type, int $id, string $operation, callable $check): int {
+    private static function run(
+        int $userid,
+        string $type,
+        int $id,
+        string $operation,
+        callable $check,
+        int $timeout = self::LOCK_TIMEOUT
+    ): int {
         global $DB;
         $adapter = self::adapter($type);
         $record = $adapter->load($id);
@@ -787,7 +822,7 @@ final class decision_service {
         }
         $lock = \core\lock\lock_config::get_lock_factory('local_syllabus')->get_lock(
             $adapter->lock_resource($record),
-            self::LOCK_TIMEOUT
+            $timeout
         );
         if (!$lock) {
             throw new \moodle_exception('error:decisionbusy', 'local_syllabus');

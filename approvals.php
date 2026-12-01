@@ -157,7 +157,7 @@ foreach ($rows as $row) {
             'keys[]',
             decision_service::batch_key($row->type, $row->id),
             false,
-            get_string('approvals:selectrecord', 'local_syllabus', $row->label),
+            get_string('approvals:selectrecord', 'local_syllabus', s($row->label)),
             ['id' => 'sy-batch-' . $row->type . '-' . (int) $row->id],
             ['class' => 'sr-only visually-hidden']
         ) : '');

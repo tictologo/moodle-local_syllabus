@@ -19,11 +19,17 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     And the Syllabus plan "PADM" also takes "10402" at level 2
 
   @hu_apr_08 @cierre
-  Scenario: CA-APR-08.1 CA-APR-08.2 CA-APR-08.7 Two deliveries of inputs are approved in one confirmed operation
+  Scenario: CA-APR-08.1 CA-APR-08.2 CA-APR-08.7 AG-31.3 Two deliveries found with the filters are approved in one confirmed operation
     Given the Syllabus delivery of "10401" started by "pilot_andres" is submitted by "pilot_julian"
     And the Syllabus delivery of "10402" started by "pilot_andres" is submitted by "pilot_julian"
     And I log in as "pilot_andres"
     And I open the Syllabus approvals inbox
+    # Filters of the inbox, in the server (AG-31.3): by text and by type.
+    And I set the field "Search" to "Estadística"
+    And I press "Filter"
+    And I should see "10402A r1"
+    And I should not see "10401A r1"
+    And I set the field "Search" to ""
     And I set the field "Type" to "Inputs delivery"
     And I press "Filter"
     And I set the field "Select 10401A r1 · Matemáticas básicas · Full for the grouped approval" to "1"
