@@ -85,7 +85,10 @@ $PAGE->navbar->add($title);
 
 // Candidates found on the server from the search, plus the people already chosen so the choice is kept.
 $search = optional_param('search', '', PARAM_TEXT);
-$chosen = optional_param_array('userids', [], PARAM_INT);
+// The list is multiple for team, supervisors and deanery, and single for the lead, substitute and reviewer.
+$chosen = \local_syllabus\form\assignment_form::is_multiple($kind)
+    ? optional_param_array('userids', [], PARAM_INT)
+    : array_filter([optional_param('userids', 0, PARAM_INT)]);
 try {
     $candidates = assignment_service::candidates((int) $USER->id, $search, $chosen);
 } catch (validation_exception $e) {

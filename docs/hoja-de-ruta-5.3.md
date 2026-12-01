@@ -14,3 +14,13 @@ Registro exigido por D-008: lo que no funcione en Moodle 5.3, o lo que se aprove
 | R-08 | 2026-11-28 | Motor de base de datos | Recomendado | 5.3 exige PostgreSQL 17 o MariaDB 11.4; la CI prueba 4.5 sobre esos mismos motores | Instalar en enero de 2027 sobre PostgreSQL 17 o MariaDB 11.4 para que el paso a 5.3 en julio de 2027 no exija migrar la base (`diseno/notas-bd-produccion.md`, BD-08). |
 
 Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (Alejandro, 28 nov 2026): instalación en Moodle 4.5 en enero de 2027 y funcionamiento en Moodle 5.3 en julio de 2027; el esqueleto 0.1.0 corre la batería en ambas ramas.
+
+## Verificación de la candidata 0.9.0 (S14, 1 dic 2026)
+
+- La prueba en 5.3 es la batería de moodle-plugin-ci del PR, en las cuatro combinaciones (4.5 con PHP 8.1 y PostgreSQL, 4.5 con PHP 8.3 y MariaDB, 5.3 con PHP 8.3 y PostgreSQL, 5.3 con PHP 8.4 y MariaDB). Hasta S13 todas las sesiones fusionadas pasaron en verde en 5.3 sin diferencias funcionales (S13: PR #63 fusionado, squash 44d2429, 1 dic 2026, batería en verde en las cuatro combinaciones en la cabeza 78f3dd5); las adaptaciones hechas por rama son las de R-01 (prefijo `data-`/`data-bs-` y clases `me-2`/`mr-2` según la rama, `bootstrap.php`) y R-06 (atributos de PHPUnit 11).
+- S14 no añade tablas ni cambios de esquema (0.9.0, 2026120103: solo número de versión, sin paso de actualización).
+- Prueba automatizada nueva `tests/compatibility_test.php` (CA-GEN-10.1 y 10.4): componente y `requires` de 4.5, sin rutas físicas al plugin ni atributos `data-toggle`/`data-bs-*` fijos.
+- El recorrido de punta a punta (`tests/behat/e2e.feature`) va sin JavaScript para que corra igual en las dos ramas.
+- Sin entradas nuevas de diferencias: si la batería del PR de S14 muestra alguna en 5.3, se registra aquí antes de etiquetar la 0.9.0 (CA-GEN-10.5).
+- Pendiente de revisión explícita (CA-GEN-10.3): la protección de la rama `main` en GitHub; no se puede verificar desde el repositorio.
+

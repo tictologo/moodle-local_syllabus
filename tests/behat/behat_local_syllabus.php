@@ -222,7 +222,7 @@ class behat_local_syllabus extends behat_base {
         $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
         $planid = (int) $DB->get_field('local_syllabus_plan', 'id', ['code' => $code], MUST_EXIST);
         $revision = $DB->get_record('local_syllabus_plan_rev', ['planid' => $planid, 'status' => 'pending'], '*', MUST_EXIST);
-        $draftid = random_int(100000, 999999999);
+        $draftid = file_get_unused_draft_itemid();
         get_file_storage()->create_file_from_string([
             'contextid' => \core\context\user::instance($userid)->id,
             'component' => 'user',
@@ -237,6 +237,49 @@ class behat_local_syllabus extends behat_base {
             (int) $revision->id,
             ['contenthash' => $revision->contenthash, 'lockversion' => (int) $revision->lockversion],
             ['actdraftitemid' => $draftid, 'selfapproval' => true]
+        );
+    }
+
+    /**
+     * Approves, with a fictitious act in PDF, the pending revision of a study plan (by its code) or of the syllabus of a
+     * subject (by its code), as the given academic lead and confirming the self-approval (HU-APR-04, HU-CAR-10).
+     *
+     * The upload of the act needs JavaScript; this step lets a recorrido without JavaScript reach the approval through
+     * the same service as the page.
+     *
+     * @Given /^the pending Syllabus (plan|syllabus) of "([^"]+)" is approved by "([^"]+)" with a fictitious act$/
+     * @param string $kind plan or syllabus.
+     * @param string $code Code of the plan or of the subject.
+     * @param string $username Decider.
+     */
+    public function the_pending_record_is_approved_with_a_fictitious_act(string $kind, string $code, string $username): void {
+        global $DB;
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        if ($kind === 'plan') {
+            $planid = (int) $DB->get_field('local_syllabus_plan', 'id', ['code' => $code], MUST_EXIST);
+            $type = \local_syllabus\local\workflow\plan_revision_target::TYPE;
+            $revision = $DB->get_record('local_syllabus_plan_rev', ['planid' => $planid, 'status' => 'pending'], '*', MUST_EXIST);
+        } else {
+            $subjectid = (int) $DB->get_field('local_syllabus_subject', 'id', ['code' => $code], MUST_EXIST);
+            $type = \local_syllabus\local\workflow\syllabus_revision_target::TYPE;
+            $revision = \local_syllabus\local\syllabus\syllabus_service::shown_revision($subjectid);
+        }
+        $draftid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($userid)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftid,
+            'filepath' => '/',
+            'filename' => 'acta-ficticia.pdf',
+        ], "%PDF-1.4\n% acta ficticia\n");
+        \local_syllabus\local\workflow\decision_service::approve(
+            $userid,
+            $type,
+            (int) $revision->id,
+            ['contenthash' => (string) $revision->contenthash, 'lockversion' => (int) $revision->lockversion],
+            ['actdraftitemid' => $draftid, 'selfapproval' => true, 'acknowledged' => [],
+                'formalconfirm' => ($kind === 'syllabus' && ($revision->classification ?? '') === 'formal')]
         );
     }
 
