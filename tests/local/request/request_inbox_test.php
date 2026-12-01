@@ -138,4 +138,36 @@ final class request_inbox_test extends \advanced_testcase {
         $row = request_inbox::list($this->user('andres'), $cba, request_service::SENT)[0];
         $this->assertSame('10402A', $row->items[0]->code);
     }
+
+    /**
+     * The list costs the same reads with 5 or 200 requests: one query for the requests, one for their items and one
+     * evaluation of the permission per unit, never one per row, for the academic lead and for CREA reception, which reads
+     * every unit (S17, measured in S19 for the production review).
+     *
+     * Criterios: CA-SOL-11.1
+     */
+    public function test_list_reads_do_not_grow_with_rows(): void {
+        global $DB;
+        $laura = $this->user('laura');
+        $crea = $this->user_with(['local/syllabus:receive']);
+        $this->setUser($laura);
+        for ($i = 0; $i < 5; $i++) {
+            $this->request('10106', request_service::SENT, 1800000000 + $i);
+        }
+        $start = $DB->perf_get_reads();
+        $this->assertCount(5, request_inbox::list($laura));
+        $few = $DB->perf_get_reads() - $start;
+        for ($i = 5; $i < 200; $i++) {
+            $this->request('10106', request_service::SENT, 1800000000 + $i);
+        }
+        \local_syllabus\local\access\permission_service::forget_display();
+        $start = $DB->perf_get_reads();
+        $this->assertCount(200, request_inbox::list($laura));
+        $this->assertSame($few, $DB->perf_get_reads() - $start);
+
+        $this->setUser($crea);
+        $start = $DB->perf_get_reads();
+        $this->assertCount(200, request_inbox::list($crea));
+        $this->assertLessThanOrEqual($few, $DB->perf_get_reads() - $start);
+    }
 }
