@@ -13,7 +13,7 @@ Cada cambio pasa la batería oficial de moodle-plugin-ci en las dos ramas (`docs
 
 ## Estado
 
-Versión 0.1.0 (alfa): **esqueleto** del plugin. Instala las 36 tablas del modelo aprobado, las capabilities, los ajustes, el proveedor de privacidad, los hooks del contrato con Virtualización y la página de inicio con su entrada en la navegación principal. Todavía no hay lógica de negocio: los módulos llegan por historia de usuario.
+Versión 0.9.0 (beta, candidata del MVP): recorre el camino completo de una asignatura, desde los catálogos institucionales, la unidad y su equipo académico, el programa y sus RAP, el plan de estudios y la carta descriptiva aprobada con acta, hasta la entrega de insumos aprobada, la solicitud enviada a CREA, su admisión por Recepción CREA y el seguimiento simulado (D-003). Instala 39 tablas. El recorrido de punta a punta está en `tests/behat/e2e.feature`. Lo que queda fuera del MVP está en `docs/hoja-de-ruta.md`.
 
 ## Instalación
 
