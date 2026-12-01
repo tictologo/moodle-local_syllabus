@@ -16,6 +16,7 @@
 
 namespace local_syllabus;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Compatibility of the release with Moodle 4.5 and 5.3 (HU-GEN-10, D-008, D-045).
  *
@@ -25,7 +26,6 @@ namespace local_syllabus;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @coversNothing
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class compatibility_test extends \basic_testcase {
     /**
      * The component is local_syllabus and it requires Moodle 4.5.
