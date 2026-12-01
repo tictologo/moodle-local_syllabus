@@ -163,3 +163,61 @@ function local_syllabus_backfill_snapshots(): int {
     }
     return count($revisions);
 }
+
+/**
+ * Gives each version of the package stored before S15 the revision that its own snapshot fixed (Codex S15 H1).
+ *
+ * A request returned on A r1 and sent again on A r2 kept two versions; the revision of the item is only the one of the
+ * last. Each version takes the revision written in its traceability block when its fingerprint matches and the revision
+ * belongs to the subject of the item. Otherwise it takes the revision of the item, as before, and the history of the
+ * request keeps an entry for a review of the data. Repeatable: only versions without revision are read.
+ *
+ * @return int[] fixed (versions that took their own revision) and review (versions left for a review of the data).
+ */
+function local_syllabus_upgrade_package_revisions(): array {
+    global $DB;
+    $result = ['fixed' => 0, 'review' => 0];
+    $rows = $DB->get_recordset_sql(
+        "SELECT p.id, p.version, p.requestitemid, i.requestid, i.subjectid, i.syllabusrevid AS itemrevid, r.unitid
+           FROM {local_syllabus_package} p
+           JOIN {local_syllabus_request_item} i ON i.id = p.requestitemid
+           JOIN {local_syllabus_request} r ON r.id = i.requestid
+          WHERE p.syllabusrevid = 0
+       ORDER BY p.id"
+    );
+    foreach ($rows as $row) {
+        $read = \local_syllabus\local\request\package_builder::read((int) $row->id);
+        $fixed = (int) ($read['package']['traceability']['syllabusrevid'] ?? 0);
+        $subjectid = $fixed ? $DB->get_field_sql(
+            "SELECT y.subjectid
+               FROM {local_syllabus_syllabus_rev} v
+               JOIN {local_syllabus_syllabus} y ON y.id = v.syllabusid
+              WHERE v.id = :revid",
+            ['revid' => $fixed]
+        ) : false;
+        if ($read['intact'] && $subjectid !== false && (int) $subjectid === (int) $row->subjectid) {
+            $DB->set_field('local_syllabus_package', 'syllabusrevid', $fixed, ['id' => $row->id]);
+            $result['fixed']++;
+            continue;
+        }
+        $DB->set_field('local_syllabus_package', 'syllabusrevid', (int) $row->itemrevid, ['id' => $row->id]);
+        \local_syllabus\local\history\recorder::record(
+            'request',
+            (int) $row->requestid,
+            (int) $row->unitid,
+            'package_revision_review',
+            (int) get_admin()->id,
+            null,
+            [
+                'requestitemid' => (int) $row->requestitemid,
+                'version' => (int) $row->version,
+                'intact' => $read['intact'],
+                'fixed' => $fixed,
+                'assigned' => (int) $row->itemrevid,
+            ]
+        );
+        $result['review']++;
+    }
+    $rows->close();
+    return $result;
+}

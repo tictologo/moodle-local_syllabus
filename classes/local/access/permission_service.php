@@ -81,6 +81,21 @@ final class permission_service {
     }
 
     /**
+     * Evaluates an action by grants and assignments only, without the read-only view of site administrators.
+     *
+     * The public API reads on behalf of the people of a project: the global reading of D-083 belongs to the interface of
+     * Syllabus and never opens a reading through the API (D-091 a). Without side effects, like check().
+     *
+     * @param int $userid User who acts.
+     * @param string $action One of the constants of action.
+     * @param target $target Record loaded from the server.
+     * @return decision
+     */
+    public static function check_assigned(int $userid, string $action, target $target): decision {
+        return self::evaluate($userid, $action, $target);
+    }
+
+    /**
      * Evaluates an action by grants and assignments only; see check().
      *
      * @param int $userid User who acts.

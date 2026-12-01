@@ -116,6 +116,10 @@ if ($canobserve) {
 if ($cansimulate) {
     $buttons .= $OUTPUT->single_button($action('simulate'), get_string('track:simulate', 'local_syllabus'), 'get');
     $buttons .= $OUTPUT->single_button($action('novelty'), get_string('track:novelty:add', 'local_syllabus'), 'get');
+    // The adoption also needs the capability of Virtualización, without doanything (CA-SEG-08.4, 08.5).
+    if (has_capability(\local_syllabus\local\request\adoption::CAPABILITY, \core\context\system::instance(), null, false)) {
+        $buttons .= $OUTPUT->single_button($action('adopt'), get_string('track:adopt', 'local_syllabus'), 'get');
+    }
 }
 if ($buttons) {
     echo html_writer::div($buttons, 'sy-acciones mb-3');

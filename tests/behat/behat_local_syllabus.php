@@ -683,11 +683,24 @@ class behat_local_syllabus extends behat_base {
      */
     public function the_syllabus_simulated_provider_blocks(string $code, string $reason): void {
         global $DB;
-        $itemid = (int) $DB->get_field('local_syllabus_request_item', 'id', ['code' => $code], MUST_EXIST);
-        \local_syllabus\local\tracking\simulated_provider::add_novelty($this->simulation_operator(), $itemid, [
-            'elementtype' => 'topic', 'elementkey' => 'funciones-lineales', 'reason' => $reason, 'blocking' => true,
-            'responsible' => 'Responsable ficticio',
+        $item = $DB->get_record('local_syllabus_request_item', ['code' => $code], 'id, syllabusrevid', MUST_EXIST);
+        // The novelty names the revision of the project, so that the adoption of a later one attends it (D-092 b).
+        \local_syllabus\local\tracking\simulated_provider::add_novelty($this->simulation_operator(), (int) $item->id, [
+            'elementtype' => 'topic', 'elementkey' => 'funciones-lineales', 'syllabusrevid' => (int) $item->syllabusrevid,
+            'reason' => $reason, 'blocking' => true, 'responsible' => 'Responsable ficticio',
         ]);
+    }
+
+    /**
+     * Fixes the first version of the academic package of an admitted project, as the admission does (HU-SOL-10).
+     *
+     * @Given /^the Syllabus package of "(?P<code>[0-9A-Z-]+)" is fixed$/
+     * @param string $code Code of the project.
+     */
+    public function the_syllabus_package_is_fixed(string $code): void {
+        global $DB;
+        $requestid = (int) $DB->get_field('local_syllabus_request_item', 'requestid', ['code' => $code], MUST_EXIST);
+        \local_syllabus\local\request\package_builder::store($requestid, (int) get_admin()->id);
     }
 
     /**

@@ -26,9 +26,10 @@ use local_syllabus\local\request\request_service;
 /**
  * Authorisation of the public API on behalf of a user (servicios-y-eventos.md section 2, D-035, D-052).
  *
- * A read by item is allowed when the effective permission of Syllabus allows it; otherwise, only for an admitted item,
- * the hook project_access_requested asks Virtualización whether the user has the project assigned. Every denial stays
- * in the history with the generic answer (CA-GEN-02.4, CA-SOL-11.7). get_admitted requires local/syllabus:readadmitted
+ * A read by item is allowed when the effective permission of Syllabus allows it by grant or assignment, never by the
+ * read-only view of site administrators, which belongs to the interface (D-083, D-091 a); otherwise, only for an
+ * admitted item, the hook project_access_requested asks Virtualización whether the user has the project assigned. Every
+ * denial stays in the history with the generic answer (CA-GEN-02.4, CA-SOL-11.7). get_admitted requires local/syllabus:readadmitted
  * evaluated without doanything (D-052, CA-GEN-08.8).
  *
  * @package    local_syllabus
@@ -67,9 +68,11 @@ final class access {
             self::deny_unreachable($userid, $action, $requestitemid, $extra);
         }
         $target = target::request((int) $item->requestid);
-        $decision = permission_service::check($userid, $action, $target);
+        // Without the global reading of site administrators: through the API they read only by assignment (D-091 a).
+        $decision = permission_service::check_assigned($userid, $action, $target);
         if ($decision->allowed) {
-            permission_service::require_access($userid, $action, $target);
+            // This decision is the one that authorises: evaluating again with the rule of the interface could grant by
+            // the global reading if the assignment ended in between (Codex S15 H4).
             return self::read($requestitemid) ?? self::deny_unreachable($userid, $action, $requestitemid, $extra);
         }
         // A suspended or deleted user is never asked about: the hook answers only for active users (D-035). Only an
@@ -97,6 +100,90 @@ final class access {
             self::deny_unreachable($userid, $action, $requestitemid, $extra);
         }
         permission_service::deny($userid, $action, $target, $decision->reason);
+    }
+
+    /**
+     * Requires the reading of a record of context through the API: a subject or a revision of a syllabus (contract 1.3.0).
+     *
+     * The effective permission by grant or assignment, never the global reading of site administrators (D-091 a);
+     * otherwise the hook of the project for one of the admitted items given, which ties the reading to a project that
+     * contains the record (D-035: Syllabus grants the package and the revisions it contains). The answer of the hook is
+     * checked again like in require_item(). A record missing or outside the reach of the user leaves the same trace.
+     *
+     * @param int $userid User on whose behalf the consumer reads.
+     * @param string $action action::SUBJECT_VIEW or action::SYLLABUS_VIEW.
+     * @param string $entitytype target::SUBJECT or target::SYLLABUS_REVISION.
+     * @param int $entityid Record received.
+     * @param callable $items Returns the ids of the admitted items whose project contains the record, read only when the
+     *     effective permission does not allow the reading.
+     * @param array $trace What the history keeps for a record missing or out of reach, so that both leave the same trace
+     *     (Codex S11-S12 H7): requestedid and further details; by default the id received.
+     * @return target The record authorised.
+     * @throws access_denied_exception If the record is missing or the user may not read it.
+     * @throws \coding_exception If the type is not a record of context.
+     */
+    public static function require_context(
+        int $userid,
+        string $action,
+        string $entitytype,
+        int $entityid,
+        callable $items,
+        array $trace = []
+    ): target {
+        $loaders = [target::SUBJECT => 'subject', target::SYLLABUS_REVISION => 'syllabus_revision'];
+        if (!isset($loaders[$entitytype])) {
+            throw new \coding_exception('Not a record of context: ' . $entitytype);
+        }
+        $trace += ['requestedid' => $entityid];
+        $requestedid = (int) $trace['requestedid'];
+        unset($trace['requestedid']);
+        try {
+            $target = call_user_func([target::class, $loaders[$entitytype]], $entityid);
+        } catch (access_denied_exception $e) {
+            permission_service::deny_not_found($userid, $action, $entitytype, $requestedid, $trace);
+        }
+        $decision = permission_service::check_assigned($userid, $action, $target);
+        if ($decision->allowed) {
+            // The same single decision as in require_item(), never a second one that could grant by viewall.
+            return $target;
+        }
+        if ($decision->reason !== decision::REASON_USER) {
+            foreach ($items() as $itemid) {
+                if (self::project_grants($userid, $action, (int) $itemid)) {
+                    return $target;
+                }
+            }
+        }
+        if (in_array($decision->reason, decision::OUT_OF_SCOPE, true)) {
+            permission_service::deny_not_found($userid, $action, $entitytype, $requestedid, $trace);
+        }
+        permission_service::deny($userid, $action, $target, $decision->reason);
+    }
+
+    /**
+     * Whether the hook grants the project of an admitted item to an active user, checked again after its answer.
+     *
+     * @param int $userid User.
+     * @param string $action Action read, for the history of a denial after the answer.
+     * @param int $requestitemid Admitted item.
+     * @return bool False if the hook does not grant it or the item is no longer admitted.
+     * @throws access_denied_exception If the account became inactive while the hook answered.
+     */
+    private static function project_grants(int $userid, string $action, int $requestitemid): bool {
+        $item = self::read($requestitemid);
+        if (!$item || !self::admitted($item)) {
+            return false;
+        }
+        $hook = new \local_syllabus\hook\project_access_requested($userid, $requestitemid);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        if (!$hook->is_granted()) {
+            return false;
+        }
+        $after = self::read($requestitemid);
+        if (!permission_service::is_active_user($userid)) {
+            permission_service::deny($userid, $action, target::request((int) $item->requestid), decision::REASON_USER);
+        }
+        return $after && self::admitted($after);
     }
 
     /**

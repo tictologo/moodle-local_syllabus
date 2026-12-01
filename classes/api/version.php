@@ -28,7 +28,7 @@ namespace local_syllabus\api;
  */
 final class version {
     /** @var string Current version of the contract. */
-    public const CURRENT = '1.2.0';
+    public const CURRENT = '1.3.0';
 
     /**
      * Whether a consumer that was built against the given version can use the current API.
