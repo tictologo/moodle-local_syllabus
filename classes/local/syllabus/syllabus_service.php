@@ -313,12 +313,18 @@ final class syllabus_service {
               ORDER BY s.code, r.id DESC";
         $params = ['current' => self::CURRENT, 'historic' => self::HISTORIC, 'subjectid' => $subjectid];
         $options = [];
-        foreach ($DB->get_recordset_sql($sql, $params, 0, subject_service::MAX_LIST) as $row) {
+        // The cap applies to the revisions the user reads, never before the permission (a cap first could hide them all).
+        $rows = $DB->get_recordset_sql($sql, $params);
+        foreach ($rows as $row) {
+            if (count($options) >= subject_service::MAX_LIST) {
+                break;
+            }
             if (permission_service::check($userid, action::SYLLABUS_VIEW, target::syllabus_revision((int) $row->id))->allowed) {
                 $options[(int) $row->id] = self::label($row, (string) $row->code) . ' · ' . $row->name
                     . ($row->status === self::HISTORIC ? ' (' . get_string('syl:status:historic', 'local_syllabus') . ')' : '');
             }
         }
+        $rows->close();
         return $options;
     }
 

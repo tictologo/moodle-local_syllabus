@@ -206,6 +206,38 @@ final class revision_diff_test extends \advanced_testcase {
         $this->assertGreaterThan(0, $diff->relations['removed']);
         // Two copies of the same revision only differ in nothing.
         $this->assertCount(0, array_filter($diff->items, fn(array $item): bool => $item['title'] === 'Planeación'));
+        $this->assertCount(0, array_filter($diff->items, fn(array $item): bool => $item['change'] === revision_diff::MOVED));
+    }
+
+    /**
+     * A gap or a renumbering of the sort order is not a move: only another parent or another place among the siblings
+     * kept in both revisions is (RN-CAR-40).
+     *
+     * Criterios: CA-CAR-13.1
+     */
+    public function test_renumbering_is_not_a_move(): void {
+        global $DB;
+        [$first, $second] = $this->scenario();
+        $user = $this->laura;
+        $tools = item_service::add($user, $second, item_service::TOPIC, ['title' => 'Herramientas', 'parentid' => 0]);
+        $planning = (int) $DB->get_field(item_service::TABLE, 'id', ['revid' => $second, 'title' => 'Planeación']);
+        // Renumbered with a gap, in the same relative place.
+        $DB->set_field(item_service::TABLE, 'sortorder', 40, ['id' => $planning]);
+        $DB->set_field(item_service::TABLE, 'sortorder', 90, ['id' => $tools]);
+        $moved = fn(): array => array_values(array_filter(
+            revision_diff::compare($user, $first, $second)->items,
+            fn(array $item): bool => $item['change'] === revision_diff::MOVED
+        ));
+        $this->assertCount(0, $moved());
+        // The new topic goes before «Planeación», which keeps its place among the topics of both revisions.
+        $DB->set_field(item_service::TABLE, 'sortorder', 10, ['id' => $tools]);
+        $this->assertCount(0, $moved());
+        // Under another parent it is a move, and a structural one.
+        $DB->set_field(item_service::TABLE, 'parentid', $tools, ['id' => $planning]);
+        $items = $moved();
+        $this->assertCount(1, $items);
+        $this->assertSame('Planeación', $items[0]['title']);
+        $this->assertTrue($items[0]['structural']);
     }
 
     /**

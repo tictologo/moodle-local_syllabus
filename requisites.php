@@ -55,8 +55,9 @@ $PAGE->navbar->add($subject->code . ' · ' . $title);
 
 // The buttons are a guide only: the service checks the permission, the classification and the pending revision again.
 $revision = plan_service::shown_revision($plan);
-$writable = page::can(action::PLAN_EDIT, $target) && plan_service::allows($plan->classification, plan_service::OP_REQUISITE)
-    && !($revision && $revision->status === plan_service::PENDING);
+$writable = $revision !== null && page::can(action::PLAN_EDIT, $target)
+    && plan_service::allows($plan->classification, plan_service::OP_REQUISITE)
+    && $revision->status !== plan_service::PENDING;
 
 if ($remove) {
     require_sesskey();

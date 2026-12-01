@@ -71,6 +71,11 @@ if ($new && $cancreate) {
         }
     }
 } else if ($reject) {
+    // The form is offered only for a request of this department that the user may attend; the service checks again.
+    $request = $DB->get_record(subject_request_service::TABLE, ['id' => $reject, 'depunitid' => $unitid]);
+    if (!$request || !page::can(action::SUBJECTREQUEST_ATTEND, subject_request_service::target($request))) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
     $form = new note_form($url, [
         'hidden' => $params,
         'submit' => get_string('subjectrequest:reject', 'local_syllabus'),

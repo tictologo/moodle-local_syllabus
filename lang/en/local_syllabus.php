@@ -317,6 +317,7 @@ $string['error:subjecthours'] = 'Write the hours: a whole number from 0 to {$a}.
 $string['error:subjectincurrentplan'] = 'Remove the subject from the current plans first: {$a}.';
 $string['error:subjectinpendingplan'] = 'The subject takes part in a plan revision pending a decision ({$a}): its credits and hours do not change until the revision is approved, returned or withdrawn.';
 $string['error:subjectrequestdepartment'] = 'Choose an active department.';
+$string['error:subjectrequestduplicate'] = 'The programme already has a sent request to this department for the same subject.';
 $string['error:subjectrequestorigin'] = 'The subject of origin must be an active subject of a department.';
 $string['error:subjectrequestreason'] = 'A rejection needs a reason.';
 $string['error:substituteprincipal'] = 'The substitute cannot be the academic lead being substituted.';

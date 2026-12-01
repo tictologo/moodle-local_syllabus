@@ -172,8 +172,8 @@ if ($DB->count_records(syllabus_service::REVISIONS, ['syllabusid' => $revision->
     );
 }
 $copiedfrom = (int) $DB->get_field(syllabus_service::TABLE, 'copiedfromrevid', ['id' => $revision->syllabusid]);
-if ($copiedfrom) {
-    // The origin of a duplicated syllabus stays visible (CA-CAR-14.1).
+if ($copiedfrom && page::can(action::SYLLABUS_VIEW, target::syllabus_revision($copiedfrom))) {
+    // The origin of a duplicated syllabus stays visible (CA-CAR-14.1) to whoever may read it: it names another unit.
     $source = syllabus_service::get_revision($copiedfrom);
     echo html_writer::tag('p', s(get_string('syl:copiedfrom', 'local_syllabus', syllabus_service::label(
         $source,

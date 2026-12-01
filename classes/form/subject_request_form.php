@@ -77,11 +77,12 @@ class subject_request_form extends \moodleform {
      * @return array
      */
     public function validation($data, $files) {
+        $errors = [];
         foreach (['credits', 'hoursdirect', 'hoursindep'] as $field) {
             if (($data[$field] ?? '') !== '' && !ctype_digit((string) $data[$field])) {
-                return [$field => get_string('err_numeric', 'form')];
+                $errors[$field] = get_string('err_numeric', 'form');
             }
         }
-        return parent::validation($data, $files) + subject_request_service::validate($this->_customdata['unit'], $data);
+        return $errors + parent::validation($data, $files) + subject_request_service::validate($this->_customdata['unit'], $data);
     }
 }

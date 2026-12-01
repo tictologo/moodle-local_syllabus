@@ -255,4 +255,46 @@ final class subject_request_service_test extends \advanced_testcase {
             }
         }
     }
+
+    /**
+     * A second identical request while the first is still sent is a double submission; another origin is a new one.
+     *
+     * Criterios: CA-PLA-10.1
+     */
+    public function test_double_submission_is_refused(): void {
+        global $DB;
+        $this->send();
+        try {
+            $this->send();
+            $this->fail('A double submission was accepted');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('depunitid', $e->errors);
+        }
+        $this->send(false);
+        $this->assertSame(2, $DB->count_records(subject_request_service::TABLE));
+    }
+
+    /**
+     * An archived department only reads: it neither attends nor rejects the requests it received (D-078).
+     *
+     * Criterios: CA-PLA-10.4
+     */
+    public function test_archived_department_does_not_attend(): void {
+        global $DB;
+        $id = $this->send();
+        $DB->set_field('local_syllabus_unit', 'status', 0, ['id' => $this->pilot['units']['cba']->id]);
+        $calls = [
+            fn() => subject_request_service::attend($this->user('andres'), $id, $this->identity()),
+            fn() => subject_request_service::reject($this->user('andres'), $id, 'Motivo ficticio.'),
+        ];
+        foreach ($calls as $call) {
+            try {
+                $call();
+                $this->fail('An archived department acted on a request');
+            } catch (access_denied_exception $e) {
+                $this->assertInstanceOf(access_denied_exception::class, $e);
+            }
+        }
+        $this->assertSame(subject_request_service::SENT, $DB->get_field(subject_request_service::TABLE, 'status', ['id' => $id]));
+    }
 }

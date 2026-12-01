@@ -113,7 +113,11 @@ final class requisite_service {
                 permission_service::deny_not_found($userid, action::PLAN_EDIT, participation_service::ENTITY, $requisiteid);
             }
             [, $plan, $decision] = self::require_edit($userid, (int) $requisite->participationid);
-            self::editable_revision($plan);
+            $shown = [self::editable_revision($plan), (int) $plan->currentrevid];
+            if (!in_array((int) $requisite->planrevid, $shown, true)) {
+                // A requisite of a historic revision is not shown for editing: it is answered as missing.
+                permission_service::deny_not_found($userid, action::PLAN_EDIT, participation_service::ENTITY, $requisiteid);
+            }
             $transaction = $DB->start_delegated_transaction();
             $revid = plan_service::working_revision($plan, $userid);
             $DB->delete_records(self::TABLE, [

@@ -100,7 +100,7 @@ final class subject_request_service {
             }
         }
         $originid = (int) ($data['originsubjectid'] ?? 0);
-        if ($originid && !isset(self::origins()[$originid])) {
+        if ($originid && !self::is_origin($originid)) {
             // The origin is a common subject of a department; one of another department is a reading reference (E2).
             $errors['originsubjectid'] = get_string('error:subjectrequestorigin', 'local_syllabus');
         }
@@ -124,6 +124,32 @@ final class subject_request_service {
         $decision = permission_service::require_access($userid, action::SUBJECTREQUEST_CREATE, $target);
         $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);
         validation_exception::throw_if(self::validate($unit, $data));
+        return code_generator::with_lock(fn(): int => self::create_locked($userid, $unit, $data, $decision));
+    }
+
+    /**
+     * Stores and notifies a validated request, under the lock: a second sent request of the programme to the same
+     * department for the same origin is a double submission and is refused.
+     *
+     * @param int $userid Academic lead of the programme.
+     * @param \stdClass $unit Requesting programme.
+     * @param array $data See validate().
+     * @param decision $decision Decision that allowed it.
+     * @return int Id of the request.
+     * @throws validation_exception If the same request is already sent.
+     */
+    private static function create_locked(int $userid, \stdClass $unit, array $data, decision $decision): int {
+        global $DB;
+        $unitid = (int) $unit->id;
+        $same = [
+            'requnitid' => $unitid,
+            'depunitid' => (int) $data['depunitid'],
+            'originsubjectid' => (int) ($data['originsubjectid'] ?? 0),
+            'status' => self::SENT,
+        ];
+        if ($DB->record_exists(self::TABLE, $same)) {
+            throw new validation_exception(['depunitid' => get_string('error:subjectrequestduplicate', 'local_syllabus')]);
+        }
         $now = institutional_clock::now();
         $int = fn(string $field): ?int => isset($data[$field]) && $data[$field] !== '' ? (int) $data[$field] : null;
         $record = (object) [
@@ -263,12 +289,16 @@ final class subject_request_service {
     /**
      * Target of a request on the side of the department, with its state; for the permission service.
      *
+     * A request of an archived department takes the state of the unit, so that nobody attends nor rejects it there: the
+     * unit only reads (D-078, CA-PRO-05.3).
+     *
      * @param \stdClass $request Request.
      * @return target
      */
     public static function target(\stdClass $request): target {
         $unit = target::unit((int) $request->depunitid);
-        return new target(self::ENTITY, (int) $request->id, $unit->unitid, $unit->unittype, 0, 0, (string) $request->status);
+        $status = $unit->status === target::STATUS_ACTIVE ? (string) $request->status : $unit->status;
+        return new target(self::ENTITY, (int) $request->id, $unit->unitid, $unit->unittype, 0, 0, $status);
     }
 
     /**
@@ -290,6 +320,22 @@ final class subject_request_service {
             $options[(int) $row->id] = $row->code . ' · ' . $row->name . ' (' . $row->unitcode . ')';
         }
         return $options;
+    }
+
+    /**
+     * Whether a subject may be named as origin: active and owned by an active department.
+     *
+     * @param int $subjectid Subject.
+     * @return bool
+     */
+    public static function is_origin(int $subjectid): bool {
+        global $DB;
+        $sql = "SELECT 1
+                  FROM {local_syllabus_subject} s
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
+                 WHERE s.id = :id AND u.unittype = :type AND u.status = 1 AND s.status = :active";
+        $params = ['id' => $subjectid, 'type' => unit_service::TYPE_DEPARTMENT, 'active' => subject_service::ACTIVE];
+        return $DB->record_exists_sql($sql, $params);
     }
 
     /**

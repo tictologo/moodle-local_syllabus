@@ -317,6 +317,7 @@ $string['error:subjecthours'] = 'Escribe las horas: un número entero de 0 a {$a
 $string['error:subjectincurrentplan'] = 'Retira primero la asignatura de los planes vigentes: {$a}.';
 $string['error:subjectinpendingplan'] = 'La asignatura forma parte de una revisión de plan pendiente de decisión ({$a}): sus créditos y horas no cambian hasta que la revisión se apruebe, se devuelva o se retire.';
 $string['error:subjectrequestdepartment'] = 'Elija un departamento activo.';
+$string['error:subjectrequestduplicate'] = 'El programa ya tiene una solicitud enviada a este departamento para la misma asignatura.';
 $string['error:subjectrequestorigin'] = 'La asignatura de procedencia debe ser una asignatura activa de un departamento.';
 $string['error:subjectrequestreason'] = 'El rechazo exige un motivo.';
 $string['error:substituteprincipal'] = 'El suplente no puede ser el responsable académico sustituido.';

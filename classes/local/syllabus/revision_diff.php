@@ -146,6 +146,8 @@ final class revision_diff {
     private static function items(int $baseid, int $otherid): array {
         $before = self::load_items($baseid);
         $after = self::load_items($otherid);
+        $rankbefore = self::ranks($before, $after);
+        $rankafter = self::ranks($after, $before);
         $changes = [];
         $topics = [];
         foreach ($after as $key => $item) {
@@ -160,7 +162,9 @@ final class revision_diff {
                     $edited = true;
                 }
             }
-            $moved = $old->parentkey !== $item->parentkey || (int) $old->sortorder !== (int) $item->sortorder;
+            // Moved means another parent or another place among the siblings kept in both revisions: the sort order
+            // itself shifts when a sibling is removed or the list is renumbered (RN-CAR-40).
+            $moved = $old->parentkey !== $item->parentkey || $rankbefore[$key] !== $rankafter[$key];
             if ($moved) {
                 $changes[] = self::change($item, self::MOVED, $old);
             }
@@ -182,6 +186,28 @@ final class revision_diff {
         usort($changes, fn(array $x, array $y): int => [$x['section'], $x['change'], $x['title']]
             <=> [$y['section'], $y['change'], $y['title']]);
         return [$changes, $topics];
+    }
+
+    /**
+     * Place of each component among its siblings (same kind and parent) that exist in both revisions.
+     *
+     * @param array<string, \stdClass> $items Components of one revision, keyed by logical key.
+     * @param array<string, \stdClass> $others Components of the other revision, keyed by logical key.
+     * @return array<string, int> Place from 0, keyed by logical key; only the components kept in both.
+     */
+    private static function ranks(array $items, array $others): array {
+        $groups = [];
+        foreach ($items as $key => $item) {
+            if (isset($others[$key])) {
+                $groups[$item->kind . '|' . $item->parentkey][$key] = (int) $item->sortorder;
+            }
+        }
+        $ranks = [];
+        foreach ($groups as $group) {
+            asort($group);
+            $ranks += array_flip(array_keys($group));
+        }
+        return $ranks;
     }
 
     /**
