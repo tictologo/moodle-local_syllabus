@@ -113,7 +113,7 @@ final class category_link_test extends \advanced_testcase {
         $this->assertContains('category_unlink', array_column(recorder::get_for_unit($this->unitid), 'action'));
 
         // A category deleted in Moodle keeps the link, shown as not available (E1).
-        \core_course_category::get($offer->id)->delete_full(false);
+        \core_course_category::get($offer->id, MUST_EXIST, true)->delete_full(false);
         $links = category_link::for_unit($this->unitid);
         $this->assertCount(1, $links);
         $this->assertNull($links[0]->name);
