@@ -39,4 +39,4 @@ Alcance exacto: `git diff 750f9bb origin/claude/project-thread-a8yur8 -- . ':!do
 
 ## Evidencia (para quien no pueda abrir GitHub Actions)
 
-**Resultados locales de S15** (Moodle 4.5, PHP 8.3, PostgreSQL 16): 514 pruebas PHPUnit del plugin en verde, escenarios Behat del plugin con Chrome en verde (incluida la adopción simulada) y phpcs `moodle-extra` sin avisos en los archivos cambiados. La batería completa en 4.5 y 5.3 se ve en el PR de S15.
+**Resultados locales de S15** (Moodle 4.5, PHP 8.3, PostgreSQL 16): 516 pruebas PHPUnit del plugin en verde, 66 escenarios Behat del plugin con Chrome en verde (incluida la adopción simulada) y phpcs `moodle-extra` sin avisos en los archivos cambiados. La batería completa en 4.5 y 5.3 se ve en el PR de S15.
