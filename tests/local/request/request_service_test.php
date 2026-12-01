@@ -2302,4 +2302,211 @@ final class request_service_test extends \advanced_testcase {
         $this->expectException(\coding_exception::class);
         \local_syllabus\api\access::require_context($stranger, 'subject_view', 'plan', 1, fn(): array => []);
     }
+
+    /**
+     * The submission resolves the deliveries once, under the lock, and fixes in the package exactly those the checklist
+     * took; its reads, writes, memory and size stay within the budget measured with the pilot in S19 (Codex S11-S12 H8).
+     * The budget grows with the contexts, not with repeated resolutions: two contexts cost a bounded extra.
+     *
+     * Criterios: CA-SOL-06.1
+     */
+    public function test_send_budget(): void {
+        global $DB;
+        $deliveryid = $this->approved_delivery(delivery_service::FULL, null, true);
+        $two = $this->draft(request_service::TYPE_FULL, ['PADM' => ['presencial', ''], 'PNEG' => ['presencial', '']]);
+
+        $reads = $DB->perf_get_reads();
+        $writes = $DB->perf_get_writes();
+        $memory = memory_get_usage();
+        $package = $this->send($two);
+        $reads = $DB->perf_get_reads() - $reads;
+        $writes = $DB->perf_get_writes() - $writes;
+        $memory = memory_get_usage() - $memory;
+
+        $row = $DB->get_record(package_builder::TABLE, ['id' => $package->id], 'snapshot');
+        $snapshot = json_decode($row->snapshot, true);
+        $this->assertSame([$deliveryid], array_column($snapshot['inputs']['deliveries'], 'deliveryid'));
+        $this->assertCount(2, $snapshot['context']['contexts']);
+        // Budget of the pilot (S19, measured: 90 reads, 4 writes, 0.5 MB, 5.4 kB): see notas-bd-produccion.md, BD-13.
+        $this->assertLessThan(120, $reads, "reads {$reads}");
+        $this->assertLessThan(10, $writes, "writes {$writes}");
+        $this->assertLessThan(4 * 1024 * 1024, $memory, "memory {$memory}");
+        $this->assertLessThan(64 * 1024, strlen($row->snapshot), 'size ' . strlen($row->snapshot));
+    }
+
+    /**
+     * Two admissions decided at the same time by two people of CREA reception, on two requests: both pages were built
+     * on their own version, the common lock serialises them, each item gets its own admission number, consecutive and
+     * never repeated, and the cursor of the reconciliation returns both once and in order. The same request decided by
+     * both keeps only the first decision (D-091 b, S15).
+     *
+     * Criterios: CA-SOL-09.7
+     */
+    public function test_two_simultaneous_admissions(): void {
+        global $DB;
+        $first = $this->user_with(['local/syllabus:receive']);
+        $second = $this->user_with(['local/syllabus:receive']);
+        $service = $this->user_with(['local/syllabus:readadmitted']);
+        $this->approved_delivery();
+        $one = $this->draft();
+        $this->send($one);
+        // A second subject, 10106 of Administración de Empresas, with a current syllabus fixed directly (fictitious), in a
+        // plan of its programme; its request goes by the manual exception of the technical administrator.
+        $subject = $this->pilot['subjects']['10106'];
+        $revid = (int) $this->pilot['revisions']['10106']->id;
+        $DB->set_field(syllabus_service::REVISIONS, 'status', syllabus_service::CURRENT, ['id' => $revid]);
+        $DB->set_field(syllabus_service::TABLE, 'currentrevid', $revid, ['subjectid' => $subject->id]);
+        $participationid = (int) $DB->insert_record('local_syllabus_participation', (object) ['planid' => $this->plans['PADM'],
+            'subjectid' => (int) $subject->id, 'adoptedrevid' => $revid, 'timecreated' => time()]);
+        $planrevid = (int) $DB->get_field('local_syllabus_plan', 'currentrevid', ['id' => $this->plans['PADM']]);
+        $DB->insert_record('local_syllabus_plan_entry', (object) ['planrevid' => $planrevid,
+            'participationid' => $participationid, 'planlevel' => 2, 'mandatory' => 1]);
+        $two = request_service::create($this->laura, (int) $subject->id, request_service::TYPE_FULL, [
+            'description' => 'Virtualizar Gestión de proyectos (ficticio).',
+            'scope' => 'Todas las unidades (ficticio).',
+            'duration' => '16 semanas',
+        ]);
+        request_service::set_contexts($this->laura, $two, [$participationid => ['modalityid' =>
+            (int) $this->cat[catalog_service::TYPE_MODALITY]['presencial']->id, 'justification' => '']], $this->version($two));
+        $this->grant($this->user_with(['local/syllabus:grantexception']), $two, 'Excepción del piloto (ficticia).');
+        submission::send($this->laura, $two, $this->version($two), true);
+
+        // Both pages are open before either decision.
+        $seenone = $this->version($one);
+        $seentwo = $this->version($two);
+
+        reception::admit($first, $one, $seenone, reception::CHECKS, false);
+        reception::admit($second, $two, $seentwo, reception::CHECKS, false);
+        $seqone = (int) request_service::item($one)->admissionseq;
+        $seqtwo = (int) request_service::item($two)->admissionseq;
+        $this->assertGreaterThan(0, $seqone);
+        $this->assertSame($seqone + 1, $seqtwo);
+
+        $admissions = \local_syllabus\api\request::get_admissions(0, $service);
+        $this->assertSame([$seqone, $seqtwo], array_column($admissions, 'admissioncursor'));
+        $this->assertSame([], \local_syllabus\api\request::get_admissions($seqtwo, $service));
+
+        // The second person decided the first request on the page built before: refused by its state, nothing changes.
+        $this->assert_rejected('status', fn() => reception::admit($second, $one, $seenone, reception::CHECKS, false));
+        $this->assertSame($seqone, (int) request_service::item($one)->admissionseq);
+    }
+
+    /**
+     * A department is asked for no referents: its lead may not open nor record graduate profile, purpose, curricular
+     * document or RAP, it has no current referents, and the syllabus of its subject 10401 is approved without any finding
+     * about RAP, while its request to CREA meets every criterion and is sent (D-042).
+     *
+     * Criterios: CA-PRO-02.4
+     */
+    public function test_department_without_referents(): void {
+        $cba = (int) $this->pilot['units']['cba']->id;
+        $unit = \local_syllabus\local\access\target::unit($cba);
+        $actions = [
+            \local_syllabus\local\access\action::REFERENT_VIEW => $unit,
+            \local_syllabus\local\access\action::REFERENT_EDIT => $unit,
+            \local_syllabus\local\access\action::OUTCOME_EDIT => \local_syllabus\local\access\target::new_outcome($cba),
+        ];
+        foreach ($actions as $action => $target) {
+            $decision = \local_syllabus\local\access\permission_service::check($this->andres, $action, $target);
+            $this->assertFalse($decision->allowed, $action);
+            $this->assertSame(\local_syllabus\local\access\decision::REASON_UNITTYPE, $decision->reason, $action);
+        }
+        $this->assertNull(\local_syllabus\local\referent\referent_service::current($cba));
+
+        $this->assertSame(syllabus_service::CURRENT, syllabus_service::get_revision($this->revid)->status);
+        $codes = array_map(fn(\stdClass $f): string => $f->code, \local_syllabus\local\syllabus\validator::findings($this->revid));
+        $this->assertNotContains('rapunused', $codes);
+
+        $this->approved_delivery();
+        $id = $this->draft();
+        $this->assertSame([], checklist::unmet(checklist::evaluate($id)));
+        $this->send($id);
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+    }
+
+    /**
+     * A subject of a continuing programme is requested by its lead with the same checklist: no criterion depends on
+     * SNIES, authorised modalities or RAP, the plan needs no verification by the curriculum manager, no modality warning
+     * appears, the request is sent and its package carries no RAP, profile nor authorised modalities (D-043, D-047).
+     *
+     * Criterios: CA-PRO-16.5
+     */
+    public function test_continuing_programme_request(): void {
+        global $DB;
+        $this->approved_delivery();
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $continuing = $generator->create_unit(['code' => '901', 'unittype' => 'continuing',
+            'name' => 'Diplomado en Gestión Financiera (ficticio)']);
+        // The subject passes to the continuing programme, which offers it in its own plan, not verified.
+        $DB->set_field('local_syllabus_subject', 'unitid', $continuing->id, ['id' => $this->subjectid]);
+        $lead = (int) $this->getDataGenerator()->create_user()->id;
+        $generator->create_assignment(['userid' => $lead, 'role' => policy::ROLE_RESPONSIBLE,
+            'unitid' => (int) $continuing->id, 'startdate' => '2026-01-01']);
+        $this->plan('PDIP', (int) $continuing->id, 'current');
+        $DB->set_field('local_syllabus_plan', 'verification', 0, ['id' => $this->plans['PDIP']]);
+
+        $virtual = (int) $this->cat[catalog_service::TYPE_MODALITY]['virtual']->id;
+        $id = request_service::create($lead, $this->subjectid, request_service::TYPE_FULL, [
+            'description' => 'Virtualizar el diplomado (ficticio).',
+            'scope' => 'Todas las unidades (ficticio).',
+            'duration' => '8 semanas',
+        ]);
+        request_service::set_contexts($lead, $id, [$this->part['PDIP'] => ['modalityid' => $virtual,
+            'justification' => '']], $this->version($id));
+        $criteria = checklist::evaluate($id);
+        $this->assertSame([], checklist::unmet($criteria));
+        $this->assertSame([checklist::FIELDS, checklist::CONTEXTS, checklist::INSTITUTIONAL, checklist::MODALITY,
+            checklist::SYLLABUS, checklist::INPUTS, checklist::RESOURCES], array_keys($criteria));
+
+        $package = submission::send($lead, $id, $this->version($id), true);
+        $this->assertSame(request_service::SENT, request_service::get($id)->status);
+        $context = package_builder::read((int) $package->id)['package']['context'];
+        $this->assertSame('continuing', $context['ownerunit']['type']);
+        $this->assertSame([], $context['contexts'][0]['rap']);
+        $this->assertNull($context['contexts'][0]['graduateprofile']);
+        $this->assertNull($context['contexts'][0]['authorisedmodalities']);
+        $this->assertFalse($context['contexts'][0]['warning']);
+    }
+
+    /**
+     * Cost of the reading of context by project (BD-12, Codex S15 H7): without an assignment, subject::get asks
+     * Virtualización project by project until one grants. With 40 admitted projects of 10106 and the person assigned only
+     * to the last one, the hook is dispatched 40 times and the reads grow by two per project; the person assigned to the
+     * first one costs one dispatch. Measured in S19 to decide the hook by batches with Virtualización.
+     *
+     * Criterios: CA-GEN-08.2
+     */
+    public function test_context_reading_cost_by_project(): void {
+        global $DB;
+        $items = [];
+        for ($i = 1; $i <= 40; $i++) {
+            $items[] = $this->other_admitted('10106A-' . $i, 1800000000 + $i, $i);
+        }
+        $first = (int) $this->getDataGenerator()->create_user()->id;
+        $last = (int) $this->getDataGenerator()->create_user()->id;
+        $this->projects([$first . '-' . $items[0] => true, $last . '-' . end($items) => true]);
+        $calls = 0;
+        \local_syllabus\fixtures\project_access::$during = function () use (&$calls): void {
+            $calls++;
+        };
+
+        $reads = $DB->perf_get_reads();
+        $this->assertSame('10106', \local_syllabus\api\subject::get('10106', $first)->code);
+        $cheap = $DB->perf_get_reads() - $reads;
+        $this->assertSame(1, $calls);
+
+        $calls = 0;
+        $reads = $DB->perf_get_reads();
+        $this->assertSame('10106', \local_syllabus\api\subject::get('10106', $last)->code);
+        $dear = $DB->perf_get_reads() - $reads;
+        $this->assertSame(40, $calls);
+        // Two reads of the item per project asked, before and after the hook (measured: 24 and 102 reads).
+        $this->assertLessThanOrEqual($cheap + 2 * 39, $dear, "first {$cheap}, last {$dear}");
+        // Without any project the person is denied, after asking for every project.
+        $calls = 0;
+        $none = (int) $this->getDataGenerator()->create_user()->id;
+        $this->assert_denied(fn() => \local_syllabus\api\subject::get('10106', $none));
+        $this->assertSame(40, $calls);
+        \local_syllabus\fixtures\project_access::$during = null;
+    }
 }

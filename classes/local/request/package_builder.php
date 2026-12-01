@@ -64,6 +64,8 @@ final class package_builder {
      * @param string|null $reason Reason of a version after the first (a submission again after a return, an adoption).
      * @param array|null $basis For an adoption, what the new version fixes instead of the item: see build().
      * @param int $itemid Item, 0 for the first: a grouped request stores one package per item (CA-SOL-05.4).
+     * @param int[]|null $deliveries For a submission, the deliveries the checklist took under the same lock; null to
+     *     resolve them here (Codex S11-S12 H8).
      * @return \stdClass The package row: id, requestitemid, version, syllabusrevid, contenthash.
      */
     public static function store(
@@ -71,7 +73,8 @@ final class package_builder {
         int $userid,
         ?string $reason = null,
         ?array $basis = null,
-        int $itemid = 0
+        int $itemid = 0,
+        ?array $deliveries = null
     ): \stdClass {
         global $DB;
         $item = request_service::item($requestid, $itemid);
@@ -79,7 +82,7 @@ final class package_builder {
             "SELECT MAX(version) FROM {" . self::TABLE . "} WHERE requestitemid = :id",
             ['id' => $item->id]
         );
-        $package = self::build($requestid, $version, $userid, $basis, (int) $item->id);
+        $package = self::build($requestid, $version, $userid, $basis, (int) $item->id, $deliveries);
         $hash = hasher::hash($package);
         $row = (object) [
             'requestitemid' => (int) $item->id,
@@ -225,9 +228,17 @@ final class package_builder {
      *     from deliveries), earlier (the blocks of the intact version adopted from, whose context, request and sender
      *     are kept) and adoption (who, when, why and from which version, kept in the traceability block).
      * @param int $itemid Item, 0 for the first (HU-SOL-05).
+     * @param int[]|null $deliveries For a submission, the deliveries the checklist took; null to resolve them here.
      * @return array The seven blocks.
      */
-    public static function build(int $requestid, int $version, int $userid, ?array $basis = null, int $itemid = 0): array {
+    public static function build(
+        int $requestid,
+        int $version,
+        int $userid,
+        ?array $basis = null,
+        int $itemid = 0,
+        ?array $deliveries = null
+    ): array {
         $request = request_service::get($requestid);
         $item = request_service::item($requestid, $itemid);
         if ($basis !== null) {
@@ -236,7 +247,11 @@ final class package_builder {
             $item->syllabusrevid = (int) $basis['syllabusrevid'];
         }
         $revid = (int) $item->syllabusrevid;
-        $deliveries = $basis === null ? checklist::deliveries($requestid, (int) $item->id) : $basis['deliveries'];
+        if ($basis !== null) {
+            $deliveries = $basis['deliveries'];
+        } else if ($deliveries === null) {
+            $deliveries = checklist::deliveries($requestid, (int) $item->id);
+        }
         // An adoption starts from the blocks of the intact version it adopts from: what the programme sent keeps its
         // snapshot and its author; only what depends on the revision adopted is fixed again (Codex S15 H3, D-094).
         $earlier = $basis['earlier'] ?? null;

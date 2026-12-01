@@ -28,3 +28,10 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 
 - S16 no añade tablas ni cambios de esquema (0.9.2, 2026120105: solo número de versión). Usa solo APIs públicas: formularios con `autocomplete`, `single_select`, mensajería y eventos ya existentes.
 - La prueba en 5.3 es la batería de moodle-plugin-ci del PR en las cuatro combinaciones; si muestra alguna diferencia, se registra aquí antes de fusionar.
+
+## Verificación de 1.0.0 (S19, 1 dic 2026)
+
+- Sin tablas nuevas ni paso de actualización (1.0.0, 2026120109: número de versión y madurez estable). Añade `db/caches.php` con una caché de petición (`cache_store::MODE_REQUEST`), API de MUC disponible igual en 4.5 y 5.3.
+- La batería suma el paso «Upgrade from 0.9.0 with the pilot»: instala 0.9.0 con el piloto ficticio, actualiza al código del PR y ejecuta `admin/cli/check_database_schema.php`, en las cuatro combinaciones. En 5.1 y posteriores los plugins viven en `public/`, mientras `config.php` y `admin/cli` siguen en la raíz (comprobado en la batería de 5.3 del PR #74); el paso elige la carpeta del plugin según exista `public/`. Si la batería de 5.3 muestra otra diferencia, se registra aquí antes de fusionar.
+- R-08 sigue vigente: instalar en enero de 2027 sobre PostgreSQL 17 o MariaDB 11.4.
+

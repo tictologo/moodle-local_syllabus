@@ -653,6 +653,7 @@ final class assignment_service {
                 'timemodified' => $now,
                 'usermodified' => $actorid,
             ]);
+            permission_service::forget_display();
             // Reminders are calculated again with the new date (CA-EQU-11 E1).
             $DB->delete_records('local_syllabus_reminder', ['kind' => self::REMINDER_END, 'itemid' => $assignmentid]);
             $unitid = (int) $assignment->unitid;
@@ -713,6 +714,7 @@ final class assignment_service {
                 'timemodified' => $now,
                 'usermodified' => $actorid,
             ]);
+            permission_service::forget_display();
             $unitid = (int) $assignment->unitid;
             recorder::record(self::ENTITY, $assignmentid, $unitid, 'assignment_revoke', $actorid, $decision->capacity, [
                 'role' => $assignment->role,
@@ -1193,6 +1195,7 @@ final class assignment_service {
             'timemodified' => $now,
             'usermodified' => $actorid,
         ]);
+        permission_service::forget_display();
         $DB->delete_records('local_syllabus_reminder', ['kind' => self::REMINDER_END, 'itemid' => $assignment->id]);
         $unitid = (int) $assignment->unitid;
         recorder::record(self::ENTITY, (int) $assignment->id, $unitid, 'assignment_replace', $actorid, $capacity, [
@@ -1247,6 +1250,7 @@ final class assignment_service {
             'usermodified' => $actorid,
         ]);
         $id = (int) $DB->insert_record(self::TABLE, $record);
+        permission_service::forget_display();
         recorder::record(self::ENTITY, $id, (int) $record->unitid, 'assignment_create', $actorid, $capacity, [
             'role' => $record->role,
             'userid' => (int) $record->userid,

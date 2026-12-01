@@ -347,6 +347,8 @@ final class migration_service {
                 'usermodified' => $userid,
             ];
             $DB->update_record(delivery_service::TABLE, $update);
+            // The revision of the delivery is read by the permission kept for display (BD-04).
+            permission_service::forget_display();
             if ($delivery->status === delivery_service::APPROVED) {
                 // The approved content is the same; its fingerprint now names the new revision. Both stay in the history.
                 $update->contenthash = hasher::hash(delivery_service::content((int) $delivery->id));

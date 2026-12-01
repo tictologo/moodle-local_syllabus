@@ -49,7 +49,8 @@ if ($options['help'] || $unrecognised) {
     exit($options['help'] ? 0 : 1);
 }
 $refusal = \local_syllabus\local\pilot_guard::refusal(
-    $CFG->local_syllabus_allowpilot ?? null,
+    // Read from config.php itself: once the site is installed, $CFG normalises the true to "1" (get_config()).
+    $CFG->config_php_settings['local_syllabus_allowpilot'] ?? null,
     (string) $options['confirm'],
     (string) get_site()->shortname
 );

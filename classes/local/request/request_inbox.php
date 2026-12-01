@@ -54,7 +54,7 @@ final class request_inbox {
      */
     public static function reads_every_unit(int $userid): bool {
         $probe = new target(target::REQUEST, 0, 0, '', 0, 0, request_service::SENT);
-        return permission_service::check($userid, action::REQUEST_VIEW, $probe)->allowed;
+        return permission_service::check_for_display($userid, action::REQUEST_VIEW, $probe)->allowed;
     }
 
     /**
@@ -75,7 +75,7 @@ final class request_inbox {
         $readable = [];
         foreach ($units as $unit) {
             $probe = new target(target::REQUEST, 0, (int) $unit->id, (string) $unit->unittype, 0, 0, request_service::SENT);
-            if (permission_service::check($userid, action::REQUEST_VIEW, $probe)->allowed) {
+            if (permission_service::check_for_display($userid, action::REQUEST_VIEW, $probe)->allowed) {
                 $readable[] = (int) $unit->id;
             }
         }

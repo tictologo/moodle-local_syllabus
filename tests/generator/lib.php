@@ -204,6 +204,7 @@ class local_syllabus_generator extends component_generator_base {
             'timemodified' => $now,
         ], $record);
         $assignment->id = $DB->insert_record('local_syllabus_assignment', $assignment);
+        \local_syllabus\local\access\permission_service::forget_display();
         return $DB->get_record('local_syllabus_assignment', ['id' => $assignment->id]);
     }
 

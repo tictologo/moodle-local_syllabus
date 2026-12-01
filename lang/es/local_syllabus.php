@@ -133,6 +133,7 @@ $string['assignment:timeend'] = 'Fecha final';
 $string['assignment:timestart'] = 'Fecha inicial';
 $string['assignment:timezonenote'] = 'Las fechas son días completos en {$a}: el primero y el último se incluyen.';
 $string['assignment:unit'] = 'Unidad';
+$string['cachedef_displayaccess'] = 'Filas que lee el permiso efectivo para decidir qué muestra una página (solo en la petición)';
 $string['capacity:collaborator'] = 'colaborador de insumos';
 $string['capacity:principal'] = 'responsable académico';
 $string['capacity:substitute'] = 'en calidad de suplente';

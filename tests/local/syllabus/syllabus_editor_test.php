@@ -1115,4 +1115,49 @@ final class syllabus_editor_test extends \advanced_testcase {
             $this->assertTrue(get_string_manager()->string_exists('history:' . $action, 'local_syllabus'), $action);
         }
     }
+
+    /**
+     * A RAI is never written from a syllabus or a programme form: the forms that touch outcomes offer only a list to choose
+     * from, the service refuses an outcome given as text or one that is not authorised, and a selected outcome cannot be
+     * edited, only withdrawn (RN-PRO-13, D-023).
+     *
+     * Criterios: CA-PRO-07.6
+     */
+    public function test_rai_is_only_selected(): void {
+        global $DB;
+        $rai = $this->generator->create_outcome('rai', 'RAI-02');
+        $revid = $this->rev('10401');
+        $andres = $this->user('andres');
+
+        $forms = [
+            'outcomerevid' => new \local_syllabus\form\syllabus_item_form(null, ['kind' => item_service::OUTCOME,
+                'item' => null, 'revid' => $revid, 'options' => ['outcomes' => [(int) $rai->id => 'RAI-02']]]),
+            'rai' => new \local_syllabus\form\rap_map_form(null, ['revid' => 1, 'rai' => [(int) $rai->id => 'RAI-02']]),
+        ];
+        foreach ($forms as $field => $form) {
+            $mform = (new \ReflectionProperty($form, '_form'))->getValue($form);
+            $this->assertSame('select', $mform->getElement($field)->getType(), $field);
+            foreach ($mform->_elements as $element) {
+                // No free text where an outcome could be written (the source document of a mapping is a reference).
+                if (in_array($element->getType(), ['text', 'textarea', 'editor'], true)) {
+                    $this->assertSame('sourcedoc', $element->getName());
+                }
+            }
+        }
+
+        $before = $DB->count_records(item_service::TABLE, ['revid' => $revid, 'kind' => item_service::OUTCOME]);
+        $this->assert_rejected('outcomerevid', fn() => item_service::add($andres, $revid, item_service::OUTCOME, [
+            'title' => 'Resultado redactado en la carta (ficticio)',
+        ]));
+        $this->assert_rejected('outcomerevid', fn() => item_service::add($andres, $revid, item_service::OUTCOME, [
+            'outcomerevid' => (int) $rai->id + 1000,
+        ]));
+        $this->assertSame($before, $DB->count_records(item_service::TABLE, ['revid' => $revid, 'kind' => item_service::OUTCOME]));
+
+        $itemid = item_service::add($andres, $revid, item_service::OUTCOME, ['outcomerevid' => (int) $rai->id,
+            'title' => 'Texto que no se guarda (ficticio)']);
+        $title = (string) $DB->get_field(item_service::TABLE, 'title', ['id' => $itemid]);
+        $this->assertNotSame('Texto que no se guarda (ficticio)', $title);
+        $this->assert_rejected('outcomerevid', fn() => item_service::update($andres, $itemid, ['title' => 'Otro (ficticio)']));
+    }
 }

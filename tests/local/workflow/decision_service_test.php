@@ -804,8 +804,16 @@ final class decision_service_test extends \advanced_testcase {
                 'actorid' => $userid, 'action' => 'access_denied', 'entitytype' => 'plan_rev',
             ]));
         }
-        // The assignment alone is not enough: a suspended lead sees nothing of the queue.
+        // The assignment alone is not enough: a suspended lead sees nothing of the queue. The rows kept to decide what a
+        // page shows last one request (BD-04, D-098 b): the suspension applies to any operation at once and to the list
+        // from the next request, as here once the request cache is emptied.
         $DB->set_field('user', 'suspended', 1, ['id' => $this->user('laura')]);
+        $this->assertFalse(\local_syllabus\local\access\permission_service::check(
+            $this->user('laura'),
+            \local_syllabus\local\access\action::PLAN_APPROVE,
+            \local_syllabus\local\access\target::plan_revision($revid)
+        )->allowed);
+        \local_syllabus\local\access\permission_service::forget_display();
         $this->assertSame([], decision_service::inbox($this->user('laura')));
     }
 

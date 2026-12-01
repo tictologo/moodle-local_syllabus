@@ -105,6 +105,8 @@ jobs:
         with:
           path: plugin
           persist-credentials: false
+          # Historia completa: el paso de actualización instala antes la versión 0.9.0 (S19).
+          fetch-depth: 0
 
       - name: Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@v2
@@ -179,6 +181,33 @@ jobs:
         id: behat
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci behat --profile chrome --scss-deprecations
+
+      # Actualización real desde 0.9.0 con el piloto ficticio cargado (S19): instala el sitio con la versión 0.9.0
+      # (906d780), carga el piloto, cambia al código del PR, actualiza y compara el esquema con install.xml.
+      # La instalación limpia ya la comprueban PHPUnit y tests/install_test.php. Desde Moodle 5.1 los plugins viven en
+      # public/; config.php y admin/cli siguen en la raíz.
+      - name: Upgrade from 0.9.0 with the pilot
+        if: ${{ !cancelled() }}
+        working-directory: moodle
+        run: |
+          R=.
+          if [ -d public ]; then R=public; fi
+          A=admin/cli
+          if [ ! -f "$A/install_database.php" ]; then A="$R/admin/cli"; fi
+          mv "$R/local/syllabus" "$RUNNER_TEMP/syllabus-head"
+          mkdir "$R/local/syllabus"
+          git -C "$GITHUB_WORKSPACE/plugin" archive 906d780 | tar -x -C "$R/local/syllabus"
+          sed -i 's#^require_once#$CFG->local_syllabus_allowpilot = true;\nrequire_once#' config.php
+          php "$A/install_database.php" --agree-license --adminpass='Syllabus-CI-1' \
+            --adminemail=admin@example.com --fullname='Syllabus CI' --shortname=syllabusci
+          # 0.9.0 leía el ajuste ya normalizado a «1»; desde 1.0.0 se lee de config.php.
+          sed -i 's#$CFG->local_syllabus_allowpilot ?? null,#$CFG->config_php_settings["local_syllabus_allowpilot"] ?? null,#' \
+            "$R/local/syllabus/cli/seed_pilot.php"
+          php "$R/local/syllabus/cli/seed_pilot.php" --confirm=syllabusci
+          rm -rf "$R/local/syllabus"
+          mv "$RUNNER_TEMP/syllabus-head" "$R/local/syllabus"
+          php "$A/upgrade.php" --non-interactive
+          php "$A/check_database_schema.php"
 
       - name: Upload Behat Faildump
         if: ${{ failure() && steps.behat.outcome == 'failure' }}

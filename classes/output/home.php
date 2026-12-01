@@ -117,7 +117,7 @@ final class home implements renderable, templatable {
         }
         $probe = new target(catalog_service::ENTITY_ITEM, 0, 0, '');
         foreach ([action::CATALOG_MANAGE, action::CATALOG_VERIFY] as $catalogaction) {
-            if (permission_service::check($userid, $catalogaction, $probe)->allowed) {
+            if (permission_service::check_for_display($userid, $catalogaction, $probe)->allowed) {
                 $modules[] = [
                     'url' => (new \core\url('/local/syllabus/catalogs.php'))->out(false),
                     'name' => get_string('catalogs', 'local_syllabus'),
@@ -169,7 +169,8 @@ final class home implements renderable, templatable {
         // Modules released so far link to their page, only for whom the page lets in; collaborators reach their
         // subject from «My work» (AG-11, CA-PRO-12.5). The rest stay as «coming soon».
         $moduleurls = [];
-        if ($context->fullscope && permission_service::check($userid, action::UNIT_VIEW, target::unit((int) $unit->id))->allowed) {
+        $unittarget = target::unit((int) $unit->id);
+        if ($context->fullscope && permission_service::check_for_display($userid, action::UNIT_VIEW, $unittarget)->allowed) {
             $subjects = (new \core\url('/local/syllabus/subjects.php', ['unitid' => $unit->id]))->out(false);
             $moduleurls = [
                 landing_resolver::COMMONSUBJECTS => $subjects,
@@ -179,17 +180,17 @@ final class home implements renderable, templatable {
             ];
             // The requests of the unit have their own list for whom reads them (AG-48); the rest reach them by subject.
             $request = new target(target::REQUEST, 0, (int) $unit->id, (string) $unit->unittype, 0, 0, 'sent');
-            if (permission_service::check($userid, action::REQUEST_VIEW, $request)->allowed) {
+            if (permission_service::check_for_display($userid, action::REQUEST_VIEW, $request)->allowed) {
                 $list = new \core\url('/local/syllabus/requests.php', ['unitid' => $unit->id]);
                 $moduleurls[landing_resolver::REQUESTS] = $list->out(false);
             }
             // Tracking opens only for whom the permission service lets in (the deanery sees alerts, not tracking).
-            if (permission_service::check($userid, action::TRACKING_VIEW, target::unit((int) $unit->id))->allowed) {
+            if (permission_service::check_for_display($userid, action::TRACKING_VIEW, $unittarget)->allowed) {
                 $tracking = new \core\url('/local/syllabus/tracking.php', ['unitid' => $unit->id]);
                 $moduleurls[landing_resolver::TRACKING] = $tracking->out(false);
             }
             $plan = new target(target::PLAN, 0, (int) $unit->id, (string) $unit->unittype);
-            if (permission_service::check($userid, action::PLAN_VIEW, $plan)->allowed) {
+            if (permission_service::check_for_display($userid, action::PLAN_VIEW, $plan)->allowed) {
                 $plans = new \core\url('/local/syllabus/plans.php', ['unitid' => $unit->id]);
                 $moduleurls[landing_resolver::PLANS] = $plans->out(false);
             }
