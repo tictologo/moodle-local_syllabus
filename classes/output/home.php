@@ -156,6 +156,11 @@ final class home implements renderable, templatable {
                 // The requests of each subject open from the same list (S11, AG-45).
                 landing_resolver::REQUESTS => $subjects,
             ];
+            // Tracking opens only for whom the permission service lets in (the deanery sees alerts, not tracking).
+            if (permission_service::check($userid, action::TRACKING_VIEW, target::unit((int) $unit->id))->allowed) {
+                $tracking = new \core\url('/local/syllabus/tracking.php', ['unitid' => $unit->id]);
+                $moduleurls[landing_resolver::TRACKING] = $tracking->out(false);
+            }
             $plan = new target(target::PLAN, 0, (int) $unit->id, (string) $unit->unittype);
             if (permission_service::check($userid, action::PLAN_VIEW, $plan)->allowed) {
                 $plans = new \core\url('/local/syllabus/plans.php', ['unitid' => $unit->id]);

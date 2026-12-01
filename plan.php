@@ -33,9 +33,11 @@ use local_syllabus\local\plan\plan_service;
 use local_syllabus\local\subject\dedication;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\time\institutional_clock;
+use local_syllabus\local\tracking\plan_indicators;
 use local_syllabus\local\workflow\decision_service;
 use local_syllabus\local\workflow\plan_revision_target;
 use local_syllabus\output\page;
+use local_syllabus\output\tracking_presenter;
 
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
@@ -145,17 +147,47 @@ $entries = $revision ? participation_service::entries((int) $revision->id, (int)
 if (!$entries) {
     echo $OUTPUT->notification(get_string('participation:none', 'local_syllabus'), 'info', false);
 }
-$table = new html_table();
-$table->caption = get_string('plan:structuretitle', 'local_syllabus');
-$table->head = [
-    get_string('participation:level', 'local_syllabus'),
+// Preparation and virtualisation of each subject, apart, and the indicators of the plan (HU-PLA-14, D-022). The state of
+// virtualisation comes from the provider (simulated in the MVP): without an answer it is "not available", never "not
+// virtualised", and the preparation never depends on it (CA-PLA-14.5).
+$onlyvirtualised = optional_param('virtualised', 0, PARAM_BOOL);
+$indicators = plan_indicators::for_entries($plan, $entries);
+$coursetypes = $DB->get_records_menu('local_syllabus_catalog_item', ['catalogtype' => 'coursetype'], '', 'id, name');
+if ($entries) {
+    $total = (int) $indicators->unique;
+    $values = [
+        'plan:ind:unique' => $total,
+        'plan:ind:syllabi' => $indicators->syllabi . ' / ' . $total,
+        'plan:ind:deliveries' => $indicators->deliveries . ' / ' . $total,
+        'plan:ind:virtualised' => $indicators->virtualised . ' / ' . $total . ' ' . get_string('track:simulated', 'local_syllabus')
+            . ($indicators->unavailable
+                ? ' · ' . get_string('plan:ind:unavailable', 'local_syllabus', $indicators->unavailable) : ''),
+    ];
+    $list = '';
+    foreach ($values as $key => $value) {
+        $list .= html_writer::tag('dt', s(get_string($key, 'local_syllabus')), ['class' => 'col-sm-3'])
+            . html_writer::tag('dd', s($value), ['class' => 'col-sm-9', 'data-indicator' => $key]);
+    }
+    echo html_writer::tag('dl', $list, ['class' => 'row sy-ficha sy-indicadores']);
+    echo html_writer::div(html_writer::link(
+        new \core\url('/local/syllabus/plan.php', ['id' => $id] + ($onlyvirtualised ? [] : ['virtualised' => 1])),
+        s(get_string($onlyvirtualised ? 'plan:filter:all' : 'plan:filter:virtualised', 'local_syllabus'))
+    ), 'mb-3');
+}
+$head = [
     get_string('subject:code', 'local_syllabus'),
+    get_string('subject:institutionalcode', 'local_syllabus'),
     get_string('subject:name', 'local_syllabus'),
+    get_string('subject:coursetype', 'local_syllabus'),
     get_string('subject:credits', 'local_syllabus'),
     get_string('participation:character', 'local_syllabus'),
     get_string('participation:owner', 'local_syllabus'),
+    get_string('plan:preparation', 'local_syllabus'),
+    get_string('plan:virtualisation', 'local_syllabus'),
     get_string('actions'),
 ];
+// One table per level of the plan: the levels are separate blocks (CA-PLA-14.8).
+$tables = [];
 // A new current revision of a syllabus is adopted only by explicit decision (HU-PLA-12, D-012).
 $canadopt = $canedit && plan_service::allows($plan->classification, plan_service::OP_ADOPT);
 $current = $entries ? $DB->get_records_list(
@@ -233,18 +265,55 @@ foreach ($entries as $entry) {
             'rojo'
         );
     }
-    $table->data[] = [
-        (int) $entry->planlevel,
+    $indicator = $indicators->rows[(int) $entry->subjectid];
+    if ($onlyvirtualised && !$indicator->counted) {
+        continue;
+    }
+    $level = (int) $entry->planlevel;
+    if (!isset($tables[$level])) {
+        $tables[$level] = new html_table();
+        $tables[$level]->attributes['class'] = 'generaltable sy-tabla';
+        $tables[$level]->caption = get_string('plan:levelblock', 'local_syllabus', $level);
+        $tables[$level]->head = $head;
+    }
+    // Two independent indicators: the preparation of Syllabus and the virtualisation of the provider.
+    $preparation = page::badge(
+        get_string($indicator->hascurrent ? 'plan:prep:current' : 'plan:prep:nosyllabus', 'local_syllabus'),
+        $indicator->hascurrent ? 'success' : 'secondary'
+    );
+    if ($indicator->hasinputs) {
+        $preparation .= ' ' . page::badge(get_string('plan:prep:inputs', 'local_syllabus'), 'success');
+    }
+    if (!$indicator->item) {
+        $virtualisation = page::badge(get_string('track:stage:none', 'local_syllabus'), 'secondary');
+    } else {
+        $virtualisation = tracking_presenter::stage($indicator->stage, $indicator->status);
+        if ($indicator->status) {
+            $virtualisation .= ' ' . tracking_presenter::state($indicator->status) . ' · '
+                . tracking_presenter::progress($indicator->status) . ' ' . tracking_presenter::blocked($indicator->status);
+        } else {
+            $virtualisation .= ' ' . tracking_presenter::unavailable();
+        }
+    }
+    $tables[$level]->data[] = [
         s($entry->code),
+        s($entry->institutionalcode),
         $name,
+        isset($coursetypes[(int) $entry->coursetypeid]) ? s($coursetypes[(int) $entry->coursetypeid]) : '—',
         $entry->credits === null ? '—' : (int) $entry->credits,
         get_string($entry->mandatory ? 'participation:mandatory' : 'participation:elective', 'local_syllabus'),
         $owner,
+        $preparation,
+        $virtualisation,
         $actions,
     ];
 }
-if ($entries) {
-    echo html_writer::table($table);
+ksort($tables);
+if ($tables) {
+    echo $OUTPUT->heading(get_string('plan:structuretitle', 'local_syllabus'), 3);
+}
+foreach ($tables as $leveltable) {
+    echo html_writer::table($leveltable);
 }
 
 // Articulation matrix: for each RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2).
