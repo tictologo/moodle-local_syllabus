@@ -90,12 +90,13 @@
 
 ---
 
-## 4. Pendientes de Alejandro y dónde retomar
+## 4. Cierre de sesión y dónde retomar
 
-- **Preguntas de cierre de sesión (pendientes de respuesta de Alejandro al cierre):**
-  1. ¿El ritmo y las preguntas le sirvieron?
-  2. ¿Qué quitaría o añadiría?
-  3. ¿Cuántos minutos duró la sesión?
+- **Cierre de Alejandro sobre la sesión A:**
+  - **¿El ritmo y las preguntas le sirvieron?:** «Sí, el ritmo y las preguntas sirvieron.»
+  - **¿Qué quitaría o añadiría?:** «lo que añadiría para las siguientes sesiones es un flujo que tenga un poco más de lógica frente a lo que haría una persona, para que yo lo pueda entender muy bien.»
+  - **Duración percibida:** «alrededor de una hora.» (~60 minutos).
+- **Pendientes:** Ninguno abierto de la sesión A.
 - **Dónde retomar:** **Sesión B** (a partir de `snapshot-A`).
 
 ---
