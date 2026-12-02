@@ -42,9 +42,15 @@ Archivo: `docs/revisiones/antigravity/AAAA-MM-DD-recorrido-<sesión>.md`. Estruc
    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
    `Tipo`: `lenguaje`, `lógica` o `interfaz`. `ID`: `RA-001`, `RA-002`… (la letra de la sesión en lugar de A si es otra: `RB-001`). `Prioridad`: la que diga Alejandro (alta, media, baja); si no la dice, déjala vacía.
-3. **Hallazgos técnicos tuyos** (errores, 404, desbordes) en una sección aparte, con severidad bloqueante, mayor o menor y ubicación, para no mezclarlos con la opinión de Alejandro.
-4. **Pendientes de Alejandro** (lo que dijo que consultaría) y **dónde retomar**.
-5. **Estado del sitio al cerrar** (qué datos quedaron creados), para la sesión siguiente.
+3. **Tabla de cobertura** (obligatoria; de ella se marca la hoja de ruta de revisión humana sin intervención manual): una fila por pantalla `P-xxx` de la sesión.
+
+   | Pantalla | Usuario(s) | Lenguaje | Lógica | Interfaz | Abierta | Hallazgos (IDs) |
+   | --- | --- | --- | --- | --- | --- | --- |
+
+   En cada pregunta pon `R` si Alejandro la respondió (aunque sea «sin observaciones»), `O` si la omitió o la dejó pendiente, y `N` si la pantalla no se alcanzó. No marques `R` si no se la preguntaste.
+4. **Hallazgos técnicos tuyos** (errores, 404, desbordes) en una sección aparte, con severidad bloqueante, mayor o menor y ubicación, para no mezclarlos con la opinión de Alejandro.
+5. **Pendientes de Alejandro** (lo que dijo que consultaría) y **dónde retomar**.
+6. **Estado del sitio al cerrar** (qué datos quedaron creados), para la sesión siguiente.
 
 Entrega por PR a `main`, como siempre. Claude consolida los seis informes, lleva los cambios de vocabulario al registro de decisiones y arma el plan de bloques visuales.
 

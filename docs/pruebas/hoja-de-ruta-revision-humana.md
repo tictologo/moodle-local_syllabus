@@ -2,7 +2,7 @@
 
 Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.1 antes de liberar: qué se revisó, con quién, qué se encontró y qué se decidió. Complementa a `docs/hoja-de-ruta.md` (desarrollo) y a `docs/pruebas/guia-recorrido-manual-1.0.md` (qué recorrer). **Qué marca cada cosa:** ☐ pendiente · ◐ en curso · ☑ hecho · — no aplica.
 
-**Quién la actualiza:** Alejandro marca lo que revisó; Claude la actualiza al cerrar cada sesión con el informe de Antigravity (`docs/revisiones/antigravity/…-recorrido-<sesión>.md`) y al consolidar. Cada marca cita su evidencia (informe, ID de hallazgo, decisión).
+**Quién la actualiza:** Claude, sin intervención manual de Alejandro. Al recibir el informe de cada sesión (`docs/revisiones/antigravity/…-recorrido-<sesión>.md`), marca la trazabilidad (sección 3) a partir de su **tabla de cobertura**: `R` (Alejandro respondió) ⇒ ☑; `O` (omitida o pendiente) ⇒ ◐ con la nota del pendiente; `N` (no alcanzada) ⇒ ☐. Marcar ☑ significa «Alejandro dio su perspectiva sobre esa pantalla», no «la pantalla está aprobada»: la aprobación llega con los criterios de salida (sección 5). Cada marca cita el informe y los IDs de hallazgo. Alejandro puede corregir cualquier marca en el hilo.
 
 ## 1. Hitos
 
