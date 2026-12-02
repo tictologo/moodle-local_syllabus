@@ -92,7 +92,7 @@ if (!$read['intact']) {
 echo html_writer::div(page::badge(get_string(
     $read['intact'] ? 'sol:package:intact' : 'sol:package:altered',
     'local_syllabus'
-), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3');
+), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3 sy-huella');
 echo html_writer::start_div('sy-paquete');
 foreach (package_builder::BLOCKS as $block) {
     echo html_writer::start_tag('section', ['class' => 'sy-bloque mb-4', 'data-block' => $block]);

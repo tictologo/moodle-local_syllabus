@@ -42,6 +42,10 @@ $url = page::setup('/syllabus_alert.php', ['id' => $id], $title);
 page::require_by_id(action::SYLLABUS_ALERT, target::SYLLABUS_REVISION, $id);
 $revision = syllabus_service::get_revision($id);
 $back = new \core\url('/local/syllabus/syllabus.php', ['id' => $id]);
+if (!update_alert::writable((int) $revision->subjectid)) {
+    // An archived unit or subject only reads: the form is not offered (Codex S16-S19, H8).
+    redirect($back, get_string('updatealert:error:archived', 'local_syllabus'), null, \core\output\notification::NOTIFY_ERROR);
+}
 page::add_subject_crumbs((int) $revision->unitid);
 $PAGE->navbar->add(s($revision->code), $back);
 $PAGE->navbar->add($title);

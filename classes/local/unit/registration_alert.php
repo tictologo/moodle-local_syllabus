@@ -45,14 +45,15 @@ final class registration_alert {
     /** @var int Longest offset accepted, in months. */
     public const MAX_MONTHS = 120;
 
-    /** @var int Least notice of a renewal request before the end, in months (Decree 1075 of 2015, art. 2.5.3.2.10.1). */
+    /**
+     * @var int Least notice of a renewal request before the end under the general rule, in months (Decree 1075 of 2015,
+     * art. 2.5.3.2.3.2.12, as modified by Decree 529 of 2024, art. 3). Accredited programmes and procedures before the CNA
+     * may follow special rules (art. 2.5.3.2.9.3): the date is a reference, never a deadline (D-099 c).
+     */
     public const LEGAL_MONTHS = 12;
 
-    /**
-     * @var int Most registrations handled in one run, the nearest ends first (bounded work: an institution has far fewer
-     * programmes within the longest offset).
-     */
-    private const MAX_PER_RUN = 1000;
+    /** @var int Registrations read at once; the run goes through every page (Codex S16-S19, H6). */
+    public const PAGE_SIZE = 200;
 
     /** @var string Capability of the curriculum manager, recipient of every alert. */
     private const CAP_MANAGER = 'local/syllabus:manageunits';
@@ -95,7 +96,8 @@ final class registration_alert {
     }
 
     /**
-     * Last day to request the renewal: the legal notice before the recorded end (HU-PRO-15, A5 of the normative check).
+     * Reference date to file the renewal under the general rule: the legal notice before the recorded end (HU-PRO-15,
+     * A5 of the normative check). Not a deadline for every programme: special rules may apply (D-099 c, Codex S16-S19 H7).
      *
      * @param int $expirydate End recorded.
      * @return int Start of that day.
@@ -105,7 +107,7 @@ final class registration_alert {
     }
 
     /**
-     * Values of the texts of a notice: unit, resolution, end, last day to request the renewal and whether it has passed.
+     * Values of the texts of a notice: unit, resolution, end, reference date of the general rule and whether it has passed.
      *
      * @param \stdClass $registration Registration (resolution, expirydate; code and name for the unit, if given).
      * @param int|null $now Instant; null for now.
@@ -206,6 +208,11 @@ final class registration_alert {
     /**
      * Sends the alerts due at an instant (the daily task).
      *
+     * The candidates are read in pages by end and id, so every programme within the longest offset is reached in each
+     * run, however many there are. A notice is marked as sent only when the Messaging API accepted it: a recipient whose
+     * account was inactive, or a failure of the message, is tried again in the next run while the offset applies, and a
+     * notice already accepted is never repeated (Codex S16-S19, H6).
+     *
      * @param int|null $now Instant; null for now.
      * @return int Notices handed to the Messaging API.
      */
@@ -220,12 +227,13 @@ final class registration_alert {
         $horizon = (new \DateTimeImmutable('@' . $today))->setTimezone(institutional_clock::timezone())
             ->modify('+' . (max($offsets) + 1) . ' months')->getTimestamp();
         // The latest registration of each active programme whose end falls between today and the longest offset (with a
-        // month of margin, because months are not symmetric: reached() decides the exact day).
+        // month of margin, because months are not symmetric: reached() decides the exact day), after the last one read.
         $sql = "SELECT r.id, r.unitid, r.resolution, r.expirydate, u.code, u.name
                   FROM {local_syllabus_registration} r
                   JOIN {local_syllabus_unit} u ON u.id = r.unitid
                  WHERE u.unittype = :program AND u.status = :active
                        AND r.expirydate >= :today AND r.expirydate <= :horizon
+                       AND (r.expirydate > :afterdate OR (r.expirydate = :afterdate2 AND r.id > :afterid))
                        AND NOT EXISTS (
                            SELECT 1
                              FROM {local_syllabus_registration} r2
@@ -237,35 +245,44 @@ final class registration_alert {
             'horizon' => $horizon];
         $sent = 0;
         $managers = null;
-        foreach ($DB->get_records_sql($sql, $params, 0, self::MAX_PER_RUN) as $registration) {
-            $months = self::reached($registration, $now);
-            if ($months === null) {
-                continue;
-            }
-            $done = $DB->get_records_menu(
-                'local_syllabus_reminder',
-                ['kind' => self::KIND, 'itemid' => $registration->id, 'offsetdays' => $months],
-                '',
-                'userid, id'
+        $after = [-1, 0];
+        do {
+            $page = $DB->get_records_sql(
+                $sql,
+                $params + ['afterdate' => $after[0], 'afterdate2' => $after[0], 'afterid' => $after[1]],
+                0,
+                self::PAGE_SIZE
             );
-            // The managers are read once per run, and only when a notice is due.
-            $managers = $managers ?? self::managers();
-            foreach (self::recipients((int) $registration->unitid, $managers) as $userid) {
-                if (isset($done[$userid])) {
+            foreach ($page as $registration) {
+                $after = [(int) $registration->expirydate, (int) $registration->id];
+                $months = self::reached($registration, $now);
+                if ($months === null) {
                     continue;
                 }
-                $DB->insert_record('local_syllabus_reminder', (object) [
-                    'kind' => self::KIND,
-                    'itemid' => $registration->id,
-                    'userid' => $userid,
-                    'offsetdays' => $months,
-                    'timesent' => $now,
-                ]);
-                if (self::send($userid, $registration, $now)) {
+                $done = $DB->get_records_menu(
+                    'local_syllabus_reminder',
+                    ['kind' => self::KIND, 'itemid' => $registration->id, 'offsetdays' => $months],
+                    '',
+                    'userid, id'
+                );
+                // The managers are read once per run, and only when a notice is due.
+                $managers = $managers ?? self::managers();
+                foreach (self::recipients((int) $registration->unitid, $managers) as $userid) {
+                    if (isset($done[$userid]) || !self::send($userid, $registration, $now)) {
+                        continue;
+                    }
+                    // Marked once accepted: what was not delivered stays pending for the next run.
+                    $DB->insert_record('local_syllabus_reminder', (object) [
+                        'kind' => self::KIND,
+                        'itemid' => $registration->id,
+                        'userid' => $userid,
+                        'offsetdays' => $months,
+                        'timesent' => $now,
+                    ]);
                     $sent++;
                 }
             }
-        }
+        } while (count($page) === self::PAGE_SIZE);
         return $sent;
     }
 
@@ -289,7 +306,7 @@ final class registration_alert {
      */
     private static function send(int $userid, \stdClass $registration, int $now): bool {
         $a = self::texts($registration, $now);
-        // After the last day to request the renewal the text says so instead of recalling a term that has passed.
+        // After the reference date the text asks to check what was filed or which rule applies (D-099 c).
         $body = $a->late ? 'notify:registrationexpiry:bodylate' : 'notify:registrationexpiry:body';
         unset($a->late);
         $url = new \core\url('/local/syllabus/unit.php', ['id' => $registration->unitid, 'tab' => 'registration']);

@@ -305,21 +305,33 @@ final class syllabus_service {
      */
     public static function copy_sources(int $userid, int $subjectid): array {
         global $DB;
-        $sql = "SELECT r.id, r.letter, r.revnum, r.status, s.code, s.name
+        // The fields of the target come with the candidates: no revision is read again (Codex S16-S19, H9).
+        $sql = "SELECT r.id, r.letter, r.revnum, r.status, s.code, s.name, s.id AS sourcesubjectid, s.unitid, u.unittype
                   FROM {local_syllabus_syllabus_rev} r
                   JOIN {local_syllabus_syllabus} y ON y.id = r.syllabusid
                   JOIN {local_syllabus_subject} s ON s.id = y.subjectid
+                  JOIN {local_syllabus_unit} u ON u.id = s.unitid
                  WHERE r.status IN (:current, :historic) AND s.id <> :subjectid
               ORDER BY s.code, r.id DESC";
         $params = ['current' => self::CURRENT, 'historic' => self::HISTORIC, 'subjectid' => $subjectid];
         $options = [];
         // The cap applies to the revisions the user reads, never before the permission (a cap first could hide them all).
+        // Each revision is evaluated on its own: a disciplinary reviewer reads only the revision of its delivery.
         $rows = $DB->get_recordset_sql($sql, $params);
         foreach ($rows as $row) {
             if (count($options) >= subject_service::MAX_LIST) {
                 break;
             }
-            $target = target::syllabus_revision((int) $row->id);
+            // Approved revisions keep their state for reading, also of an archived unit or subject.
+            $target = new target(
+                target::SYLLABUS_REVISION,
+                (int) $row->id,
+                (int) $row->unitid,
+                (string) $row->unittype,
+                (int) $row->sourcesubjectid,
+                0,
+                (string) $row->status
+            );
             if (permission_service::check_for_display($userid, action::SYLLABUS_VIEW, $target)->allowed) {
                 $options[(int) $row->id] = self::label($row, (string) $row->code) . ' · ' . $row->name
                     . ($row->status === self::HISTORIC ? ' (' . get_string('syl:status:historic', 'local_syllabus') . ')' : '');

@@ -342,5 +342,9 @@ foreach (array_reverse($data->history) as $entry) {
         ? get_string('track:simulated', 'local_syllabus') : get_string('track:origin:real', 'local_syllabus'));
     $items .= html_writer::tag('li', $text);
 }
-echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);
+if ($items === '') {
+    echo html_writer::div(s(get_string('track:history:none', 'local_syllabus')), 'sy-vacio mb-3');
+} else {
+    echo html_writer::tag('ul', $items, ['class' => 'sy-historial']);
+}
 echo $OUTPUT->footer();

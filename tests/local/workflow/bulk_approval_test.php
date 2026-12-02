@@ -172,6 +172,83 @@ final class bulk_approval_test extends \advanced_testcase {
     }
 
     /**
+     * Approves in a group what the confirmation showed: the items are recorded as shown and then confirmed.
+     *
+     * @param array[] $items As item() gives them.
+     * @return array Result of approve_batch().
+     */
+    private function approve(array $items): array {
+        return decision_service::approve_batch($this->pablo, batch_confirmation::issue($this->pablo, $items), $items);
+    }
+
+    /**
+     * The server keeps the confirmation it showed: a record added to the list, or listed with another version, is left
+     * out as not shown; the confirmation is used once and only by its user; nothing is written for a batch that
+     * approves nothing (Codex S16-S19, H1).
+     *
+     * Criterios: CA-APR-08.2, CA-APR-08.3
+     */
+    public function test_confirmation_bound_to_the_rows_shown(): void {
+        global $DB;
+        [$first, $second, $third] = $this->three_plans();
+        $keys = array_map(fn($id) => decision_service::batch_key(self::TYPE, $id), [$first, $second, $third]);
+        $preview = decision_service::batch_preview($this->pablo, [$keys[0], $keys[1]]);
+        $this->assertNotSame('', $preview['token']);
+
+        // The third, eligible but never shown, is added to the list; the second travels with another version.
+        $changed = $this->item($second);
+        $changed['lockversion']++;
+        $result = decision_service::approve_batch(
+            $this->pablo,
+            $preview['token'],
+            [$this->item($first), $changed, $this->item($third)]
+        );
+        $this->assertSame([$keys[0]], array_keys($result['approved']));
+        $this->assertSame([$keys[1] => 'notshown', $keys[2] => 'notshown'], $result['excluded']);
+        $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $third]));
+
+        // The same confirmation sent again approves nothing.
+        try {
+            decision_service::approve_batch($this->pablo, $preview['token'], [$this->item($second)]);
+            $this->fail('A used confirmation was accepted');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('items', $e->errors);
+        }
+        // Nor one issued to another user, nor an invented one.
+        $laura = $this->user('laura');
+        $other = batch_confirmation::issue($laura, [$this->item($second)]);
+        foreach ([$other, 'invented', ''] as $token) {
+            try {
+                decision_service::approve_batch($this->pablo, $token, [$this->item($second)]);
+                $this->fail('A confirmation not issued to the user was accepted');
+            } catch (validation_exception $e) {
+                $this->assertArrayHasKey('items', $e->errors);
+            }
+        }
+        $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $second]));
+
+        // An expired confirmation is not valid either.
+        $token = batch_confirmation::issue($this->pablo, [$this->item($second)]);
+        $this->mock_clock_with_frozen(\local_syllabus\local\time\institutional_clock::now() + batch_confirmation::TTL + 1);
+        try {
+            decision_service::approve_batch($this->pablo, $token, [$this->item($second)]);
+            $this->fail('An expired confirmation was accepted');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('items', $e->errors);
+        }
+
+        // A batch where nothing is shown approves nothing and writes no batch row.
+        $batches = $DB->count_records(decision_service::BATCHES);
+        $result = decision_service::approve_batch(
+            $this->pablo,
+            batch_confirmation::issue($this->pablo, []),
+            [$this->item($second)]
+        );
+        $this->assertSame(0, $result['batchid']);
+        $this->assertSame($batches, $DB->count_records(decision_service::BATCHES));
+    }
+
+    /**
      * Three records approved in one operation: three decisions, each with its record, revision and fingerprint, and a
      * common reference to the operation.
      *
@@ -180,7 +257,7 @@ final class bulk_approval_test extends \advanced_testcase {
     public function test_three_records_three_decisions_one_reference(): void {
         global $DB;
         $revs = $this->three_plans();
-        $result = decision_service::approve_batch($this->pablo, array_map(fn($id) => $this->item($id), $revs));
+        $result = $this->approve(array_map(fn($id) => $this->item($id), $revs));
 
         $this->assertCount(3, $result['approved']);
         $this->assertSame([], $result['excluded']);
@@ -211,13 +288,13 @@ final class bulk_approval_test extends \advanced_testcase {
     public function test_only_listed_records_are_approved(): void {
         global $DB;
         [$first, $second, $third] = $this->three_plans();
-        $result = decision_service::approve_batch($this->pablo, [$this->item($first), $this->item($third)]);
+        $result = $this->approve([$this->item($first), $this->item($third)]);
 
         $this->assertCount(2, $result['approved']);
         $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $second]));
         // A listed record without the fingerprint the decider saw is not approved either.
         $item = ['type' => self::TYPE, 'id' => $second, 'contenthash' => '', 'lockversion' => -1];
-        $result = decision_service::approve_batch($this->pablo, [$item]);
+        $result = $this->approve([$item]);
         $this->assertSame([decision_service::batch_key(self::TYPE, $second) => 'changed'], $result['excluded']);
         $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $second]));
     }
@@ -236,7 +313,7 @@ final class bulk_approval_test extends \advanced_testcase {
         $DB->set_field(plan_service::REVISIONS, 'lockversion', $items[1]['lockversion'] + 1, ['id' => $second]);
         decision_service::withdraw($this->pablo, self::TYPE, $third, 'Retiro ficticio');
 
-        $result = decision_service::approve_batch($this->pablo, $items);
+        $result = $this->approve($items);
 
         $this->assertSame([decision_service::batch_key(self::TYPE, $first)], array_keys($result['approved']));
         $this->assertSame([
@@ -271,7 +348,7 @@ final class bulk_approval_test extends \advanced_testcase {
         $this->assertCount(1, $preview['included']);
         $this->assertSame('denied', $preview['excluded'][decision_service::batch_key(self::TYPE, $foreign)]['reason']);
 
-        $result = decision_service::approve_batch($this->pablo, [$this->item($first), $this->item($foreign)]);
+        $result = $this->approve([$this->item($first), $this->item($foreign)]);
         $this->assertSame('denied', $result['excluded'][decision_service::batch_key(self::TYPE, $foreign)]);
         $this->assertSame('pending', $DB->get_field(plan_service::REVISIONS, 'status', ['id' => $foreign]));
         $this->assertCount(1, $result['approved']);
@@ -288,7 +365,7 @@ final class bulk_approval_test extends \advanced_testcase {
 
         // An operation that approves nothing leaves no batch row behind.
         $batches = $DB->count_records('local_syllabus_batch');
-        $result = decision_service::approve_batch($this->pablo, [$this->item($foreign)]);
+        $result = $this->approve([$this->item($foreign)]);
         $this->assertSame(0, $result['batchid']);
         $this->assertSame([], $result['approved']);
         $this->assertSame($batches, $DB->count_records('local_syllabus_batch'));
@@ -311,7 +388,7 @@ final class bulk_approval_test extends \advanced_testcase {
         // The warning appears after the confirmation was shown: checked again under the lock.
         $items = [$this->item($first), $this->item($third)];
         $this->adapter->raised[$third] = ['new' => 'Advertencia nueva (ficticia)'];
-        $result = decision_service::approve_batch($this->pablo, $items);
+        $result = $this->approve($items);
         $this->assertSame([$keys[0]], array_keys($result['approved']));
         $this->assertSame([$keys[2] => 'warnings'], $result['excluded']);
 
@@ -320,7 +397,7 @@ final class bulk_approval_test extends \advanced_testcase {
         unset($this->adapter->raised[$third]);
         $preview = decision_service::batch_preview($this->pablo, [$keys[2]]);
         $this->assertSame('act', $preview['excluded'][$keys[2]]['reason']);
-        $result = decision_service::approve_batch($this->pablo, [$this->item($third)]);
+        $result = $this->approve([$this->item($third)]);
         $this->assertSame([$keys[2] => 'act'], $result['excluded']);
     }
 
@@ -338,7 +415,7 @@ final class bulk_approval_test extends \advanced_testcase {
             (int) $this->pilot['subjects']['10106']->id,
             'ADM-P5'
         );
-        $result = decision_service::approve_batch($this->pablo, [$this->item($first), $this->item($own)]);
+        $result = $this->approve([$this->item($first), $this->item($own)]);
 
         $this->assertSame([decision_service::batch_key(self::TYPE, $first)], array_keys($result['approved']));
         $this->assertSame([decision_service::batch_key(self::TYPE, $own) => 'selfapproval'], $result['excluded']);

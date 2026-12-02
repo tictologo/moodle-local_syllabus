@@ -190,7 +190,7 @@ if ($entries) {
             }
         }
         $label = $origins ? implode(' · ', array_keys($origins)) : get_string('track:unavailable', 'local_syllabus');
-        $values['plan:ind:virtualised'] = $counted . ' / ' . count($visible) . ' ' . $label
+        $values['plan:ind:virtualised'] = $counted . ' / ' . count($visible) . ' · ' . $label
             . ($unavailable ? ' · ' . get_string('plan:ind:unavailable', 'local_syllabus', $unavailable) : '');
     }
     $list = '';
@@ -377,6 +377,10 @@ foreach ($entries as $entry) {
 ksort($tables);
 if ($tables) {
     echo $OUTPUT->heading(get_string('plan:structuretitle', 'local_syllabus'), 3);
+} else if ($onlyvirtualised) {
+    // The filter left nothing: say so instead of an empty page (AG-54).
+    echo $OUTPUT->heading(get_string('plan:structuretitle', 'local_syllabus'), 3);
+    echo html_writer::div(s(get_string('plan:filter:empty', 'local_syllabus')), 'sy-vacio mb-3');
 }
 foreach ($tables as $leveltable) {
     echo html_writer::table($leveltable);

@@ -345,17 +345,37 @@ final class request_service {
     /**
      * Removes a subject from a grouped request that was never sent: its code was not given to CREA yet (D-062 e).
      *
+     * When a subject of the request was archived, the request is read only, but its owner may still remove the archived
+     * item, with the authority that cancels it and the version seen, so the other subjects go on (Codex S16-S19, H4).
+     *
      * @param int $userid Academic lead.
      * @param int $requestid Grouped request in draft.
      * @param int $itemid Item.
      * @param int $seen Version of the request the page was built on.
      * @throws access_denied_exception If the user may not edit the request or the item is not of it.
-     * @throws validation_exception If the request was sent before or the item is its last one.
+     * @throws validation_exception If the request was sent before, the item is its last one, or, with an archived
+     *     subject, the item is not the archived one.
      */
     public static function remove_item(int $userid, int $requestid, int $itemid, int $seen): void {
         global $DB;
         code_generator::with_lock(function () use ($DB, $userid, $requestid, $itemid, $seen): void {
-            [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
+            $action = self::removal_action($requestid);
+            if ($action === action::REQUEST_CANCEL) {
+                $target = permission_service::require_access_by_id($userid, $action, target::REQUEST, $requestid);
+                $decision = permission_service::require_access($userid, $action, $target);
+                $request = self::get($requestid);
+                if ((int) $request->lockversion !== $seen) {
+                    throw new validation_exception(['lockversion' => get_string('sol:error:changed', 'local_syllabus')]);
+                }
+                $item = self::item($requestid, $itemid);
+                $active = (int) $DB->get_field('local_syllabus_subject', 'status', ['id' => $item->subjectid]) === 1;
+                if ($active) {
+                    // The request is read only: only the archived subject leaves it.
+                    throw new validation_exception(['itemid' => get_string('sol:error:removeactive', 'local_syllabus')]);
+                }
+            } else {
+                [$request, $item, $target, $decision] = self::require_edit($userid, $requestid, $seen, $itemid);
+            }
             if ((int) $request->timesent) {
                 throw new validation_exception(['itemid' => get_string('sol:error:removesent', 'local_syllabus')]);
             }
@@ -366,12 +386,38 @@ final class request_service {
             $transition = self::touch($request, $userid);
             $DB->delete_records(self::CONTEXTS, ['requestitemid' => $item->id]);
             $DB->delete_records(self::ITEMS, ['id' => $item->id]);
-            recorder::record(self::ENTITY, $requestid, $target->unitid, 'request_removeitem', $userid, $decision->capacity, [
-                'requestitemid' => (int) $item->id,
-                'code' => (string) $item->code,
-            ] + $transition + $decision->history_details());
+            $details = ['requestitemid' => (int) $item->id, 'code' => (string) $item->code];
+            if ($action === action::REQUEST_CANCEL) {
+                $details['archivedsubject'] = 1;
+            }
+            recorder::record(
+                self::ENTITY,
+                $requestid,
+                $target->unitid,
+                'request_removeitem',
+                $userid,
+                $decision->capacity,
+                $details + $transition + $decision->history_details()
+            );
             $transaction->allow_commit();
         });
+    }
+
+    /**
+     * Action that removes an item of a request: the edition, or, when an archived subject left the request read only,
+     * the authority that cancels it (Codex S16-S19, H4).
+     *
+     * @param int $requestid Request.
+     * @return string REQUEST_EDIT or REQUEST_CANCEL.
+     */
+    public static function removal_action(int $requestid): string {
+        try {
+            $status = target::request($requestid)->status;
+        } catch (access_denied_exception $e) {
+            // A missing request is denied by the edition, with its history.
+            return action::REQUEST_EDIT;
+        }
+        return $status === target::STATUS_ITEM_ARCHIVED ? action::REQUEST_CANCEL : action::REQUEST_EDIT;
     }
 
     /**
@@ -800,6 +846,18 @@ final class request_service {
             }
         }
         return self::modality_names($authorised);
+    }
+
+    /**
+     * Text of the warning of D-030, also when the programme has no authorised modality recorded yet (AG-56).
+     *
+     * @param string $programname Name of the programme, raw.
+     * @param string $authorised Names given by modality_warning(), possibly empty.
+     * @return string Plain text, to escape when shown.
+     */
+    public static function modality_warning_text(string $programname, string $authorised): string {
+        $a = (object) ['program' => format_string($programname, true, ['escape' => false]), 'authorised' => $authorised];
+        return get_string($authorised === '' ? 'sol:warning:nomodality' : 'sol:warning', 'local_syllabus', $a);
     }
 
     /**

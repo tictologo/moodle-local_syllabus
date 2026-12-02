@@ -61,7 +61,7 @@ final class category_link_test extends \advanced_testcase {
      * Criterios: CA-PRO-14.1
      */
     public function test_nothing_requires_a_link(): void {
-        $this->assertSame([], category_link::for_unit($this->unitid));
+        $this->assertSame([], category_link::for_unit($this->unitid, $this->sofia));
         // The pilot units have subjects and syllabi without any link, and the lead reads them.
         $laura = (int) $this->pilot['users']['laura']->id;
         $this->assertTrue(permission_service::check($laura, action::UNIT_VIEW, target::unit($this->unitid))->allowed);
@@ -83,7 +83,7 @@ final class category_link_test extends \advanced_testcase {
         $offer = $this->getDataGenerator()->create_category(['name' => 'Oferta 101 (ficticia)']);
         category_link::link($this->sofia, $this->unitid, 'design', (int) $design->id);
         category_link::link($this->sofia, $this->unitid, 'offer', (int) $offer->id);
-        $links = category_link::for_unit($this->unitid);
+        $links = category_link::for_unit($this->unitid, $this->sofia);
         $this->assertSame(['offer', 'design'], array_column($links, 'purpose'));
         $this->assertSame('Diseño 101 (ficticia)', $links[1]->name);
         $actions = array_column(recorder::get_for_unit($this->unitid), 'action');
@@ -108,13 +108,13 @@ final class category_link_test extends \advanced_testcase {
 
         // One per purpose: linking another category replaces it.
         category_link::link($this->sofia, $this->unitid, 'design', (int) $offer->id);
-        $this->assertCount(2, category_link::for_unit($this->unitid));
+        $this->assertCount(2, category_link::for_unit($this->unitid, $this->sofia));
         category_link::unlink($this->sofia, $this->unitid, 'offer');
         $this->assertContains('category_unlink', array_column(recorder::get_for_unit($this->unitid), 'action'));
 
         // A category deleted in Moodle keeps the link, shown as not available (E1).
         \core_course_category::get($offer->id, MUST_EXIST, true)->delete_full(false);
-        $links = category_link::for_unit($this->unitid);
+        $links = category_link::for_unit($this->unitid, $this->sofia);
         $this->assertCount(1, $links);
         $this->assertNull($links[0]->name);
 
@@ -124,6 +124,30 @@ final class category_link_test extends \advanced_testcase {
         } catch (validation_exception $e) {
             $this->assertArrayHasKey('purpose', $e->errors);
         }
+    }
+
+    /**
+     * The record names a linked category only to a reader who may see it in Moodle: a category hidden after the link,
+     * or never visible to the reader, shows as not available, like a deleted one (Codex S16-S19, H2).
+     *
+     * Criterios: CA-PRO-14.2, CA-PRO-14.4
+     */
+    public function test_hidden_category_is_not_named(): void {
+        $category = $this->getDataGenerator()->create_category(['name' => 'Diseño 101 reservada (ficticia)']);
+        category_link::link($this->sofia, $this->unitid, 'design', (int) $category->id);
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $this->assertTrue(permission_service::check($laura, action::UNIT_VIEW, target::unit($this->unitid))->allowed);
+        $this->assertSame('Diseño 101 reservada (ficticia)', category_link::for_unit($this->unitid, $laura)[0]->name);
+
+        // Hidden in Moodle after the link: the lead reads the unit but not the category.
+        \core_course_category::get((int) $category->id, MUST_EXIST, true)->hide();
+        $links = category_link::for_unit($this->unitid, $laura);
+        $this->assertCount(1, $links);
+        $this->assertSame((int) $category->id, $links[0]->categoryid);
+        $this->assertNull($links[0]->name);
+        // The site administrator, who sees hidden categories, still reads its name.
+        $admin = (int) get_admin()->id;
+        $this->assertSame('Diseño 101 reservada (ficticia)', category_link::for_unit($this->unitid, $admin)[0]->name);
     }
 
     /**
@@ -150,7 +174,7 @@ final class category_link_test extends \advanced_testcase {
                 }
             }
         }
-        $this->assertCount(1, category_link::for_unit($this->unitid));
+        $this->assertCount(1, category_link::for_unit($this->unitid, $this->sofia));
     }
 
     /**

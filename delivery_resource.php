@@ -97,5 +97,9 @@ if ($data = $form->get_data()) {
 }
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($label . ' · ' . $title));
+if (!$types) {
+    // The type is required: without verified types, say why the form cannot be saved and who adds them (AG-49, D-070).
+    echo $OUTPUT->notification(s(get_string('ins:res:notypes', 'local_syllabus')), 'warning', false);
+}
 $form->display();
 echo $OUTPUT->footer();

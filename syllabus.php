@@ -188,7 +188,10 @@ if ($revision->classification !== 'initial') {
     ])), ['class' => 'sy-clasificacion']);
 }
 // The academic lead records that the current revision needs an update; it stays current (RN-CAR-41, CA-CAR-13.4).
-if ($revision->status === syllabus_service::CURRENT && page::can(action::SYLLABUS_ALERT, $target)) {
+if (
+    $revision->status === syllabus_service::CURRENT && page::can(action::SYLLABUS_ALERT, $target)
+    && update_alert::writable((int) $revision->subjectid)
+) {
     $buttons .= $OUTPUT->single_button(
         new \core\url('/local/syllabus/syllabus_alert.php', ['id' => $id]),
         get_string('updatealert:add', 'local_syllabus'),

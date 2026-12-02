@@ -162,5 +162,6 @@ if ($diff->affected) {
     }
     echo html_writer::table($table);
 }
-echo html_writer::div(html_writer::link($back, get_string('back')), 'mt-3');
+// A secondary button, like «Back» on the other pages (AG-58).
+echo html_writer::div(html_writer::link($back, get_string('back'), ['class' => 'btn btn-secondary']), 'mt-3');
 echo $OUTPUT->footer();

@@ -377,7 +377,12 @@ final class policy {
             action::REQUEST_EDIT => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
             action::REQUEST_SEND => ['roles' => $lead, 'authority' => true, 'states' => ['draft']],
             action::REQUEST_WITHDRAW => ['roles' => $lead, 'authority' => true, 'states' => ['sent']],
-            action::REQUEST_CANCEL => ['roles' => $lead, 'authority' => true, 'states' => ['draft', 'returned']],
+            // An archived subject among the items does not trap the others: its owner may still cancel (Codex S16-S19, H4).
+            action::REQUEST_CANCEL => [
+                'roles' => $lead,
+                'authority' => true,
+                'states' => ['draft', 'returned', target::STATUS_ITEM_ARCHIVED],
+            ],
             action::REQUEST_EXCEPTION => [
                 'institutional' => ['local/syllabus:grantexception' => self::CAPACITY_TECHADMIN],
                 // Only on a draft (capabilities.md, note 10): a returned request goes back to draft when corrected.

@@ -68,12 +68,15 @@ class supervisor_bulk_form extends \moodleform {
             'unitids',
             get_string('supervisors:units', 'local_syllabus'),
             $this->_customdata['units'],
-            ['size' => 10]
+            // As tall as the units offered, up to ten (AG-53).
+            ['size' => min(10, max(2, count($this->_customdata['units'])))]
         );
         $units->setMultiple(true);
         $mform->setType('unitids', PARAM_INT);
         $mform->addHelpButton('unitids', 'supervisors:units', 'local_syllabus');
         $mform->addElement('advcheckbox', 'allunits', '', get_string('supervisors:allunits', 'local_syllabus'));
+        // The box «Every existing unit» replaces the list, so the list is off while it is checked (AG-53).
+        $mform->disabledIf('unitids', 'allunits', 'checked');
 
         // Dates in the institutional time zone (D-036, CA-EQU-06.3); a supervisor may have an open end.
         $timezone = institutional_clock::timezone()->getName();
@@ -107,7 +110,7 @@ class supervisor_bulk_form extends \moodleform {
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
         if (empty($data['allunits']) && empty($data['unitids'])) {
-            $errors['unitids'] = get_string('required');
+            $errors['unitids'] = get_string('supervisors:error:units', 'local_syllabus');
         }
         return $errors;
     }

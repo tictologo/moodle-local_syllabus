@@ -40,7 +40,8 @@ if (!in_array($do, ['add', 'remove'], true)) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
 page::setup('/request_items.php', ['id' => $id], get_string('sol:title', 'local_syllabus'));
-page::require_by_id(action::REQUEST_EDIT, target::REQUEST, $id);
+// Removing an archived subject from a request left read only needs the authority that cancels it (Codex S16-S19, H4).
+page::require_by_id($do === 'remove' ? request_service::removal_action($id) : action::REQUEST_EDIT, target::REQUEST, $id);
 $back = new \core\url('/local/syllabus/request.php', ['id' => $id]);
 try {
     if ($do === 'add') {

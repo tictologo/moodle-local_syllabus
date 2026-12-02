@@ -470,7 +470,7 @@ final class delivery_review_test extends \advanced_testcase {
         $this->assertSame([$key], array_column($preview['included'], 'key'));
 
         $item = ['type' => delivery_target::TYPE, 'id' => $id] + $this->seen($id);
-        $result = decision_service::approve_batch($this->andres, [$item]);
+        $result = decision_service::approve_batch($this->andres, $preview['token'], [$item]);
 
         $this->assertSame([$key], array_keys($result['approved']));
         $decision = $DB->get_record(decision_service::TABLE, ['id' => $result['approved'][$key]], '*', MUST_EXIST);

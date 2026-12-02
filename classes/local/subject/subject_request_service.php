@@ -119,17 +119,24 @@ final class subject_request_service {
      */
     public static function create(int $userid, int $unitid, array $data): int {
         global $DB;
-        $unittarget = target::unit($unitid);
-        $target = new target(self::ENTITY, 0, $unittarget->unitid, $unittarget->unittype, 0, 0, $unittarget->status);
-        $decision = permission_service::require_access($userid, action::SUBJECTREQUEST_CREATE, $target);
-        $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);
-        validation_exception::throw_if(self::validate($unit, $data));
-        return code_generator::with_lock(fn(): int => self::create_locked($userid, $unit, $data, $decision));
+        // The actor, the programme, the department and the origin are read and checked under the lock, at the instant of
+        // the writing: an archiving or a change of authority while waiting for it is not missed (Codex S16-S19, H5).
+        [$id, $unit, $depunitid] = code_generator::with_lock(function () use ($DB, $userid, $unitid, $data): array {
+            $unittarget = target::unit($unitid);
+            $target = new target(self::ENTITY, 0, $unittarget->unitid, $unittarget->unittype, 0, 0, $unittarget->status);
+            $decision = permission_service::require_access($userid, action::SUBJECTREQUEST_CREATE, $target);
+            $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name', MUST_EXIST);
+            validation_exception::throw_if(self::validate($unit, $data));
+            return [self::create_locked($userid, $unit, $data, $decision), $unit, (int) $data['depunitid']];
+        });
+        // The notice goes once the request is committed and the lock released.
+        self::notify($depunitid, $id, dispatcher::PROVIDER_SUBMITTED, 'notify:subjectrequest:sent', $unit->code);
+        return $id;
     }
 
     /**
-     * Stores and notifies a validated request, under the lock: a second sent request of the programme to the same
-     * department for the same origin is a double submission and is refused.
+     * Stores a validated request, under the lock: a second sent request of the programme to the same department for the
+     * same origin is a double submission and is refused.
      *
      * @param int $userid Academic lead of the programme.
      * @param \stdClass $unit Requesting programme.
@@ -176,7 +183,6 @@ final class subject_request_service {
             'credits' => $record->credits,
         ] + $decision->history_details());
         $transaction->allow_commit();
-        self::notify($record->depunitid, $id, dispatcher::PROVIDER_SUBMITTED, 'notify:subjectrequest:sent', $unit->code);
         return $id;
     }
 

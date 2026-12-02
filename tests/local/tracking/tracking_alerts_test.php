@@ -168,6 +168,50 @@ final class tracking_alerts_test extends \advanced_testcase {
     }
 
     /**
+     * Within a period, a request counts its preparation only if its first sending falls in it, and each decision in it
+     * counts its admissibility; a delivery return counts by the date of its decision (Codex S16-S19, H10).
+     *
+     * Criterios: CA-SEG-13.1, CA-SEG-13.2
+     */
+    public function test_indicators_of_a_period(): void {
+        global $DB;
+        $cba = (int) $this->pilot['units']['cba']->id;
+        $a = $this->request_at($cba, '2027-03-01 23:30:00');
+        $this->history($a, $cba, 'request_send', '2027-03-04 00:30:00');
+        $this->history($a, $cba, 'request_admit', '2027-03-06 09:00:00');
+        $b = $this->request_at($cba, '2027-03-01 08:00:00');
+        $this->history($b, $cba, 'request_send', '2027-03-02 10:00:00');
+        $this->history($b, $cba, 'request_return', '2027-03-05 10:00:00');
+        $this->history($b, $cba, 'request_resend', '2027-03-07 10:00:00');
+        $this->history($b, $cba, 'request_admit', '2027-03-08 10:00:00');
+
+        $day = fn(string $date): int => (new \DateTimeImmutable($date, new \DateTimeZone('America/Bogota')))->getTimestamp();
+        $data = indicators::compute([$cba], $day('2027-03-05'));
+        $this->assertSame(0, $data->requests);
+        $this->assertSame(0, $data->preparation->count);
+        $this->assertSame(3, $data->decisions);
+        $this->assertSame(1, $data->returned);
+        $this->assertSame(3, $data->admissibility->count);
+
+        $data = indicators::compute([$cba], $day('2027-03-06'));
+        $this->assertSame(2, $data->decisions);
+        $this->assertSame(0, $data->returned);
+        $this->assertSame(2, $data->admitted);
+        $this->assertSame(0, indicators::compute([$cba], $day('2027-03-09'))->decisions);
+
+        $this->delivery_return($cba, ['coverage' => 1, 'rigor' => 2, 'coherence' => 2, 'intention' => 2, 'grounding' => 2]);
+        $this->delivery_return($cba, ['coverage' => 2, 'rigor' => 2, 'coherence' => 1, 'intention' => 2, 'grounding' => 2]);
+        $old = (int) $DB->get_field_sql('SELECT MIN(id) FROM {local_syllabus_decision}');
+        $DB->set_field('local_syllabus_decision', 'timecreated', $this->epoch('2026-01-10'), ['id' => $old]);
+        $returns = indicators::compute([$cba], indicators::since(12, $this->epoch('2027-03-10')))->deliveryreturns;
+        $this->assertSame(1, $returns->total);
+        $this->assertSame(0, $returns->critical);
+        $this->assertSame(1, $returns->noncritical);
+        $this->assertSame(2, indicators::compute([$cba])->deliveryreturns->total);
+        $this->assertSame($day('2026-03-10'), indicators::since(12, $this->epoch('2027-03-10') + 10 * HOURSECS));
+    }
+
+    /**
      * The returns of inputs by insufficiency in a critical criterion are reported apart from the other returns.
      *
      * Criterios: CA-SEG-13.2, CA-INS-09.4
@@ -267,8 +311,21 @@ final class tracking_alerts_test extends \advanced_testcase {
         $draft = $this->revision('10401', 'B', 1, 'draft');
         $this->assert_denied(fn() => update_alert::add($this->andres, $draft, 'No (ficticio).'));
         $this->assert_rejected('reason', fn() => update_alert::add($this->andres, $revid, '   '));
-        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $this->pilot['subjects']['10401']->id]);
+        $subjectid = (int) $this->pilot['subjects']['10401']->id;
+        $this->assertTrue(update_alert::writable($subjectid));
+        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $subjectid]);
+        // The button, the form and the operation share the condition (Codex S16-S19, H8), while the lead still reads it.
+        $this->assertFalse(update_alert::writable($subjectid));
+        $this->assertTrue(\local_syllabus\local\access\permission_service::check(
+            $this->andres,
+            \local_syllabus\local\access\action::SYLLABUS_VIEW,
+            \local_syllabus\local\access\target::syllabus_revision($revid)
+        )->allowed);
+        $this->assertCount(1, update_alert::for_revision($revid));
         $this->assert_rejected('reason', fn() => update_alert::add($this->andres, $revid, 'Archivada (ficticio).'));
+        $DB->set_field('local_syllabus_subject', 'status', 1, ['id' => $subjectid]);
+        $DB->set_field('local_syllabus_unit', 'status', 0, ['id' => $this->pilot['units']['cba']->id]);
+        $this->assertFalse(update_alert::writable($subjectid));
         $this->assertSame(1, $DB->count_records(update_alert::TABLE));
     }
 

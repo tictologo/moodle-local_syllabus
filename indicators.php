@@ -24,6 +24,7 @@
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
 use local_syllabus\local\tracking\indicators;
 use local_syllabus\output\page;
 
@@ -31,8 +32,13 @@ require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
 $unitid = optional_param('unitid', 0, PARAM_INT);
+// A bounded period: the history of years is not loaded at once (Codex S16-S19, H10).
+$months = optional_param('months', indicators::DEFAULT_PERIOD, PARAM_INT);
+if (!in_array($months, indicators::PERIODS, true)) {
+    $months = indicators::DEFAULT_PERIOD;
+}
 $title = get_string('ind:title', 'local_syllabus');
-$url = page::setup('/indicators.php', array_filter(['unitid' => $unitid]), $title);
+$url = page::setup('/indicators.php', array_filter(['unitid' => $unitid, 'months' => $months]), $title);
 $userid = (int) $USER->id;
 
 // The units of the user, or every unit for CREA reception and the curriculum manager (CA-SEG-13.4).
@@ -51,8 +57,14 @@ if ($unitid) {
 } else {
     $scope = $readable === null ? null : array_keys($readable);
 }
+// Within a unit, the crumbs lead back to it when the user reads it (AG-58).
+if ($unitid && page::can(action::UNIT_VIEW, target::unit($unitid))) {
+    $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+    $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
+    $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
+}
 $PAGE->navbar->add($title);
-$data = indicators::compute($scope);
+$data = indicators::compute($scope, indicators::since($months));
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
@@ -64,9 +76,27 @@ $units = $readable ?? $DB->get_records('local_syllabus_unit', null, 'code ASC', 
 foreach ($units as $unit) {
     $options[(int) $unit->id] = $unit->code . ' · ' . $unit->name;
 }
-$select = new single_select(new \core\url('/local/syllabus/indicators.php'), 'unitid', $options, $unitid, null);
+$select = new single_select(
+    new \core\url('/local/syllabus/indicators.php', ['months' => $months]),
+    'unitid',
+    $options,
+    $unitid,
+    null
+);
 $select->set_label(get_string('ind:unit', 'local_syllabus'));
-echo html_writer::div($OUTPUT->render($select), 'mb-3');
+$periods = [];
+foreach (indicators::PERIODS as $period) {
+    $periods[$period] = get_string('ind:months', 'local_syllabus', $period);
+}
+$period = new single_select(
+    new \core\url('/local/syllabus/indicators.php', array_filter(['unitid' => $unitid])),
+    'months',
+    $periods,
+    $months,
+    null
+);
+$period->set_label(get_string('ind:period', 'local_syllabus'));
+echo html_writer::div($OUTPUT->render($select) . ' ' . $OUTPUT->render($period), 'mb-3');
 
 $days = function (\stdClass $stats): string {
     if (!$stats->count) {
@@ -76,7 +106,8 @@ $days = function (\stdClass $stats): string {
     $a = clone $stats;
     $a->average = format_float((float) $stats->average, 1);
     $a->median = format_float((float) $stats->median, 1);
-    return get_string('ind:days', 'local_syllabus', $a);
+    // One measurement in singular (AG-57).
+    return get_string((int) $stats->count === 1 ? 'ind:daysone' : 'ind:days', 'local_syllabus', $a);
 };
 $rate = function (int $part, int $total): string {
     return $total ? $part . ' / ' . $total . ' (' . format_float(100 * $part / $total, 0) . ' %)' : '0 / 0';

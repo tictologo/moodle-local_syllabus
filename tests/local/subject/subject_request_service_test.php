@@ -297,4 +297,50 @@ final class subject_request_service_test extends \advanced_testcase {
         }
         $this->assertSame(subject_request_service::SENT, $DB->get_field(subject_request_service::TABLE, 'status', ['id' => $id]));
     }
+
+    /**
+     * What changes while the request waits for the lock is seen: an archived department or an actor that lost the
+     * permission in the meantime sends nothing (Codex S16-S19, H5).
+     *
+     * Criterios: CA-PLA-10.1, CA-PLA-10.4
+     */
+    public function test_conditions_checked_under_the_lock(): void {
+        global $CFG, $DB;
+        require_once(__DIR__ . '/../../fixtures/waiting_lock_factory.php');
+        $previous = $CFG->lock_factory ?? null;
+        $CFG->lock_factory = '\\local_syllabus\\tests\\waiting_lock_factory';
+        $department = (int) $this->pilot['units']['cba']->id;
+        try {
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = fn() => $DB->set_field(
+                'local_syllabus_unit',
+                'status',
+                0,
+                ['id' => $department]
+            );
+            try {
+                $this->send();
+                $this->fail('A request was sent to a department archived while waiting');
+            } catch (validation_exception $e) {
+                $this->assertArrayHasKey('depunitid', $e->errors);
+            }
+            $DB->set_field('local_syllabus_unit', 'status', 1, ['id' => $department]);
+
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = fn() => $DB->set_field(
+                'user',
+                'suspended',
+                1,
+                ['id' => $this->user('laura')]
+            );
+            try {
+                $this->send();
+                $this->fail('A request was sent by an actor suspended while waiting');
+            } catch (access_denied_exception $e) {
+                $this->assertInstanceOf(access_denied_exception::class, $e);
+            }
+        } finally {
+            $CFG->lock_factory = $previous;
+            \local_syllabus\tests\waiting_lock_factory::$whilewaiting = null;
+        }
+        $this->assertSame(0, $DB->count_records(subject_request_service::TABLE));
+    }
 }

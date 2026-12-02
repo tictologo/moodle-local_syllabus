@@ -18,7 +18,8 @@
  * Grouped approval: confirmation that lists each record, then the result of each one (HU-APR-08, D-059, RN-APR-17).
  *
  * Only the records listed and visible in the confirmation are approved, with the fingerprint shown (CA-APR-08.2,
- * 08.3). Everything is checked again on the server, record by record, under its lock.
+ * 08.3): the confirmation is recorded on the server and consumed once (Codex S16-S19, H1). Everything is checked again
+ * on the server, record by record, under its lock.
  *
  * @package    local_syllabus
  * @copyright  2026 Universidad Católica Luis Amigó
@@ -44,8 +45,9 @@ if (!data_submitted()) {
 }
 require_sesskey();
 try {
-    // The inbox requires a lead assignment; anyone else gets the generic denial (CA-APR-01.4).
-    decision_service::inbox((int) $USER->id);
+    // The inbox requires a lead assignment; anyone else gets the generic denial (CA-APR-01.4). A light check: the
+    // inbox itself is not built again (Codex S16-S19, H9).
+    decision_service::require_inbox((int) $USER->id);
 } catch (access_denied_exception $e) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }
@@ -67,7 +69,8 @@ if (optional_param('confirm', 0, PARAM_BOOL) && $items) {
         ];
     }
     try {
-        $result = decision_service::approve_batch((int) $USER->id, $list);
+        $token = optional_param('token', '', PARAM_ALPHANUM);
+        $result = decision_service::approve_batch((int) $USER->id, $token, $list);
     } catch (validation_exception $e) {
         redirect($back, implode(' ', $e->errors), null, \core\output\notification::NOTIFY_ERROR);
     }
@@ -163,6 +166,7 @@ foreach ($preview['included'] as $row) {
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'confirm', 'value' => 1]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'token', 'value' => $preview['token']]);
 echo $hidden;
 echo html_writer::table($table);
 if ($deliveries) {

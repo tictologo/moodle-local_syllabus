@@ -117,15 +117,39 @@ final class indicators {
         return (int) $a->diff($b)->format('%r%a');
     }
 
+    /** @var int[] Periods offered, in months (Codex S16-S19, H10). */
+    public const PERIODS = [3, 6, 12, 24, 36];
+
+    /** @var int Period shown by default, in months. */
+    public const DEFAULT_PERIOD = 12;
+
     /**
-     * Indicators of some units.
+     * Start of a period of months that ends now, at the start of its day in the institutional zone.
+     *
+     * @param int $months Months.
+     * @param int|null $now Instant; null for now.
+     * @return int
+     */
+    public static function since(int $months, ?int $now = null): int {
+        $now = $now ?? institutional_clock::now();
+        return (new \DateTimeImmutable('@' . $now))->setTimezone(institutional_clock::timezone())
+            ->setTime(0, 0, 0)->modify('-' . $months . ' months')->getTimestamp();
+    }
+
+    /**
+     * Indicators of some units within a period (Codex S16-S19, H10).
+     *
+     * A request counts its preparation when its first sending falls in the period, and each decision of CREA reception
+     * in the period counts its admissibility; a return of a delivery counts when it was decided in the period. Only the
+     * history of the requests with some sending or decision in the period is read.
      *
      * @param int[]|null $unitids Units, already authorised; null for every unit.
+     * @param int $since Start of the period; 0 for the whole history.
      * @return \stdClass preparation and admissibility (count, average, median, min, max in days), requests (with a
      *     first sending), decisions, admitted, returned, deliveryreturns (critical, noncritical, none, total),
      *     queue and production (always null: not available).
      */
-    public static function compute(?array $unitids): \stdClass {
+    public static function compute(?array $unitids, int $since = 0): \stdClass {
         global $DB;
         $result = (object) [
             'requests' => 0,
@@ -149,6 +173,20 @@ final class indicators {
             $params += $inparams;
         }
         [$actsql, $actparams] = $DB->get_in_or_equal(array_merge(self::SENDS, self::DECISIONS), SQL_PARAMS_NAMED, 'a');
+        if ($since > 0) {
+            // Only requests with activity in the period; their earlier history tells which sending was the first.
+            [$recentsql, $recentparams] = $DB->get_in_or_equal(
+                array_merge(self::SENDS, self::DECISIONS),
+                SQL_PARAMS_NAMED,
+                'ra'
+            );
+            $where .= " AND h.entityid IN (
+                            SELECT p.entityid
+                              FROM {local_syllabus_history} p
+                             WHERE p.entitytype = :pentity AND p.action {$recentsql} AND p.timecreated >= :since
+                        )";
+            $params += ['pentity' => request_service::ENTITY, 'since' => $since] + $recentparams;
+        }
         $sql = "SELECT h.id, h.entityid, h.action, h.timecreated, r.timecreated AS requestcreated
                   FROM {local_syllabus_history} h
                   JOIN {" . request_service::TABLE . "} r ON r.id = h.entityid
@@ -157,13 +195,17 @@ final class indicators {
         $preparation = [];
         $admissibility = [];
         $lastsend = [];
+        $first = [];
         $rs = $DB->get_recordset_sql($sql, $params + $actparams);
         foreach ($rs as $row) {
             $requestid = (int) $row->entityid;
             if (in_array($row->action, self::SENDS, true)) {
-                if (!isset($preparation[$requestid])) {
-                    // Preparation: creation of the request to its first sending (CA-SEG-13.1).
-                    $preparation[$requestid] = self::days((int) $row->requestcreated, (int) $row->timecreated);
+                if (!isset($first[$requestid])) {
+                    $first[$requestid] = true;
+                    // Preparation: creation of the request to its first sending (CA-SEG-13.1), if it falls in the period.
+                    if ((int) $row->timecreated >= $since) {
+                        $preparation[] = self::days((int) $row->requestcreated, (int) $row->timecreated);
+                    }
                 }
                 $lastsend[$requestid] = (int) $row->timecreated;
                 continue;
@@ -171,9 +213,13 @@ final class indicators {
             if (!isset($lastsend[$requestid])) {
                 continue;
             }
-            // Admissibility: the sending to the decision of CREA reception that follows it.
-            $admissibility[] = self::days($lastsend[$requestid], (int) $row->timecreated);
+            $sent = $lastsend[$requestid];
             unset($lastsend[$requestid]);
+            if ((int) $row->timecreated < $since) {
+                continue;
+            }
+            // Admissibility: the sending to the decision of CREA reception that follows it.
+            $admissibility[] = self::days($sent, (int) $row->timecreated);
             $result->decisions++;
             $result->{$row->action === 'request_admit' ? 'admitted' : 'returned'}++;
         }
@@ -181,20 +227,24 @@ final class indicators {
         $result->requests = count($preparation);
         $result->preparation = self::stats(array_values($preparation));
         $result->admissibility = self::stats($admissibility);
-        $result->deliveryreturns = self::delivery_returns($unitids);
+        $result->deliveryreturns = self::delivery_returns($unitids, $since);
         return $result;
     }
 
     /**
      * Returns of deliveries of inputs by principal cause (D-027, CA-SEG-13.2, CA-INS-09.4).
      *
+     * The ratings are read in the order of their decision and each decision is classified as soon as it is complete,
+     * so the memory does not grow with the history (Codex S16-S19, H10).
+     *
      * @param int[]|null $unitids Units; null for every unit.
+     * @param int $since Start of the period; 0 for the whole history.
      * @return \stdClass critical, noncritical, none and total.
      */
-    private static function delivery_returns(?array $unitids): \stdClass {
+    private static function delivery_returns(?array $unitids, int $since = 0): \stdClass {
         global $DB;
         $where = '';
-        $params = ['type' => delivery_target::TYPE, 'action' => decision_service::SENDBACK];
+        $params = ['type' => delivery_target::TYPE, 'action' => decision_service::SENDBACK, 'since' => $since];
         if ($unitids !== null) {
             [$insql, $inparams] = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'u');
             $where = " AND d.unitid {$insql}";
@@ -203,16 +253,12 @@ final class indicators {
         $sql = "SELECT r.id, r.decisionid, r.criterion, r.rating
                   FROM {" . rubric::TABLE . "} r
                   JOIN {" . decision_service::TABLE . "} d ON d.id = r.decisionid
-                 WHERE d.targettype = :type AND d.action = :action{$where}";
-        $ratings = [];
-        $rs = $DB->get_recordset_sql($sql, $params);
-        foreach ($rs as $row) {
-            $ratings[(int) $row->decisionid][$row->criterion] = (int) $row->rating;
-        }
-        $rs->close();
-        $counts = (object) ['critical' => 0, 'noncritical' => 0, 'none' => 0, 'total' => count($ratings)];
-        foreach ($ratings as $ratingsofdecision) {
-            $cause = rubric::principal_cause($ratingsofdecision);
+                 WHERE d.targettype = :type AND d.action = :action AND d.timecreated >= :since{$where}
+              ORDER BY r.decisionid, r.id";
+        $counts = (object) ['critical' => 0, 'noncritical' => 0, 'none' => 0, 'total' => 0];
+        $classify = function (array $ratings) use ($counts): void {
+            $counts->total++;
+            $cause = rubric::principal_cause($ratings);
             if (in_array($cause, rubric::CRITICAL, true)) {
                 $counts->critical++;
             } else if ($cause === rubric::CAUSE_NONE) {
@@ -220,6 +266,23 @@ final class indicators {
             } else {
                 $counts->noncritical++;
             }
+        };
+        $current = 0;
+        $ratings = [];
+        $rs = $DB->get_recordset_sql($sql, $params);
+        foreach ($rs as $row) {
+            if ((int) $row->decisionid !== $current) {
+                if ($ratings) {
+                    $classify($ratings);
+                }
+                $current = (int) $row->decisionid;
+                $ratings = [];
+            }
+            $ratings[$row->criterion] = (int) $row->rating;
+        }
+        $rs->close();
+        if ($ratings) {
+            $classify($ratings);
         }
         return $counts;
     }

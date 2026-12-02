@@ -124,27 +124,32 @@ final class category_link {
     }
 
     /**
-     * Links of a unit in the order of PURPOSES, with the name of the category or null if it no longer exists.
+     * Links of a unit in the order of PURPOSES, with the name of the category as the reader may see it.
      *
-     * The caller has already required the reading of the unit.
+     * The caller has already required the reading of the unit. The category is resolved for the reader with the
+     * category API of Moodle: a category that no longer exists, or that the reader may not see (hidden when it was
+     * linked or afterwards), gives the same null name, shown as "category not available" (Codex S16-S19, H2).
      *
      * @param int $unitid Unit.
-     * @return \stdClass[] purpose, categoryid and name (null: category not available).
+     * @param int $userid Reader.
+     * @return \stdClass[] purpose, categoryid and name (null: category not available to the reader).
      */
-    public static function for_unit(int $unitid): array {
+    public static function for_unit(int $unitid, int $userid): array {
         global $DB;
-        $rows = $DB->get_records_sql(
-            "SELECT l.purpose, l.categoryid, c.name
-               FROM {" . self::TABLE . "} l
-          LEFT JOIN {course_categories} c ON c.id = l.categoryid
-              WHERE l.unitid = :unitid",
-            ['unitid' => $unitid]
-        );
+        $rows = $DB->get_records(self::TABLE, ['unitid' => $unitid], '', 'purpose, categoryid');
+        $user = \core_user::get_user($userid);
         $links = [];
         foreach (self::PURPOSES as $purpose) {
-            if (isset($rows[$purpose])) {
-                $links[] = $rows[$purpose];
+            if (!isset($rows[$purpose])) {
+                continue;
             }
+            $categoryid = (int) $rows[$purpose]->categoryid;
+            $category = $user ? \core_course_category::get($categoryid, IGNORE_MISSING, false, $user) : null;
+            $links[] = (object) [
+                'purpose' => $purpose,
+                'categoryid' => $categoryid,
+                'name' => $category ? $category->get_formatted_name() : null,
+            ];
         }
         return $links;
     }

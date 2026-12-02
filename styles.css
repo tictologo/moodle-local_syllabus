@@ -217,8 +217,13 @@
 .local-syllabus .sy-modulo-enlace {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
+    gap: .75rem;
     text-decoration: none;
+}
+
+/* Wide glyphs (map, paper plane) get a box of their own, so they never touch the title (AG-59). */
+.local-syllabus .sy-modulo .sy-icono {
+    min-width: 2.25rem;
 }
 
 .local-syllabus .sy-modulo-enlace:hover .sy-modulo-nombre {
@@ -299,15 +304,25 @@
     margin-right: .25rem;
 }
 
-/* A list of people or subjects keeps a usable width even while it has no options (AG-42). */
+/* A list of people or subjects keeps a usable width even while it has no options (AG-42), never wider than its card
+   on a phone (AG-50). */
 .local-syllabus #id_userids,
 .local-syllabus #id_subjectids {
     min-width: 20rem;
     max-width: 100%;
 }
 
-/* Package of a request: long values wrap instead of widening the page (AG-36). */
-.local-syllabus .sy-paquete {
+@media (max-width: 575.98px) {
+    .local-syllabus #id_userids,
+    .local-syllabus #id_subjectids {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* Package of a request: long values wrap instead of widening the page (AG-36); so does its fingerprint (AG-50). */
+.local-syllabus .sy-paquete,
+.local-syllabus .sy-huella {
     overflow-wrap: anywhere;
 }
 

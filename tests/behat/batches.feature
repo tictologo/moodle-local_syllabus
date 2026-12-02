@@ -70,6 +70,16 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     And I am on the Syllabus requests of the unit "104"
     And I should see "Grouped" in the "10402A, 10401A" "table_row"
 
+  @hu_sol_05
+  Scenario: CA-SOL-05.1 Without two subjects with a current syllabus the unit has nothing to group and no form (AG-52)
+    Given I log in as "pilot_laura"
+    And I am on the Syllabus requests of the unit "101"
+    When I press "New grouped request"
+    Then I should see "The unit has fewer than two subjects with a current syllabus"
+    And "Create draft" "button" should not exist
+    And I press "Back"
+    And "New grouped request" "button" should exist
+
   @hu_pro_13 @cierre
   Scenario: CA-PRO-13.1 CA-PRO-13.3 CA-PRO-13.4 The curriculum manager assigns one supervisor to two units; a duplicate is left out; a lead cannot
     Given I log in as "pilot_sofia"

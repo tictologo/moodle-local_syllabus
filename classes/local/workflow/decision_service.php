@@ -77,6 +77,9 @@ final class decision_service {
     /** @var int Seconds each record of a grouped approval waits for its lock: a busy one is left out, not awaited. */
     private const BATCH_LOCK_TIMEOUT = 2;
 
+    /** @var int Seconds that a whole grouped approval may wait for locks (Codex S16-S19, H9). */
+    private const BATCH_WAIT_BUDGET = 10;
+
     /** @var int Most rows of the inbox. */
     public const MAX_INBOX = 200;
 
@@ -209,7 +212,7 @@ final class decision_service {
      * @throws validation_exception If the state, the content, a blocker, a warning, the act or the confirmation fails.
      */
     public static function approve(int $userid, string $type, int $id, array $seen, array $options = []): int {
-        return self::run($userid, $type, $id, self::APPROVE, self::approval_check($userid, $seen, $options, 0));
+        return self::run($userid, $type, $id, self::APPROVE, self::approval_check($userid, $seen, $options, null));
     }
 
     /**
@@ -218,14 +221,15 @@ final class decision_service {
      * @param int $userid Academic lead or current substitute.
      * @param array $seen contenthash and lockversion the decider saw.
      * @param array $options See approve().
-     * @param int $batchid Grouped operation, 0 for an individual approval.
+     * @param callable|null $batch Header of the grouped operation, written on demand inside the transaction; null for
+     *     an individual approval.
      * @return callable
      */
-    private static function approval_check(int $userid, array $seen, array $options, int $batchid): callable {
-        return function (workflow_target $adapter, \stdClass $record) use ($userid, $seen, $options, $batchid): array {
+    private static function approval_check(int $userid, array $seen, array $options, ?callable $batch): callable {
+        return function (workflow_target $adapter, \stdClass $record) use ($userid, $seen, $options, $batch): array {
             self::require_status($record, self::PENDING);
             self::require_seen($adapter, $record, $seen);
-            if ($batchid) {
+            if ($batch) {
                 // Checked again under the lock: what needs the act, warnings, a confirmation or self-approval is decided
                 // one by one (D-059 a, RN-APR-26).
                 $obstacle = self::batch_obstacle($userid, $adapter, $record);
@@ -283,7 +287,7 @@ final class decision_service {
                 'selfapproval' => $self,
                 'act' => $act,
                 'rubric' => $rubric,
-                'batchid' => $batchid,
+                'batch' => $batch,
             ];
         };
     }
@@ -332,8 +336,12 @@ final class decision_service {
      *
      * @param int $userid Academic lead or current substitute.
      * @param string[] $keys Selected records as «type:id».
-     * @return array{included: \stdClass[], excluded: array<string, array{label: string, reason: string}>} Included
-     *         rows carry type, id, key, unitid, unitcode, label, revnum, authorid, url, contenthash and lockversion.
+     * The rows included are recorded as a confirmation on the server, bound to the user and consumed once by
+     * approve_batch() (Codex S16-S19, H1).
+     *
+     * @return array{included: \stdClass[], excluded: array<string, array{label: string, reason: string}>, token: string}
+     *         Included rows carry type, id, key, unitid, unitcode, label, revnum, authorid, url, contenthash and
+     *         lockversion; token identifies the confirmation, empty if nothing is included.
      * @throws validation_exception If nothing or too much is selected.
      */
     public static function batch_preview(int $userid, array $keys): array {
@@ -350,7 +358,8 @@ final class decision_service {
             }
             [$action, $target] = $adapter->access($record, self::VIEW);
             $label = permission_service::check_for_display($userid, $action, $target)->allowed ? $adapter->label($record) : $key;
-            $reason = self::batch_exclusion($userid, $adapter, $record);
+            // Only to show: the approval checks again, fresh and under the lock (BD-04, Codex S16-S19 H9).
+            $reason = self::batch_exclusion($userid, $adapter, $record, true);
             if ($reason === 'denied') {
                 $label = $key;
             }
@@ -358,7 +367,6 @@ final class decision_service {
                 $excluded[$key] = ['label' => $label, 'reason' => $reason];
                 continue;
             }
-            $submission = self::last_submission($type, $id);
             $included[] = (object) [
                 'type' => $type,
                 'id' => $id,
@@ -367,13 +375,27 @@ final class decision_service {
                 'unitcode' => (string) $record->unitcode,
                 'label' => $label,
                 'revnum' => (int) $record->revnum,
-                'authorid' => $submission ? (int) $submission->actorid : 0,
+                'authorid' => 0,
                 'url' => $adapter->url($record),
                 'contenthash' => (string) $record->contenthash,
                 'lockversion' => (int) $record->lockversion,
             ];
         }
-        return ['included' => $included, 'excluded' => $excluded];
+        // The authors in one read per type (Codex S16-S19, H9).
+        $bytype = [];
+        foreach ($included as $row) {
+            $bytype[$row->type][] = $row->id;
+        }
+        $submissions = [];
+        foreach ($bytype as $type => $ids) {
+            $submissions[$type] = self::last_submissions($type, $ids);
+        }
+        foreach ($included as $row) {
+            $submission = $submissions[$row->type][$row->id] ?? null;
+            $row->authorid = $submission ? (int) $submission->actorid : 0;
+        }
+        $token = $included ? batch_confirmation::issue($userid, array_map(fn($row) => (array) $row, $included)) : '';
+        return ['included' => $included, 'excluded' => $excluded, 'token' => $token];
     }
 
     /**
@@ -382,12 +404,19 @@ final class decision_service {
      * @param int $userid Decider.
      * @param workflow_target $adapter Adapter.
      * @param \stdClass $record Record.
+     * @param bool $fordisplay Only to show a confirmation: the permission may come from the cache of the request.
      * @return string|null state, denied, blockers, act, warnings, formal or selfapproval.
      */
-    public static function batch_exclusion(int $userid, workflow_target $adapter, \stdClass $record): ?string {
+    public static function batch_exclusion(
+        int $userid,
+        workflow_target $adapter,
+        \stdClass $record,
+        bool $fordisplay = false
+    ): ?string {
         // The permission comes first: the state of a record the user may not approve is not told (D-095 a).
         [$action, $target] = $adapter->access($record, self::APPROVE);
-        $decision = permission_service::check($userid, $action, $target);
+        $decision = $fordisplay ? permission_service::check_for_display($userid, $action, $target)
+            : permission_service::check($userid, $action, $target);
         if (!$decision->allowed && $decision->reason !== decision::REASON_STATE) {
             return 'denied';
         }
@@ -401,21 +430,25 @@ final class decision_service {
      * Approves several identified records in one operation (HU-APR-08, D-059, RN-APR-17).
      *
      * Only the records listed in the confirmation, each with the fingerprint and version the decider saw, are
-     * approved (CA-APR-08.2, 08.3). Each one runs the individual approval under its own lock and transaction and keeps
+     * approved (CA-APR-08.2, 08.3). The confirmation is the one batch_preview() recorded on the server: it is consumed
+     * once, and a listed record that it does not cover, with the same fingerprint and version, is left out as notshown
+     * (Codex S16-S19, H1). Each one runs the individual approval under its own lock and transaction and keeps
      * its own decision row, fingerprint, history and notifications, with the common reference of the operation
      * (CA-APR-08.1). A record that changed, was withdrawn, is denied or needs to be decided one by one is left out with
      * its reason; the rest are approved; none is left halfway (CA-APR-08.3 to 08.7). A delivery is approved with the
      * five criteria of the rubric in sufficient, as the confirmation says (D-027, D-095 a).
      *
      * @param int $userid Academic lead or current substitute.
+     * @param string $token Confirmation given by batch_preview().
      * @param array[] $items Each with type, id, contenthash and lockversion.
      * @return array{batchid: int, approved: array<string, int>, excluded: array<string, string>} Decisions keyed by
      *         «type:id» and the reason of each record left out (state, changed, denied, blockers, act, warnings, formal,
-     *         selfapproval, busy); a missing or foreign record is told as denied. Without any approval the operation
-     *         leaves no batch row and batchid is 0.
-     * @throws validation_exception If nothing or too much is listed.
+     *         selfapproval, busy, notshown); a missing or foreign record is told as denied. The batch row is written
+     *         with the first approval, in its transaction: without any approval there is none and batchid is 0.
+     * @throws validation_exception If nothing or too much is listed, or the confirmation is not valid (expired, used,
+     *         of another user).
      */
-    public static function approve_batch(int $userid, array $items): array {
+    public static function approve_batch(int $userid, string $token, array $items): array {
         global $DB;
         $seen = [];
         foreach ($items as $item) {
@@ -433,13 +466,28 @@ final class decision_service {
             ];
         }
         self::clean_keys(array_keys($seen));
+        $shown = batch_confirmation::consume($userid, $token);
+        if ($shown === null) {
+            throw new validation_exception(['items' => get_string('approvals:batchexpired', 'local_syllabus')]);
+        }
 
-        $batchid = (int) $DB->insert_record(self::BATCHES, (object) [
-            'operation' => self::APPROVE,
-            'actorid' => $userid,
-            'requested' => count($seen),
-            'timecreated' => institutional_clock::now(),
-        ]);
+        // The header is written inside the transaction of the first approval: a batch that approves nothing, or that
+        // stops before, leaves no row behind (Codex S16-S19, H1).
+        $batchid = 0;
+        $requested = count($seen);
+        $header = function () use ($DB, $userid, $requested, &$batchid): int {
+            if (!$batchid) {
+                $batchid = (int) $DB->insert_record(self::BATCHES, (object) [
+                    'operation' => self::APPROVE,
+                    'actorid' => $userid,
+                    'requested' => $requested,
+                    'timecreated' => institutional_clock::now(),
+                ]);
+            }
+            return $batchid;
+        };
+        // Bounded wait for the locks of the whole batch: after the budget, a busy record is left out at once.
+        $deadline = microtime(true) + self::BATCH_WAIT_BUDGET;
         $sufficient = [];
         foreach (rubric::CRITERIA as $criterion) {
             $sufficient[$criterion] = ['rating' => rubric::SUFFICIENT];
@@ -453,8 +501,14 @@ final class decision_service {
                     $excluded[$key] = 'denied';
                     continue;
                 }
+                if (!isset($shown[batch_confirmation::tuple($item)])) {
+                    // Not in the confirmation the decider saw, or not with that fingerprint and version.
+                    $excluded[$key] = 'notshown';
+                    continue;
+                }
                 $options = $item['type'] === delivery_target::TYPE ? ['rubric' => $sufficient] : [];
-                $check = self::approval_check($userid, $item, $options, $batchid);
+                $check = self::approval_check($userid, $item, $options, $header);
+                $timeout = max(0, min(self::BATCH_LOCK_TIMEOUT, (int) floor($deadline - microtime(true))));
                 try {
                     $approved[$key] = self::run(
                         $userid,
@@ -462,7 +516,7 @@ final class decision_service {
                         $item['id'],
                         self::APPROVE,
                         $check,
-                        self::BATCH_LOCK_TIMEOUT
+                        $timeout
                     );
                 } catch (validation_exception $e) {
                     $excluded[$key] = (string) ($e->errors['batch']
@@ -476,6 +530,11 @@ final class decision_service {
                         throw $e;
                     }
                     $excluded[$key] = 'busy';
+                } finally {
+                    if (!$approved) {
+                        // The header of a rolled back first approval went with it.
+                        $batchid = 0;
+                    }
                 }
             }
         } finally {
@@ -485,10 +544,6 @@ final class decision_service {
                     'approved' => $approved,
                     'excluded' => $excluded,
                 ]);
-            } else {
-                // No decision refers to it: no evidence to keep, and nobody leaves empty operations behind.
-                $DB->delete_records(self::BATCHES, ['id' => $batchid]);
-                $batchid = 0;
             }
         }
         return ['batchid' => $batchid, 'approved' => $approved, 'excluded' => $excluded];
@@ -714,6 +769,7 @@ final class decision_service {
             $adapter = self::adapter($type);
             $visible = [];
             $allowed = [];
+            $pending = [];
             foreach ($adapter->pending(array_keys($units)) as $record) {
                 $unitid = (int) $record->unitid;
                 // The effective permission depends on the unit and on the subject, whose archiving leaves its records
@@ -726,35 +782,89 @@ final class decision_service {
                     [$action, $target] = $adapter->access($record, self::APPROVE);
                     $allowed[$key] = permission_service::check_for_display($userid, $action, $target);
                 }
-                if (!$visible[$key]) {
-                    continue;
+                if ($visible[$key]) {
+                    $pending[(int) $record->id] = [$record, $allowed[$key]];
                 }
-                $submission = self::last_submission($type, (int) $record->id);
-                $warnings = count($adapter->warnings($record));
-                // Only a hint for the checkbox of the grouped approval: approve_batch() checks again (D-059 a).
-                $batchable = $allowed[$key]->allowed && !$warnings && !$adapter->requires_act($record)
-                    && !self::needs_formal_confirmation($adapter, $record)
-                    && (!$submission || (int) $submission->actorid !== $userid);
+            }
+            // The submissions of every pending record in one read (Codex S16-S19, H9).
+            $submissions = self::last_submissions($type, array_keys($pending));
+            foreach ($pending as $id => [$record, $allowed]) {
+                $submission = $submissions[$id] ?? null;
                 $rows[] = (object) [
                     'type' => $type,
-                    'id' => (int) $record->id,
-                    'unitid' => $unitid,
+                    'id' => $id,
+                    'unitid' => (int) $record->unitid,
                     'unitcode' => (string) $record->unitcode,
-                    'label' => $adapter->label($record),
                     'revnum' => (int) $record->revnum,
                     'authorid' => $submission ? (int) $submission->actorid : 0,
                     'timesubmitted' => $submission ? (int) $submission->timecreated : (int) $record->timemodified,
-                    'warnings' => $warnings,
-                    'candecide' => $allowed[$key]->allowed,
-                    'batchable' => $batchable,
-                    'capacity' => $allowed[$key]->allowed ? $allowed[$key]->capacity : $units[$unitid],
-                    'url' => $adapter->url($record),
+                    'candecide' => $allowed->allowed,
+                    'capacity' => $allowed->allowed ? $allowed->capacity : $units[(int) $record->unitid],
+                    'record' => $record,
                 ];
             }
         }
-        // Oldest first across every type, then the bound: the oldest are never left out (HU-APR-01).
+        // Oldest first across every type, then the bound: the oldest are never left out (HU-APR-01). The labels and the
+        // warnings, which read more, are computed only for the rows kept (Codex S16-S19, H9).
         usort($rows, fn($a, $b) => [$a->timesubmitted, $a->id] <=> [$b->timesubmitted, $b->id]);
-        return array_slice($rows, 0, self::MAX_INBOX);
+        $rows = array_slice($rows, 0, self::MAX_INBOX);
+        foreach ($rows as $row) {
+            $adapter = self::adapter($row->type);
+            $record = $row->record;
+            unset($row->record);
+            $row->label = $adapter->label($record);
+            $row->warnings = count($adapter->warnings($record));
+            // Only a hint for the checkbox of the grouped approval: approve_batch() checks again (D-059 a).
+            $row->batchable = $row->candecide && !$row->warnings && !$adapter->requires_act($record)
+                && !self::needs_formal_confirmation($adapter, $record)
+                && $row->authorid !== $userid;
+            $row->url = $adapter->url($record);
+        }
+        return $rows;
+    }
+
+    /**
+     * Whether the user has an inbox of approvals: academic lead or current substitute of some unit (CA-APR-01.4).
+     *
+     * A light entry check for the pages of the inbox: it reads the assignments, not the pending records.
+     *
+     * @param int $userid User.
+     * @throws access_denied_exception If the user is not academic lead nor substitute of any unit.
+     */
+    public static function require_inbox(int $userid): void {
+        if (!self::lead_units($userid)) {
+            permission_service::deny_without_scope($userid, self::INBOX_ACTION, target::PLAN_REVISION);
+        }
+    }
+
+    /**
+     * Last submission of several records of a type, in one read.
+     *
+     * @param string $type Type.
+     * @param int[] $ids Records.
+     * @return array<int, \stdClass> Submission keyed by record.
+     */
+    public static function last_submissions(string $type, array $ids): array {
+        global $DB;
+        if (!$ids) {
+            return [];
+        }
+        $result = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'tg');
+            $sql = "SELECT d.*
+                      FROM {" . self::TABLE . "} d
+                     WHERE d.id IN (
+                           SELECT MAX(m.id)
+                             FROM {" . self::TABLE . "} m
+                            WHERE m.targettype = :type AND m.action = :action AND m.targetid {$in}
+                         GROUP BY m.targetid
+                     )";
+            foreach ($DB->get_records_sql($sql, ['type' => $type, 'action' => self::SUBMIT] + $params) as $row) {
+                $result[(int) $row->targetid] = $row;
+            }
+        }
+        return $result;
     }
 
     /**
@@ -899,6 +1009,8 @@ final class decision_service {
     ): int {
         global $DB;
         $recorded = $operation === self::APPROVE && $result['warnings'] ? self::APPROVEWARN : $operation;
+        // The header of a grouped operation is written with its first decision, in the same transaction.
+        $result['batchid'] = isset($result['batch']) ? (int) ($result['batch'])() : 0;
         $newhash = $operation === self::SUBMIT ? $result['hash'] : $record->contenthash;
         $decisionid = (int) $DB->insert_record(self::TABLE, (object) [
             'targettype' => $adapter->type(),

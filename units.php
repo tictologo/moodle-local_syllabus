@@ -95,8 +95,9 @@ foreach ($visible as $unit) {
     }
     $place = $unit->unittype === unit_service::TYPE_DEPARTMENT
         ? get_string('unit:centralcampus', 'local_syllabus')
-        : s($places[$unit->adminplaceid] ?? '');
-    $reg = '';
+        : page::text_or_dash($places[$unit->adminplaceid] ?? null);
+    // A dash where nothing applies or nothing is recorded (AG-57).
+    $reg = '—';
     if ($unit->unittype === unit_service::TYPE_PROGRAM) {
         $reg = isset($registrations[$unit->id])
             ? get_string('registration:' . registration::validity($registrations[$unit->id]), 'local_syllabus')
