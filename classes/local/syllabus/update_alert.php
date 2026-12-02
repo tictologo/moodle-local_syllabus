@@ -45,6 +45,26 @@ final class update_alert {
     public const MAX_REASON = 2000;
 
     /**
+     * Whether an alert may be recorded on the syllabus of a subject: the subject and its unit are active. An archived
+     * unit or subject only reads (CA-PRO-05.3): its current revision keeps its state for reading. The same condition
+     * governs the button, the entry to the form and the operation (Codex S16-S19, H8).
+     *
+     * @param int $subjectid Subject.
+     * @return bool
+     */
+    public static function writable(int $subjectid): bool {
+        global $DB;
+        return $DB->record_exists_sql(
+            "SELECT 1
+               FROM {local_syllabus_subject} s
+               JOIN {local_syllabus_unit} u ON u.id = s.unitid
+              WHERE s.id = :subjectid AND s.status = :subjectactive AND u.status = :unitactive",
+            ['subjectid' => $subjectid, 'subjectactive' => \local_syllabus\local\subject\subject_service::ACTIVE,
+                'unitactive' => \local_syllabus\local\unit\unit_service::ACTIVE]
+        );
+    }
+
+    /**
      * Records the alert on the current revision of a syllabus.
      *
      * @param int $userid Academic lead of the owner unit or current substitute.
@@ -71,16 +91,7 @@ final class update_alert {
                 $revisionid
             );
             $decision = permission_service::check($userid, action::SYLLABUS_ALERT, $target);
-            // An archived unit or subject only reads (CA-PRO-05.3): its current revision keeps its state for reading.
-            $active = $DB->record_exists_sql(
-                "SELECT 1
-                   FROM {local_syllabus_subject} s
-                   JOIN {local_syllabus_unit} u ON u.id = s.unitid
-                  WHERE s.id = :subjectid AND s.status = :subjectactive AND u.status = :unitactive",
-                ['subjectid' => $target->subjectid, 'subjectactive' => \local_syllabus\local\subject\subject_service::ACTIVE,
-                    'unitactive' => \local_syllabus\local\unit\unit_service::ACTIVE]
-            );
-            if (!$active) {
+            if (!self::writable($target->subjectid)) {
                 permission_service::record_state_refusal($userid, action::SYLLABUS_ALERT, $target);
                 throw new validation_exception(['reason' => get_string('updatealert:error:archived', 'local_syllabus')]);
             }

@@ -127,6 +127,54 @@ final class registration_alert_test extends \advanced_testcase {
     }
 
     /**
+     * A notice that the Messaging API did not accept is not marked: a lead suspended on the day of the offset receives it
+     * once reactivated, within the offset, and those who already received it do not again (Codex S16-S19, H6).
+     *
+     * Criterios: CA-PRO-15.1
+     */
+    public function test_undelivered_notice_is_tried_again(): void {
+        global $DB;
+        set_config('registrationalertmonths', '12', 'local_syllabus');
+        $laura = (int) $this->pilot['users']['laura']->id;
+        $sofia = (int) $this->pilot['users']['sofia']->id;
+        $DB->set_field('user', 'suspended', 1, ['id' => $laura]);
+        $messages = $this->run_at('2030-05-31 06:15:00');
+        $this->assertSame([$sofia], array_map(fn($m): int => (int) $m->useridto, $messages));
+        $this->assertFalse($DB->record_exists('local_syllabus_reminder', ['kind' => registration_alert::KIND, 'userid' => $laura]));
+
+        $DB->set_field('user', 'suspended', 0, ['id' => $laura]);
+        $messages = $this->run_at('2030-06-03 06:15:00');
+        $this->assertSame([$laura], array_map(fn($m): int => (int) $m->useridto, $messages));
+        $this->assertSame([], $this->run_at('2030-06-04 06:15:00'));
+    }
+
+    /**
+     * The task reads the programmes in pages and reaches every one, beyond the size of a page (Codex S16-S19, H6).
+     *
+     * Criterios: CA-PRO-15.1
+     */
+    public function test_every_programme_is_reached(): void {
+        global $DB;
+        set_config('registrationalertmonths', '12', 'local_syllabus');
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_syllabus');
+        $expiry = (new \DateTimeImmutable('2031-05-31', new \DateTimeZone('America/Bogota')))->getTimestamp();
+        for ($i = 0; $i <= registration_alert::PAGE_SIZE; $i++) {
+            $unit = $generator->create_unit(['name' => 'Programa ficticio ' . $i]);
+            $DB->insert_record('local_syllabus_registration', (object) [
+                'unitid' => $unit->id, 'resolution' => 'Resolución ' . $i . ' (ficticia)', 'resolutiondate' => 0,
+                'startdate' => 0, 'expirydate' => $expiry, 'sniesstatus' => 'active',
+            ]);
+        }
+        $this->run_at('2030-05-31 06:15:00');
+        // Every programme, the pilot one included, has the notice of the curriculum manager.
+        $sofia = (int) $this->pilot['users']['sofia']->id;
+        $this->assertSame(
+            registration_alert::PAGE_SIZE + 2,
+            $DB->count_records('local_syllabus_reminder', ['kind' => registration_alert::KIND, 'userid' => $sofia])
+        );
+    }
+
+    /**
      * The text says that the alert comes from the data recorded in Syllabus, not from the Ministry, and recalls the
      * legal term of the renewal.
      *

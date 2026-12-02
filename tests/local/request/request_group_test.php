@@ -18,8 +18,10 @@ namespace local_syllabus\local\request;
 
 use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\policy;
+use local_syllabus\local\access\target;
 use local_syllabus\local\catalog\catalog_service;
 use local_syllabus\local\delivery\delivery_service;
+use local_syllabus\local\history\recorder;
 use local_syllabus\local\syllabus\item_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\validation_exception;
@@ -501,5 +503,91 @@ final class request_group_test extends \advanced_testcase {
         // The subject removed earlier cannot come back: what CREA received is not widened.
         $this->expectException(validation_exception::class);
         request_service::add_item($this->andres, $id, $this->subject('10401'), $this->version($id));
+    }
+
+    /**
+     * A subject archived while a grouped request is prepared leaves it read only, but does not trap the other subject:
+     * its owner removes the archived item before the first sending, or cancels the request, and the other subject can
+     * be requested again (Codex S16-S19, H4).
+     *
+     * Criterios: CA-SOL-05.3, CA-PRO-05.3
+     */
+    public function test_archived_subject_does_not_trap_the_group(): void {
+        global $DB;
+        $id = $this->grouped();
+        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $this->subject('10402')]);
+        $this->assertSame(\local_syllabus\local\access\target::STATUS_ITEM_ARCHIVED, target::request($id)->status);
+        $this->assertSame(\local_syllabus\local\access\action::REQUEST_CANCEL, request_service::removal_action($id));
+
+        // Read only: nothing is edited, and the active subject cannot be taken out.
+        try {
+            $this->complete($id, '10401');
+            $this->fail('A request with an archived subject was edited');
+        } catch (access_denied_exception $e) {
+            $this->assertInstanceOf(access_denied_exception::class, $e);
+        }
+        try {
+            request_service::remove_item($this->andres, $id, (int) $this->item($id, '10401')->id, $this->version($id));
+            $this->fail('The active subject was removed from a read only request');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('itemid', $e->errors);
+        }
+        // Only the owner leaves it: the supervisor may not.
+        $marta = (int) $this->pilot['users']['marta']->id;
+        try {
+            request_service::remove_item($marta, $id, (int) $this->item($id, '10402')->id, $this->version($id));
+            $this->fail('The supervisor removed an item');
+        } catch (access_denied_exception $e) {
+            $this->assertInstanceOf(access_denied_exception::class, $e);
+        }
+        // With the version seen.
+        try {
+            request_service::remove_item($this->andres, $id, (int) $this->item($id, '10402')->id, $this->version($id) - 1);
+            $this->fail('A stale page removed an item');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('lockversion', $e->errors);
+        }
+
+        $archived = $this->item($id, '10402');
+        request_service::remove_item($this->andres, $id, (int) $archived->id, $this->version($id));
+        $this->assertSame([$this->subject('10401')], array_values(array_map(
+            fn(\stdClass $item): int => (int) $item->subjectid,
+            request_service::items($id)
+        )));
+        $this->assertSame(request_service::DRAFT, target::request($id)->status);
+        $entries = array_filter(
+            recorder::get_for_entity(request_service::ENTITY, $id),
+            fn($entry): bool => $entry->action === 'request_removeitem'
+        );
+        $this->assertSame(1, (int) (reset($entries)->details['archivedsubject'] ?? 0));
+        // The request goes on with the active subject.
+        $this->complete($id, '10401');
+
+        // Sent and returned, the archived subject cannot be removed; cancelling frees the other subject.
+        $DB->set_field('local_syllabus_subject', 'status', 1, ['id' => $this->subject('10402')]);
+        request_service::cancel($this->andres, $id, 'Rehacer en grupo (ficticio).', $this->version($id));
+        $id = $this->grouped();
+        $this->complete($id, '10401');
+        $this->complete($id, '10402');
+        submission::send($this->andres, $id, $this->version($id), true);
+        $crea = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        assign_capability('local/syllabus:receive', CAP_ALLOW, $role, \core\context\system::instance()->id, true);
+        $this->getDataGenerator()->role_assign($role, $crea->id);
+        reception::return((int) $crea->id, $id, $this->version($id), 'Falta material (ficticio).');
+        $DB->set_field('local_syllabus_subject', 'status', 0, ['id' => $this->subject('10402')]);
+        try {
+            request_service::remove_item($this->andres, $id, (int) $this->item($id, '10402')->id, $this->version($id));
+            $this->fail('A subject was removed after the submission');
+        } catch (validation_exception $e) {
+            $this->assertArrayHasKey('itemid', $e->errors);
+        }
+        $revid = (int) $this->item($id, '10401')->syllabusrevid;
+        $letter = (string) $DB->get_field(syllabus_service::REVISIONS, 'letter', ['id' => $revid]);
+        $this->assertNotNull(request_service::active_for($this->subject('10401'), $letter));
+        request_service::cancel($this->andres, $id, 'Asignatura archivada (ficticio).', $this->version($id));
+        $this->assertSame(request_service::CANCELLED, request_service::get($id)->status);
+        $this->assertNull(request_service::active_for($this->subject('10401'), $letter));
+        $this->assertCount(2, request_service::items($id));
     }
 }

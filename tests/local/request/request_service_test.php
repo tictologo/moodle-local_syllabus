@@ -702,7 +702,29 @@ final class request_service_test extends \advanced_testcase {
             'typeid' => (int) $this->cat[catalog_service::TYPE_RESOURCETYPE]['video']->id, 'url' => 'https://example.com/v',
             'authorship' => 'Autor ficticio', 'usecondition' => resource_service::PENDING, 'intention' => 'Ficticia.',
             'timecreated' => time(), 'timemodified' => time(), 'usermodified' => $this->andres]);
-        $this->assertFalse(checklist::evaluate($id)[checklist::RESOURCES]->met);
+        $criteria = checklist::evaluate($id);
+        $this->assertFalse($criteria[checklist::RESOURCES]->met);
+        $this->assertStringContainsString('Video (ficticio)', $criteria[checklist::RESOURCES]->detail);
+        // Who reads the request but not the deliveries keeps the state and the kind of impediment, without the names of
+        // the resources (D-095 b, Codex S16-S19 H3); the other criteria keep their detail.
+        $sofia = (int) $this->pilot['users']['sofia']->id;
+        $deliveries = \local_syllabus\local\access\target::subject_deliveries($this->subjectid);
+        $this->assertFalse(\local_syllabus\local\access\permission_service::check(
+            $sofia,
+            \local_syllabus\local\access\action::DELIVERY_VIEW,
+            $deliveries
+        )->allowed);
+        $this->assertTrue(\local_syllabus\local\access\permission_service::check(
+            $this->andres,
+            \local_syllabus\local\access\action::DELIVERY_VIEW,
+            $deliveries
+        )->allowed);
+        $redacted = checklist::for_reader($criteria, false);
+        $this->assertFalse($redacted[checklist::RESOURCES]->met);
+        $this->assertStringNotContainsString('Video', $redacted[checklist::RESOURCES]->detail);
+        $this->assertSame([], $redacted[checklist::RESOURCES]->refs);
+        $this->assertSame($criteria[checklist::INPUTS]->detail, $redacted[checklist::INPUTS]->detail);
+        $this->assertStringContainsString('Video (ficticio)', checklist::for_reader($criteria, true)[checklist::RESOURCES]->detail);
         request_service::cancel($this->andres, $id, 'Prueba (ficticia).', $this->version($id));
 
         // Without new inputs: a ticked box is not enough; met, it awaits CREA.

@@ -148,10 +148,22 @@ if ($buttons) {
     echo html_writer::div($buttons, 'sy-acciones mb-3');
 }
 
+if ($target->status === target::STATUS_ITEM_ARCHIVED && $cancancel) {
+    // The way out of a request trapped by an archived subject (Codex S16-S19, H4).
+    echo $OUTPUT->notification(get_string('sol:itemarchived', 'local_syllabus'), 'warning', false);
+}
+
 // Subjects of a grouped request: each with its list, the one shown marked; removed only while never sent (HU-SOL-05).
 if ($grouped) {
     echo $OUTPUT->heading(get_string('sol:subjects', 'local_syllabus'), 3);
     $removable = $canedit && !(int) $request->timesent && count($allitems) > 1;
+    // With an archived subject the request is read only: its owner may still take that subject out (Codex S16-S19, H4).
+    $itemarchived = $target->status === target::STATUS_ITEM_ARCHIVED && $cancancel && !(int) $request->timesent
+        && count($allitems) > 1;
+    $subjectstatus = $DB->get_records_list('local_syllabus_subject', 'id', array_map(
+        fn(\stdClass $row): int => (int) $row->subjectid,
+        $allitems
+    ), '', 'id, status');
     $table = new html_table();
     $table->attributes['class'] = 'generaltable sy-tabla sy-items';
     $table->head = [get_string('sol:code', 'local_syllabus'), get_string('subject:name', 'local_syllabus'),
@@ -171,7 +183,8 @@ if ($grouped) {
             'i/abrir',
             get_string('sol:open', 'local_syllabus', $row->code)
         );
-        if ($removable) {
+        $archivedrow = (int) ($subjectstatus[(int) $row->subjectid]->status ?? 1) !== 1;
+        if ($removable || ($itemarchived && $archivedrow)) {
             $actions .= html_writer::start_tag('form', ['method' => 'post', 'class' => 'd-inline',
                 'action' => (new \core\url('/local/syllabus/request_items.php'))->out(false)])
                 . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
@@ -326,7 +339,10 @@ if ($preparing) {
         )))), 'info', false);
     }
     $items = '';
-    foreach ($criteria as $criterion) {
+    // Who reads the request but not the deliveries of inputs sees each criterion without the names of their resources
+    // (D-095 b, Codex S16-S19 H3).
+    $readsdeliveries = page::can(action::DELIVERY_VIEW, target::subject_deliveries((int) $subject->id));
+    foreach (checklist::for_reader($criteria, $readsdeliveries) as $criterion) {
         $state = $criterion->met ? page::badge(get_string('sol:met', 'local_syllabus'), 'success')
             : page::badge(get_string('sol:unmet', 'local_syllabus'), 'warning');
         if ($criterion->met && $criterion->pendingcrea) {

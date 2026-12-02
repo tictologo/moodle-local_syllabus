@@ -193,10 +193,10 @@ if ($tab === 'summary') {
     // Optional links with Moodle categories: they only help to find courses and grant nothing (HU-PRO-14).
     $canlink = page::can(action::UNIT_MANAGE, $target);
     $links = [];
-    foreach (category_link::for_unit($id) as $link) {
+    foreach (category_link::for_unit($id, (int) $USER->id) as $link) {
+        // The name is already formatted for the reader; a category the reader may not see is not named (H2).
         $text = s(get_string('unitcat:purpose:' . $link->purpose, 'local_syllabus')) . ': '
-            . ($link->name === null ? page::badge(get_string('unitcat:unavailable', 'local_syllabus'))
-                : format_string($link->name, true, ['context' => \core\context\system::instance()]));
+            . ($link->name === null ? page::badge(get_string('unitcat:unavailable', 'local_syllabus')) : $link->name);
         if ($canlink) {
             $text .= ' ' . page::row_action(
                 new \core\url('/local/syllabus/unit_category.php', ['unitid' => $id, 'remove' => $link->purpose]),

@@ -37,6 +37,13 @@ final class target {
     /** @var string State of an archived unit or catalogue element: read only (CA-PRO-04.5, CA-PRO-05.3). */
     public const STATUS_ARCHIVED = 'archived';
 
+    /**
+     * @var string State of a request in preparation of an active unit with an archived subject among its items: read
+     * only, except the exit of its owner (cancel it, or remove the archived item before the first sending), so the other
+     * subjects are not blocked (Codex S16-S19, H4).
+     */
+    public const STATUS_ITEM_ARCHIVED = 'itemarchived';
+
     /** @var string Entity type of a subject. */
     public const SUBJECT = 'subject';
 
@@ -337,7 +344,9 @@ final class target {
      * Target of a request to CREA, with its state (draft, sent, admitted, returned, cancelled).
      *
      * The unit is the owner unit of the request (D-001, D-012); the subject is the one of its first item. A request in
-     * preparation of an archived unit or subject is read only (CA-PRO-05.3, RN-PLA-16).
+     * preparation of an archived unit or subject is read only (CA-PRO-05.3, RN-PLA-16). When the unit is active and only
+     * a subject is archived, the state is STATUS_ITEM_ARCHIVED: the owner may still cancel the request or remove the
+     * archived item (Codex S16-S19, H4).
      *
      * @param int $requestid Request.
      * @return self
@@ -362,7 +371,10 @@ final class target {
         }
         $archived = array_filter($records, fn(\stdClass $row): bool => (int) $row->subjectstatus !== 1);
         $writable = (int) $record->unitstatus === 1 && !$archived;
-        $status = $writable || !in_array($record->status, ['draft', 'returned'], true) ? $record->status : self::STATUS_ARCHIVED;
+        $status = $record->status;
+        if (!$writable && in_array($record->status, ['draft', 'returned'], true)) {
+            $status = (int) $record->unitstatus === 1 ? self::STATUS_ITEM_ARCHIVED : self::STATUS_ARCHIVED;
+        }
         return new self(
             self::REQUEST,
             (int) $record->id,

@@ -31,8 +31,13 @@ require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
 $unitid = optional_param('unitid', 0, PARAM_INT);
+// A bounded period: the history of years is not loaded at once (Codex S16-S19, H10).
+$months = optional_param('months', indicators::DEFAULT_PERIOD, PARAM_INT);
+if (!in_array($months, indicators::PERIODS, true)) {
+    $months = indicators::DEFAULT_PERIOD;
+}
 $title = get_string('ind:title', 'local_syllabus');
-$url = page::setup('/indicators.php', array_filter(['unitid' => $unitid]), $title);
+$url = page::setup('/indicators.php', array_filter(['unitid' => $unitid, 'months' => $months]), $title);
 $userid = (int) $USER->id;
 
 // The units of the user, or every unit for CREA reception and the curriculum manager (CA-SEG-13.4).
@@ -52,7 +57,7 @@ if ($unitid) {
     $scope = $readable === null ? null : array_keys($readable);
 }
 $PAGE->navbar->add($title);
-$data = indicators::compute($scope);
+$data = indicators::compute($scope, indicators::since($months));
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
@@ -64,9 +69,27 @@ $units = $readable ?? $DB->get_records('local_syllabus_unit', null, 'code ASC', 
 foreach ($units as $unit) {
     $options[(int) $unit->id] = $unit->code . ' · ' . $unit->name;
 }
-$select = new single_select(new \core\url('/local/syllabus/indicators.php'), 'unitid', $options, $unitid, null);
+$select = new single_select(
+    new \core\url('/local/syllabus/indicators.php', ['months' => $months]),
+    'unitid',
+    $options,
+    $unitid,
+    null
+);
 $select->set_label(get_string('ind:unit', 'local_syllabus'));
-echo html_writer::div($OUTPUT->render($select), 'mb-3');
+$periods = [];
+foreach (indicators::PERIODS as $period) {
+    $periods[$period] = get_string('ind:months', 'local_syllabus', $period);
+}
+$period = new single_select(
+    new \core\url('/local/syllabus/indicators.php', array_filter(['unitid' => $unitid])),
+    'months',
+    $periods,
+    $months,
+    null
+);
+$period->set_label(get_string('ind:period', 'local_syllabus'));
+echo html_writer::div($OUTPUT->render($select) . ' ' . $OUTPUT->render($period), 'mb-3');
 
 $days = function (\stdClass $stats): string {
     if (!$stats->count) {

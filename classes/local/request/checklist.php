@@ -176,6 +176,28 @@ final class checklist {
     }
 
     /**
+     * The criteria as a reader who may not read the deliveries of inputs sees them: the state and the kind of
+     * impediment of each criterion stay, the names of the resources of the deliveries do not (D-095 b, Codex S16-S19
+     * H3). The rest of the details come from the request, the plans and the syllabus, which that reader reads.
+     *
+     * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
+     * @param bool $readsdeliveries Whether the reader may read the deliveries of the subject.
+     * @return \stdClass[] Copies of the criteria.
+     */
+    public static function for_reader(array $criteria, bool $readsdeliveries): array {
+        $result = [];
+        foreach ($criteria as $key => $criterion) {
+            $criterion = clone $criterion;
+            if (!$readsdeliveries && $criterion->key === self::RESOURCES && !$criterion->met) {
+                $criterion->detail = get_string('sol:check:resourcescount', 'local_syllabus', count($criterion->refs));
+                $criterion->refs = [];
+            }
+            $result[$key] = $criterion;
+        }
+        return $result;
+    }
+
+    /**
      * Criteria not met.
      *
      * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
