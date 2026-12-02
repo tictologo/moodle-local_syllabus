@@ -339,9 +339,9 @@ if ($preparing) {
         )))), 'info', false);
     }
     $items = '';
-    // Who reads the request but not the deliveries of inputs sees each criterion without the names of their resources
-    // (D-095 b, Codex S16-S19 H3).
-    $readsdeliveries = page::can(action::DELIVERY_VIEW, target::subject_deliveries((int) $subject->id));
+    // The curriculum manager and whoever reads the deliveries see the names of the resources; any other reader of the
+    // request sees each criterion with its resources counted (Codex S16-S19 H3, D-099 b).
+    $readsdeliveries = checklist::reads_resources((int) $USER->id, (int) $subject->id);
     foreach (checklist::for_reader($criteria, $readsdeliveries) as $criterion) {
         $state = $criterion->met ? page::badge(get_string('sol:met', 'local_syllabus'), 'success')
             : page::badge(get_string('sol:unmet', 'local_syllabus'), 'warning');
