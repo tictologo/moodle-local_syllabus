@@ -1,4 +1,4 @@
-# Glosario visible de local_syllabus 1.0.1 (es / en)
+# Glosario visible de local_syllabus 1.0.2 (es / en)
 
 Todas las cadenas visibles al usuario (se excluyen errores, eventos y privacidad), agrupadas por prefijo de módulo. La última columna es para el **término institucional** de la Universidad Católica Luis Amigó. Generado de `lang/es` y `lang/en`; regenerar tras cambiar el vocabulario. Vocabulario canónico vigente: `docs/requisitos/glosario.md`.
 
