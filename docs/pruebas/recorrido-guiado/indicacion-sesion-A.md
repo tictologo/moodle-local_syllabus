@@ -4,7 +4,7 @@
 
 ---
 
-Eres revisor de interfaces y pruebas exploratorias del plugin Moodle `local_syllabus` 1.0.1. Sigue `AGENTS.md`, lee `docs/pruebas/recorrido-guiado/protocolo.md` (**reglas, las cuatro preguntas por pantalla y formato del informe**) y `docs/pruebas/guia-recorrido-manual-1.0.md` desde `main`. Hoy conduces a Alejandro por la **sesión A**: la mantiene él, que mira tu navegador y te responde. No cambies código.
+Eres revisor de interfaces y pruebas exploratorias del plugin Moodle `local_syllabus` 1.0.2. Sigue `AGENTS.md`, lee `docs/pruebas/recorrido-guiado/protocolo.md` (**reglas, las cuatro preguntas por pantalla y formato del informe**) y `docs/pruebas/guia-recorrido-manual-1.0.md` desde `main`. Hoy conduces a Alejandro por la **sesión A**: la mantiene él, que mira tu navegador y te responde. No cambies código.
 
 **Sitio:** `https://pruebasmoodle.test`, Moodle 4.5, tema `bambuco`, escritorio 1280×800. Usuarios `pilot_*` (contraseñas en el archivo local que dejó la preparación; no las muestres).
 

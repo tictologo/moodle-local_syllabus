@@ -1,4 +1,4 @@
-# Guía de recorrido manual · local_syllabus 1.0.1
+# Guía de recorrido manual · local_syllabus 1.0.2
 
 > Documento de trabajo de Alejandro para las pruebas manuales antes de liberar. **Se usa dos veces:** (1) ahora, para validar **lenguaje** y **lógica** con el plugin tal como está; (2) después del ajuste visual, para validar **interfaz** contra los prototipos. Los hallazgos de ambas pasadas se consolidan en la plantilla del final (§7) y en `docs/pruebas/glosario-visible.md`.
 >
@@ -28,7 +28,7 @@ Convenciones: ✅ correcto · ⚠ dudoso · ❌ falla. Escriba el hallazgo en la
 | Sitio 1 | `https://localhost/moodle` | Moodle 4.5 (tema `bambuco`) con piloto sembrado antes de 0.8.1 y datos creados por Antigravity (cartas, entregas, solicitud 10401B, usuarios `pilot_ines`, `pilot_rocio`). | Ver estados avanzados (CREA, seguimiento). Faltan tipologías de recurso (AG-49): cree una como Tomás. |
 | Sitio 2 | `https://pruebasmoodle.test` | Instalación limpia desde ZIP 1.0.0 + `seed_pilot.php` (solo los 7 usuarios y el escenario base). | Recorrido completo desde cero. |
 
-Los dos estaban en `local_syllabus` 1.0.0; **actualice a 1.0.1** (`php admin/cli/upgrade.php --non-interactive`, o *Administración > Notificaciones*) y confirme la versión `2026120200` en *Administración > Complementos*.
+Los dos estaban en `local_syllabus` 1.0.0; **actualice a 1.0.2** (`php admin/cli/upgrade.php --non-interactive`, o *Administración > Notificaciones*) y confirme la versión `2026120201` en *Administración > Complementos*.
 
 ### Usuarios y contraseña
 
@@ -1793,7 +1793,7 @@ Términos que usted usaría y no están en la lista: ____
 
 **☐ 3 · Lógica**
 
-El paquete está fijado: lo que cambie después no lo altera (huella SHA-256). Sin permiso, la descarga responde 404.
+El paquete está fijado: lo que cambie después no lo altera (huella SHA-256). Sin permiso, la descarga responde 404. **Novedad 1.0.2 (D-099 b):** el gestor curricular (Sofía) ve los nombres de los recursos pendientes en la lista de chequeo aunque no lea las entregas; compruébelo con `pilot_sofia` en `request.php`.
 
 Lo que observé: ____ · Si entra otro rol: ____
 

@@ -1,6 +1,6 @@
 # Hoja de ruta de revisión humana (check humano)
 
-Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.1 antes de liberar: qué se revisó, con quién, qué se encontró y qué se decidió. Complementa a `docs/hoja-de-ruta.md` (desarrollo) y a `docs/pruebas/guia-recorrido-manual-1.0.md` (qué recorrer). **Qué marca cada cosa:** ☐ pendiente · ◐ en curso · ☑ hecho · — no aplica.
+Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.2 antes de liberar: qué se revisó, con quién, qué se encontró y qué se decidió. Complementa a `docs/hoja-de-ruta.md` (desarrollo) y a `docs/pruebas/guia-recorrido-manual-1.0.md` (qué recorrer). **Qué marca cada cosa:** ☐ pendiente · ◐ en curso · ☑ hecho · — no aplica.
 
 **Quién la actualiza:** Claude, sin intervención manual de Alejandro. Al recibir el informe de cada sesión (`docs/revisiones/antigravity/…-recorrido-<sesión>.md`), marca la trazabilidad (sección 3) a partir de su **tabla de cobertura**: `R` (Alejandro respondió) ⇒ ☑; `O` (omitida o pendiente) ⇒ ◐ con la nota del pendiente; `N` (no alcanzada) ⇒ ☐. Marcar ☑ significa «Alejandro dio su perspectiva sobre esa pantalla», no «la pantalla está aprobada»: la aprobación llega con los criterios de salida (sección 5). Cada marca cita el informe y los IDs de hallazgo. Alejandro puede corregir cualquier marca en el hilo.
 
@@ -10,7 +10,7 @@ Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.1 antes 
 | --- | --- | --- | --- | --- |
 | H0 | Guía de recorrido manual y glosario visible | ☑ | 2026-12-02 | PR #81 |
 | H1 | Protocolo e indicaciones del recorrido guiado (preparación y sesión A) | ◐ | 2026-12-02 | PR #82 |
-| H2 | Preparación del sitio `pruebasmoodle.test` en 1.0.1 (piloto limpio, snapshot 0) | ☐ | | |
+| H2 | Preparación del sitio `pruebasmoodle.test` en 1.0.2 (piloto limpio, snapshot 0) | ☐ | | |
 | H3 | Sesiones guiadas A a F (sección 2) | ☐ | | |
 | H4 | Consolidación de hallazgos (lenguaje, lógica, interfaz) | ☐ | | |
 | H5 | Decisiones de vocabulario aprobadas (registro D-xxx) y cambio de `lang/es` | ☐ | | |
