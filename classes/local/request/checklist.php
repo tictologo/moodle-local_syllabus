@@ -16,6 +16,9 @@
 
 namespace local_syllabus\local\request;
 
+use local_syllabus\local\access\action;
+use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
 use local_syllabus\local\delivery\delivery_service;
 use local_syllabus\local\delivery\resource_service;
 use local_syllabus\local\plan\plan_service;
@@ -176,12 +179,28 @@ final class checklist {
     }
 
     /**
-     * The criteria as a reader who may not read the deliveries of inputs sees them: the state and the kind of
-     * impediment of each criterion stay, the names of the resources of the deliveries do not (D-095 b, Codex S16-S19
-     * H3). The rest of the details come from the request, the plans and the syllabus, which that reader reads.
+     * Whether a reader of the request sees the names of the resources pending verification: whoever reads the
+     * deliveries of the subject, and the curriculum manager, who reads every request with the whole checklist even
+     * without reading the deliveries (D-099 b, which widens D-095 b). Any other reader gets them counted.
+     *
+     * @param int $userid Reader.
+     * @param int $subjectid Subject of the item.
+     * @return bool
+     */
+    public static function reads_resources(int $userid, int $subjectid): bool {
+        if (permission_service::check($userid, action::DELIVERY_VIEW, target::subject_deliveries($subjectid))->allowed) {
+            return true;
+        }
+        return has_capability('local/syllabus:manageunits', \core\context\system::instance(), $userid);
+    }
+
+    /**
+     * The criteria as a reader who may not see the names of the resources sees them (reads_resources()): the state
+     * and the kind of impediment of each criterion stay, the names of the resources of the deliveries do not (Codex
+     * S16-S19 H3, D-099 b). The rest of the details come from the request, the plans and the syllabus, which that reader reads.
      *
      * @param \stdClass[] $criteria Result of evaluate(), keyed by criterion.
-     * @param bool $readsdeliveries Whether the reader may read the deliveries of the subject.
+     * @param bool $readsdeliveries Whether the reader sees the names of the resources (reads_resources()).
      * @return \stdClass[] Copies of the criteria.
      */
     public static function for_reader(array $criteria, bool $readsdeliveries): array {

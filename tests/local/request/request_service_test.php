@@ -713,8 +713,9 @@ final class request_service_test extends \advanced_testcase {
         $criteria = checklist::evaluate($id);
         $this->assertFalse($criteria[checklist::RESOURCES]->met);
         $this->assertStringContainsString('Video (ficticio)', $criteria[checklist::RESOURCES]->detail);
-        // Who reads the request but not the deliveries keeps the state and the kind of impediment, without the names of
-        // the resources (D-095 b, Codex S16-S19 H3); the other criteria keep their detail.
+        // The curriculum manager does not read the deliveries but sees the names of the resources (D-099 b); any other
+        // reader without the deliveries keeps the state and the kind of impediment, without the names (Codex S16-S19
+        // H3); the other criteria keep their detail.
         $sofia = (int) $this->pilot['users']['sofia']->id;
         $deliveries = \local_syllabus\local\access\target::subject_deliveries($this->subjectid);
         $this->assertFalse(\local_syllabus\local\access\permission_service::check(
@@ -727,6 +728,9 @@ final class request_service_test extends \advanced_testcase {
             \local_syllabus\local\access\action::DELIVERY_VIEW,
             $deliveries
         )->allowed);
+        $this->assertTrue(checklist::reads_resources($sofia, $this->subjectid));
+        $this->assertTrue(checklist::reads_resources($this->andres, $this->subjectid));
+        $this->assertFalse(checklist::reads_resources((int) $this->getDataGenerator()->create_user()->id, $this->subjectid));
         $redacted = checklist::for_reader($criteria, false);
         $this->assertFalse($redacted[checklist::RESOURCES]->met);
         $this->assertStringNotContainsString('Video', $redacted[checklist::RESOURCES]->detail);
