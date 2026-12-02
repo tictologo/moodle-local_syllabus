@@ -308,8 +308,16 @@
    on a phone (AG-50). */
 .local-syllabus #id_userids,
 .local-syllabus #id_subjectids {
-    min-width: min(20rem, 100%);
+    min-width: 20rem;
     max-width: 100%;
+}
+
+@media (max-width: 575.98px) {
+    .local-syllabus #id_userids,
+    .local-syllabus #id_subjectids {
+        min-width: 0;
+        width: 100%;
+    }
 }
 
 /* Package of a request: long values wrap instead of widening the page (AG-36); so does its fingerprint (AG-50). */
