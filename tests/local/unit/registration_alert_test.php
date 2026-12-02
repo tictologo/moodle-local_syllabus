@@ -175,8 +175,8 @@ final class registration_alert_test extends \advanced_testcase {
     }
 
     /**
-     * The text says that the alert comes from the data recorded in Syllabus, not from the Ministry, and recalls the
-     * legal term of the renewal.
+     * The text says that the alert comes from the data recorded in Syllabus, not from the Ministry, and gives the
+     * reference date of the general rule with the warning about accreditation.
      *
      * Criterios: CA-PRO-15.2
      */
@@ -188,8 +188,13 @@ final class registration_alert_test extends \advanced_testcase {
         $this->assertStringContainsString('recorded in Syllabus', $body);
         $this->assertStringContainsString('not on a query to the Ministry', $body);
         $this->assertStringContainsString('no less than 12 months', $body);
-        $this->assertStringContainsString('no later than 2030-05-31', $body);
-        $this->assertStringNotContainsString('Decree', $body);
+        // A reference of the general rule, with its article, and the warning about the special rules of accreditation
+        // (D-099 c, Codex S16-S19 H7); never a deadline for every programme.
+        $this->assertStringContainsString('reference date 2030-05-31', $body);
+        $this->assertStringContainsString('art. 2.5.3.2.3.2.12', $body);
+        $this->assertStringContainsString('art. 2.5.3.2.9.3', $body);
+        $this->assertStringNotContainsString('2.5.3.2.10.1', $body);
+        $this->assertStringNotContainsString('no later than', $body);
         $this->assertStringContainsString('/local/syllabus/unit.php', $body);
     }
 
@@ -234,7 +239,7 @@ final class registration_alert_test extends \advanced_testcase {
         // On 2029-11-30, 18 months before: the notice of 18.
         $messages = $this->run_at('2029-11-30 06:15:00');
         $this->assertCount(2, $messages);
-        $this->assertStringContainsString('no later than 2030-05-31', $messages[0]->fullmessage);
+        $this->assertStringContainsString('reference date 2030-05-31', $messages[0]->fullmessage);
         $this->assertSame(2, $DB->count_records('local_syllabus_reminder', ['kind' => 'registration', 'offsetdays' => 18]));
         // On 2030-04-30, 13 months before: the notice of 13, once.
         $this->assertCount(2, $this->run_at('2030-04-30 06:15:00'));
@@ -247,10 +252,13 @@ final class registration_alert_test extends \advanced_testcase {
         $id = (int) $notice->registration->id;
         $this->registration('2030-10-31', $id);
         $this->assertSame(0, $DB->count_records('local_syllabus_reminder', ['kind' => 'registration', 'itemid' => $id]));
-        // The new end leaves the last day to request the renewal (2029-10-31) behind: the text says so.
+        // The new end leaves the reference date of the general rule (2029-10-31) behind: the text asks to check what was
+        // filed or which rule applies, without declaring the term lost (D-099 c).
         $messages = $this->run_at('2030-05-02 06:15:00');
         $this->assertCount(2, $messages);
-        $this->assertStringContainsString('(2029-10-31) has passed', $messages[0]->fullmessage);
+        $body = $messages[0]->fullmessage;
+        $this->assertStringContainsString('(2029-10-31; Decree 1075 of 2015, art. 2.5.3.2.3.2.12) has passed', $body);
+        $this->assertStringContainsString('check whether the renewal was filed', $body);
         $this->assertSame(2, $DB->count_records('local_syllabus_reminder', ['kind' => 'registration', 'itemid' => $id,
             'offsetdays' => 13]));
         $this->assertTrue(registration_alert::texts(registration_alert::current($this->unitid))->late);

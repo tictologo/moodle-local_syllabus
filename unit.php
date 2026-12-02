@@ -76,7 +76,8 @@ if ($expiry) {
     $a = registration_alert::texts($expiry->registration);
     $a->resolution = s($a->resolution);
     $key = $a->late ? 'registration:expirylate' : 'registration:expirysoon';
-    echo $OUTPUT->notification(get_string($key, 'local_syllabus', $a), $a->late ? 'error' : 'warning', false);
+    // A reference to check, not a verdict: the general rule may not apply to the programme (D-099 c, Codex S16-S19 H7).
+    echo $OUTPUT->notification(get_string($key, 'local_syllabus', $a), 'warning', false);
 }
 
 // Actions of the curriculum manager; the operation itself checks the permission again.

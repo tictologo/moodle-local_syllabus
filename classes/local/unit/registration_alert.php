@@ -45,7 +45,11 @@ final class registration_alert {
     /** @var int Longest offset accepted, in months. */
     public const MAX_MONTHS = 120;
 
-    /** @var int Least notice of a renewal request before the end, in months (Decree 1075 of 2015, art. 2.5.3.2.10.1). */
+    /**
+     * @var int Least notice of a renewal request before the end under the general rule, in months (Decree 1075 of 2015,
+     * art. 2.5.3.2.3.2.12, as modified by Decree 529 of 2024, art. 3). Accredited programmes and procedures before the CNA
+     * may follow special rules (art. 2.5.3.2.9.3): the date is a reference, never a deadline (D-099 c).
+     */
     public const LEGAL_MONTHS = 12;
 
     /** @var int Registrations read at once; the run goes through every page (Codex S16-S19, H6). */
@@ -92,7 +96,8 @@ final class registration_alert {
     }
 
     /**
-     * Last day to request the renewal: the legal notice before the recorded end (HU-PRO-15, A5 of the normative check).
+     * Reference date to file the renewal under the general rule: the legal notice before the recorded end (HU-PRO-15,
+     * A5 of the normative check). Not a deadline for every programme: special rules may apply (D-099 c, Codex S16-S19 H7).
      *
      * @param int $expirydate End recorded.
      * @return int Start of that day.
@@ -102,7 +107,7 @@ final class registration_alert {
     }
 
     /**
-     * Values of the texts of a notice: unit, resolution, end, last day to request the renewal and whether it has passed.
+     * Values of the texts of a notice: unit, resolution, end, reference date of the general rule and whether it has passed.
      *
      * @param \stdClass $registration Registration (resolution, expirydate; code and name for the unit, if given).
      * @param int|null $now Instant; null for now.
@@ -301,7 +306,7 @@ final class registration_alert {
      */
     private static function send(int $userid, \stdClass $registration, int $now): bool {
         $a = self::texts($registration, $now);
-        // After the last day to request the renewal the text says so instead of recalling a term that has passed.
+        // After the reference date the text asks to check what was filed or which rule applies (D-099 c).
         $body = $a->late ? 'notify:registrationexpiry:bodylate' : 'notify:registrationexpiry:body';
         unset($a->late);
         $url = new \core\url('/local/syllabus/unit.php', ['id' => $registration->unitid, 'tab' => 'registration']);
