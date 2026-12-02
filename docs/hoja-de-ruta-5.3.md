@@ -35,3 +35,9 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 - La batería suma el paso «Upgrade from 0.9.0 with the pilot»: instala 0.9.0 con el piloto ficticio, actualiza al código del PR y ejecuta `admin/cli/check_database_schema.php`, en las cuatro combinaciones. En 5.1 y posteriores los plugins viven en `public/`, mientras `config.php` y `admin/cli` siguen en la raíz (comprobado en la batería de 5.3 del PR #74); el paso elige la carpeta del plugin según exista `public/`. Si la batería de 5.3 muestra otra diferencia, se registra aquí antes de fusionar.
 - R-08 sigue vigente: instalar en enero de 2027 sobre PostgreSQL 17 o MariaDB 11.4.
 
+
+## Verificación de 1.0.1 (corrección Codex S16-S19 y pasada final de Antigravity, 2 dic 2026)
+
+- Sin tablas nuevas ni paso de actualización (1.0.1, 2026120200: solo número de versión). La confirmación del lote usa `$SESSION` y la visibilidad de categorías `core_course_category::get(..., $user)`, APIs iguales en 4.5 y 5.3. CSS nuevo con `min()` y `overflow-wrap: anywhere`, soportados por los navegadores de las dos ramas.
+- **La pasada de interfaces de Antigravity (1.0.0) solo cubrió 4.5:** no había sitio 5.3. En 5.3 la verificación de esta versión es la batería de CI del PR #78 (PHPUnit y Behat sin JavaScript en las cuatro combinaciones). Si muestra alguna diferencia, se registra aquí antes de fusionar.
+- **Pendiente de revisión visual en un sitio 5.3 (antes de julio de 2027):** menús, modales y pestañas con Bootstrap 5; `visually-hidden`; el selector `.custom-select`/`form-select` (AG-20, persistente en 4.5 con Bambuco); rutas bajo `public/local/syllabus`; descarga del área `package` por `pluginfile`; subida real de un recurso en `delivery_resource.php`. Lo hace Antigravity cuando exista la instancia (pregunta 3 de su informe).

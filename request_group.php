@@ -73,7 +73,10 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(s($unit->code . ' · ' . $unit->name . ' · ' . $title));
 echo html_writer::div(s(get_string('sol:group:intro', 'local_syllabus')), 'mb-3');
 if (count($subjects) < 2) {
+    // Without two eligible subjects there is nothing to group: the notice and the way back, no form (AG-52).
     echo $OUTPUT->notification(get_string('sol:group:fewsubjects', 'local_syllabus'), 'info', false);
+    echo $OUTPUT->single_button($back, get_string('back'), 'get');
+} else {
+    $form->display();
 }
-$form->display();
 echo $OUTPUT->footer();

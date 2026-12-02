@@ -849,6 +849,18 @@ final class request_service {
     }
 
     /**
+     * Text of the warning of D-030, also when the programme has no authorised modality recorded yet (AG-56).
+     *
+     * @param string $programname Name of the programme, raw.
+     * @param string $authorised Names given by modality_warning(), possibly empty.
+     * @return string Plain text, to escape when shown.
+     */
+    public static function modality_warning_text(string $programname, string $authorised): string {
+        $a = (object) ['program' => format_string($programname, true, ['escape' => false]), 'authorised' => $authorised];
+        return get_string($authorised === '' ? 'sol:warning:nomodality' : 'sol:warning', 'local_syllabus', $a);
+    }
+
+    /**
      * Names of some modalities, separated by commas, for the text of the warning.
      *
      * @param int[] $ids Modalities.

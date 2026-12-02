@@ -455,10 +455,8 @@ final class package_builder {
                 'usemodality' => $context->modalityname === null ? null : (string) $context->modalityname,
                 'authorisedmodalities' => $formal ? request_service::modality_names(array_map('intval', $offers)) : null,
                 'warning' => $warning !== null,
-                'warningtext' => $warning !== null ? get_string('sol:warning', 'local_syllabus', (object) [
-                    'program' => format_string($context->programname, true, ['escape' => false]),
-                    'authorised' => (string) $warning,
-                ]) : null,
+                'warningtext' => $warning !== null
+                    ? request_service::modality_warning_text((string) $context->programname, (string) $warning) : null,
                 'justification' => $context->justification,
                 'justifiedby' => $warning !== null && $justified ? (int) $justified->actorid : null,
                 'timejustified' => $warning !== null && $justified ? (int) $justified->timecreated : null,

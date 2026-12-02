@@ -638,6 +638,14 @@ final class request_service_test extends \advanced_testcase {
         ));
         $this->assertFalse(checklist::evaluate($id)[checklist::MODALITY]->met);
         $this->assert_rejected('checklist', fn() => $this->send($id));
+        // The text names the authorised modalities, or says that none is recorded, never an empty name (AG-56).
+        $this->assertStringContainsString('authorises the modality Presencial', request_service::modality_warning_text(
+            'Administración (ficticia)',
+            'Presencial'
+        ));
+        $empty = request_service::modality_warning_text('Administración (ficticia)', '');
+        $this->assertStringContainsString('has no authorised modality recorded', $empty);
+        $this->assertStringNotContainsString(' :', $empty);
 
         $this->contexts($id, ['PADM' => ['virtual', ''], 'PNEG' => ['virtual', '']]);
         $contexts = request_service::contexts((int) request_service::item($id)->id);

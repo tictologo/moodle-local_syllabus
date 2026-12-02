@@ -311,10 +311,10 @@ if (!$contexts) {
         $authorised = (int) $context->usemodalityid
             ? request_service::modality_warning($context, (int) $context->usemodalityid) : null;
         if ($authorised !== null) {
-            $use .= html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
-                'program' => format_string($context->programname, true, ['escape' => false]),
-                'authorised' => $authorised,
-            ])), 'sy-aviso small');
+            $use .= html_writer::div(
+                s(request_service::modality_warning_text((string) $context->programname, $authorised)),
+                'sy-aviso small'
+            );
         }
         $table->data[] = [
             s($context->programcode . ' · ' . $context->plancode . ' · ' . $context->planname),

@@ -24,6 +24,7 @@
 
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\permission_service;
+use local_syllabus\local\access\target;
 use local_syllabus\local\tracking\indicators;
 use local_syllabus\output\page;
 
@@ -55,6 +56,12 @@ if ($unitid) {
     $scope = [$unitid];
 } else {
     $scope = $readable === null ? null : array_keys($readable);
+}
+// Within a unit, the crumbs lead back to it when the user reads it (AG-58).
+if ($unitid && page::can(action::UNIT_VIEW, target::unit($unitid))) {
+    $PAGE->navbar->add(get_string('units', 'local_syllabus'), new \core\url('/local/syllabus/units.php'));
+    $code = $DB->get_field('local_syllabus_unit', 'code', ['id' => $unitid]);
+    $PAGE->navbar->add(s($code), new \core\url('/local/syllabus/unit.php', ['id' => $unitid]));
 }
 $PAGE->navbar->add($title);
 $data = indicators::compute($scope, indicators::since($months));
@@ -99,7 +106,8 @@ $days = function (\stdClass $stats): string {
     $a = clone $stats;
     $a->average = format_float((float) $stats->average, 1);
     $a->median = format_float((float) $stats->median, 1);
-    return get_string('ind:days', 'local_syllabus', $a);
+    // One measurement in singular (AG-57).
+    return get_string((int) $stats->count === 1 ? 'ind:daysone' : 'ind:days', 'local_syllabus', $a);
 };
 $rate = function (int $part, int $total): string {
     return $total ? $part . ' / ' . $total . ' (' . format_float(100 * $part / $total, 0) . ' %)' : '0 / 0';

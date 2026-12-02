@@ -128,6 +128,8 @@ if ($unit->unittype === 'program') {
     } else {
         $common = new html_table();
         $common->caption = get_string('track:received', 'local_syllabus');
+        // The heading above already shows it: the caption stays for screen readers only (AG-55).
+        $common->captionhide = true;
         $common->attributes['class'] = 'generaltable sy-tabla';
         $common->head = [
             get_string('subject:code', 'local_syllabus'),

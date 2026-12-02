@@ -15,7 +15,7 @@ Feature: Alerts, indicators and links of the units (S18)
     When I am on the Syllabus unit page of "101"
     Then I should see "The recorded validity of the qualified registration 00000 (ficticia) ends on"
     And I should see "has passed: check whether the renewal was filed"
-    And I should see "special rules (art. 2.5.3.2.9.3)"
+    And I should see "with special rules applies (art. 2.5.3.2.9.3)"
     And I should see "not on a query to the Ministry"
     And I am on homepage
     And I visit "/local/syllabus/index.php"

@@ -60,10 +60,10 @@ foreach ($admissible as $participationid => $context) {
     $authorised = isset($current[$participationid]) && (int) $current[$participationid]->usemodalityid
         ? request_service::modality_warning($context, (int) $current[$participationid]->usemodalityid) : null;
     if ($authorised !== null) {
-        $warnings[$participationid] = html_writer::div(s(get_string('sol:warning', 'local_syllabus', (object) [
-            'program' => format_string($context->programname, true, ['escape' => false]),
-            'authorised' => $authorised,
-        ])), 'alert alert-warning');
+        $warnings[$participationid] = html_writer::div(
+            s(request_service::modality_warning_text((string) $context->programname, $authorised)),
+            'alert alert-warning'
+        );
     }
 }
 if (!$labels) {
