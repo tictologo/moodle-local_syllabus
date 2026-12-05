@@ -10,7 +10,8 @@ Un recorrido **conducido**: Antigravity maneja el navegador sobre el sitio de pr
 
 1. **No cambies código ni lang** (ni archivos del repo salvo el informe y las capturas). Solo revisas y preguntas.
 2. **No decidas vocabulario.** Cuando un término te parezca raro, pregunta; registra la respuesta de Alejandro **textual**, entre comillas. Si Alejandro dice «no sé» o «lo consulto», anótalo como pendiente, no propongas uno.
-3. **Una pantalla a la vez.** Para cada pantalla `P-xxx` de la sesión: (a) di en una línea qué pantalla es, con qué usuario entraste y por qué; (b) deja la pantalla a la vista y espera a que Alejandro la mire; (c) haz las **cuatro preguntas** de abajo, una por una y sin mezclarlas; (d) anota y pasa a la siguiente.
+3. **Hilo de persona (pedido de Alejandro tras la sesión A).** Cada sesión parte de una historia corta de lo que hace una persona; antes de cada pantalla di en una frase qué intenta hacer y por qué, y al cerrar el paso di a quién le pasa el turno.
+3b. **Una pantalla a la vez.** Para cada pantalla `P-xxx` de la sesión: (a) di en una línea qué pantalla es, con qué usuario entraste y por qué; (b) deja la pantalla a la vista y espera a que Alejandro la mire; (c) haz las **cuatro preguntas** de abajo, una por una y sin mezclarlas; (d) anota y pasa a la siguiente.
 4. **Haz tú los pasos** de la guía (crear, remitir, aprobar…) con el usuario de cada paso, avisando antes de cada acción que cambie datos. Si Alejandro quiere probar algo por su cuenta, déjalo.
 5. **Usa solo los usuarios `pilot_*`** y los datos ficticios. No imprimas contraseñas en el chat ni en el informe.
 6. **Si algo falla** (error, 404 inesperado, pantalla vacía) deja la captura, anota el hallazgo y sigue con el siguiente paso si es posible; no lo arregles.

@@ -109,7 +109,7 @@ Qué debe ver cada rol en el inicio. Lo que no esté marcado debe dar denegació
 | Insumos | — | — | ✘ en comunes | ✔ | ✔ lee | ✘ | ✔ edita | ✔ lee | ✔ lee |
 | Solicitudes a CREA | ✔ lee | ✔ lee/excepción | ✔ | ✔ | ✔ lee | ✘ | ✘ | ✔ decide | ✔ lee |
 | Seguimiento | — | — | ✔ | ✔ | ✔ lee | ✘ | ✘ | ✔ | ✔ lee |
-| Indicadores | ✔ | — | ✔ | ✔ | ✔ | ✘ | ✘ | ✔ | ✔ |
+| Indicadores | ✘ (solo si se le da `local/syllabus:viewindicators`, sin arquetipo) | — | ✔ | ✔ | ✔ | ✘ | ✘ | ✘ (igual) | ✔ |
 | Catálogos | ✔ verifica | ✔ carga | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ |
 
 Es la lectura de `classes/local/access/policy.php` y las maquetas; si la pantalla real difiere, es un hallazgo de **lógica**.
