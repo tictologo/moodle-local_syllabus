@@ -36,7 +36,13 @@ Orden: **L → V → I → U1 → U2 → U3 → Q.** Total estimado: 7 a 8 sesio
 
 Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 antes de fusionar (nada de desactivar pruebas), cada prueba nueva cita sus criterios, versión menor `1.0.x` por bloque y `1.1.0` al cerrar, traspaso al terminar cada sesión. Los bloques U cumplen la guía de diseño v0.5 (cuatro colores, Roboto Condensed, iconos de silueta), el CSS queda acotado y no usa `data-bs-*` ni `min()` (lo rechaza stylelint de 5.3).
 
-## 4. Decisiones que necesitan a Alejandro
+### Resultado del bloque L (5 dic 2026)
+
+- Hecho: D-102 registrada; `cli/seed_pilot.php` siembra dos RAI verificados (RAI-1 y RAI-2) para poder relacionar un resultado del programa; «Revisión fijada» pasa a «Versión de la carta enviada» (se aplica en el bloque V).
+- `approvals.php?unitid=` ajeno: se deja como está. El filtro solo acota la vista, no filtra datos de otras unidades ni es un permiso; se ignora sin denegar.
+- La nota de la aprobación en lote, los filtros de `units.php` y `team.php` y la regla de «Desarrollada» pasan a los bloques U2, U1 e I, donde se toca esa pantalla.
+
+## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).
 2. **D-102, desarrollo temático.** Propuesta tomada de RD-003 a RD-005: «Desarrollo disciplinar» obligatorio arriba; «Contexto y aplicación (opcional)» con «Pregunta orientadora» obligatoria y «Contextualización», «Ejemplificación» y «Aplicación» opcionales; se elimina «Justificación académica de la ausencia de ejemplificación y aplicación»; campo nuevo «Recursos educativos sugeridos». Preguntas que cambian el resultado:

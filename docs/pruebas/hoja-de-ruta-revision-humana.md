@@ -109,7 +109,7 @@ Lo llena Claude al consolidar los informes. Una fila por hallazgo; **Decisión**
 | RB-007 (técnico 1) | B | P-051 | interfaz | Los contenedores «Sin contribución» de la matriz de articulación se superponen y tapan columnas | | | Ajuste visual (defecto de presentación) | | ☐ |
 | (técnico 2) | B | P-054 | lógica | Al agregar un requisito con tipo «Prerrequisito» se mostró «Correquisito»: no se reproduce leyendo el código (el formulario y el servicio mapean bien y hay prueba); verificar con un caso concreto | | | Verificar | | ☐ |
 | (técnico 3) | B | P-051 | interfaz | El plan no tiene las pestañas de la maqueta | | | Ajuste visual | | ☐ |
-| (técnico 4) | B | P-041 | lógica | El piloto no trae RAI verificados; hay que crearlos antes de relacionar RAP | | | Proponer sembrar un RAI ficticio verificado en `seed_pilot` | | ☐ |
+| (técnico 4) | B | P-041 | lógica | El piloto no trae RAI verificados; hay que crearlos antes de relacionar RAP | | | Resuelto en el bloque L: `seed_pilot` siembra RAI-1 y RAI-2 | | ☑ |
 | RC-001 a RC-008 | C | P-055 a P-073 | interfaz | Estado por apartado en el editor, resumen de lo que se remite, píldoras de advertencia, bloque del acta, casillas de RAP en la tabla de objetivos, vista previa de código y de componentes al duplicar, nota del lote | | | Insumo para el ajuste visual | | ☐ |
 | (técnico C-1) | C | P-070, P-072, P-082 | lenguaje | Tuteo: «retíralo», «Apruebas el contenido exacto…», «tus observaciones» → trato de usted | | | Ajuste de cadenas (se une a RF-003) | | ☐ |
 | (técnico C-4) | C | P-073 | lógica | La aprobación en lote no cubre cartas descriptivas (solo entregas); falta nota explicativa | | | Confirmar que es diseño (D-095) y añadir nota | | ☐ |
@@ -120,7 +120,7 @@ Lo llena Claude al consolidar los informes. Una fila por hallazgo; **Decisión**
 | RE-001 a RE-013 | E | P-090 a P-121 | interfaz | Paquete académico en secciones de ancho completo y metadatos colapsables con descarga directa, tarjetas KPI, filtros y buscadores, compactar «No disponible», botones rápidos en alertas | | | Insumo para el ajuste visual | | ☐ |
 | (técnico E-2) | E | P-090 | lenguaje | El estado vacío por unidad dice «Esta asignatura no tiene solicitudes» | | | Cadena propia para la vista de unidad | | ☐ |
 | RF-001 a RF-003 | F | P-130 a P-132 | lenguaje | Título de ajustes con el nuevo nombre; «Solo lectura institucional» para viewall; notificaciones y preferencias de «tú» a «usted» y «Syllabus:» al nuevo nombre | | | Ajuste de cadenas | | ☐ |
-| (técnico F-2) | F | P-121 | lógica | `approvals.php?unitid=` ajeno muestra estado vacío en vez de denegar (no filtra datos) | | | Unificar el criterio (denegar o ignorar) | | ☐ |
+| (técnico F-2) | F | P-121 | lógica | `approvals.php?unitid=` ajeno muestra estado vacío en vez de denegar (no filtra datos) | | | Se deja como está: el filtro solo acota la vista (bloque L) | | ☑ |
 | RF-004 | F | N1–N12 | interfaz | 11 de 12 pruebas negativas en verde; N9 sin ejecutar; recomendaciones transversales de Antigravity (§6 del informe F) | | | Insumo para el ajuste visual; N9 en la pasada final | | ☐ |
 
 ## 5. Criterios de salida (para H11)

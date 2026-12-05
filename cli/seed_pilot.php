@@ -68,6 +68,9 @@ $generator = new local_syllabus_generator(new testing_data_generator());
 $generator->create_pilot_catalogs();
 $generator->create_pilot();
 $generator->create_techadmin();
+// Two verified institutional learning outcomes (RAI) so that a programme outcome can be related to one (RB técnico 4).
+$generator->create_outcome('rai', 'RAI-1', 0, 'Resultado de aprendizaje institucional ficticio 1 (D-005)');
+$generator->create_outcome('rai', 'RAI-2', 0, 'Resultado de aprendizaje institucional ficticio 2 (D-005)');
 
 $users = ['pilot_laura', 'pilot_andres', 'pilot_marta', 'pilot_carlos', 'pilot_julian', 'pilot_sofia', 'pilot_tomas'];
 $lines = [];
