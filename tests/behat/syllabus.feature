@@ -55,7 +55,7 @@ Feature: Edition of the syllabus in its twelve sections
     And I press "Edit section"
     And I set the following fields to these values:
       | Methodology                              | Aprendizaje basado en proyectos (ficticio). |
-      | The subject has no special conditions    | 1                                           |
+      | The course has no special conditions     | 1                                           |
     And I press "Save changes"
     And I should see "Aprendizaje basado en proyectos (ficticio)."
     # 8. Evaluation.
