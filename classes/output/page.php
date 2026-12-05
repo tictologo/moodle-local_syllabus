@@ -334,7 +334,7 @@ final class page {
      * @param array $hidden Parameters that travel with the form (for example the unit of the page).
      * @param string $query Current text of the search box.
      * @param string $label Accessible name and label of the search box.
-     * @param array $selects Selects keyed by field name: ['label' => string, 'options' => [value => text], 'value' => string].
+     * @param array $selects Selects keyed by field name, each with label, options (value => text) and the selected value.
      * @return string Html.
      */
     public static function filter_bar(string $path, array $hidden, string $query, string $label, array $selects = []): string {
@@ -348,7 +348,8 @@ final class page {
         foreach ($selects as $name => $select) {
             $options = '';
             foreach ($select['options'] as $value => $text) {
-                $attributes = ['value' => $value] + ((string) $value === (string) $select['value'] ? ['selected' => 'selected'] : []);
+                $selected = (string) $value === (string) $select['value'];
+                $attributes = ['value' => $value] + ($selected ? ['selected' => 'selected'] : []);
                 $options .= \html_writer::tag('option', s($text), $attributes);
             }
             $html .= \html_writer::label($select['label'], 'sy-filter-' . $name, true, ['class' => 'me-2 mr-2'])
