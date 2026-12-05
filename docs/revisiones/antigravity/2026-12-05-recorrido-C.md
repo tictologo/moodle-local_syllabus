@@ -72,9 +72,10 @@
 
 ## 4. Cierre de sesión y dónde retomar
 
-- **Preguntas de cierre de sesión (pendientes de respuesta de Alejandro):**
-  1. ¿El hilo de la sesión tuvo la lógica que esperaba?
-  2. ¿Qué cambiaría?
+- **Cierre de Alejandro sobre la sesión C:**
+  - **¿El hilo de la sesión tuvo la lógica que esperaba?:** «Con los últimos cambios que hicimos, creo que el hilo de la sesión tuvo la lógica que yo esperaba: poder reconocer todas las interfaces, cómo operan, y poder escuchar tus recomendaciones y poder hacer alguna observación cuando aplique.»
+  - **¿Qué cambiaría?:** Sin cambios adicionales al formato actual.
+- **Pendientes:** Probar aprobación agrupada sobre entregas de insumos en la sesión D.
 - **Dónde retomar:** **Sesión D** (a partir de `snapshot-C`).
 
 ---
