@@ -19,7 +19,7 @@ Feature: Alerts, indicators and links of the units (S18)
     And I should see "not on a query to the Ministry"
     And I am on homepage
     And I visit "/local/syllabus/index.php"
-    And I should see "according to the data recorded in Syllabus"
+    And I should see "according to the data recorded in the system"
 
   @hu_pro_15
   Scenario: CA-PRO-15.1 A registration far from its end shows no warning

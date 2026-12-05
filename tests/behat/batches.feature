@@ -51,7 +51,7 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     And I am on the Syllabus requests of the unit "104"
     When I press "New grouped request"
     And I set the following fields to these values:
-      | Subjects             | 10401 · Matemáticas básicas, 10402 · Estadística |
+      | Courses             | 10401 · Matemáticas básicas, 10402 · Estadística |
       | Type of intervention | Technical or communicative improvement           |
       | Description          | Ajuste técnico conjunto (ficticio).              |
       | Duration             | 16 semanas                                       |
@@ -59,13 +59,13 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     Then I should see "Request saved."
     And I should see "Grouped request: 10401A, 10402A"
     And the "Send to CREA" "button" should be disabled
-    And I should see "The request is sent when the checklist of every subject is complete"
+    And I should see "The request is sent when the checklist of every course is complete"
     And I press "Remove"
-    And I should see "Subject removed from the request."
+    And I should see "Course removed from the request."
     And I should see "Grouped request: 10402A"
-    And I set the field "Add subject" to "10401 · Matemáticas básicas"
+    And I set the field "Add course" to "10401 · Matemáticas básicas"
     And I press "Add"
-    And I should see "Subject added to the request."
+    And I should see "Course added to the request."
     And I should see "Grouped request: 10402A, 10401A"
     And I am on the Syllabus requests of the unit "104"
     And I should see "Grouped" in the "10402A, 10401A" "table_row"
@@ -75,7 +75,7 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     Given I log in as "pilot_laura"
     And I am on the Syllabus requests of the unit "101"
     When I press "New grouped request"
-    Then I should see "The unit has fewer than two subjects with a current syllabus"
+    Then I should see "The unit has fewer than two courses with a current syllabus"
     And "Create draft" "button" should not exist
     And I press "Back"
     And "New grouped request" "button" should exist

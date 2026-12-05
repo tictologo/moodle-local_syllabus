@@ -26,7 +26,7 @@ Feature: Qualified registration recorded as reference data
   @hu_pro_06
   Scenario: CA-PRO-06.1 The resolution is shown with the legend of unverified reference data
     Given I follow "Qualified registration"
-    And I should see "Reference data recorded in Syllabus; not verified with the Ministry of National Education."
+    And I should see "Reference data recorded in the system; not verified with the Ministry of National Education."
     When I press "Record resolution"
     And I set the following fields to these values:
       | Resolution            | 00000 (ficticia)          |
@@ -41,7 +41,7 @@ Feature: Qualified registration recorded as reference data
       | expirydate[year]      | 2031                      |
     And I press "Save qualified registration"
     Then I should see "Qualified registration saved; it stays in the history."
-    And I should see "Reference data recorded in Syllabus; not verified with the Ministry of National Education."
+    And I should see "Reference data recorded in the system; not verified with the Ministry of National Education."
     And I should see "2024-06-01 – 2031-05-31" in the "00000 (ficticia)" "table_row"
 
   @hu_pro_06

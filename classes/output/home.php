@@ -60,7 +60,6 @@ final class home implements renderable, templatable {
     public function export_for_template(renderer_base $output): array {
         $entry = $this->entry();
         return [
-            'intro' => get_string('homeintro', 'local_syllabus'),
             'emptystate' => get_string('homeempty', 'local_syllabus'),
             'modules' => $entry['modules'],
             'contexts' => $entry['contexts'],

@@ -17,13 +17,13 @@ Feature: Edition of the syllabus in its twelve sections
     When I am on the Syllabus syllabus of "10106"
     Then I should see "10106A r1 · Gestión de proyectos"
     And I should see "Draft"
-    And I should see "Taken from the identity of the subject"
+    And I should see "Taken from the identity of the course"
     # 2. Justification.
     And I follow "2. Justification"
     And I press "Edit section"
-    And I set the field "Justification" to "Justificación ficticia de la asignatura."
+    And I set the field "Justification" to "Justificación ficticia del curso."
     And I press "Save changes"
-    And I should see "Justificación ficticia de la asignatura."
+    And I should see "Justificación ficticia del curso."
     # 3. Objectives.
     And I follow "3. Objectives"
     And I should see "No objectives yet."
@@ -55,7 +55,7 @@ Feature: Edition of the syllabus in its twelve sections
     And I press "Edit section"
     And I set the following fields to these values:
       | Methodology                              | Aprendizaje basado en proyectos (ficticio). |
-      | The subject has no special conditions    | 1                                           |
+      | The course has no special conditions     | 1                                           |
     And I press "Save changes"
     And I should see "Aprendizaje basado en proyectos (ficticio)."
     # 8. Evaluation.
@@ -89,7 +89,7 @@ Feature: Edition of the syllabus in its twelve sections
     And I follow "11. History and approval"
     And I should see "Carlos Peña" in the "region-main" "region"
     And I follow "12. Consolidated view"
-    And I should see "Justificación ficticia de la asignatura."
+    And I should see "Justificación ficticia del curso."
     And I should see "Planear proyectos ficticios"
     And I should see "Estudio de caso (ficticio)"
 

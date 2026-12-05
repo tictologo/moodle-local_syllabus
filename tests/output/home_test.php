@@ -41,7 +41,6 @@ final class home_test extends \advanced_testcase {
         $PAGE->set_context(\context_system::instance());
         $html = $PAGE->get_renderer('local_syllabus')->render(new home());
 
-        $this->assertStringContainsString(get_string('homeintro', 'local_syllabus'), $html);
         $this->assertStringContainsString(get_string('homeempty', 'local_syllabus'), $html);
         $this->assertStringContainsString('fa-file-lines', $html);
     }

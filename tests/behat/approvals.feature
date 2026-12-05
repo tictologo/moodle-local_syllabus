@@ -17,9 +17,9 @@ Feature: Approval of study plans with the act in PDF
       | Structure                       | Semestres (ficticio)             |
       | Number of levels                | 10                               |
     And I press "Save changes"
-    And I press "Add subject"
+    And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10106 · Gestión de proyectos |
+      | Course    | 10106 · Gestión de proyectos |
       | Level     | 5                            |
       | Character | Mandatory                    |
     And I press "Save changes"
@@ -30,7 +30,7 @@ Feature: Approval of study plans with the act in PDF
     And I press "Submit for review"
     Then I should see "Submitted for review."
     And I should see "This revision is pending approval"
-    And "Add subject" "button" should not exist
+    And "Add course" "button" should not exist
     And I press "Approve"
     And I upload "local/syllabus/tests/fixtures/acta-ficticia.pdf" file to "Act in PDF" filemanager
     And I set the field "Self-approval" to "1"
@@ -40,9 +40,9 @@ Feature: Approval of study plans with the act in PDF
     And I should see "acta-ficticia.pdf"
     And I should see "self-approval"
     # A second revision: the approval page stays open while another session approves it first.
-    And I press "Add subject"
+    And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10401 · Matemáticas básicas · common |
+      | Course    | 10401 · Matemáticas básicas · common |
       | Level     | 1                                    |
       | Character | Mandatory                            |
     And I press "Save changes"
@@ -71,10 +71,10 @@ Feature: Approval of study plans with the act in PDF
     And I click on "Withdraw ADM-P2 · Plan ADM-P2 (ficticio) (revision 1)" "link"
     And I press "Withdraw from review"
     And I should see "Required"
-    And I set the field "Reason" to "Falta una asignatura (ficticio)"
+    And I set the field "Reason" to "Falta un curso (ficticio)"
     And I press "Withdraw from review"
     And I should see "Withdrawn from review: it is in draft again."
-    And I should see "Falta una asignatura (ficticio)"
+    And I should see "Falta un curso (ficticio)"
     And I open the Syllabus approvals inbox
     And I should see "Nothing is pending approval in your units."
     And I am on the Syllabus plans page of "101"
@@ -86,4 +86,4 @@ Feature: Approval of study plans with the act in PDF
     And I press "Return"
     And I should see "Returned to its author."
     And I should see "Reformular el nivel 5 (ficticio)"
-    And "Add subject" "button" should exist
+    And "Add course" "button" should exist

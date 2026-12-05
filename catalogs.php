@@ -31,7 +31,7 @@ use local_syllabus\output\page;
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
-$types = array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]);
+$types = catalog_service::TAB_ORDER;
 $type = optional_param('type', catalog_service::TYPE_PROGRAMTYPE, PARAM_ALPHA);
 $type = in_array($type, $types, true) ? $type : catalog_service::TYPE_PROGRAMTYPE;
 

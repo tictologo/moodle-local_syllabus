@@ -84,7 +84,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I should see "RAP approved."
     # 5. Plan and subject: a subject with 48 h per credit and a plan approved with its act.
     And I am on the Syllabus subjects page of "101"
-    And I press "New subject"
+    And I press "New course"
     And I set the following fields to these values:
       | Name                          | Gerencia de proyectos (ficticia) |
       | SUI code                      | psm033                           |
@@ -103,9 +103,9 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
       | Structure                     | Semestres (ficticio)        |
       | Number of levels              | 10                          |
     And I press "Save changes"
-    And I press "Add subject"
+    And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10101 · Gerencia de proyectos (ficticia) |
+      | Course    | 10101 · Gerencia de proyectos (ficticia) |
       | Level     | 5                                        |
       | Character | Mandatory                                |
     And I press "Save changes"
@@ -147,7 +147,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I press "Search"
     And I set the following fields to these values:
       | People          | Julián Mora                              |
-      | Subjects        | 10101 · Gerencia de proyectos (ficticia) |
+      | Courses        | 10101 · Gerencia de proyectos (ficticia) |
       | Academic inputs | 1                                        |
       | timeend[year]   | 2030                                     |
     And I press "Assign"

@@ -91,7 +91,7 @@ class local_syllabus_generator extends component_generator_base {
         $now = institutional_clock::now();
         $subject = (object) array_merge([
             'institutionalcode' => 'FIC ' . substr($record['code'], 2),
-            'name' => 'Asignatura ficticia ' . $record['code'],
+            'name' => 'Curso ficticio ' . $record['code'],
             'coursetypeid' => 0,
             'credits' => 3,
             'hoursdirect' => 48,

@@ -96,7 +96,7 @@ if (!$subjectid) {
         'aria-label' => get_string('sol:filterstate', 'local_syllabus'),
     ]);
     if (!$rows) {
-        echo $OUTPUT->notification(get_string('sol:none', 'local_syllabus'), 'info', false);
+        echo $OUTPUT->notification(get_string('sol:noneunit', 'local_syllabus'), 'info', false);
         echo $OUTPUT->footer();
         exit;
     }

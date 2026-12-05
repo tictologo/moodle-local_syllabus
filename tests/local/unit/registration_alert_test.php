@@ -175,7 +175,7 @@ final class registration_alert_test extends \advanced_testcase {
     }
 
     /**
-     * The text says that the alert comes from the data recorded in Syllabus, not from the Ministry, and gives the
+     * The text says that the alert comes from the data recorded in the system, not from the Ministry, and gives the
      * reference date of the general rule with the warning about accreditation.
      *
      * Criterios: CA-PRO-15.2
@@ -185,7 +185,7 @@ final class registration_alert_test extends \advanced_testcase {
         $messages = $this->run_at('2030-05-31 06:15:00');
         $this->assertNotEmpty($messages);
         $body = $messages[0]->fullmessage;
-        $this->assertStringContainsString('recorded in Syllabus', $body);
+        $this->assertStringContainsString('recorded in the system', $body);
         $this->assertStringContainsString('not on a query to the Ministry', $body);
         $this->assertStringContainsString('no less than 12 months', $body);
         // A reference of the general rule, with its article, and the warning about the special rules of accreditation

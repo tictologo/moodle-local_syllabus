@@ -36,7 +36,7 @@ Feature: Academic team of a unit
     And I should not see "pilot_carlos@example.com"
     And I set the following fields to these values:
       | People          | Carlos Peña                            |
-      | Subjects        | 10106 · Gestión de proyectos           |
+      | Courses        | 10106 · Gestión de proyectos           |
       | Syllabi         | 1                                      |
       | timeend[year]   | 2030                                   |
     And I press "Assign"
@@ -55,7 +55,7 @@ Feature: Academic team of a unit
     And I press "Search"
     And I set the following fields to these values:
       | People          | Carlos Peña                            |
-      | Subjects        | 10106 · Gestión de proyectos           |
+      | Courses        | 10106 · Gestión de proyectos           |
       | Academic inputs | 1                                      |
       | timeend[year]   | 2020                                   |
     When I press "Assign"

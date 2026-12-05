@@ -26,7 +26,7 @@ Feature: Comparison and duplication of syllabi
   Scenario: CA-CAR-14.1 The academic lead creates the syllabus of a new subject from an approved one and sees its origin
     Given I log in as "pilot_laura"
     And I am on the Syllabus subjects page of "101"
-    And I press "New subject"
+    And I press "New course"
     And I set the following fields to these values:
       | Name                           | Gestión de proyectos sociales (ficticia) |
       | SUI code                       | adm120                                   |
