@@ -1,6 +1,6 @@
 # Hoja de ruta de ajustes tras el recorrido guiado (propuesta)
 
-Estado: **propuesta para aprobación de Alejandro (5 dic 2026).** No se implementa nada hasta que se apruebe. Fuentes: informes de Antigravity A a F (`docs/revisiones/antigravity/`), D-100 y D-101, y el registro consolidado de `docs/pruebas/hoja-de-ruta-revision-humana.md`.
+Estado: **aprobada por Alejandro el 5 dic 2026 (D-102), con las recomendaciones de la sección 4.** Siguiente: bloque L. Fuentes: informes de Antigravity A a F (`docs/revisiones/antigravity/`), D-100 y D-101, y el registro consolidado de `docs/pruebas/hoja-de-ruta-revision-humana.md`.
 
 ## 1. Qué dejó el recorrido
 
