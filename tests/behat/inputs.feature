@@ -42,11 +42,10 @@ Feature: Academic inputs and their protected files
     And I press "Save progress"
     And I should see "In progress"
     When I press "Mark as developed"
-    Then I should see "The topic cannot be marked as developed yet. Missing: disciplinary development; an example, an application or the justification of their absence."
+    Then I should see "The topic cannot be marked as developed yet. Missing: disciplinary development."
     And I press "Edit the topic"
     And I set the following fields to these values:
       | Disciplinary development (required to mark it as developed) | Desarrollo ficticio del tema. |
-      | Example                                                      | Ejemplo ficticio.             |
     And I press "Save progress"
     And I press "Mark as developed"
     And I should see "Developed"

@@ -565,7 +565,8 @@
         <FIELD NAME="contextualization" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Contextualización."/>
         <FIELD NAME="example" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Ejemplificación."/>
         <FIELD NAME="application" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Ejercicio o aplicación."/>
-        <FIELD NAME="absencejustif" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación sin ejemplo ni aplicación (Q-49)."/>
+        <FIELD NAME="absencejustif" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Justificación sin ejemplo ni aplicación (Q-49). Obsoleto desde D-102: se conserva, oculto y sin exportar."/>
+        <FIELD NAME="suggestedres" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Recursos educativos sugeridos (D-102)."/>
         <FIELD NAME="textformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Formato de texto de Moodle."/>
         <FIELD NAME="lockversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Control optimista."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fecha de creación (epoch)."/>

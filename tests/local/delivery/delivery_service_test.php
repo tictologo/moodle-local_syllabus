@@ -484,22 +484,27 @@ final class delivery_service_test extends \advanced_testcase {
         [$id, $topics] = $this->full_delivery();
         $dtid = $topics[$this->finals[0]];
         $this->assert_rejected('minimums', fn() => delivery_service::mark_developed($this->julian, $dtid));
+        // Without the disciplinary development the topic cannot be marked, whatever else it holds (D-102).
         delivery_service::save_topic($this->julian, $dtid, [
             'guidingquestion' => '<p>Pregunta</p>',
-            'development' => '<p>Desarrollo</p>',
-            'example' => '<p>&nbsp;</p>',
+            'development' => '<p>&nbsp;</p>',
+            'example' => '<p>Ejemplo (ficticio).</p>',
         ], $this->version($dtid));
-        $row = (object) ['guidingquestion' => '<p>Pregunta</p>', 'development' => '<p>Desarrollo</p>', 'example' => '<p>&nbsp;</p>',
-            'application' => null, 'absencejustif' => null];
-        $this->assertSame(['example'], delivery_service::missing_minimums($row));
+        $row = (object) ['guidingquestion' => '<p>Pregunta</p>', 'development' => '<p>&nbsp;</p>',
+            'example' => '<p>Ejemplo (ficticio).</p>', 'application' => null];
+        $this->assertSame(['development'], delivery_service::missing_minimums($row));
         $this->assert_rejected('minimums', fn() => delivery_service::mark_developed($this->julian, $dtid));
-        // A justified absence of example and application completes the minimums (Q-49).
+        // The guiding question and the development are the only minimums: example and application are optional (D-102).
         delivery_service::save_topic(
             $this->julian,
             $dtid,
-            ['absencejustif' => '<p>Tema conceptual (ficticio).</p>'],
+            ['development' => '<p>Desarrollo</p>', 'example' => null, 'suggestedres' => '<p>Un pódcast (ficticio).</p>'],
             $this->version($dtid)
         );
+        $this->assertSame([], delivery_service::missing_minimums((object) [
+            'guidingquestion' => '<p>Pregunta</p>', 'development' => '<p>Desarrollo</p>',
+            'example' => null, 'application' => null,
+        ]));
         $this->assert_denied(fn() => delivery_service::mark_developed($this->marta, $dtid));
         delivery_service::mark_developed($this->julian, $dtid);
         $this->assertSame(delivery_service::TOPIC_DEVELOPED, $this->topic_status($dtid));

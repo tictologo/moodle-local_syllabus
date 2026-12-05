@@ -571,7 +571,8 @@ Desarrollo de una temática final dentro de la entrega (tres secciones). Unidad 
 | contextualization | text | sí | — | Contextualización. |
 | example | text | sí | — | Ejemplificación. |
 | application | text | sí | — | Ejercicio o aplicación. |
-| absencejustif | text | sí | — | Justificación sin ejemplo ni aplicación (Q-49). |
+| absencejustif | text | sí | — | Obsoleto desde D-102: se conserva, oculto en la interfaz y sin exportar al paquete. |
+| suggestedres | text | sí | — | Recursos educativos sugeridos para la temática (D-102). |
 | textformat | int(2) | no | 1 | Formato de texto de Moodle. |
 | lockversion | int(10) | no | 0 | Control optimista. |
 | timecreated | int(10) | no | 0 | Fecha de creación (epoch). |

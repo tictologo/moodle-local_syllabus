@@ -47,9 +47,6 @@ class delivery_topic_form extends \moodleform {
 
         $mform->addElement('header', 'devheader', get_string('ins:section:development', 'local_syllabus'));
         $mform->setExpanded('devheader');
-        $mform->addElement('editor', 'guidingquestion_editor', get_string('ins:field:guidingquestion', 'local_syllabus')
-            . $required, ['rows' => 3], $plain);
-        $mform->setType('guidingquestion_editor', PARAM_RAW);
         $mform->addElement(
             'editor',
             'development_editor',
@@ -59,10 +56,13 @@ class delivery_topic_form extends \moodleform {
         );
         $mform->setType('development_editor', PARAM_RAW);
 
+        // Optional section (D-102): only the guiding question is required to mark the topic as developed.
         $mform->addElement('header', 'ctxheader', get_string('ins:section:context', 'local_syllabus'));
         $mform->setExpanded('ctxheader');
-        $mform->addElement('editor', 'contextualization_editor', get_string('ins:field:contextualization', 'local_syllabus')
-            . ' ' . get_string('ins:recommended', 'local_syllabus'), ['rows' => 4], $plain);
+        $mform->addElement('editor', 'guidingquestion_editor', get_string('ins:field:guidingquestion', 'local_syllabus')
+            . $required, ['rows' => 3], $plain);
+        $mform->setType('guidingquestion_editor', PARAM_RAW);
+        $mform->addElement('editor', 'contextualization_editor', get_string('ins:field:contextualization', 'local_syllabus'), ['rows' => 4], $plain);
         $mform->setType('contextualization_editor', PARAM_RAW);
         $mform->addElement('editor', 'example_editor', get_string('ins:field:example', 'local_syllabus'), ['rows' => 4], $plain);
         $mform->setType('example_editor', PARAM_RAW);
@@ -75,15 +75,18 @@ class delivery_topic_form extends \moodleform {
             $plain
         );
         $mform->setType('application_editor', PARAM_RAW);
+
+        $mform->addElement('header', 'resheader', get_string('ins:section:resources', 'local_syllabus'));
+        $mform->setExpanded('resheader');
         $mform->addElement(
             'editor',
-            'absencejustif_editor',
-            get_string('ins:field:absencejustif', 'local_syllabus'),
-            ['rows' => 3],
+            'suggestedres_editor',
+            get_string('ins:field:suggestedres', 'local_syllabus'),
+            ['rows' => 4],
             $plain
         );
-        $mform->setType('absencejustif_editor', PARAM_RAW);
-        $mform->addHelpButton('absencejustif_editor', 'ins:field:absencejustif', 'local_syllabus');
+        $mform->setType('suggestedres_editor', PARAM_RAW);
+        $mform->addHelpButton('suggestedres_editor', 'ins:field:suggestedres', 'local_syllabus');
 
         $this->add_action_buttons(true, get_string('ins:savetopic', 'local_syllabus'));
     }
