@@ -42,6 +42,10 @@ Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 
 - `approvals.php?unitid=` ajeno: se deja como está. El filtro solo acota la vista, no filtra datos de otras unidades ni es un permiso; se ignora sin denegar.
 - La nota de la aprobación en lote, los filtros de `units.php` y `team.php` y la regla de «Desarrollada» pasan a los bloques U2, U1 e I, donde se toca esa pantalla.
 
+### Resultado del bloque I (5 dic 2026)
+
+- Desarrollo temático (P-081) según D-102: «Desarrollo disciplinar» arriba y obligatorio; «Contexto y aplicación (opcional)» con «Pregunta orientadora» obligatoria y contextualización, ejemplificación y aplicación opcionales; se retira la justificación de ausencia (la columna `absencejustif` se conserva, oculta y sin exportar); campo nuevo «Recursos educativos sugeridos» (`suggestedres`, esquema 2026120501, versión 1.0.4). Los mínimos para marcar «Desarrollada» pasan a ser solo pregunta orientadora y desarrollo disciplinar; las temáticas ya desarrolladas conservan su estado.
+
 ## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).

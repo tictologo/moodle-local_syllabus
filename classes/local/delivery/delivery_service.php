@@ -94,7 +94,7 @@ final class delivery_service {
     public const TOPIC_DEVELOPED = 'developed';
 
     /** @var string[] Text fields of a topic, each stored apart with the format of Moodle (CA-INS-03.3). */
-    public const TOPIC_FIELDS = ['guidingquestion', 'development', 'contextualization', 'example', 'application', 'absencejustif'];
+    public const TOPIC_FIELDS = ['guidingquestion', 'development', 'contextualization', 'example', 'application', 'suggestedres'];
 
     /** @var int Longest text of a field, in characters, so that a request cannot fill the database. */
     public const MAX_TEXT = 100000;
@@ -609,11 +609,11 @@ final class delivery_service {
     }
 
     /**
-     * Minimums of a developed topic that are missing: guiding question, disciplinary development, and an example or an
-     * application or the justification of their absence (Q-49, CA-INS-06.2). No length is required (RN-INS-19).
+     * Minimums of a developed topic that are missing: the guiding question and the disciplinary development. The
+     * contextualization, example and application are optional (D-102, CA-INS-06.2). No length is required (RN-INS-19).
      *
      * @param \stdClass $row Topic of the delivery with its texts.
-     * @return string[] Keys among guidingquestion, development and example.
+     * @return string[] Keys among guidingquestion and development.
      */
     public static function missing_minimums(\stdClass $row): array {
         $missing = [];
@@ -622,10 +622,6 @@ final class delivery_service {
         }
         if (!self::filled($row->development ?? null)) {
             $missing[] = 'development';
-        }
-        $applied = self::filled($row->example ?? null) || self::filled($row->application ?? null);
-        if (!$applied && !self::filled($row->absencejustif ?? null)) {
-            $missing[] = 'example';
         }
         return $missing;
     }

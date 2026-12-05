@@ -373,5 +373,17 @@ function xmldb_local_syllabus_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120108, 'local', 'syllabus');
     }
 
+    if ($oldversion < 2026120501) {
+        // Suggested educational resources of a topic (D-102). The old justification of the absence of example and
+        // application stays in its column, hidden and not exported.
+        $table = new xmldb_table('local_syllabus_delivery_topic');
+        $field = new xmldb_field('suggestedres', XMLDB_TYPE_TEXT, null, null, null, null, null, 'absencejustif');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120501, 'local', 'syllabus');
+    }
+
     return true;
 }

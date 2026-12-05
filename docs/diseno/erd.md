@@ -330,6 +330,7 @@ erDiagram
         text example
         text application
         text absencejustif
+        text suggestedres
         int textformat
         int lockversion
     }

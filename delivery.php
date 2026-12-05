@@ -307,8 +307,9 @@ if ($topicid) {
         }
     }
     $sections = [
-        'development' => ['guidingquestion', 'development'],
-        'context' => ['contextualization', 'example', 'application', 'absencejustif'],
+        'development' => ['development'],
+        'context' => ['guidingquestion', 'contextualization', 'example', 'application'],
+        'resources' => ['suggestedres'],
     ];
     foreach ($sections as $section => $fields) {
         $main .= $OUTPUT->heading(s(get_string('ins:section:' . $section, 'local_syllabus')), 4);
