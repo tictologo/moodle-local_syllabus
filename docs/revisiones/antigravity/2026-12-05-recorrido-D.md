@@ -57,9 +57,10 @@
 
 ## 4. Cierre de sesión y dónde retomar
 
-- **Preguntas de cierre de sesión (pendientes de respuesta de Alejandro):**
-  1. ¿El hilo de la sesión tuvo la lógica que esperaba?
-  2. ¿Qué cambiaría?
+- **Cierre de Alejandro sobre la sesión D:**
+  - **¿El hilo de la sesión tuvo la lógica que esperaba?:** «Todo está muy bien»
+  - **¿Qué cambiaría?:** Sin cambios adicionales.
+- **Pendientes:** Ninguno abierto de la sesión D.
 - **Dónde retomar:** **Sesión E** (a partir de `snapshot-D`).
 
 ---
