@@ -46,6 +46,11 @@ Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 
 
 - Desarrollo temático (P-081) según D-102: «Desarrollo disciplinar» arriba y obligatorio; «Contexto y aplicación (opcional)» con «Pregunta orientadora» obligatoria y contextualización, ejemplificación y aplicación opcionales; se retira la justificación de ausencia (la columna `absencejustif` se conserva, oculta y sin exportar); campo nuevo «Recursos educativos sugeridos» (`suggestedres`, esquema 2026120501, versión 1.0.4). Los mínimos para marcar «Desarrollada» pasan a ser solo pregunta orientadora y desarrollo disciplinar; las temáticas ya desarrolladas conservan su estado.
 
+### Resultado del bloque U1 (5 dic 2026)
+
+- Inicio: fondo del contenido transparente y unidades como tarjetas con sombra sutil (RA-004, RA-005). Catálogos: pestañas en una sola fila con desplazamiento horizontal y columna «Acciones» oculta cuando no hay acciones (RA-013, RA-014). Unidades y equipo: búsqueda y filtro por tipo (`page::filter_bar`), solo como vista. Versión 1.0.5, sin cambios de esquema.
+- Queda para la pasada visual con Antigravity: selector compacto por unidad en el inicio (opción de F), márgenes y contenedor de los formularios (RA-015 a RA-020) y el ancho del nombre largo en el menú principal.
+
 ## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).
