@@ -93,9 +93,9 @@ Lo llena Claude al consolidar los informes. Una fila por hallazgo; **Decisión**
 
 | ID | Sesión | Pantalla | Tipo | Resumen | Término actual → propuesto | Prioridad | Decisión | Resuelto en (PR / versión) | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RA-001 | A | P-001 | lenguaje | Nombre visible del plugin | Syllabus → «Gestión Curricular para la oferta virtual» | | Pendiente de decisión (D-006 fijó «Syllabus») | | ☐ |
-| RA-002 | A | P-001 | lenguaje | Quitar el lema del inicio | «El programa prepara y aprueba; CREA transforma y produce» → (quitarlo) | | Pendiente | | ☐ |
-| RA-003 | A | P-001 | lenguaje | «asignatura» pasa a «curso» en todo el sistema | Asignatura(s) → Curso(s) | | Pendiente: decisión de vocabulario (glosario, D-010/D-011, choque con «curso» de Moodle) | | ☐ |
+| RA-001 | A | P-001 | lenguaje | Nombre visible del plugin | Syllabus → «Gestión Curricular para la oferta virtual» | | D-100 b (aprobada 5 dic) | | ◐ |
+| RA-002 | A | P-001 | lenguaje | Quitar el lema del inicio | «El programa prepara y aprueba; CREA transforma y produce» → (quitarlo) | | D-100 a (aprobada 5 dic) | | ◐ |
+| RA-003 | A | P-001 | lenguaje | «asignatura» pasa a «curso» en todo el sistema | Asignatura(s) → Curso(s) | | D-100 c (aprobada 5 dic; alertas pendientes: término de «curso de Moodle» y el inglés) | | ◐ |
 | RA-004, RA-005 | A | P-001 | interfaz | Fondo transparente, tarjetas con sombra, separador entre unidades | | | Insumo para el ajuste visual | | ☐ |
 | RA-006 a RA-012 | A | P-010 | lenguaje | Renombrar y reordenar las pestañas de catálogos (Educación formal, Educación continua, Unidades académicas, Modalidades, Sedes, Tipos de cursos, Estructuras de plan, Tipos competencias, RAI institucionales, Estrategias de evaluación, Tipo de recurso) | ver informe | | Pendiente (revisar singular/plural y «Tipos competencias») | | ☐ |
 | RA-013 a RA-020 | A | P-010 a P-002 | interfaz | Pestañas en una fila, columna de acciones vacía, márgenes, contenedor del formulario, filtros y buscador en listas, avisos | | | Insumo para el ajuste visual | | ☐ |
@@ -118,5 +118,5 @@ Se libera cuando, con evidencia en esta hoja:
 
 | Fecha | Qué pasó | Quién |
 | --- | --- | --- |
-| 2026-12-05 | Informe de la sesión A (PR #83) validado; se redactan las sesiones B a F. | Claude |
+| 2026-12-05 | Informe de la sesión A (PR #83) validado y fusionado; sesiones B a F redactadas (PR #84). Alejandro aprueba quitar el lema, renombrar el plugin y cambiar «asignatura» por «curso» (D-100). | Claude |
 | 2026-12-02 | Se fusiona la guía de recorrido manual (PR #81) y se propone el recorrido guiado con Antigravity (PR #82). Se crea esta hoja. | Claude |
