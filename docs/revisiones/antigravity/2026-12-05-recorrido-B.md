@@ -68,9 +68,10 @@
 
 ## 4. Cierre de sesión y dónde retomar
 
-- **Preguntas de cierre de sesión (pendientes de respuesta de Alejandro):**
-  1. ¿El hilo de la sesión tuvo la lógica que esperaba?
-  2. ¿Qué cambiaría?
+- **Cierre de Alejandro sobre la sesión B:**
+  - **¿El hilo de la sesión tuvo la lógica que esperaba?:** «Creo que la lógica ha funcionado muy bien»
+  - **¿Qué cambiaría?:** «me gusta mucho el hecho de que tú puedas revisar una vez más toda la interfaz y hacer propuestas de mejora.»
+- **Pendientes:** Ninguno abierto de la sesión B.
 - **Dónde retomar:** **Sesión C** (a partir de `snapshot-B`, incluyendo la adopción de la revisión de `10401` en el plan `ADM-P2` cuando exista su carta vigente).
 
 ---
