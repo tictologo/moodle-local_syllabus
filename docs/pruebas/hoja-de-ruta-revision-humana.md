@@ -27,7 +27,7 @@ Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.2 antes 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Prep | — | — | ☑ | 2026-12-02 | | — | snapshot-0 | — | |
 | A · catálogos, unidades y equipo | 1 a 3 (+ inicio y Mi trabajo) | 11 | ☑ | 2026-12-02 | ~60 min | `docs/revisiones/antigravity/2026-12-02-recorrido-A.md` (PR #83) | snapshot-A | 12 / 0 / 8 (RA-001 a RA-020) | Lógica de P-001 y lenguaje/lógica de P-011 omitidos |
-| B · programa, RAP y plan | 4 y 5 | 8 | ☐ | | | | snapshot-B | | |
+| B · programa, RAP y plan | 4 y 5 | 7 | ☑ | 2026-12-05 | | `docs/revisiones/antigravity/2026-12-05-recorrido-B.md` (PR #86) | snapshot-B | 2 / 0 / 7 (RB-001 a RB-009) | Respuestas de cierre sobre el hilo de la sesión; P-055 (adoptar 10401) queda para la sesión C |
 | C · carta y aprobaciones | 6 y 7 | 7 | ☐ | | | | snapshot-C | | |
 | D · insumos | 8 | 3 | ☐ | | | | snapshot-D | | |
 | E · CREA, seguimiento, indicadores y alertas | 9 a 12 | 11 | ☐ | | | | snapshot-E | | |
@@ -52,13 +52,13 @@ Una fila por pantalla de la guía. **Len** = lenguaje (casilla 2) · **Lóg** = 
 | P-024 | Categorías Moodle de la unidad | A | ☑ | ☑ | ☑ | ☐ | — |
 | P-030 | Responsable, suplencia, supervisores y decanatura | A | ☑ | ☑ | ☑ | ☐ | — |
 | P-031 | Equipo académico de la unidad (colaboradores) | A | ☑ | ☑ | ☑ | ☐ | RA-019 |
-| P-040 | Referentes curriculares y RAP: lista | B | ☐ | ☐ | ☐ | ☐ | |
-| P-041 | Resultados de aprendizaje del programa (RAP): crear, aprobar, relacionar con RAI | B | ☐ | ☐ | ☐ | ☐ | |
-| P-050 | Planes de estudio: lista y creación | B | ☐ | ☐ | ☐ | ☐ | |
-| P-051 | Plan: malla, asignaturas, aprobación y verificación | B | ☐ | ☐ | ☐ | ☐ | |
-| P-052 | Asignaturas de la unidad: lista, crear, archivar | B | ☐ | ☐ | ☐ | ☐ | |
-| P-053 | Solicitud de asignatura nueva a un departamento | B | ☐ | ☐ | ☐ | ☐ | |
-| P-054 | Prerrequisitos y correquisitos | B | ☐ | ☐ | ☐ | ☐ | |
+| P-040 | Referentes curriculares y RAP: lista | B | ☑ | ☑ | ☑ | ☐ | RB-001 |
+| P-041 | Resultados de aprendizaje del programa (RAP): crear, aprobar, relacionar con RAI | B | ☑ | ☑ | ☑ | ☐ | RB-002, RB-003 |
+| P-050 | Planes de estudio: lista y creación | B | ☑ | ☑ | ☑ | ☐ | RB-004 |
+| P-051 | Plan: malla, asignaturas, aprobación y verificación | B | ☑ | ☑ | ☑ | ☐ | RB-007, RB-008 |
+| P-052 | Asignaturas de la unidad: lista, crear, archivar | B | ☑ | ☑ | ☑ | ☐ | RB-005 |
+| P-053 | Solicitud de asignatura nueva a un departamento | B | ☑ | ☑ | ☑ | ☐ | RB-006 |
+| P-054 | Prerrequisitos y correquisitos | B | ☑ | ☑ | ☑ | ☐ | RB-009 |
 | P-055 | Asignaturas comunes: adopción y contribución a los RAP | B | ☐ | ☐ | ☐ | ☐ | |
 | P-060 | Crear la carta de una asignatura / nueva revisión | C | ☐ | ☐ | ☐ | ☐ | |
 | P-061 | Editor de la carta (12 apartados) | C | ☐ | ☐ | ☐ | ☐ | |
@@ -104,6 +104,12 @@ Lo llena Claude al consolidar los informes. Una fila por hallazgo; **Decisión**
 | (técnico 4) | A | P-011 | lógica | `catalog_verify.php?do=return` sobre un elemento verificado muestra el formulario y luego lo rechaza | | | Corrección menor propuesta | | ☐ |
 | (técnico 5) | A | P-023 | lógica | `Motivo` obligatorio solo al reactivar (al archivar es opcional por diseño); comprobar el marcador de requerido | | | Verificar | | ☐ |
 | (técnico 6) | A | P-001 | lógica | Sofía no ve «Indicadores»: la capability `viewindicators` no tiene arquetipo; la matriz de la guía estaba errada y se corrigió | | | ¿Debe el gestor curricular verlos por defecto? (CA-SEG-13.4 dice «con la capability») | | ☐ |
+| RB-001, RB-002 | B | P-040, P-041 | lenguaje | Escribir «Resultados de aprendizaje del programa» en lugar de «RAP» | RAP → Resultados de aprendizaje del programa | | Pendiente de decisión (alcance: ¿en todas las pantallas o solo títulos?; revisar columnas estrechas) | | ☐ |
+| RB-003 a RB-006, RB-008, RB-009 | B | P-041 a P-054 | interfaz | Separar bloque del formulario, ejemplo de formato, estado vacío, migas unificadas, etiquetas AD/TI, acciones separadas, pestañas en el plan, resumen en cabecera | | | Insumo para el ajuste visual | | ☐ |
+| RB-007 (técnico 1) | B | P-051 | interfaz | Los contenedores «Sin contribución» de la matriz de articulación se superponen y tapan columnas | | | Ajuste visual (defecto de presentación) | | ☐ |
+| (técnico 2) | B | P-054 | lógica | Al agregar un requisito con tipo «Prerrequisito» se mostró «Correquisito»: no se reproduce leyendo el código (el formulario y el servicio mapean bien y hay prueba); verificar con un caso concreto | | | Verificar | | ☐ |
+| (técnico 3) | B | P-051 | interfaz | El plan no tiene las pestañas de la maqueta | | | Ajuste visual | | ☐ |
+| (técnico 4) | B | P-041 | lógica | El piloto no trae RAI verificados; hay que crearlos antes de relacionar RAP | | | Proponer sembrar un RAI ficticio verificado en `seed_pilot` | | ☐ |
 
 ## 5. Criterios de salida (para H11)
 
@@ -118,5 +124,6 @@ Se libera cuando, con evidencia en esta hoja:
 
 | Fecha | Qué pasó | Quién |
 | --- | --- | --- |
+| 2026-12-05 | Informe de la sesión B (PR #86) validado: 7 pantallas cubiertas, sin bloqueantes; puede seguir la sesión C desde `snapshot-B`. | Claude |
 | 2026-12-05 | Informe de la sesión A (PR #83) validado y fusionado; sesiones B a F redactadas (PR #84). Alejandro aprueba quitar el lema, renombrar el plugin y cambiar «asignatura» por «curso» (D-100). | Claude |
 | 2026-12-02 | Se fusiona la guía de recorrido manual (PR #81) y se propone el recorrido guiado con Antigravity (PR #82). Se crea esta hoja. | Claude |
