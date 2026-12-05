@@ -357,3 +357,45 @@
 .local-syllabus .sy-progreso.sy-completo .progress-bar {
     background-color: #007898;
 }
+
+/* U1 · Home page: the layout takes the colour of the campus and each unit stands out as a card (RA-004, RA-005). */
+body#page-local-syllabus-index #region-main {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.local-syllabus .sy-contexto.card {
+    border: 1px solid #e3e2dd;
+    border-radius: .5rem;
+    box-shadow: 0 1px 3px rgba(34, 34, 34, .08);
+}
+
+.local-syllabus .sy-contexto.card + .sy-contexto.card {
+    margin-top: 1.25rem;
+}
+
+.local-syllabus .sy-contexto-titulo {
+    padding-bottom: .5rem;
+    border-bottom: 1px solid #e3e2dd;
+}
+
+/* U1 · Tabs of the catalogues in a single row, with horizontal scroll when they do not fit (RA-013). */
+.local-syllabus .sy-tabs .nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+}
+
+.local-syllabus .sy-tabs .nav-tabs .nav-link {
+    padding-left: .75rem;
+    padding-right: .75rem;
+}
+
+/* U1 · Filters of the lists (units and team). */
+.local-syllabus .sy-filtros {
+    gap: .5rem 0;
+}

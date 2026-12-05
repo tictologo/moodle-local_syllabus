@@ -52,6 +52,14 @@ Feature: Programmes, departments and continuing education programmes
     And I visit "/local/syllabus/units.php"
     And I should see "Administración de Empresas (ficticio)" in the "101" "table_row"
     And I should see "Ciencias Básicas (ficticio)" in the "102" "table_row"
+    # The list is narrowed by a search box, only as a view.
+    When I set the field "Search by code or name" to "Ciencias"
+    And I press "Filter"
+    Then I should see "Ciencias Básicas (ficticio)"
+    And I should not see "Administración de Empresas (ficticio)"
+    And I set the field "Search by code or name" to "zzz"
+    And I press "Filter"
+    And I should see "No unit matches the filter."
 
   @hu_pro_01
   Scenario: CA-PRO-01.2 The level of a programme derives from its type and is not editable

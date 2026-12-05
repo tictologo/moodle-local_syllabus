@@ -71,13 +71,29 @@ if ($buttons) {
 }
 
 $rows = assignment_service::unit_team($unitid);
+$query = '';
 if (!$rows) {
     echo html_writer::tag('p', get_string('team:empty', 'local_syllabus'));
 } else {
+    // Search by person, role or course (RA technical 2): only a view of the rows the user can already read.
+    $query = trim(optional_param('q', '', PARAM_TEXT));
+    echo page::filter_bar('/team.php', ['unitid' => $unitid], $query, get_string('team:search', 'local_syllabus'));
+    $needle = core_text::strtolower($query);
+    if ($needle !== '') {
+        $rows = array_filter($rows, function (\stdClass $row) use ($needle): bool {
+            $text = $row->fullname . ' ' . get_string('role:' . $row->role, 'local_syllabus') . ' '
+                . ($row->subjectcode ?? '') . ' ' . ($row->subjectname ?? '');
+            return core_text::strpos(core_text::strtolower($text), $needle) !== false;
+        });
+    }
+}
+if ($rows) {
     $canmanage = [
         action::ASSIGNMENT_MANAGE_INSTITUTIONAL => page::can(action::ASSIGNMENT_MANAGE_INSTITUTIONAL, $target),
         action::ASSIGNMENT_MANAGE_TEAM => page::can(action::ASSIGNMENT_MANAGE_TEAM, $target),
     ];
     echo team_table::render($rows, true, fn(\stdClass $row): bool => $canmanage[assignment_service::manage_action($row->role)]);
+} else if (!empty($query)) {
+    echo $OUTPUT->notification(get_string('team:nomatch', 'local_syllabus'), 'info', false);
 }
 echo $OUTPUT->footer();
