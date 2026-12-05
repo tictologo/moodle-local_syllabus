@@ -9,9 +9,9 @@ Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.2 antes 
 | # | Hito | Estado | Fecha | Evidencia |
 | --- | --- | --- | --- | --- |
 | H0 | Guía de recorrido manual y glosario visible | ☑ | 2026-12-02 | PR #81 |
-| H1 | Protocolo e indicaciones del recorrido guiado (preparación y sesión A) | ◐ | 2026-12-02 | PR #82 |
-| H2 | Preparación del sitio `pruebasmoodle.test` en 1.0.2 (piloto limpio, snapshot 0) | ☐ | | |
-| H3 | Sesiones guiadas A a F (sección 2) | ☐ | | |
+| H1 | Protocolo e indicaciones del recorrido guiado (preparación y A a F) | ☑ | 2026-12-05 | PR #82 (prep y A), PR de B a F |
+| H2 | Preparación del sitio `pruebasmoodle.test` en 1.0.2 (piloto limpio, snapshot 0) | ☑ | 2026-12-02 | Informe A, encabezado (1.0.2, `2026120201`) |
+| H3 | Sesiones guiadas A a F (sección 2) | ◐ | | A hecha (informe PR #83); B a F pendientes |
 | H4 | Consolidación de hallazgos (lenguaje, lógica, interfaz) | ☐ | | |
 | H5 | Decisiones de vocabulario aprobadas (registro D-xxx) y cambio de `lang/es` | ☐ | | |
 | H6 | Correcciones de lógica priorizadas y resueltas o diferidas con decisión | ☐ | | |
@@ -25,8 +25,8 @@ Trazabilidad de la revisión que hace Alejandro de `local_syllabus` 1.0.2 antes 
 
 | Sesión | Fases de la guía | Pantallas | Estado | Fecha | Duración | Informe | Snapshot | Hallazgos (len / lóg / int) | Pendientes de Alejandro |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Prep | — | — | ☐ | | | — | snapshot-0 | — | |
-| A · catálogos, unidades y equipo | 1 a 3 (+ inicio y Mi trabajo) | 11 | ☐ | | | | snapshot-A | | |
+| Prep | — | — | ☑ | 2026-12-02 | | — | snapshot-0 | — | |
+| A · catálogos, unidades y equipo | 1 a 3 (+ inicio y Mi trabajo) | 11 | ☑ | 2026-12-02 | ~60 min | `docs/revisiones/antigravity/2026-12-02-recorrido-A.md` (PR #83) | snapshot-A | 12 / 0 / 8 (RA-001 a RA-020) | Lógica de P-001 y lenguaje/lógica de P-011 omitidos |
 | B · programa, RAP y plan | 4 y 5 | 8 | ☐ | | | | snapshot-B | | |
 | C · carta y aprobaciones | 6 y 7 | 7 | ☐ | | | | snapshot-C | | |
 | D · insumos | 8 | 3 | ☐ | | | | snapshot-D | | |
@@ -41,17 +41,17 @@ Una fila por pantalla de la guía. **Len** = lenguaje (casilla 2) · **Lóg** = 
 
 | Pantalla | Título | Sesión | Len | Lóg | Int 1 | Int 2 | Hallazgos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-001 | Inicio de Syllabus | A | ☐ | ☐ | ☐ | ☐ | |
-| P-002 | Mi trabajo | A | ☐ | ☐ | ☐ | ☐ | |
-| P-010 | Catálogos: lista | A | ☐ | ☐ | ☐ | ☐ | |
-| P-011 | Catálogos: crear/editar y verificar un elemento | A | ☐ | ☐ | ☐ | ☐ | |
-| P-020 | Programas y departamentos: lista | A | ☐ | ☐ | ☐ | ☐ | |
-| P-021 | Crear o editar una unidad | A | ☐ | ☐ | ☐ | ☐ | |
-| P-022 | Ficha de la unidad (resumen, registro calificado, historial) | A | ☐ | ☐ | ☐ | ☐ | |
-| P-023 | Archivar, reactivar y eliminar una unidad | A | ☐ | ☐ | ☐ | ☐ | |
-| P-024 | Categorías Moodle de la unidad | A | ☐ | ☐ | ☐ | ☐ | |
-| P-030 | Responsable, suplencia, supervisores y decanatura | A | ☐ | ☐ | ☐ | ☐ | |
-| P-031 | Equipo académico de la unidad (colaboradores) | A | ☐ | ☐ | ☐ | ☐ | |
+| P-001 | Inicio de Syllabus | A | ☑ | ◐ | ☑ | ☐ | RA-001 a RA-005 |
+| P-002 | Mi trabajo | A | ☑ | ☑ | ☑ | ☐ | RA-020 |
+| P-010 | Catálogos: lista | A | ☑ | ☑ | ☑ | ☐ | RA-006 a RA-014 |
+| P-011 | Catálogos: crear/editar y verificar un elemento | A | ◐ | ◐ | ☑ | ☐ | RA-015, RA-016 |
+| P-020 | Programas y departamentos: lista | A | ☑ | ☑ | ☑ | ☐ | RA-017 |
+| P-021 | Crear o editar una unidad | A | ☑ | ☑ | ☑ | ☐ | — |
+| P-022 | Ficha de la unidad (resumen, registro calificado, historial) | A | ☑ | ☑ | ☑ | ☐ | RA-018 |
+| P-023 | Archivar, reactivar y eliminar una unidad | A | ☑ | ☑ | ☑ | ☐ | — |
+| P-024 | Categorías Moodle de la unidad | A | ☑ | ☑ | ☑ | ☐ | — |
+| P-030 | Responsable, suplencia, supervisores y decanatura | A | ☑ | ☑ | ☑ | ☐ | — |
+| P-031 | Equipo académico de la unidad (colaboradores) | A | ☑ | ☑ | ☑ | ☐ | RA-019 |
 | P-040 | Referentes curriculares y RAP: lista | B | ☐ | ☐ | ☐ | ☐ | |
 | P-041 | Resultados de aprendizaje del programa (RAP): crear, aprobar, relacionar con RAI | B | ☐ | ☐ | ☐ | ☐ | |
 | P-050 | Planes de estudio: lista y creación | B | ☐ | ☐ | ☐ | ☐ | |
@@ -93,7 +93,17 @@ Lo llena Claude al consolidar los informes. Una fila por hallazgo; **Decisión**
 
 | ID | Sesión | Pantalla | Tipo | Resumen | Término actual → propuesto | Prioridad | Decisión | Resuelto en (PR / versión) | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | | |
+| RA-001 | A | P-001 | lenguaje | Nombre visible del plugin | Syllabus → «Gestión Curricular para la oferta virtual» | | Pendiente de decisión (D-006 fijó «Syllabus») | | ☐ |
+| RA-002 | A | P-001 | lenguaje | Quitar el lema del inicio | «El programa prepara y aprueba; CREA transforma y produce» → (quitarlo) | | Pendiente | | ☐ |
+| RA-003 | A | P-001 | lenguaje | «asignatura» pasa a «curso» en todo el sistema | Asignatura(s) → Curso(s) | | Pendiente: decisión de vocabulario (glosario, D-010/D-011, choque con «curso» de Moodle) | | ☐ |
+| RA-004, RA-005 | A | P-001 | interfaz | Fondo transparente, tarjetas con sombra, separador entre unidades | | | Insumo para el ajuste visual | | ☐ |
+| RA-006 a RA-012 | A | P-010 | lenguaje | Renombrar y reordenar las pestañas de catálogos (Educación formal, Educación continua, Unidades académicas, Modalidades, Sedes, Tipos de cursos, Estructuras de plan, Tipos competencias, RAI institucionales, Estrategias de evaluación, Tipo de recurso) | ver informe | | Pendiente (revisar singular/plural y «Tipos competencias») | | ☐ |
+| RA-013 a RA-020 | A | P-010 a P-002 | interfaz | Pestañas en una fila, columna de acciones vacía, márgenes, contenedor del formulario, filtros y buscador en listas, avisos | | | Insumo para el ajuste visual | | ☐ |
+| (técnico 1, 2) | A | P-020, P-031 | interfaz | Faltan filtros y buscador en `units.php` y `team.php` que la maqueta sí trae (no están en los criterios CA-PRO-12 ni CA-EQU-12) | | | Ajuste visual | | ☐ |
+| (técnico 3) | A | P-030 | lógica | Aviso de depuración `optional_param_array(userids)` al buscar personas | | | No reproducido en la revisión de código; verificar | | ☐ |
+| (técnico 4) | A | P-011 | lógica | `catalog_verify.php?do=return` sobre un elemento verificado muestra el formulario y luego lo rechaza | | | Corrección menor propuesta | | ☐ |
+| (técnico 5) | A | P-023 | lógica | `Motivo` obligatorio solo al reactivar (al archivar es opcional por diseño); comprobar el marcador de requerido | | | Verificar | | ☐ |
+| (técnico 6) | A | P-001 | lógica | Sofía no ve «Indicadores»: la capability `viewindicators` no tiene arquetipo; la matriz de la guía estaba errada y se corrigió | | | ¿Debe el gestor curricular verlos por defecto? (CA-SEG-13.4 dice «con la capability») | | ☐ |
 
 ## 5. Criterios de salida (para H11)
 
@@ -108,4 +118,5 @@ Se libera cuando, con evidencia en esta hoja:
 
 | Fecha | Qué pasó | Quién |
 | --- | --- | --- |
+| 2026-12-05 | Informe de la sesión A (PR #83) validado; se redactan las sesiones B a F. | Claude |
 | 2026-12-02 | Se fusiona la guía de recorrido manual (PR #81) y se propone el recorrido guiado con Antigravity (PR #82). Se crea esta hoja. | Claude |
