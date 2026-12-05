@@ -62,7 +62,13 @@ class delivery_topic_form extends \moodleform {
         $mform->addElement('editor', 'guidingquestion_editor', get_string('ins:field:guidingquestion', 'local_syllabus')
             . $required, ['rows' => 3], $plain);
         $mform->setType('guidingquestion_editor', PARAM_RAW);
-        $mform->addElement('editor', 'contextualization_editor', get_string('ins:field:contextualization', 'local_syllabus'), ['rows' => 4], $plain);
+        $mform->addElement(
+            'editor',
+            'contextualization_editor',
+            get_string('ins:field:contextualization', 'local_syllabus'),
+            ['rows' => 4],
+            $plain
+        );
         $mform->setType('contextualization_editor', PARAM_RAW);
         $mform->addElement('editor', 'example_editor', get_string('ins:field:example', 'local_syllabus'), ['rows' => 4], $plain);
         $mform->setType('example_editor', PARAM_RAW);
