@@ -77,6 +77,30 @@ if (!$visible) {
     exit;
 }
 
+// Filters of the list (RA technical 1): only a view of the units the user can already read.
+$query = trim(optional_param('q', '', PARAM_TEXT));
+$typefilter = optional_param('type', '', PARAM_ALPHA);
+$typefilter = in_array($typefilter, unit_service::TYPES, true) ? $typefilter : '';
+$types = ['' => get_string('units:alltypes', 'local_syllabus')];
+foreach (unit_service::TYPES as $type) {
+    $types[$type] = get_string('unittype:' . $type, 'local_syllabus');
+}
+echo page::filter_bar('/units.php', [], $query, get_string('units:search', 'local_syllabus'), [
+    'type' => ['label' => get_string('unit:type', 'local_syllabus'), 'options' => $types, 'value' => $typefilter],
+]);
+$needle = core_text::strtolower($query);
+$visible = array_filter($visible, function (\stdClass $unit) use ($needle, $typefilter): bool {
+    if ($typefilter !== '' && $unit->unittype !== $typefilter) {
+        return false;
+    }
+    return $needle === '' || core_text::strpos(core_text::strtolower($unit->code . ' ' . $unit->name), $needle) !== false;
+});
+if (!$visible) {
+    echo $OUTPUT->notification(get_string('units:nomatch', 'local_syllabus'), 'info', false);
+    echo $OUTPUT->footer();
+    exit;
+}
+
 $table = new html_table();
 $table->head = [
     get_string('unit:code', 'local_syllabus'),

@@ -180,6 +180,12 @@ if ($type === catalog_service::TYPE_RAI) {
     }
 }
 if ($table->data) {
+    // Without actions available to the user the last column would be empty (RA technical 14): it is left out.
+    $last = count($table->head) - 1;
+    if (!array_filter(array_column($table->data, $last))) {
+        array_pop($table->head);
+        $table->data = array_map(fn(array $row): array => array_slice($row, 0, $last), $table->data);
+    }
     echo html_writer::table($table);
 } else {
     echo $OUTPUT->notification(get_string('catalogs:empty', 'local_syllabus'), 'info', false);

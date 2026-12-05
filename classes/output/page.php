@@ -325,4 +325,39 @@ final class page {
         return \html_writer::div($OUTPUT->render(new \core\output\tabtree($tabs, $selected)), 'sy-tabs d-none d-md-block')
             . \html_writer::div($OUTPUT->render($select), 'sy-tabs-movil d-md-none mb-3');
     }
+
+    /**
+     * Bar of filters of a list: a plain GET form with a search box and optional selects, so that it works without
+     * JavaScript and keeps the filters in the address. It only narrows the view, it is never a permission.
+     *
+     * @param string $path Path from the plugin directory, for example /units.php.
+     * @param array $hidden Parameters that travel with the form (for example the unit of the page).
+     * @param string $query Current text of the search box.
+     * @param string $label Accessible name and label of the search box.
+     * @param array $selects Selects keyed by field name: ['label' => string, 'options' => [value => text], 'value' => string].
+     * @return string Html.
+     */
+    public static function filter_bar(string $path, array $hidden, string $query, string $label, array $selects = []): string {
+        $html = '';
+        foreach ($hidden as $name => $value) {
+            $html .= \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+        }
+        $html .= \html_writer::label($label, 'sy-filter-q', true, ['class' => 'me-2 mr-2'])
+            . \html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'sy-filter-q', 'value' => $query,
+                'class' => 'form-control me-3 mr-3 w-auto']);
+        foreach ($selects as $name => $select) {
+            $options = '';
+            foreach ($select['options'] as $value => $text) {
+                $attributes = ['value' => $value] + ((string) $value === (string) $select['value'] ? ['selected' => 'selected'] : []);
+                $options .= \html_writer::tag('option', s($text), $attributes);
+            }
+            $html .= \html_writer::label($select['label'], 'sy-filter-' . $name, true, ['class' => 'me-2 mr-2'])
+                . \html_writer::tag('select', $options, ['name' => $name, 'id' => 'sy-filter-' . $name,
+                    'class' => 'custom-select form-select me-3 mr-3 w-auto']);
+        }
+        $html .= \html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filters:apply', 'local_syllabus'),
+            'class' => 'btn btn-secondary']);
+        return \html_writer::tag('form', $html, ['method' => 'get', 'class' => 'sy-filtros d-flex flex-wrap align-items-center mb-3',
+            'action' => (new \core\url('/local/syllabus' . $path))->out(false)]);
+    }
 }
