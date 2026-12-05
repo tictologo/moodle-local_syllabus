@@ -1,0 +1,58 @@
+# Hoja de ruta de ajustes tras el recorrido guiado (propuesta)
+
+Estado: **propuesta para aprobación de Alejandro (5 dic 2026).** No se implementa nada hasta que se apruebe. Fuentes: informes de Antigravity A a F (`docs/revisiones/antigravity/`), D-100 y D-101, y el registro consolidado de `docs/pruebas/hoja-de-ruta-revision-humana.md`.
+
+## 1. Qué dejó el recorrido
+
+- 43 pantallas y 11 de 12 pruebas negativas revisadas, sin bloqueantes. N9 (usuario sin asignaciones) queda para la pasada final.
+- **Vocabulario** (aprobado casi todo): nuevo nombre, fuera el lema, «curso» en lugar de «asignatura» (también en inglés), «Resultados de aprendizaje del programa», trato de «usted», pestañas de catálogos (RA-006 a RA-012), estado vacío de solicitudes por unidad. Falta definir cómo llamar a «Revisión fijada» (RE-003).
+- **Lógica**: un solo cambio de fondo, el desarrollo temático de P-081 (RD-003 a RD-005). El resto son correcciones pequeñas (sección 3, bloque L).
+- **Interfaz**: unas 50 mejoras aceptadas, todas de presentación. Las de mayor peso: paquete académico (P-093), matriz de articulación y pestañas del plan (P-051), editor de carta con estado por apartado, tablas con filtros y buscador, tarjetas de indicadores, inicio con tarjetas y fondo transparente.
+
+## 2. Un agente o varios
+
+Recomiendo **una sola línea de trabajo, en sesiones secuenciales con traspaso** (no en paralelo). Los bloques comparten `lang/es`, `lang/en`, `styles.css` y plantillas, así que dos sesiones a la vez producirían conflictos, y cada una necesitaría la misma lectura de contexto. Reparto de modelos para cuidar los tokens:
+
+| Tipo de trabajo | Modelo y esfuerzo |
+| --- | --- |
+| Cadenas, vocabulario, glosario, estados vacíos | Sonnet, medio |
+| Plantillas Mustache, renderer y CSS acotado a `.local-syllabus .sy-*` | Sonnet, medio |
+| Cambio de lógica y esquema de insumos, permisos del paquete, pruebas de permisos | Opus, alto |
+| Revisión de cada PR (`control-calidad`) | Opus, alto |
+
+## 3. Bloques, orden y dependencias
+
+| Bloque | Contenido | Depende de | Esfuerzo | Modelo |
+| --- | --- | --- | --- | --- |
+| **L · Decisiones y lógica menor** | Registrar D-102 (insumos, ver sección 4); alertas pendientes de D-100; nombre de «Revisión fijada»; sembrar un RAI verificado en `seed_pilot`; criterio de `approvals.php?unitid=` ajeno; nota en la aprobación en lote; confirmar si marcar fuente o agregar recurso revierte «Desarrollada»; filtros y buscador faltantes de `units.php` y `team.php` si se aprueban | Aprobación de esta hoja | 0,5 sesión | Sonnet, con revisión Opus de lo que toque permisos |
+| **V · Vocabulario** | `lang/es` y `lang/en`: nombre, lema, curso, RAP, usted, pestañas de catálogos, estados vacíos, ajustes, notificaciones; glosario y `glosario-visible.md`; textos de Behat | L (nombre de «Revisión fijada») | 1 sesión | Sonnet, medio |
+| **I · Insumos (P-081)** | Reordenar desarrollo disciplinar, sección opcional de contexto y aplicación, pregunta orientadora obligatoria, retirar la justificación de ausencia, campo «Recursos educativos sugeridos»; paso de actualización, privacidad, paquete CREA y contrato con Virtualización; PHPUnit y Behat | D-102 aprobada | 1 sesión | Opus, alto |
+| **U1 · Inicio, catálogos, unidades y equipo** | P-001 a P-031: tarjetas con sombra y fondo transparente, pestañas de catálogos en una fila, columna de acciones vacía, filtros y buscadores | V | 1 sesión | Sonnet, medio |
+| **U2 · Programa, plan, cursos y carta** | P-040 a P-073: pestañas del plan, matriz sin solapamiento, casillas de RAP en la tabla de objetivos, editor con estado por apartado, bandeja con píldoras, acta, lote, vista previa al duplicar | V, I | 1 a 1,5 sesiones | Sonnet, medio |
+| **U3 · Insumos, CREA, seguimiento, indicadores y alertas** | P-080 a P-121: paquete académico en secciones de ancho completo, metadatos colapsables, descarga directa autorizada, tarjetas KPI, filtros, compactar «No disponible», botones rápidos | V, I | 1,5 sesiones | Sonnet, medio; paquete y descarga con revisión Opus |
+| **Q · Cierre** | Segunda pasada de Antigravity solo visual (H9), N9, revisión en Moodle 5.3 (H10), hoja de ruta 5.3, versión 1.1.0, ZIP | Todos | 1 sesión | Sonnet para la bitácora, Opus para la revisión final |
+
+Orden: **L → V → I → U1 → U2 → U3 → Q.** Total estimado: 7 a 8 sesiones de unas 5 horas. V e I no dependen entre sí, pero conviene hacer V primero para que los bloques visuales ya salgan con el vocabulario final y no haya que tocar cada plantilla dos veces.
+
+Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 antes de fusionar (nada de desactivar pruebas), cada prueba nueva cita sus criterios, versión menor `1.0.x` por bloque y `1.1.0` al cerrar, traspaso al terminar cada sesión. Los bloques U cumplen la guía de diseño v0.5 (cuatro colores, Roboto Condensed, iconos de silueta), el CSS queda acotado y no usa `data-bs-*` ni `min()` (lo rechaza stylelint de 5.3).
+
+## 4. Decisiones que necesitan a Alejandro
+
+1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).
+2. **D-102, desarrollo temático.** Propuesta tomada de RD-003 a RD-005: «Desarrollo disciplinar» obligatorio arriba; «Contexto y aplicación (opcional)» con «Pregunta orientadora» obligatoria y «Contextualización», «Ejemplificación» y «Aplicación» opcionales; se elimina «Justificación académica de la ausencia de ejemplificación y aplicación»; campo nuevo «Recursos educativos sugeridos». Preguntas que cambian el resultado:
+   - ¿Qué pasa con los textos de justificación ya guardados? Propongo conservarlos en la base, ocultos en la interfaz, y no exportarlos.
+   - Si la pregunta orientadora pasa a obligatoria, ¿las temáticas ya «Desarrolladas» sin ella se vuelven «En desarrollo»? Propongo que no cambien de estado y que la regla rija desde la nueva versión.
+   - ¿«Recursos educativos sugeridos» viaja en el paquete a CREA? Propongo que sí, como contexto del insumo.
+3. **Nombre de «Revisión fijada»** (RE-003). Opciones: «Versión de la carta enviada», «Versión de carta enviada a CREA» o «Revisión enviada». Recomiendo «Versión de la carta enviada», porque coincide con el vocabulario de versión y revisión del glosario.
+4. **Alertas de D-100 aún abiertas:** D-010 y D-011 (identidad de la asignatura por código de cinco dígitos) hablan de «asignatura»; el glosario y los casos de Behat que buscan texto cambian con «curso»; «curso» puede confundirse con el curso de Moodle (se resuelve con «entorno virtual»). Propongo cerrarlas en el bloque V actualizando el glosario.
+5. **Aprobación en lote de cartas** (RC): hoy solo cubre entregas. ¿Es lo diseñado (D-095) o se quiere extender? Propongo mantenerlo y añadir la nota.
+
+## 5. Verificación normativa
+
+Ningún ajuste cambia reglas con base en el Decreto 1330/2019 ni en el 0529/2024. Sí conviene anotar en el glosario que «curso» sustituye a «asignatura» solo en la interfaz, mientras la normativa del MEN usa «asignatura» y «actividad académica» en los registros y documentos oficiales; los textos que citan norma o van a documentos del MEN no deben cambiar sin revisión. El campo «Recursos educativos sugeridos» no toca normativa. No se inventan datos oficiales.
+
+## 6. Qué no se hace
+
+- No se implementa nada antes de la aprobación.
+- No se cambia el nombre interno `local_syllabus`, las tablas ni el contrato con Virtualización (D-100).
+- Las mejoras visuales que Antigravity dejó «como opción» (por ejemplo, selector compacto por unidad en el inicio) se presentan a Alejandro al empezar el bloque correspondiente, no antes.
