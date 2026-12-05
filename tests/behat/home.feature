@@ -11,9 +11,8 @@ Feature: Syllabus entry point
 
   Scenario: An authenticated user opens Syllabus from the primary navigation
     Given I log in as "user1"
-    When I click on "Syllabus" "link" in the ".primary-navigation" "css_element"
-    Then I should see "Syllabus" in the "page-header" "region"
-    And I should see "The programme prepares and approves; CREA transforms and produces."
+    When I click on "Curriculum Management for virtual provision" "link" in the ".primary-navigation" "css_element"
+    Then I should see "Curriculum Management for virtual provision" in the "page-header" "region"
     And I should see "You have no units assigned."
 
   Scenario: A user without the view capability does not see Syllabus
@@ -21,7 +20,7 @@ Feature: Syllabus entry point
       | capability          | permission | role | contextlevel | reference |
       | local/syllabus:view | Prohibit   | user | System       |           |
     When I log in as "user1"
-    Then I should not see "Syllabus" in the ".primary-navigation" "css_element"
+    Then I should not see "Curriculum Management for virtual provision" in the ".primary-navigation" "css_element"
 
   @hu_gen_01
   Scenario: CA-GEN-01.2 Visitors who are not logged in are sent to the login page

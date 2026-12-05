@@ -17,7 +17,7 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
   Scenario: CA-SEG-01.1 CA-SEG-03.1 CA-SEG-03.2 CA-SEG-11.3 Each state carries Simulated; without a provider, Not available
     Given I log in as "pilot_andres"
     When I am on the Syllabus tracking page of "104"
-    Then I should see "Subjects of the unit"
+    Then I should see "Courses of the unit"
     And I should see "In process" in the "10401" "table_row"
     And I should see "Mediation" in the "10401" "table_row"
     And I should see "40 %" in the "10401" "table_row"
@@ -53,7 +53,7 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
       | pilot_julian | inputcollab | 104  | 10401   | -10   | 30  |
     When I log in as "pilot_marta"
     And I am on the Syllabus tracking page of "104"
-    Then I should see "Subjects of the unit"
+    Then I should see "Courses of the unit"
     And I should not see "10106"
     And the Syllabus address of the project "10106A" should be denied
     And the Syllabus address of the project "10401A" should not be denied
@@ -75,13 +75,13 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
     And I log out
     When I log in as "pilot_laura"
     And I am on the Syllabus tracking page of "101"
-    Then I should see "Common subjects"
+    Then I should see "Common courses"
     And I should see "In process" in the "10401" "table_row"
     And I should see "40 %" in the "10401" "table_row"
     And I should see "Simulated" in the "10401" "table_row"
     And I should not see "10402"
     And I click on "Open the project of 10401" "link"
-    And I should see "You read this common subject as a receiving programme"
+    And I should see "You read this common course as a receiving programme"
     And I should see "Mediation"
     And I should not see "Observations of tracking"
     And I should not see "Observación interna de la unidad (ficticia)."
@@ -143,7 +143,7 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
     And I click on "Open the project of 10401" "link"
     And I should see "Cambio en Funciones lineales (ficticio)"
     And I should see "Responsable ficticio"
-    And I should see "it cannot be lifted by hand from Syllabus"
+    And I should see "it cannot be lifted by hand from the system"
     And I should not see "Resolve"
     And I log out
     And I log in as "pilot_laura"
@@ -205,15 +205,15 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
   Scenario: CA-PLA-14.1 CA-PLA-14.4 CA-PLA-14.5 CA-PLA-14.8 The plan shows preparation and virtualisation apart, with the indicators and the filter
     Given I log in as "pilot_laura"
     When I am on the Syllabus plan "PADM"
-    Then I should see "Unique subjects"
-    And I should see "Virtualised subjects"
+    Then I should see "Unique courses"
+    And I should see "Virtualised courses"
     And I should see "Level 1"
     And I should see "CBA 401" in the "10401" "table_row"
     And I should see "Current syllabus" in the "10401" "table_row"
     And I should see "In process" in the "10401" "table_row"
     And I should see "Simulated" in the "10401" "table_row"
     And I should not see "Assign priority"
-    And I follow "Show only the virtualised subjects"
+    And I follow "Show only the virtualised courses"
     And I should not see "CBA 401"
     And the following config values are set as admin:
       | simulatedtracking | 0 | local_syllabus |
@@ -239,13 +239,13 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
       | pilot_gestor | syllabusgestor | System       |           |
     When I log in as "pilot_gestor"
     And I am on the Syllabus plan "PADM"
-    Then I should see "Unique subjects"
+    Then I should see "Unique courses"
     And I should see "Current syllabus" in the "10401" "table_row"
-    And I should not see "Virtualised subjects"
+    And I should not see "Virtualised courses"
     And I should not see "Virtualisation"
     And I should not see "In process"
     And I should not see "Simulated"
-    And I should not see "Show only the virtualised subjects"
+    And I should not see "Show only the virtualised courses"
 
   @hu_seg_10 @hu_seg_02
   Scenario: CA-SEG-02.6 CA-SEG-10.2 CA-SEG-10.3 The operator simulates the delivery, the lead records a finding that appears in a new request
@@ -288,5 +288,5 @@ Feature: Tracking of the projects of virtualisation, simulated in the pilot
     And I should see "Los estudiantes no completan la actividad 3 (ficticio)." in the ".sy-hallazgos" "css_element"
     And the Syllabus request of "10401" is draft
     And I visit the Syllabus request "10401A-2"
-    And I should see "Background: findings of earlier projects of the subject"
+    And I should see "Background: findings of earlier projects of the course"
     And I should see "Los estudiantes no completan la actividad 3 (ficticio)." in the ".sy-antecedentes" "css_element"

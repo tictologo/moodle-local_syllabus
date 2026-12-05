@@ -50,7 +50,7 @@ if (!page::can(action::CATALOG_MANAGE, $probe) && !page::can(action::CATALOG_VER
     page::require_action(action::CATALOG_MANAGE, $probe);
 }
 $operations = $rai ? ['verify', 'return', 'archive', 'restore'] : ['verify', 'return', 'archive', 'restore', 'delete'];
-$types = array_merge(catalog_service::ITEM_TYPES, [catalog_service::TYPE_RAI]);
+$types = catalog_service::TAB_ORDER;
 if (!in_array($type, $types, true) || !in_array($do, $operations, true) || !$id) {
     throw new \moodle_exception('error:accessdenied', 'local_syllabus');
 }

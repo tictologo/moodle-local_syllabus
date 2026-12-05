@@ -89,6 +89,21 @@ final class catalog_service {
         self::TYPE_CONTINUINGCATEGORY,
     ];
 
+    /** @var string[] Order of the catalogue tabs, with the institutional learning outcomes (RAI) among them (RA-006 to RA-012). */
+    public const TAB_ORDER = [
+        self::TYPE_PROGRAMTYPE,
+        self::TYPE_CONTINUINGCATEGORY,
+        self::TYPE_ACADEMICUNIT,
+        self::TYPE_MODALITY,
+        self::TYPE_PLACE,
+        self::TYPE_COURSETYPE,
+        self::TYPE_PLANSTRUCTURE,
+        self::TYPE_COMPETENCETYPE,
+        self::TYPE_RAI,
+        self::TYPE_EVALSTRATEGY,
+        self::TYPE_RESOURCETYPE,
+    ];
+
     /**
      * @var string[] Types whose elements keep a stable code and need their source document: the evaluation strategies
      * and the typologies of competences that syllabi reference (HU-EVA-02, CA-EVA-02.2, CA-EVA-02.3, D-023).

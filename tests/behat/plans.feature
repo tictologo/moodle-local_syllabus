@@ -12,7 +12,7 @@ Feature: Study plans and subjects of a programme
   Scenario: CA-PLA-05.1 CA-PLA-06.1 CA-PLA-06.3 A subject of 3 credits with 140 hours shows the inconsistency and with 144 it passes
     Given I log in as "pilot_laura"
     And I am on the Syllabus subjects page of "101"
-    When I press "New subject"
+    When I press "New course"
     And I set the following fields to these values:
       | Name                           | Gerencia de proyectos (ficticia) |
       | SUI code                       | psm033                           |
@@ -43,13 +43,13 @@ Feature: Study plans and subjects of a programme
     And I press "Save changes"
     Then I should see "ADM-P2 · Plan ADM-P2 (ficticio)"
     And I should see "Draft"
-    And I press "Add subject"
+    And I press "Add course"
     And I set the following fields to these values:
       | Subject   | 10106 · Gestión de proyectos |
       | Level     | 5                            |
       | Character | Mandatory                    |
     And I press "Save changes"
-    And I press "Add subject"
+    And I press "Add course"
     And I set the following fields to these values:
       | Subject   | 10401 · Matemáticas básicas · common |
       | Level     | 1                                    |
@@ -84,7 +84,7 @@ Feature: Study plans and subjects of a programme
     And I am on the Syllabus plans page of "101"
     And I follow "ADM-P1"
     Then I should see "ADM-P1 · Plan ADM-P1 (ficticio)"
-    And "Add subject" "button" should not exist
+    And "Add course" "button" should not exist
     And "Edit" "button" should not exist
     And I am on the Syllabus unit page of "104"
     And "Study plans" "button" should not exist
@@ -119,4 +119,4 @@ Feature: Study plans and subjects of a programme
     And I am on the Syllabus plans page of "101"
     And I follow "ADM-P3"
     Then I should see "has no academic lead now"
-    And "Add subject" "button" should not exist
+    And "Add course" "button" should not exist

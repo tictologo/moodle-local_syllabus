@@ -25,7 +25,7 @@ Feature: Entry to Syllabus by scope
     Given I log in as "pilot_andres"
     When I visit "/local/syllabus/index.php"
     Then I should see "104 · Ciencias Básicas"
-    And I should see "Common subjects"
+    And I should see "Common courses"
     And I should not see "Study plans"
     And I should not see "Curricular referents"
 

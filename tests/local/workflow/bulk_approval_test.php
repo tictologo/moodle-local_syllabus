@@ -338,7 +338,7 @@ final class bulk_approval_test extends \advanced_testcase {
         $generator->create_assignment([
             'userid' => $lead->id, 'role' => policy::ROLE_RESPONSIBLE, 'unitid' => $other->id, 'startdate' => '2026-01-01',
         ]);
-        $subject = $generator->create_subject(['unitid' => $other->id, 'name' => 'Asignatura ficticia de 102']);
+        $subject = $generator->create_subject(['unitid' => $other->id, 'name' => 'Curso ficticio de 102']);
         $foreign = $this->submitted_plan((int) $lead->id, (int) $other->id, (int) $subject->id, 'OTR-P1');
 
         $preview = decision_service::batch_preview($this->pablo, [

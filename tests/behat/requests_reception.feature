@@ -108,7 +108,7 @@ Feature: CREA reception admits or returns a request and hands it to Virtualizaci
       | Availability of materials verified | 1 |
     And I press "Admit the request"
     When I press "Close the admitted request"
-    And I set the field "Reason for closing" to "La asignatura sale de la oferta (ficticio)."
+    And I set the field "Reason for closing" to "El curso sale de la oferta (ficticio)."
     And I press "Close the admitted request"
     Then I should see "Request closed. Its history is kept and a new request may be opened."
     And I should see "Cancelled"
