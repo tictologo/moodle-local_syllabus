@@ -358,7 +358,10 @@ final class page {
         }
         $html .= \html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filters:apply', 'local_syllabus'),
             'class' => 'btn btn-secondary']);
-        return \html_writer::tag('form', $html, ['method' => 'get', 'class' => 'sy-filtros d-flex flex-wrap align-items-center mb-3',
-            'action' => (new \core\url('/local/syllabus' . $path))->out(false)]);
+        return \html_writer::tag('form', $html, [
+            'method' => 'get',
+            'class' => 'sy-filtros d-flex flex-wrap align-items-center mb-3',
+            'action' => (new \core\url('/local/syllabus' . $path))->out(false),
+        ]);
     }
 }
