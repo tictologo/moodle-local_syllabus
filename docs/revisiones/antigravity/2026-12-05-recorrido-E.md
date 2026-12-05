@@ -72,9 +72,9 @@
 ## 4. Pendientes de Alejandro y dónde retomar
 
 - **Pendiente de vocabulario (`RE-003`):** definir cuál es la mejor manera de llamar a **«Revisión fijada»** en `P-092` (Alejandro sugiere que podría ser *versión de sílabus oficial*, dejado como pregunta abierta).
-- **Preguntas de cierre de sesión (pendientes de respuesta de Alejandro):**
-  1. ¿El hilo de la sesión tuvo la lógica que esperaba?
-  2. ¿Qué cambiaría?
+- **Preguntas de cierre de sesión (respuesta de Alejandro):**
+  1. **¿El hilo de la sesión tuvo la lógica que esperaba?:** «Toda la sesión funcionó muy bien»
+  2. **¿Qué cambiaría?:** Sin cambios adicionales.
 - **Dónde retomar:** **Sesión F** (a partir de `snapshot-E`).
 
 ---
