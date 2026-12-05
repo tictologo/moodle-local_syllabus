@@ -585,7 +585,7 @@ final class request_group_test extends \advanced_testcase {
         $revid = (int) $this->item($id, '10401')->syllabusrevid;
         $letter = (string) $DB->get_field(syllabus_service::REVISIONS, 'letter', ['id' => $revid]);
         $this->assertNotNull(request_service::active_for($this->subject('10401'), $letter));
-        request_service::cancel($this->andres, $id, 'Asignatura archivada (ficticio).', $this->version($id));
+        request_service::cancel($this->andres, $id, 'Curso archivado (ficticio).', $this->version($id));
         $this->assertSame(request_service::CANCELLED, request_service::get($id)->status);
         $this->assertNull(request_service::active_for($this->subject('10401'), $letter));
         $this->assertCount(2, request_service::items($id));

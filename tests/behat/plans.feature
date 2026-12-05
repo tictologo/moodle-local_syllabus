@@ -45,13 +45,13 @@ Feature: Study plans and subjects of a programme
     And I should see "Draft"
     And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10106 · Gestión de proyectos |
+      | Course    | 10106 · Gestión de proyectos |
       | Level     | 5                            |
       | Character | Mandatory                    |
     And I press "Save changes"
     And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10401 · Matemáticas básicas · common |
+      | Course    | 10401 · Matemáticas básicas · common |
       | Level     | 1                                    |
       | Character | Mandatory                            |
     And I press "Save changes"

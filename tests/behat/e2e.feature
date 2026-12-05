@@ -105,7 +105,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I press "Save changes"
     And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10101 · Gerencia de proyectos (ficticia) |
+      | Course    | 10101 · Gerencia de proyectos (ficticia) |
       | Level     | 5                                        |
       | Character | Mandatory                                |
     And I press "Save changes"
@@ -147,7 +147,7 @@ Feature: Recorrido de punta a punta del MVP de Syllabus
     And I press "Search"
     And I set the following fields to these values:
       | People          | Julián Mora                              |
-      | Subjects        | 10101 · Gerencia de proyectos (ficticia) |
+      | Courses        | 10101 · Gerencia de proyectos (ficticia) |
       | Academic inputs | 1                                        |
       | timeend[year]   | 2030                                     |
     And I press "Assign"

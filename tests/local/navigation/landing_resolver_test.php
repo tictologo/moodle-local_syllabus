@@ -229,7 +229,7 @@ final class landing_resolver_test extends \advanced_testcase {
             'nav:team' => 'Equipo académico',
             'team' => 'Equipo académico',
             'nav:approvals' => 'Aprobaciones',
-            'nav:commonsubjects' => 'Asignaturas comunes',
+            'nav:commonsubjects' => 'Cursos comunes',
         ];
         foreach ($expected as $key => $name) {
             $this->assertSame($name, $string[$key], $key);

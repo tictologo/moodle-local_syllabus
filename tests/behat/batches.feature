@@ -51,7 +51,7 @@ Feature: Trays and batches: grouped approval, grouped request, supervisors of se
     And I am on the Syllabus requests of the unit "104"
     When I press "New grouped request"
     And I set the following fields to these values:
-      | Subjects             | 10401 · Matemáticas básicas, 10402 · Estadística |
+      | Courses             | 10401 · Matemáticas básicas, 10402 · Estadística |
       | Type of intervention | Technical or communicative improvement           |
       | Description          | Ajuste técnico conjunto (ficticio).              |
       | Duration             | 16 semanas                                       |

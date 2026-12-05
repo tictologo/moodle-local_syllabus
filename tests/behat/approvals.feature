@@ -19,7 +19,7 @@ Feature: Approval of study plans with the act in PDF
     And I press "Save changes"
     And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10106 · Gestión de proyectos |
+      | Course    | 10106 · Gestión de proyectos |
       | Level     | 5                            |
       | Character | Mandatory                    |
     And I press "Save changes"
@@ -42,7 +42,7 @@ Feature: Approval of study plans with the act in PDF
     # A second revision: the approval page stays open while another session approves it first.
     And I press "Add course"
     And I set the following fields to these values:
-      | Subject   | 10401 · Matemáticas básicas · common |
+      | Course    | 10401 · Matemáticas básicas · common |
       | Level     | 1                                    |
       | Character | Mandatory                            |
     And I press "Save changes"
