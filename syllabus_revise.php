@@ -98,5 +98,29 @@ if ($data = $form->get_data()) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($subject->code . ' · ' . $subject->name . ' · ' . $title));
+// The code each classification would give to the new revision, before choosing (RC-006).
+$syllabus = $revid ? null : syllabus_service::for_subject($subjectid);
+if ($syllabus && (int) $syllabus->currentrevid) {
+    $base = syllabus_service::get_revision((int) $syllabus->currentrevid);
+    try {
+        $formal = clone $base;
+        $formal->revnum = (int) $base->revnum + 1;
+        $substantive = clone $base;
+        $substantive->letter = syllabus_service::next_letter((string) $base->letter);
+        $substantive->revnum = 1;
+        $preview = html_writer::tag('li', s(get_string('syl:class:formal', 'local_syllabus') . ': '
+            . syllabus_service::label($formal, (string) $base->code)))
+            . html_writer::tag('li', s(get_string('syl:class:substantive', 'local_syllabus') . ': '
+            . syllabus_service::label($substantive, (string) $base->code)));
+        echo html_writer::div(
+            html_writer::tag('p', s(get_string('syl:revisepreview', 'local_syllabus')), ['class' => 'mb-1'])
+            . html_writer::tag('ul', $preview, ['class' => 'mb-0']),
+            'sy-vista-previa card card-body mb-3'
+        );
+    } catch (validation_exception $e) {
+        // The letters ran out: the service answers it when the revision is created.
+        unset($e);
+    }
+}
 $form->display();
 echo $OUTPUT->footer();
