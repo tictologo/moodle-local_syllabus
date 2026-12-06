@@ -226,7 +226,16 @@ final class home implements renderable, templatable {
         }
         $alerts = [];
         foreach (assignment_service::vacant_units_of($userid) as $unit) {
-            $alerts[] = ['text' => get_string('vacancy:alert', 'local_syllabus', $unit->code . ' ' . $unit->name)];
+            $alert = ['text' => get_string('vacancy:alert', 'local_syllabus', $unit->code . ' ' . $unit->name)];
+            // A quick way to fill the vacancy, only for who may grant it; the page checks the permission again (RE-013).
+            if (page::can(action::ASSIGNMENT_MANAGE_INSTITUTIONAL, target::unit((int) $unit->id))) {
+                $alert['linkurl'] = (new \core\url(
+                    '/local/syllabus/assignment_edit.php',
+                    ['unitid' => (int) $unit->id, 'kind' => 'responsible']
+                ))->out(false);
+                $alert['linklabel'] = get_string('assignment:addresponsible', 'local_syllabus');
+            }
+            $alerts[] = $alert;
         }
         // The coming end of the qualified registration of the programmes the user leads (HU-PRO-15).
         $led = assignment_service::led_units($userid);
@@ -237,9 +246,11 @@ final class home implements renderable, templatable {
             foreach ($units as $unit) {
                 $notice = registration_alert::notice($unit);
                 if ($notice) {
-                    $alerts[] = ['text' => get_string('registration:homealert', 'local_syllabus', (object) [
-                        'unit' => $unit->code . ' ' . $unit->name,
-                        'date' => institutional_clock::format((int) $notice->registration->expirydate, 'Y-m-d'),
+                    // The deadline first and in bold (RE-013); the text is escaped here and shown as trusted html.
+                    $alerts[] = ['html' => get_string('registration:homealert', 'local_syllabus', (object) [
+                        'unit' => s($unit->code . ' ' . $unit->name),
+                        'date' => '<strong>'
+                            . s(institutional_clock::format((int) $notice->registration->expirydate, 'Y-m-d')) . '</strong>',
                     ])];
                 }
             }

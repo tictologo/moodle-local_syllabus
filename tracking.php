@@ -52,6 +52,30 @@ $notice = simulated_provider::enabled() ? 'track:notice' : 'track:notice:provide
 echo $OUTPUT->notification(get_string($notice, 'local_syllabus'), 'info', false);
 
 $rows = tracking_service::unit_rows($userid, $unitid);
+// Search and filter by stage: only a view of the rows already authorised, never a permission (RE-010).
+$query = trim(optional_param('q', '', PARAM_TEXT));
+$stagefilter = optional_param('stage', '', PARAM_ALPHA);
+$stages = ['' => get_string('track:allstages', 'local_syllabus')];
+foreach (
+    [
+        tracking_service::STAGE_NONE, tracking_service::STAGE_PREPARATION, tracking_service::STAGE_RECEIVED,
+        tracking_service::STAGE_QUEUE, tracking_service::STAGE_PROCESS, tracking_service::STAGE_DELIVERED,
+        tracking_service::STAGE_CLOSED, tracking_service::STAGE_UNAVAILABLE,
+    ] as $stage
+) {
+    $stages[$stage] = get_string('track:stage:' . $stage, 'local_syllabus');
+}
+$stagefilter = isset($stages[$stagefilter]) ? $stagefilter : '';
+echo page::filter_bar('/tracking.php', ['unitid' => $unitid], $query, get_string('track:search', 'local_syllabus'), [
+    'stage' => ['label' => get_string('track:stage', 'local_syllabus'), 'options' => $stages, 'value' => $stagefilter],
+]);
+$needle = core_text::strtolower($query);
+$rows = array_values(array_filter($rows, function (\stdClass $row) use ($needle, $stagefilter): bool {
+    if ($stagefilter !== '' && $row->stage !== $stagefilter) {
+        return false;
+    }
+    return $needle === '' || core_text::strpos(core_text::strtolower($row->code . ' ' . $row->name), $needle) !== false;
+}));
 $received = [];
 if (page::can(action::TRACKING_VIEW_RECEIVED, target::unit($unitid)) && $unit->unittype === 'program') {
     $received = tracking_service::received_rows($userid, $unitid);
@@ -77,6 +101,20 @@ $ownrow = function (stdClass $row) use ($unitid): array {
             'i/abrir',
             get_string('sol:open', 'local_syllabus', $item->code)
         );
+    }
+    if ($asked && !$status) {
+        // CREA reports nothing yet: one compact cell instead of «Not available» in four columns (RE-010, RE-011).
+        $cell = new html_table_cell(tracking_presenter::unavailable());
+        $cell->colspan = 4;
+        return [
+            s($row->code),
+            s($row->name),
+            $item ? s($item->code) : '—',
+            $stage,
+            $cell,
+            $item ? s(syllabus_service::label($item, (string) $row->code)) : '—',
+            $action,
+        ];
     }
     return [
         s($row->code),

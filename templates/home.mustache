@@ -29,7 +29,8 @@
     * emptystate - Text shown while no module is available.
     * modules - Modules the user can reach: url, name, description and icon (pix key of local_syllabus).
     * contexts - Units of work: label, url, landing, soon, header (name, url) and modules (url only once released).
-    * alerts - Alerts of units without academic authority where the user works: text.
+    * alerts - Alerts of units without academic authority where the user works: text, or html (already escaped), and an
+      optional link (linkurl, linklabel).
 
     Example context (json):
     {
@@ -50,7 +51,10 @@
 }}
 <div class="local-syllabus-home">
     {{#alerts}}
-    <div class="alert alert-warning sy-alerta" role="alert">{{text}}</div>
+    <div class="alert alert-warning sy-alerta" role="alert">
+        {{#html}}{{{html}}}{{/html}}{{^html}}{{text}}{{/html}}
+        {{#linkurl}}<a href="{{linkurl}}" class="alert-link ml-2 ms-2">{{linklabel}}</a>{{/linkurl}}
+    </div>
     {{/alerts}}
     {{#modules.0}}
     <ul class="sy-modulos list-unstyled">

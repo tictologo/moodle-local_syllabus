@@ -157,8 +157,13 @@ switch ($do) {
             $table->head = [get_string('ins:mig:class', 'local_syllabus'), get_string('ins:topics', 'local_syllabus')];
             foreach ($classes as $class => $entries) {
                 $names = array_map(fn(array $entry): string => s($entry['number'] . ' ' . $entry['title']), $entries);
+                // Each category with its own pill, so they read apart (RD-007).
+                $variants = ['coincident' => 'success', 'affected' => 'warning', 'new' => 'info', 'deleted' => 'secondary'];
                 $table->data[] = [
-                    s(get_string('ins:mig:' . $class, 'local_syllabus')) . ' (' . count($entries) . ')',
+                    page::badge(
+                        get_string('ins:mig:' . $class, 'local_syllabus') . ' (' . count($entries) . ')',
+                        $variants[$class] ?? 'secondary'
+                    ),
                     $names ? implode('<br>', $names) : '—',
                 ];
             }
@@ -174,8 +179,8 @@ switch ($do) {
         echo $OUTPUT->header();
         echo $OUTPUT->heading(s($label . ' · ' . $title));
         echo $preview;
-        echo $OUTPUT->confirm(
-            s(get_string($derive ? 'ins:deriveconfirm' : 'ins:migrateconfirm', 'local_syllabus', $label)),
+        // The button names what it does instead of «Continue» (RD-007).
+        $go = new \core\output\single_button(
             new \core\url('/local/syllabus/delivery_action.php', [
                 'do' => $do,
                 'id' => $id,
@@ -183,6 +188,13 @@ switch ($do) {
                 'torevid' => (int) $delivery->currentrevid,
                 'lockversion' => (int) $delivery->lockversion,
             ]),
+            get_string($derive ? 'ins:derivego' : 'ins:migratego', 'local_syllabus'),
+            'post',
+            \core\output\single_button::BUTTON_PRIMARY
+        );
+        echo $OUTPUT->confirm(
+            s(get_string($derive ? 'ins:deriveconfirm' : 'ins:migrateconfirm', 'local_syllabus', $label)),
+            $go,
             $back
         );
         echo $OUTPUT->footer();

@@ -77,6 +77,14 @@ if (!$visible) {
     exit;
 }
 
+// Whoever reads through the institutional reading alone (D-083) is told so, discreetly (RF-002).
+if (
+    has_capability('local/syllabus:viewall', \core\context\system::instance(), null, false)
+    && !\local_syllabus\local\assignment\assignment_service::has_any((int) $USER->id)
+) {
+    echo html_writer::div(s(get_string('units:readonlyinst', 'local_syllabus')), 'sy-solo-lectura small text-muted mb-2');
+}
+
 // Filters of the list (RA technical 1): only a view of the units the user can already read.
 $query = trim(optional_param('q', '', PARAM_TEXT));
 $typefilter = optional_param('type', '', PARAM_ALPHA);
