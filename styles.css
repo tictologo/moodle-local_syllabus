@@ -399,3 +399,17 @@ body#page-local-syllabus-index #region-main {
 .local-syllabus .sy-filtros {
     gap: .5rem 0;
 }
+
+/* U2 · «No contribution» in a cell of the matrix is plain text: the big empty-state box overlapped the columns (RB-007). */
+.local-syllabus .sy-vacio-celda {
+    color: #6b6b66;
+    font-style: italic;
+}
+
+.local-syllabus .sy-vacio.sy-vacio-compacto {
+    padding: 1rem 1.5rem;
+}
+
+.local-syllabus .sy-tabla.sy-matriz {
+    width: 100%;
+}
