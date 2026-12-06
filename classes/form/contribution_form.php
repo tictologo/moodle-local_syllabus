@@ -32,24 +32,41 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
  */
 class contribution_form extends \moodleform {
     /**
-     * Defines the fields: one selector of RAP per objective.
+     * Defines the fields: for each objective, one visible checkbox per approved RAP of the programme (RC-005).
+     *
+     * The state of each stored contribution (proposed or confirmed) goes beside its checkbox, so the objectives are not
+     * listed twice.
      */
     protected function definition() {
         $mform = $this->_form;
         $mform->addElement('hidden', 'participationid', $this->_customdata['participationid']);
         $mform->setType('participationid', PARAM_INT);
+        $states = $this->_customdata['states'] ?? [];
         $number = 0;
         foreach ($this->_customdata['objectives'] as $id => $label) {
             $number++;
             $name = 'obj' . (int) $id;
-            $mform->addElement(
-                'autocomplete',
-                $name,
-                get_string('contribution:objective', 'local_syllabus', ['number' => $number, 'title' => $label]),
-                $this->_customdata['raps'],
-                ['multiple' => true, 'noselectionstring' => get_string('contribution:norap', 'local_syllabus')]
-            );
-            $mform->setType($name, PARAM_INT);
+            $mform->addElement('header', $name . 'header', get_string(
+                'contribution:objective',
+                'local_syllabus',
+                ['number' => $number, 'title' => s($label)]
+            ));
+            $mform->setExpanded($name . 'header', true);
+            if (!$this->_customdata['raps']) {
+                $mform->addElement('static', $name . 'none', '', get_string('contribution:norap', 'local_syllabus'));
+            }
+            foreach ($this->_customdata['raps'] as $raprevid => $raplabel) {
+                $state = $states[(int) $id][(int) $raprevid] ?? '';
+                $mform->addElement(
+                    'advcheckbox',
+                    $name . '[' . (int) $raprevid . ']',
+                    '',
+                    $raplabel . ($state !== '' ? ' · ' . $state : ''),
+                    ['group' => 1, 'class' => 'sy-casilla-rap'],
+                    [0, 1]
+                );
+                $mform->setType($name . '[' . (int) $raprevid . ']', PARAM_INT);
+            }
         }
         $this->add_action_buttons(true, get_string('contribution:save', 'local_syllabus'));
     }

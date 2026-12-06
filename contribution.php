@@ -68,10 +68,24 @@ foreach ($data['objectives'] as $id => $objective) {
 
 $form = null;
 if ($canedit && $data['objectives']) {
-    $form = new contribution_form($url, ['participationid' => $participationid, 'objectives' => $labels, 'raps' => $raps]);
+    $states = [];
+    foreach ($data['objectives'] as $id => $objective) {
+        foreach ($objective->raps as $raprevid => $status) {
+            $states[(int) $id][(int) $raprevid] = get_string(
+                $status === contribution_service::CONFIRMED ? 'contribution:confirmed_state' : 'contribution:proposed',
+                'local_syllabus'
+            );
+        }
+    }
+    $form = new contribution_form($url, [
+        'participationid' => $participationid,
+        'objectives' => $labels,
+        'raps' => $raps,
+        'states' => $states,
+    ]);
     $defaults = ['participationid' => $participationid];
     foreach ($data['objectives'] as $id => $objective) {
-        $defaults['obj' . $id] = array_keys($objective->raps);
+        $defaults['obj' . $id] = array_fill_keys(array_keys($objective->raps), 1);
     }
     $form->set_data($defaults);
     if ($form->is_cancelled()) {
@@ -81,7 +95,7 @@ if ($canedit && $data['objectives']) {
         try {
             $changes = [];
             foreach ($data['objectives'] as $id => $objective) {
-                $chosen = array_map('intval', (array) ($submitted->{'obj' . $id} ?? []));
+                $chosen = array_map('intval', array_keys(array_filter((array) ($submitted->{'obj' . $id} ?? []))));
                 $before = array_keys($objective->raps);
                 sort($chosen);
                 sort($before);
@@ -152,7 +166,9 @@ foreach ($data['objectives'] as $id => $objective) {
     }
     $table->data[] = [$number . '. ' . s($labels[$id]), $cells ? implode(' ', $cells) : '—'];
 }
-echo html_writer::table($table);
+if (!$form) {
+    echo html_writer::table($table);
+}
 
 if ($form) {
     if ($data['pending']) {
