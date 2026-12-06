@@ -39,7 +39,7 @@ $id = required_param('id', PARAM_INT);
 $title = get_string('sol:package', 'local_syllabus');
 $url = page::setup('/package.php', ['id' => $id], $title);
 $row = $DB->get_record_sql(
-    "SELECT p.id, i.requestid
+    "SELECT p.id, p.requestitemid, p.version, i.requestid
        FROM {" . package_builder::TABLE . "} p
        JOIN {local_syllabus_request_item} i ON i.id = p.requestitemid
       WHERE p.id = :id",
@@ -64,7 +64,7 @@ $PAGE->navbar->add(s($package['traceability']['requestcode']), $back);
 $PAGE->navbar->add($title);
 
 // Each block of the package as readable definition lists, escaped (AG-36).
-$view = new package_view();
+$view = new package_view((int) $row->requestitemid, (int) $read['version']);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($package['traceability']['requestcode'] . ' · ' . $title . ' · '
@@ -95,7 +95,7 @@ echo html_writer::div(page::badge(get_string(
 ), $read['intact'] ? 'success' : 'danger') . ' ' . s($read['contenthash']), 'small mb-3 sy-huella');
 echo html_writer::start_div('sy-paquete');
 foreach (package_builder::BLOCKS as $block) {
-    echo html_writer::start_tag('section', ['class' => 'sy-bloque mb-4', 'data-block' => $block]);
+    echo html_writer::start_tag('section', ['class' => 'sy-bloque card card-body mb-3', 'data-block' => $block]);
     echo $OUTPUT->heading(get_string('sol:block:' . $block, 'local_syllabus'), 3);
     echo $view->block($block, $package[$block]);
     echo html_writer::end_tag('section');

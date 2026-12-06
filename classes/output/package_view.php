@@ -64,11 +64,35 @@ final class package_view {
         'request.exception.criteria' => 'sol:check:',
     ];
 
+    /** @var string[] Fields of the package that are for machines: shown folded apart (RE-006). */
+    private const TECHNICAL = [
+        'logicalkey', 'contenthash', 'oldhash', 'newhash', 'syllabushash', 'file', 'images', 'decisionid', 'deliveryid',
+        'syllabusrevid', 'requestid', 'requestitemid', 'participationid', 'fromrevid', 'torevid', 'typologyid',
+        'schemaversion', 'apiversion', 'packageversion',
+    ];
+
+    /** @var int Item of the request that holds the package, for the address of its files (0: no download links). */
+    private int $requestitemid;
+
+    /** @var int Version of the package shown. */
+    private int $version;
+
     /** @var array<int, string> Names of the people already read, by id. */
     private array $names = [];
 
     /** @var bool[] Whether the files of a delivery may be downloaded, by delivery id. */
     private array $download = [];
+
+    /**
+     * Presentation of the package of an item in a version.
+     *
+     * @param int $requestitemid Item of the request that holds the package.
+     * @param int $version Version shown.
+     */
+    public function __construct(int $requestitemid = 0, int $version = 0) {
+        $this->requestitemid = $requestitemid;
+        $this->version = $version;
+    }
 
     /**
      * Name that a field of the package takes in the language of the user.
@@ -108,9 +132,61 @@ final class package_view {
      */
     public function block(string $block, mixed $value): string {
         if ($block === 'inputs' && is_array($value)) {
-            $value['deliveries'] = $this->with_image_urls((array) ($value['deliveries'] ?? []));
+            $value['deliveries'] = $this->with_file_links($this->with_image_urls((array) ($value['deliveries'] ?? [])));
         }
         return $this->render($value, $block, []);
+    }
+
+    /**
+     * Gives each file of a resource a direct link to its download through the plugin.
+     *
+     * The link is only an address: the file is served by the pluginfile callback, which reads the package with the
+     * permission of the user and checks that the file is fixed in that version (Codex S11-S12 H3). Without permission to
+     * download, the name stays plain text.
+     *
+     * @param array $deliveries Deliveries of the inputs block.
+     * @return array The same deliveries with the file names of the resources as links.
+     */
+    private function with_file_links(array $deliveries): array {
+        if (!$this->requestitemid || !$this->version) {
+            return $deliveries;
+        }
+        foreach ($deliveries as $i => $delivery) {
+            $did = (int) ($delivery['deliveryid'] ?? 0);
+            if (!$did || empty($delivery['resources'])) {
+                continue;
+            }
+            if (!isset($this->download[$did])) {
+                try {
+                    $this->download[$did] = page::can(action::FILE_DOWNLOAD, target::delivery($did));
+                } catch (\local_syllabus\local\access\access_denied_exception $e) {
+                    $this->download[$did] = false;
+                }
+            }
+            if (!$this->download[$did]) {
+                continue;
+            }
+            foreach ($delivery['resources'] as $j => $resource) {
+                $file = $resource['file'] ?? null;
+                if (!is_array($file) || empty($resource['filename'])) {
+                    continue;
+                }
+                $url = \core\url::make_pluginfile_url(
+                    \core\context\system::instance()->id,
+                    'local_syllabus',
+                    'package',
+                    $this->requestitemid,
+                    '/' . $this->version . '/' . $file['area'] . '/' . (int) $file['itemid'] . $file['filepath'],
+                    (string) $file['filename'],
+                    true
+                );
+                $deliveries[$i]['resources'][$j]['filename'] = [
+                    '__link' => $url->out(false),
+                    'text' => (string) $resource['filename'],
+                ];
+            }
+        }
+        return $deliveries;
     }
 
     /**
@@ -187,6 +263,9 @@ final class package_view {
      * @return string Html, escaped.
      */
     private function render(mixed $value, string $path, array $keys): string {
+        if (is_array($value) && isset($value['__link'])) {
+            return \html_writer::link($value['__link'], s((string) $value['text']), ['class' => 'sy-descarga']);
+        }
         if (is_array($value)) {
             return $this->render_array($value, $path);
         }
@@ -224,14 +303,35 @@ final class package_view {
             return $out;
         }
         $list = '';
+        $technical = '';
         foreach ($value as $key => $entry) {
             $key = (string) $key;
-            $list .= \html_writer::tag('dt', s($this->key_label($key)), ['class' => 'col-sm-4'])
-                . \html_writer::tag('dd', is_array($entry)
+            if (is_array($entry) && isset($entry['__link'])) {
+                $rendered = $this->render($entry, $path . '.' . $key, [$key]);
+            } else {
+                $rendered = is_array($entry)
                     ? $this->render_array($entry, $path . '.' . $key)
-                    : $this->scalar($entry, $path . '.' . $key, $key), ['class' => 'col-sm-8']);
+                    : $this->scalar($entry, $path . '.' . $key, $key);
+            }
+            $row = \html_writer::tag('dt', s($this->key_label($key)), ['class' => 'col-sm-4'])
+                . \html_writer::tag('dd', $rendered, ['class' => 'col-sm-8']);
+            if (in_array($key, self::TECHNICAL, true)) {
+                $technical .= $row;
+            } else {
+                $list .= $row;
+            }
         }
-        return \html_writer::tag('dl', $list, ['class' => 'row mb-0']);
+        $out = $list === '' ? '' : \html_writer::tag('dl', $list, ['class' => 'row mb-0']);
+        if ($technical !== '') {
+            // Identifiers, fingerprints and file references: kept, but folded so that they do not crowd the reading.
+            $out .= \html_writer::tag(
+                'details',
+                \html_writer::tag('summary', s(get_string('sol:package:technical', 'local_syllabus')))
+                . \html_writer::tag('dl', $technical, ['class' => 'row mb-0 small text-muted']),
+                ['class' => 'sy-tecnico mt-2']
+            );
+        }
+        return $out;
     }
 
     /**

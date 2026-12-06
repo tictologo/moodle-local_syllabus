@@ -1308,6 +1308,7 @@ $string['sol:package:altered'] = 'La huella no coincide';
 $string['sol:package:alterednotice'] = 'Esta versión del paquete se alteró después de guardarse. No es evidencia válida: no se entrega a Virtualización y no se puede admitir.';
 $string['sol:package:intact'] = 'Huella verificada';
 $string['sol:package:resend'] = 'Reenvío tras una devolución';
+$string['sol:package:technical'] = 'Datos técnicos (identificadores y huellas)';
 $string['sol:package:version'] = 'Versión {$a}';
 $string['sol:pendingcrea'] = 'Pendiente de confirmación por Recepción CREA';
 $string['sol:progress:value'] = '{$a->met} de {$a->total}';

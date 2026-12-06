@@ -1308,6 +1308,7 @@ $string['sol:package:altered'] = 'The fingerprint does not match';
 $string['sol:package:alterednotice'] = 'This version of the package was altered after it was stored. It is not valid evidence: it is not served to Virtualización and it cannot be admitted.';
 $string['sol:package:intact'] = 'Fingerprint verified';
 $string['sol:package:resend'] = 'Sent again after a return';
+$string['sol:package:technical'] = 'Technical data (identifiers and fingerprints)';
 $string['sol:package:version'] = 'Version {$a}';
 $string['sol:pendingcrea'] = 'Pending confirmation by CREA reception';
 $string['sol:progress:value'] = '{$a->met} of {$a->total}';
