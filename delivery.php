@@ -156,11 +156,15 @@ if ($pending) {
     $figures[get_string('ins:res:pendingcount', 'local_syllabus')] = (string) $pending;
 }
 $items = '';
+// The figures as compact cards, each apart so that they do not mix (RD-001, visual pass 1.1 H-11).
 foreach ($figures as $name => $value) {
-    $items .= html_writer::tag('dt', s($name), ['class' => 'col-sm-3'])
-        . html_writer::tag('dd', s($value), ['class' => 'col-sm-9']);
+    $items .= html_writer::div(
+        html_writer::div(s($name), 'sy-kpi-nombre small text-muted')
+        . html_writer::div(s($value), 'sy-kpi-valor h6 mb-0'),
+        'sy-kpi card card-body'
+    );
 }
-echo html_writer::tag('dl', $items, ['class' => 'row sy-avance']);
+echo html_writer::div($items, 'sy-kpis sy-avance mb-3');
 
 $decisionurl = fn(string $do): \core\url => new \core\url(
     '/local/syllabus/decision.php',

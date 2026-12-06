@@ -99,7 +99,10 @@ final class syllabus_view {
                     $attributes['aria-current'] = 'page';
                 }
                 $links .= html_writer::link($url, s($label) . $this->section_state($number), $attributes);
-                $options[$grouplabel][$url->out(false)] = $label;
+                $filled = $this->section_filled($number);
+                // The selector of narrow screens carries the state too, as plain text (H-08).
+                $options[$grouplabel][$url->out(false)] = $label . ($filled === null ? ''
+                    : ' · ' . get_string($filled ? 'syl:state:filled' : 'syl:state:empty', 'local_syllabus'));
                 if ($number === $current) {
                     $selected = $url->out(false);
                 }
@@ -125,7 +128,24 @@ final class syllabus_view {
      * @return string Html, empty when the section has no state.
      */
     private function section_state(int $section): string {
-        $filled = match ($section) {
+        $filled = $this->section_filled($section);
+        if ($filled === null) {
+            return '';
+        }
+        return ' ' . html_writer::span(
+            s(get_string($filled ? 'syl:state:filled' : 'syl:state:empty', 'local_syllabus')),
+            'badge sy-apartado-estado ' . ($filled ? 'sy-con-contenido' : 'sy-sin-contenido')
+        );
+    }
+
+    /**
+     * Whether a section already has content; null for the sections of review, which have no state.
+     *
+     * @param int $section Number from 1 to 12.
+     * @return bool|null
+     */
+    private function section_filled(int $section): ?bool {
+        return match ($section) {
             1 => true,
             2 => trim((string) $this->revision->justification) !== '',
             3 => !empty($this->items[item_service::OBJECTIVE]),
@@ -137,13 +157,6 @@ final class syllabus_view {
             9 => !empty($this->items[item_service::SOURCE]),
             default => null,
         };
-        if ($filled === null) {
-            return '';
-        }
-        return ' ' . html_writer::span(
-            s(get_string($filled ? 'syl:state:filled' : 'syl:state:empty', 'local_syllabus')),
-            'badge sy-apartado-estado ' . ($filled ? 'sy-con-contenido' : 'sy-sin-contenido')
-        );
     }
 
     /**

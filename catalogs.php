@@ -186,7 +186,7 @@ if ($table->data) {
         array_pop($table->head);
         $table->data = array_map(fn(array $row): array => array_slice($row, 0, $last), $table->data);
     }
-    echo html_writer::table($table);
+    echo html_writer::div(html_writer::table($table), 'table-responsive');
 } else {
     echo $OUTPUT->notification(get_string('catalogs:empty', 'local_syllabus'), 'info', false);
 }

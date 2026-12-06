@@ -42,3 +42,14 @@ Ninguna función del diseño de la fase 3 queda sin soporte en 5.3. Calendario (
 - **La pasada de interfaces de Antigravity (1.0.0) solo cubrió 4.5:** no había sitio 5.3. En 5.3 la verificación de esta versión es la batería de CI del PR #78 (PHPUnit y Behat sin JavaScript en las cuatro combinaciones). Si muestra alguna diferencia, se registra aquí antes de fusionar.
 - **Pendiente de revisión visual en un sitio 5.3 (antes de julio de 2027):** menús, modales y pestañas con Bootstrap 5; `visually-hidden`; el selector `.custom-select`/`form-select` (AG-20, persistente en 4.5 con Bambuco); rutas bajo `public/local/syllabus`; descarga del área `package` por `pluginfile`; subida real de un recurso en `delivery_resource.php`. Lo hace Antigravity cuando exista la instancia (pregunta 3 de su informe).
 - **1.0.2 (2026120201):** solo cambia quién ve los nombres de los recursos en la lista de chequeo (D-099 b), con `has_capability` y el motor de permisos; sin diferencias esperadas en 5.3. La prueba es la batería del PR.
+
+## Verificación de 1.1.0 (pasada visual en sitios 4.5 y 5.3, 6 dic 2026)
+
+- Primera revisión visual en un sitio Moodle 5.3 real (5.3.2, tema `boost`, PHP 8.3, MySQL 8.4), a 1280×800 y 390×844, con el piloto sembrado. Informe: `docs/revisiones/antigravity/2026-12-06-pasada-visual-1.1.md` (11 hallazgos, ninguno bloqueante). Sin tablas nuevas en 1.1.0 (2026120603).
+- Diferencias encontradas y qué se hizo en 1.1.0:
+  - `<select>` con doble indicador: `page::filter_bar` mezclaba `custom-select form-select`; ahora emite `form-select` en 5.x y `custom-select` en 4.x, con el margen por rama (`bootstrap::margin_end`). Los `single_select` y `url_select` de core que muestran un triángulo extra quedan como observación (es de core, no del plugin).
+  - `dl.row.sy-ficha` desbordaba en móvil por el gutter de Bootstrap 5: márgenes laterales en cero.
+  - Tablas de catálogos y del asistente de migración: envueltas en `.table-responsive`.
+  - Filtros: cada etiqueta viaja con su control (no se separan en pantallas estrechas).
+- Sin cambio en el plugin (de core): la navegación principal de 5.3 se hidrata en React tras la carga y trunca las migas en móvil; se vigila.
+- Pendiente de decisión o iteración posterior: `tracking.php` con 10 columnas pide desplazamiento horizontal en 1280 px en 5.3 (se acotó el caso sin `unitid`, no el ancho).

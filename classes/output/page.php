@@ -338,13 +338,24 @@ final class page {
      * @return string Html.
      */
     public static function filter_bar(string $path, array $hidden, string $query, string $label, array $selects = []): string {
+        global $CFG;
         $html = '';
         foreach ($hidden as $name => $value) {
             $html .= \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
         }
-        $html .= \html_writer::label($label, 'sy-filter-q', true, ['class' => 'me-2 mr-2'])
-            . \html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'sy-filter-q', 'value' => $query,
-                'class' => 'form-control me-3 mr-3 w-auto']);
+        // Each label travels with its control, so that on a narrow screen they never part (visual pass 1.1, H-03); the
+        // select takes the class of its Bootstrap: form-select in 5.x, custom-select in 4.x (H-04).
+        $end = bootstrap::margin_end(2);
+        $selectclass = (int) $CFG->branch >= 500 ? 'form-select' : 'custom-select';
+        $group = fn(string $label, string $control): string => \html_writer::div(
+            $label . $control,
+            'sy-filtro d-flex flex-column flex-md-row align-items-md-center ' . bootstrap::margin_end(3) . ' mb-2'
+        );
+        $html .= $group(
+            \html_writer::label($label, 'sy-filter-q', true, ['class' => $end]),
+            \html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'sy-filter-q', 'value' => $query,
+                'class' => 'form-control w-auto'])
+        );
         foreach ($selects as $name => $select) {
             $options = '';
             foreach ($select['options'] as $value => $text) {
@@ -352,12 +363,14 @@ final class page {
                 $attributes = ['value' => $value] + ($selected ? ['selected' => 'selected'] : []);
                 $options .= \html_writer::tag('option', s($text), $attributes);
             }
-            $html .= \html_writer::label($select['label'], 'sy-filter-' . $name, true, ['class' => 'me-2 mr-2'])
-                . \html_writer::tag('select', $options, ['name' => $name, 'id' => 'sy-filter-' . $name,
-                    'class' => 'custom-select form-select me-3 mr-3 w-auto']);
+            $html .= $group(
+                \html_writer::label($select['label'], 'sy-filter-' . $name, true, ['class' => $end]),
+                \html_writer::tag('select', $options, ['name' => $name, 'id' => 'sy-filter-' . $name,
+                    'class' => $selectclass . ' w-auto'])
+            );
         }
-        $html .= \html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filters:apply', 'local_syllabus'),
-            'class' => 'btn btn-secondary']);
+        $html .= \html_writer::div(\html_writer::empty_tag('input', ['type' => 'submit',
+            'value' => get_string('filters:apply', 'local_syllabus'), 'class' => 'btn btn-secondary']), 'mb-2');
         return \html_writer::tag('form', $html, [
             'method' => 'get',
             'class' => 'sy-filtros d-flex flex-wrap align-items-center mb-3',

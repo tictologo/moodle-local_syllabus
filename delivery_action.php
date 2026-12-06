@@ -167,7 +167,7 @@ switch ($do) {
                     $names ? implode('<br>', $names) : '—',
                 ];
             }
-            $preview = html_writer::table($table) . html_writer::tag(
+            $preview = html_writer::div(html_writer::table($table), 'table-responsive') . html_writer::tag(
                 'p',
                 s(get_string('ins:mig:note', 'local_syllabus')),
                 ['class' => 'text-muted']
