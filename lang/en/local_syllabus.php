@@ -1825,6 +1825,7 @@ $string['units:alltypes'] = 'All types';
 $string['units:description'] = 'Academic programmes, departments and continuing education programmes, with their codes and qualified registration.';
 $string['units:nomatch'] = 'No unit matches the filter.';
 $string['units:none'] = 'There are no units you can see yet.';
+$string['units:readonlyinst'] = 'Institutional read-only: you can read everything, but you need an assignment to edit or approve.';
 $string['units:search'] = 'Search by code or name';
 $string['unittype:continuing'] = 'Continuing education programme';
 $string['unittype:continuingbadge'] = 'Continuing education';

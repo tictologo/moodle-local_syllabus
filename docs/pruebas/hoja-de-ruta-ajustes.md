@@ -59,6 +59,13 @@ Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 
 - Pendiente para la pasada visual con Antigravity: vista previa dinámica sin recargar (hoy es una tabla/lista estática), acceso directo a solicitudes desde la malla, nivel junto al código en el buscador de requisitos, resumen numérico en la cabecera del plan, separación de acciones de flujo y mantenimiento (RB-003 a RB-006, RB-009). Verificar con un caso concreto el posible cambio de tipo en requisitos (técnico 2): el código y las pruebas lo mapean bien.
 - Versión 1.0.6, sin cambios de esquema.
 
+### Resultado del bloque U3 (6 dic 2026)
+
+- Paquete académico: cada bloque es una tarjeta de ancho completo; identificadores, huellas y referencias de archivo quedan plegados en «Datos técnicos»; los archivos de los recursos se descargan con enlace directo por el mismo camino autorizado del paquete (versión fijada, permiso de descarga y huella; no se abre ninguna ruta nueva) (RE-005, RE-006, hallazgo técnico 1 de E).
+- Indicadores en tarjetas (RE-012). Seguimiento con buscador, filtro por etapa y una sola celda «No disponible» cuando CREA no reporta (RE-010, RE-011). Lista de verificación con enlace a los insumos del curso (RE-004). Alertas del inicio con la fecha en negrita y atajo «Asignar responsable académico» para quien puede otorgarlo (RE-013). Asistente de migración con píldoras por categoría y botón «Migrar entrega» (RD-007). Etiqueta de solo lectura institucional en la lista de unidades (RF-002).
+- Pendiente para la pasada con Antigravity (bloque Q): tarjetas de métricas y entrega activa resaltada en insumos (RD-001), pestañas de recursos, fuentes y comentarios y botones directos de fuente (RD-002), tabla de la rúbrica (RD-006), lista dinámica de insumos exigidos en la solicitud (RE-002), enlace a la versión 2 del paquete desde la admisión, tarjetas de verificaciones y de excepción (RE-008, RE-009), resaltar diferencia sustantiva en el proyecto (RE-011).
+- Versión 1.0.7, sin cambios de esquema.
+
 ## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).

@@ -1825,6 +1825,7 @@ $string['units:alltypes'] = 'Todos los tipos';
 $string['units:description'] = 'Programas académicos, departamentos y programas de educación continua, con su código y su registro calificado.';
 $string['units:nomatch'] = 'Ninguna unidad coincide con el filtro.';
 $string['units:none'] = 'Todavía no hay unidades que usted pueda ver.';
+$string['units:readonlyinst'] = 'Solo lectura institucional: usted consulta todo, pero para editar o aprobar necesita una asignación.';
 $string['units:search'] = 'Buscar por código o nombre';
 $string['unittype:continuing'] = 'Programa de educación continua';
 $string['unittype:continuingbadge'] = 'Educación continua';
