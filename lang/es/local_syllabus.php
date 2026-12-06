@@ -1157,6 +1157,7 @@ $string['sol:cancel:reason'] = 'Motivo de la cancelación';
 $string['sol:cancelled'] = 'Solicitud cancelada. Su historial se conserva.';
 $string['sol:check:contexts'] = 'Contextos de uso con su modalidad';
 $string['sol:check:fields'] = 'Descripción, alcance y duración';
+$string['sol:check:gotoinputs'] = 'Ir a los insumos académicos del curso';
 $string['sol:check:inputs'] = 'Insumos que exige el tipo de intervención';
 $string['sol:check:institutional'] = 'Referencia institucional de cada plan verificada';
 $string['sol:check:modality'] = 'Advertencias de modalidad justificadas';

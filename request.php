@@ -349,6 +349,13 @@ if ($preparing) {
             $state .= ' ' . page::badge(get_string('sol:pendingcrea', 'local_syllabus'), 'info');
         }
         $detail = $criterion->detail !== '' ? html_writer::div(s($criterion->detail), 'small text-muted') : '';
+        if (!$criterion->met && $readsdeliveries && in_array($criterion->key, [checklist::INPUTS, checklist::RESOURCES], true)) {
+            // Straight to the inputs of the course that fix it (RE-004); the page checks the permission again.
+            $detail .= html_writer::div(html_writer::link(
+                new \core\url('/local/syllabus/deliveries.php', ['subjectid' => (int) $subject->id]),
+                s(get_string('sol:check:gotoinputs', 'local_syllabus'))
+            ), 'small');
+        }
         $items .= html_writer::tag('li', $state . ' ' . s($criterion->label) . $detail, ['class' => 'list-group-item',
             'data-criterion' => $criterion->key]);
     }

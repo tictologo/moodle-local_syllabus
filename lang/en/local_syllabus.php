@@ -1157,6 +1157,7 @@ $string['sol:cancel:reason'] = 'Reason for the cancellation';
 $string['sol:cancelled'] = 'Request cancelled. Its history is kept.';
 $string['sol:check:contexts'] = 'Contexts of use with their modality';
 $string['sol:check:fields'] = 'Description, scope and duration';
+$string['sol:check:gotoinputs'] = 'Go to the academic inputs of the course';
 $string['sol:check:inputs'] = 'Inputs required by the type of intervention';
 $string['sol:check:institutional'] = 'Institutional reference of each plan verified';
 $string['sol:check:modality'] = 'Modality warnings justified';
