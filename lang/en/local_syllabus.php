@@ -1643,6 +1643,7 @@ $string['track:allstages'] = 'All stages';
 $string['track:background'] = 'Background: findings of earlier projects of the course';
 $string['track:blocked'] = 'Blocked by academic novelty';
 $string['track:blocked:simulated'] = 'Blocked by academic novelty (simulated)';
+$string['track:chooseunit'] = 'Choose the unit whose tracking you want to read.';
 $string['track:committed'] = 'Committed delivery';
 $string['track:context'] = 'Contexts of use';
 $string['track:diff:formal'] = 'Formal correction';

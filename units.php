@@ -38,6 +38,18 @@ $PAGE->navbar->add($title);
 // One query for the units and one for their registrations; the permission is checked per unit in memory
 // of the records already loaded (HU-PRO-12 adds the listing by scope in S4).
 $visible = unit_service::visible_units((int) $USER->id);
+if (
+    !$visible && !\local_syllabus\local\assignment\assignment_service::has_any((int) $USER->id)
+    && !page::can(action::UNIT_CREATE, target::new_unit(unit_service::TYPE_PROGRAM))
+    && !is_siteadmin() && !has_capability('local/syllabus:viewall', \core\context\system::instance(), null, false)
+) {
+    // Nothing to read and no role in Syllabus: the generic denial, as in the other pages (N9, H-01 of the visual pass).
+    try {
+        \local_syllabus\local\access\permission_service::deny_without_scope((int) $USER->id, action::UNIT_VIEW, 'unit');
+    } catch (\local_syllabus\local\access\access_denied_exception $e) {
+        throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+    }
+}
 $registrations = [];
 if ($visible) {
     [$insql, $params] = $DB->get_in_or_equal(array_keys($visible));
@@ -79,7 +91,7 @@ if (!$visible) {
 
 // Whoever reads through the institutional reading alone (D-083) is told so, discreetly (RF-002).
 if (
-    has_capability('local/syllabus:viewall', \core\context\system::instance(), null, false)
+    (is_siteadmin() || has_capability('local/syllabus:viewall', \core\context\system::instance(), null, false))
     && !\local_syllabus\local\assignment\assignment_service::has_any((int) $USER->id)
 ) {
     echo html_writer::div(s(get_string('units:readonlyinst', 'local_syllabus')), 'sy-solo-lectura small text-muted mb-2');

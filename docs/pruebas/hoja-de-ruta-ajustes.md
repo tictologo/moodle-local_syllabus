@@ -66,6 +66,12 @@ Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 
 - Pendiente para la pasada con Antigravity (bloque Q): tarjetas de métricas y entrega activa resaltada en insumos (RD-001), pestañas de recursos, fuentes y comentarios y botones directos de fuente (RD-002), tabla de la rúbrica (RD-006), lista dinámica de insumos exigidos en la solicitud (RE-002), enlace a la versión 2 del paquete desde la admisión, tarjetas de verificaciones y de excepción (RE-008, RE-009), resaltar diferencia sustantiva en el proyecto (RE-011).
 - Versión 1.0.7, sin cambios de esquema.
 
+### Resultado del bloque Q (6 dic 2026)
+
+- Pasada visual de Antigravity en 4.5 y 5.3 (informe de 11 hallazgos, PR #102). Aplicado en 1.1.0: N9 en `units.php` ahora da la denegación genérica sin asignaciones ni permiso de lectura (H-01); la etiqueta de solo lectura institucional incluye al administrador del sitio (H-02); filtros sin separar etiqueta y control, con `form-select` o `custom-select` por rama (H-03, H-04); sin desborde en móvil de la ficha y del asistente de migración, y tablas de catálogos con desplazamiento propio (H-05, H-06); `tracking.php` sin unidad ofrece la unidad única o la lista (H-07); el selector móvil de apartados lleva el estado y la píldora no se desalinea (H-08); cuatro cadenas de vocabulario y concordancia (H-09); métricas de la entrega como tarjetas (H-11, RD-001).
+- Queda para una iteración posterior (sin decidir con Alejandro): tabla de la rúbrica, pestañas de recursos, fuentes y comentarios, entrega activa resaltada, lista dinámica de insumos exigidos, selector compacto de unidad en el inicio, resumen numérico del plan, y el acceso de `pilot_sofia` a `indicators.php` (H-10, según CA-SEG-13.4).
+- Versión 1.1.0, sin cambios de esquema.
+
 ## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).

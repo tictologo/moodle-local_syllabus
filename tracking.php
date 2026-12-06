@@ -35,8 +35,40 @@ use local_syllabus\output\tracking_presenter;
 require_once(__DIR__ . '/../../config.php');
 require_login(null, false);
 
-$unitid = required_param('unitid', PARAM_INT);
+$unitid = optional_param('unitid', 0, PARAM_INT);
 $title = get_string('nav:tracking', 'local_syllabus');
+if (!$unitid) {
+    // Without a unit: the only one the user can follow, or the list of them, never a missing-parameter error (H-07).
+    page::setup('/tracking.php', [], $title);
+    $choices = array_filter(
+        \local_syllabus\local\unit\unit_service::visible_units((int) $USER->id),
+        fn(\stdClass $unit): bool => page::can(action::TRACKING_VIEW, target::unit((int) $unit->id))
+    );
+    if (!$choices) {
+        try {
+            \local_syllabus\local\access\permission_service::deny_without_scope((int) $USER->id, action::TRACKING_VIEW, 'unit');
+        } catch (\local_syllabus\local\access\access_denied_exception $e) {
+            throw new \moodle_exception('error:accessdenied', 'local_syllabus');
+        }
+    }
+    if (count($choices) === 1) {
+        redirect(new \core\url('/local/syllabus/tracking.php', ['unitid' => (int) reset($choices)->id]));
+    }
+    $PAGE->navbar->add($title);
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading($title);
+    $links = '';
+    foreach ($choices as $choice) {
+        $links .= html_writer::tag('li', html_writer::link(
+            new \core\url('/local/syllabus/tracking.php', ['unitid' => (int) $choice->id]),
+            s($choice->code . ' · ' . $choice->name)
+        ));
+    }
+    echo html_writer::tag('p', s(get_string('track:chooseunit', 'local_syllabus')));
+    echo html_writer::tag('ul', $links);
+    echo $OUTPUT->footer();
+    exit;
+}
 page::setup('/tracking.php', ['unitid' => $unitid], $title);
 page::require_unit_action(action::TRACKING_VIEW, $unitid);
 $unit = $DB->get_record('local_syllabus_unit', ['id' => $unitid], 'id, code, name, unittype', MUST_EXIST);

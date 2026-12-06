@@ -414,9 +414,17 @@ body#page-local-syllabus-index #region-main {
     width: 100%;
 }
 
-/* U2 · State of each section in the navigation of the syllabus editor (RC-001). */
+/* U2 · State of each section in the navigation of the syllabus editor (RC-001); the link is a row so that the pill
+   keeps its place beside the text, also when this wraps (H-08). */
+.local-syllabus .sy-apartados-lista .list-group-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
 .local-syllabus .sy-apartados-lista .sy-apartado-estado {
-    float: right;
+    flex-shrink: 0;
     font-weight: 400;
     border: 1px solid #c9c8c2;
     background: #fff;
@@ -465,4 +473,23 @@ body#page-local-syllabus-index #region-main {
 
 .local-syllabus .sy-kpi-valor {
     color: #004458;
+}
+
+/* 1.1.0 · Narrow screens: the facts of a record do not widen the page; tables scroll inside their own box (H-05, H-06). */
+.local-syllabus dl.row.sy-ficha {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.local-syllabus .table-responsive .sy-tabla td,
+.local-syllabus .table-responsive .sy-tabla th {
+    overflow-wrap: anywhere;
+}
+
+.local-syllabus .sy-tabs .nav-tabs {
+    padding-bottom: .25rem;
+}
+
+.local-syllabus .sy-filtro label {
+    margin-bottom: .25rem;
 }
