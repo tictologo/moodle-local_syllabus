@@ -37,6 +37,7 @@ Feature: Approval of study plans with the act in PDF
     And I press "Approve"
     And I should see "Approved."
     And I should see "1 · approved"
+    And I click on "Approval and verification" "link"
     And I should see "acta-ficticia.pdf"
     And I should see "self-approval"
     # A second revision: the approval page stays open while another session approves it first.
@@ -74,6 +75,7 @@ Feature: Approval of study plans with the act in PDF
     And I set the field "Reason" to "Falta un curso (ficticio)"
     And I press "Withdraw from review"
     And I should see "Withdrawn from review: it is in draft again."
+    And I click on "Approval and verification" "link"
     And I should see "Falta un curso (ficticio)"
     And I open the Syllabus approvals inbox
     And I should see "Nothing is pending approval in your units."

@@ -182,8 +182,14 @@ if ($type === \local_syllabus\local\workflow\syllabus_revision_target::TYPE && $
         ['revid' => $id]
     );
     $summary = '';
-    foreach (['objective' => 'objectives', 'competence' => 'competences', 'topic' => 'topics', 'strategy' => 'strategies',
-              'source' => 'sources'] as $kind => $key) {
+    $kinds = [
+        'objective' => 'objectives',
+        'competence' => 'competences',
+        'topic' => 'topics',
+        'strategy' => 'strategies',
+        'source' => 'sources',
+    ];
+    foreach ($kinds as $kind => $key) {
         $summary .= html_writer::tag(
             'li',
             s(get_string('syl:copypreview:' . $key, 'local_syllabus') . ': ' . (int) ($counts[$kind] ?? 0))
