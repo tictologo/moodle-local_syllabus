@@ -115,16 +115,29 @@ $rate = function (int $part, int $total): string {
 $unavailable = page::badge(get_string('track:unavailable', 'local_syllabus'), 'secondary') . ' '
     . s(get_string('ind:provider', 'local_syllabus'));
 
+// The five indicators that Syllabus measures, as cards above the table of those the provider does not report yet (RE-012).
+$returns = $data->deliveryreturns;
+$cards = [
+    'ind:preparation' => $days($data->preparation),
+    'ind:admissibility' => $days($data->admissibility),
+    'ind:requestreturns' => $rate($data->returned, $data->decisions),
+    'ind:criticalreturns' => $rate($returns->critical, $returns->total),
+    'ind:otherreturns' => $rate($returns->noncritical + $returns->none, $returns->total),
+];
+$html = '';
+foreach ($cards as $key => $value) {
+    $html .= html_writer::div(
+        html_writer::div(s($value), 'sy-kpi-valor h4 mb-1')
+        . html_writer::div(s(get_string($key, 'local_syllabus')), 'sy-kpi-nombre small text-muted'),
+        'sy-kpi card card-body'
+    );
+}
+echo html_writer::div($html, 'sy-kpis mb-4');
+
 $table = new html_table();
 $table->head = [get_string('ind:indicator', 'local_syllabus'), get_string('ind:value', 'local_syllabus')];
 $table->attributes['class'] = 'generaltable sy-tabla';
-$returns = $data->deliveryreturns;
 $table->data = [
-    [s(get_string('ind:preparation', 'local_syllabus')), $days($data->preparation)],
-    [s(get_string('ind:admissibility', 'local_syllabus')), $days($data->admissibility)],
-    [s(get_string('ind:requestreturns', 'local_syllabus')), $rate($data->returned, $data->decisions)],
-    [s(get_string('ind:criticalreturns', 'local_syllabus')), $rate($returns->critical, $returns->total)],
-    [s(get_string('ind:otherreturns', 'local_syllabus')), $rate($returns->noncritical + $returns->none, $returns->total)],
     [s(get_string('ind:queue', 'local_syllabus')), $unavailable],
     [s(get_string('ind:production', 'local_syllabus')), $unavailable],
 ];

@@ -449,3 +449,20 @@ body#page-local-syllabus-index #region-main {
     color: #6b6b66;
     font-size: .875rem;
 }
+
+/* U3 · Cards of indicators (RE-012). */
+.local-syllabus .sy-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+
+.local-syllabus .sy-kpi.card {
+    border: 1px solid #e3e2dd;
+    border-radius: .5rem;
+    box-shadow: 0 1px 3px rgba(34, 34, 34, .08);
+}
+
+.local-syllabus .sy-kpi-valor {
+    color: #004458;
+}
