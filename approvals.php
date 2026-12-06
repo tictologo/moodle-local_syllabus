@@ -104,6 +104,11 @@ if (!$rows) {
 }
 
 $batchable = array_filter($rows, fn($row) => $row->batchable);
+// Group approval covers deliveries only: plans and syllabi need the act of the committee and are decided one by one
+// (D-095, D-102, RC-008).
+if (array_filter($rows, fn($row) => $row->type !== delivery_target::TYPE)) {
+    echo $OUTPUT->notification(get_string('approvals:batchscope', 'local_syllabus'), 'info', false);
+}
 $table = new html_table();
 $table->attributes['class'] = 'generaltable sy-tabla';
 $table->caption = get_string('approvals:caption', 'local_syllabus');
@@ -147,7 +152,11 @@ foreach ($rows as $row) {
         (int) $row->revnum,
         isset($authors[$row->authorid]) ? s(fullname($authors[$row->authorid])) : '—',
         s(institutional_clock::format($row->timesubmitted, 'Y-m-d H:i')),
-        (int) $row->warnings,
+        page::badge(
+            (int) $row->warnings ? get_string('approvals:warningcount', 'local_syllabus', (int) $row->warnings)
+                : get_string('approvals:nowarnings', 'local_syllabus'),
+            (int) $row->warnings ? 'warning' : 'success'
+        ),
         $actions,
     ];
     if ($batchable) {

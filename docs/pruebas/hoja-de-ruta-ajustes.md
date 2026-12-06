@@ -51,6 +51,14 @@ Reglas de cada bloque: un PR por bloque, batería oficial en verde en 4.5 y 5.3 
 - Inicio: fondo del contenido transparente y unidades como tarjetas con sombra sutil (RA-004, RA-005). Catálogos: pestañas en una sola fila con desplazamiento horizontal y columna «Acciones» oculta cuando no hay acciones (RA-013, RA-014). Unidades y equipo: búsqueda y filtro por tipo (`page::filter_bar`), solo como vista. Versión 1.0.5, sin cambios de esquema.
 - Queda para la pasada visual con Antigravity: selector compacto por unidad en el inicio (opción de F), márgenes y contenedor de los formularios (RA-015 a RA-020) y el ancho del nombre largo en el menú principal.
 
+### Resultado del bloque U2 (6 dic 2026)
+
+- Plan: pestañas «Malla y cursos», «Matriz de articulación» y «Aprobación y verificación» (`?tab=`); «Sin contribución» deja de usar el recuadro de estado vacío y ya no se superpone en la matriz (RB-007, RB-008). Contribución a los RAP: casillas visibles por objetivo, con su estado, en lugar de la tabla duplicada y el selector (RC-005).
+- Carta: estado «Con contenido» / «Pendiente» por apartado en la navegación del editor (RC-001); resumen de lo que se remite (RC-002); bloque enmarcado de estrategias en la aprobación (RC-004); código resultante según la clasificación al abrir una revisión (RC-006); conteos por carta de origen al crear desde otra (RC-007). Tuteo restante pasa a «usted» (C-1).
+- Bandeja: píldora de advertencias y nota de que la aprobación agrupada solo cubre entregas (RC-003, RC-008; D-095, D-102).
+- Pendiente para la pasada visual con Antigravity: vista previa dinámica sin recargar (hoy es una tabla/lista estática), acceso directo a solicitudes desde la malla, nivel junto al código en el buscador de requisitos, resumen numérico en la cabecera del plan, separación de acciones de flujo y mantenimiento (RB-003 a RB-006, RB-009). Verificar con un caso concreto el posible cambio de tipo en requisitos (técnico 2): el código y las pruebas lo mapean bien.
+- Versión 1.0.6, sin cambios de esquema.
+
 ## 4. Decisiones que necesitaron a Alejandro (resueltas en D-102)
 
 1. **Aprobar esta hoja de ruta** (orden, un solo agente por sesiones).

@@ -171,7 +171,35 @@ if ($type === \local_syllabus\local\workflow\syllabus_revision_target::TYPE && $
     foreach (\local_syllabus\local\syllabus\alignment::strategies($id) as [$strategy, $objectives, $topics]) {
         $table->data[] = [s($strategy), s(implode('; ', $objectives) ?: '—'), s(implode('; ', $topics) ?: '—')];
     }
-    echo html_writer::table($table);
+    // Framed apart from the form of the act (RC-004).
+    echo html_writer::div(html_writer::table($table), 'sy-bloque card card-body mb-3');
+}
+if ($type === \local_syllabus\local\workflow\syllabus_revision_target::TYPE && $do === 'submit') {
+    // Summary of what is submitted (RC-002): the number of components of each kind.
+    $counts = $DB->get_records_sql_menu(
+        "SELECT kind, COUNT(1) FROM {" . \local_syllabus\local\syllabus\item_service::TABLE
+            . "} WHERE revid = :revid GROUP BY kind",
+        ['revid' => $id]
+    );
+    $summary = '';
+    $kinds = [
+        'objective' => 'objectives',
+        'competence' => 'competences',
+        'topic' => 'topics',
+        'strategy' => 'strategies',
+        'source' => 'sources',
+    ];
+    foreach ($kinds as $kind => $key) {
+        $summary .= html_writer::tag(
+            'li',
+            s(get_string('syl:copypreview:' . $key, 'local_syllabus') . ': ' . (int) ($counts[$kind] ?? 0))
+        );
+    }
+    echo html_writer::div(
+        html_writer::tag('p', s(get_string('decision:submitsummary', 'local_syllabus')), ['class' => 'mb-1'])
+        . html_writer::tag('ul', $summary, ['class' => 'mb-0']),
+        'sy-bloque card card-body mb-3'
+    );
 }
 if ($isdelivery && in_array($operation, [decision_service::APPROVE, decision_service::SENDBACK], true)) {
     // The approval is academic: it does not replace the pedagogical validation of CREA (RN-INS-40, CA-INS-08.7).

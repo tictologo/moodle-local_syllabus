@@ -27,6 +27,7 @@ use local_syllabus\local\access\access_denied_exception;
 use local_syllabus\local\access\action;
 use local_syllabus\local\access\target;
 use local_syllabus\local\subject\subject_service;
+use local_syllabus\local\syllabus\item_service;
 use local_syllabus\local\syllabus\syllabus_service;
 use local_syllabus\local\validation_exception;
 use local_syllabus\output\page;
@@ -47,9 +48,10 @@ if (syllabus_service::for_subject($subjectid)) {
     redirect($back, get_string('error:syllabusexists', 'local_syllabus'), null, \core\output\notification::NOTIFY_WARNING);
 }
 
+$sources = syllabus_service::copy_sources((int) $USER->id, $subjectid);
 $form = new syllabus_copy_form($url, [
     'subjectid' => $subjectid,
-    'sources' => syllabus_service::copy_sources((int) $USER->id, $subjectid),
+    'sources' => $sources,
 ]);
 if ($form->is_cancelled()) {
     redirect($back);
@@ -73,4 +75,40 @@ if ($data = $form->get_data()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s($subject->code . ' · ' . $subject->name . ' · ' . $title));
 $form->display();
+
+// What each source holds, so that the choice is informed before copying (RC-007). Only the sources the user can read.
+if ($sources) {
+    $kinds = [
+        item_service::OBJECTIVE => 'syl:copypreview:objectives',
+        item_service::COMPETENCE => 'syl:copypreview:competences',
+        item_service::TOPIC => 'syl:copypreview:topics',
+        item_service::STRATEGY => 'syl:copypreview:strategies',
+        item_service::SOURCE => 'syl:copypreview:sources',
+    ];
+    [$insql, $inparams] = $DB->get_in_or_equal(array_keys($sources), SQL_PARAMS_NAMED);
+    $counts = [];
+    $rows = $DB->get_recordset_sql(
+        "SELECT revid, kind, COUNT(1) AS total FROM {" . item_service::TABLE . "}
+          WHERE revid $insql GROUP BY revid, kind",
+        $inparams
+    );
+    foreach ($rows as $row) {
+        $counts[(int) $row->revid][$row->kind] = (int) $row->total;
+    }
+    $rows->close();
+    $table = new html_table();
+    $table->attributes['class'] = 'generaltable sy-tabla';
+    $table->caption = get_string('syl:copypreview', 'local_syllabus');
+    $table->head = array_merge([get_string('syl:copysource', 'local_syllabus')], array_map(
+        fn($key) => get_string($key, 'local_syllabus'),
+        array_values($kinds)
+    ));
+    foreach ($sources as $revid => $label) {
+        $table->data[] = array_merge([s($label)], array_map(
+            fn($kind) => $counts[$revid][$kind] ?? 0,
+            array_keys($kinds)
+        ));
+    }
+    echo html_writer::table($table);
+}
 echo $OUTPUT->footer();

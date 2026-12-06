@@ -399,3 +399,35 @@ body#page-local-syllabus-index #region-main {
 .local-syllabus .sy-filtros {
     gap: .5rem 0;
 }
+
+/* U2 · «No contribution» in a cell of the matrix is plain text: the big empty-state box overlapped the columns (RB-007). */
+.local-syllabus .sy-vacio-celda {
+    color: #6b6b66;
+    font-style: italic;
+}
+
+.local-syllabus .sy-vacio.sy-vacio-compacto {
+    padding: 1rem 1.5rem;
+}
+
+.local-syllabus .sy-tabla.sy-matriz {
+    width: 100%;
+}
+
+/* U2 · State of each section in the navigation of the syllabus editor (RC-001). */
+.local-syllabus .sy-apartados-lista .sy-apartado-estado {
+    float: right;
+    font-weight: 400;
+    border: 1px solid #c9c8c2;
+    background: #fff;
+    color: #3a3a37;
+}
+
+.local-syllabus .sy-apartados-lista .sy-apartado-estado.sy-con-contenido {
+    border-color: #007898;
+    color: #004458;
+}
+
+.local-syllabus .sy-apartados-lista .active .sy-apartado-estado {
+    background: #fff;
+}

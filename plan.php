@@ -46,7 +46,9 @@ require_login(null, false);
 
 $id = required_param('id', PARAM_INT);
 $onlyvirtualised = optional_param('virtualised', 0, PARAM_BOOL);
-$params = ['id' => $id] + ($onlyvirtualised ? ['virtualised' => 1] : []);
+$tab = optional_param('tab', 'courses', PARAM_ALPHA);
+$tab = in_array($tab, ['courses', 'matrix', 'approval'], true) ? $tab : 'courses';
+$params = ['id' => $id, 'tab' => $tab] + ($onlyvirtualised ? ['virtualised' => 1] : []);
 $url = page::setup('/plan.php', $params, get_string('plans', 'local_syllabus'));
 $target = page::require_by_id(action::PLAN_VIEW, target::PLAN, $id);
 $plan = plan_service::get($id);
@@ -148,7 +150,13 @@ if ($pending) {
 }
 
 $entries = $revision ? participation_service::entries((int) $revision->id, (int) $unit->id) : [];
-if (!$entries) {
+// Tabs of the plan (P-051, RB-008): the courses by level, the articulation matrix and the approval record.
+$tabs = [];
+foreach (['courses' => 'plan:tab:courses', 'matrix' => 'plan:tab:matrix', 'approval' => 'plan:tab:approval'] as $tabid => $key) {
+    $tabs[] = new \core\output\tabobject($tabid, new \core\url($url, ['tab' => $tabid]), get_string($key, 'local_syllabus'));
+}
+echo page::tabs($tabs, $tab, get_string('plan:tabs', 'local_syllabus'));
+if ($tab === 'courses' && !$entries) {
     echo $OUTPUT->notification(get_string('participation:none', 'local_syllabus'), 'info', false);
 }
 // Preparation and virtualisation of each subject, apart, and the indicators of the plan (HU-PLA-14, D-022). The state of
@@ -169,7 +177,7 @@ foreach ($entries as $entry) {
 }
 $onlyvirtualised = $onlyvirtualised && $showvirtual;
 $coursetypes = $DB->get_records_menu('local_syllabus_catalog_item', ['catalogtype' => 'coursetype'], '', 'id, name');
-if ($entries) {
+if ($entries && $tab === 'courses') {
     $total = (int) $indicators->unique;
     $values = [
         'plan:ind:unique' => $total,
@@ -201,7 +209,10 @@ if ($entries) {
     echo html_writer::tag('dl', $list, ['class' => 'row sy-ficha sy-indicadores']);
     if ($showvirtual) {
         echo html_writer::div(html_writer::link(
-            new \core\url('/local/syllabus/plan.php', ['id' => $id] + ($onlyvirtualised ? [] : ['virtualised' => 1])),
+            new \core\url(
+                '/local/syllabus/plan.php',
+                ['id' => $id, 'tab' => 'courses'] + ($onlyvirtualised ? [] : ['virtualised' => 1])
+            ),
             s(get_string($onlyvirtualised ? 'plan:filter:all' : 'plan:filter:virtualised', 'local_syllabus'))
         ), 'mb-3');
     }
@@ -375,7 +386,9 @@ foreach ($entries as $entry) {
     $tables[$level]->data[] = $cells;
 }
 ksort($tables);
-if ($tables) {
+if ($tab !== 'courses') {
+    $tables = [];
+} else if ($tables) {
     echo $OUTPUT->heading(get_string('plan:structuretitle', 'local_syllabus'), 3);
 } else if ($onlyvirtualised) {
     // The filter left nothing: say so instead of an empty page (AG-54).
@@ -389,7 +402,7 @@ foreach ($tables as $leveltable) {
 // Articulation matrix: for each approved RAP of the programme, the subjects with confirmed contributions (CA-PLA-11.2),
 // and «Sin contribución» for a RAP that none reaches (D-093 g). The official matrix follows the approved revision of
 // the plan; the working revision has its own, apart, only when it has contributions (D-086 c).
-foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] as $heading => $working) {
+foreach ($tab === 'matrix' ? ['contribution:matrix' => false, 'contribution:matrixworking' => true] : [] as $heading => $working) {
     $matrix = contribution_service::articulation((int) $USER->id, $id, $working);
     if ($working && !array_filter($matrix)) {
         continue;
@@ -400,7 +413,7 @@ foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] 
         continue;
     }
     $articulation = new html_table();
-    $articulation->attributes['class'] = 'generaltable sy-tabla';
+    $articulation->attributes['class'] = 'generaltable sy-tabla sy-matriz';
     // Titled like the other tables of the page, with a caption (AG-31).
     $articulation->caption = get_string($heading, 'local_syllabus');
     $articulation->head = [
@@ -409,7 +422,7 @@ foreach (['contribution:matrix' => false, 'contribution:matrixworking' => true] 
     ];
     foreach ($matrix as $rapcode => $subjectcodes) {
         $cell = $subjectcodes ? s(implode(', ', $subjectcodes))
-            : html_writer::span(get_string('contribution:matrixnone', 'local_syllabus'), 'sy-vacio');
+            : html_writer::span(get_string('contribution:matrixnone', 'local_syllabus'), 'sy-vacio-celda');
         $articulation->data[] = [s($rapcode), $cell];
     }
     echo html_writer::table($articulation);
@@ -424,7 +437,7 @@ foreach ($revisions as $planrev) {
         $decisions[] = $decision;
     }
 }
-if ($decisions) {
+if ($tab === 'approval' && $decisions) {
     $actors = $DB->get_records_list('user', 'id', array_unique(array_column($decisions, 'actorid')));
     $history = new html_table();
     $history->attributes['class'] = 'generaltable sy-tabla';
@@ -467,5 +480,7 @@ if ($decisions) {
         ];
     }
     echo html_writer::table($history);
+} else if ($tab === 'approval') {
+    echo html_writer::div(s(get_string('plan:tab:approvalempty', 'local_syllabus')), 'sy-vacio sy-vacio-compacto mb-3');
 }
 echo $OUTPUT->footer();

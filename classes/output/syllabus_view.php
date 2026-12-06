@@ -98,7 +98,7 @@ final class syllabus_view {
                 if ($number === $current) {
                     $attributes['aria-current'] = 'page';
                 }
-                $links .= html_writer::link($url, s($label), $attributes);
+                $links .= html_writer::link($url, s($label) . $this->section_state($number), $attributes);
                 $options[$grouplabel][$url->out(false)] = $label;
                 if ($number === $current) {
                     $selected = $url->out(false);
@@ -116,6 +116,34 @@ final class syllabus_view {
                 'aria-label' => get_string('syl:sections', 'local_syllabus'),
                 'class' => 'sy-apartados-lista',
             ]);
+    }
+
+    /**
+     * Small state of a section beside its link: whether it already has content (RC-001). Sections of review have none.
+     *
+     * @param int $section Number from 1 to 12.
+     * @return string Html, empty when the section has no state.
+     */
+    private function section_state(int $section): string {
+        $filled = match ($section) {
+            1 => true,
+            2 => trim((string) $this->revision->justification) !== '',
+            3 => !empty($this->items[item_service::OBJECTIVE]),
+            4 => !empty($this->items[item_service::COMPETENCE]),
+            5 => !empty($this->outcomes),
+            6 => !empty($this->items[item_service::TOPIC]),
+            7 => trim((string) $this->revision->methodology) !== '',
+            8 => !empty($this->items[item_service::STRATEGY]),
+            9 => !empty($this->items[item_service::SOURCE]),
+            default => null,
+        };
+        if ($filled === null) {
+            return '';
+        }
+        return ' ' . html_writer::span(
+            s(get_string($filled ? 'syl:state:filled' : 'syl:state:empty', 'local_syllabus')),
+            'badge sy-apartado-estado ' . ($filled ? 'sy-con-contenido' : 'sy-sin-contenido')
+        );
     }
 
     /**
