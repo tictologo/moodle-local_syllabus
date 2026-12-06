@@ -58,6 +58,7 @@ Feature: Approval of study plans with the act in PDF
     And I am on the Syllabus plans page of "101"
     And I follow "ADM-P2"
     And I should see "2 · approved"
+    And I click on "Approval and verification" "link"
     And I should see "acta-otra-sesion.pdf"
 
   @hu_apr_01 @hu_apr_06 @hu_apr_07
@@ -87,5 +88,6 @@ Feature: Approval of study plans with the act in PDF
     And I set the field "Observations" to "Reformular el nivel 5 (ficticio)"
     And I press "Return"
     And I should see "Returned to its author."
+    And I click on "Approval and verification" "link"
     And I should see "Reformular el nivel 5 (ficticio)"
     And "Add course" "button" should exist
